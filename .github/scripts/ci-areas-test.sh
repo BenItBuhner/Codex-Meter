@@ -33,11 +33,13 @@ check gate "android windows" android/app/build.gradle.kts windows/README.md wind
 check gate "none" README.md docs/ci.md LICENSE
 check gate "none" android/README.md windows/README.md ios/README.md
 check gate "none" .github/workflows/ios-ci.yml .github/scripts/wait-for-gate-macos.sh .github/scripts/release-tested.sh
+check gate "none" .github/scripts/cancel-merged-pr-macos-runs.sh
 check gate "all" .github/workflows/ci.yml
 check gate "all" android/tests/fixtures/codex-usage.json
 check gate "all" release-invariants.sh
 check gate "all" somewhere/new.txt
 check gate "all" .github/CODEOWNERS
+check gate "all" .github/scripts/ci-reuse.sh
 check gate "all"
 
 check ios "watch" ios/CodexMeterWatch/WatchApp.swift
@@ -52,5 +54,38 @@ check ios "all" ios/CodexMeter.xcodeproj/project.pbxproj
 check ios "all" ios/CodexMeterWatchShared/Shared.swift
 check ios "all" .github/workflows/ios-ci.yml
 check ios "all"
+
+# --keys: an area's key changes exactly when a file its checks read changes.
+keys_in() { (cd "$1" && GITHUB_OUTPUT= "$OLDPWD/ci-areas.sh" gate --keys); }
+key_check() { # description, areas whose key must change (space separated), command run in the repo
+  local what="$1" want="$2" before after changed=""
+  shift 2
+  before="$(keys_in "$repo")"
+  (cd "$repo" && eval "$*" && git add -A >/dev/null)
+  after="$(keys_in "$repo")"
+  for area in android apple windows linux; do
+    [[ "$(grep "^key_$area=" <<< "$before")" != "$(grep "^key_$area=" <<< "$after")" ]] && changed+="$area "
+  done
+  changed="${changed% }"
+  if [[ "$changed" == "$want" ]]; then
+    echo "ok    keys: $what -> ${changed:-nothing}"
+  else
+    echo "FAIL  keys: $what -> ${changed:-nothing}, expected ${want:-nothing}"
+    failed=1
+  fi
+}
+repo="$(mktemp -d)"
+trap 'rm -rf "$repo"' EXIT
+(cd "$repo" && git init -q && mkdir -p android ios windows/src/CodexMeter.Core linux docs .github/workflows \
+  && touch android/a ios/b windows/c windows/src/CodexMeter.Core/d linux/e README.md docs/f .github/workflows/ci.yml \
+  && git add -A)
+key_check "Android file edited" "android" 'echo 1 > android/a'
+key_check "iOS file added" "apple" 'echo 1 > ios/new.swift'
+key_check "desktop core edited" "windows linux" 'echo 1 > windows/src/CodexMeter.Core/d'
+key_check "docs edited" "" 'echo 1 > README.md; echo 1 > docs/f'
+key_check "Android file made executable" "android" 'chmod +x android/a'
+key_check "gate workflow edited" "android apple windows linux" 'echo 1 > .github/workflows/ci.yml'
+key_check "unknown file added" "android apple windows linux" 'echo 1 > top.txt'
+key_check "Linux file removed" "linux" 'git rm -qf linux/e'
 
 exit "$failed"
