@@ -1,9 +1,10 @@
 name: CI
 
 # The merge gate for main and alpha. Every job here fails on a warning. "CI gate" is the one
-# required check: it passes only when every job below passed or was skipped because its area
-# didn't change. Jobs run side by side and each one boots its emulator or simulator while it
-# builds, so the gate takes about as long as its slowest job. Galleries, emulator scenarios, installers and release uploads live in the other
+# required check: it passes only when every job below passed, or was skipped because its area
+# didn't change or its exact inputs already passed (ci-reuse.sh). Jobs run side by side and each
+# one boots its emulator or simulator while it builds, so the gate takes about as long as its
+# slowest job. Galleries, emulator scenarios, installers and release uploads live in the other
 # workflows and stay optional.
 on:
   pull_request:
@@ -28,11 +29,20 @@ jobs:
     name: Changed areas
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    # android/apple/windows/linux: whether the area's jobs run. key_*: the area's content key,
+    # which the gate records when those jobs pass.
     outputs:
-      android: ${{ steps.areas.outputs.android }}
-      apple: ${{ steps.areas.outputs.apple }}
-      windows: ${{ steps.areas.outputs.windows }}
-      linux: ${{ steps.areas.outputs.linux }}
+      android: ${{ steps.run.outputs.android }}
+      apple: ${{ steps.run.outputs.apple }}
+      windows: ${{ steps.run.outputs.windows }}
+      linux: ${{ steps.run.outputs.linux }}
+      key_android: ${{ steps.keys.outputs.key_android }}
+      key_apple: ${{ steps.keys.outputs.key_apple }}
+      key_windows: ${{ steps.keys.outputs.key_windows }}
+      key_linux: ${{ steps.keys.outputs.key_linux }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,19 +59,53 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo 'A manual run checks everything again.'
+            echo "force=true" >> "$GITHUB_OUTPUT"
+            .github/scripts/ci-areas.sh gate --all
+          elif [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
             .github/scripts/ci-areas.sh gate --all
           elif [[ "$FULL_LABEL" == true ]]; then
             echo 'The "full CI" label is on this pull request.'
+            echo "force=true" >> "$GITHUB_OUTPUT"
             .github/scripts/ci-areas.sh gate --all
           elif git log -1 --format=%B "$HEAD" | grep -qiF '[full ci]'; then
             echo 'The head commit asks for [full ci].'
+            echo "force=true" >> "$GITHUB_OUTPUT"
             .github/scripts/ci-areas.sh gate --all
           else
             # A failed diff lists nothing, which runs everything.
             git diff --name-only "$BASE...$HEAD" | tee changed-files.txt
             .github/scripts/ci-areas.sh gate < changed-files.txt
           fi
+      # An area whose exact inputs (every file its checks read, by the rules in ci-areas.sh)
+      # already passed the gate doesn't run again: a merge into alpha usually matches its pull
+      # request's last run, and a push that only touches one app leaves the others as they were.
+      # Manual runs, the "full CI" label and "[full ci]" run everything regardless.
+      - name: Key each area to its inputs
+        id: keys
+        run: .github/scripts/ci-areas.sh gate --keys
+      - name: Find areas whose inputs already passed
+        id: reuse
+        if: steps.areas.outputs.force != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEYS: ${{ toJSON(steps.keys.outputs) }}
+        run: .github/scripts/ci-reuse.sh $(echo "$KEYS" | jq -r 'to_entries[] | "\(.key | ltrimstr("key_"))=\(.value)"')
+      - name: Decide which areas run
+        id: run
+        env:
+          WANTED: ${{ toJSON(steps.areas.outputs) }}
+          REUSED: ${{ toJSON(steps.reuse.outputs) }}
+        run: |
+          set -euo pipefail
+          for area in android apple windows linux; do
+            want="$(echo "$WANTED" | jq -r --arg a "$area" '.[$a] // "true"')"
+            reused="$(echo "$REUSED" | jq -r --arg a "reused_$area" '.[$a] // "false"')"
+            run=$([[ "$want" == true && "$reused" != true ]] && echo true || echo false)
+            echo "$area: changed=$want, already passed=$reused -> runs=$run"
+            echo "$area=$run" >> "$GITHUB_OUTPUT"
+          done
       - name: Check the area rules
         run: .github/scripts/ci-areas-test.sh
       - name: Headers keep their case (no forced capitals)
@@ -747,3 +791,30 @@ jobs:
             echo "::error::Add these jobs to the gate's area map: $unmapped"
             exit 1
           fi
+      # Record each area this run checked, keyed to its inputs, so later runs with the same
+      # inputs (the merge into alpha, a push that touches another app) can reuse the pass.
+      - name: Record the areas that passed
+        id: passed
+        env:
+          RAN: ${{ toJSON(needs.changes.outputs) }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/passed"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/passed/commit.txt"
+          for area in android apple windows linux; do
+            ran="$(echo "$RAN" | jq -r --arg a "$area" '.[$a]')"
+            key="$(echo "$RAN" | jq -r --arg a "key_$area" '.[$a] // ""')"
+            echo "${area}_name=$([[ "$ran" == true && "$key" =~ ^[0-9a-f]{40}$ ]] && echo "ci-passed-$area-$key")" >> "$GITHUB_OUTPUT"
+          done
+      - if: steps.passed.outputs.android_name != ''
+        uses: actions/upload-artifact@v7
+        with: {name: '${{ steps.passed.outputs.android_name }}', path: '${{ runner.temp }}/passed', retention-days: 30}
+      - if: steps.passed.outputs.apple_name != ''
+        uses: actions/upload-artifact@v7
+        with: {name: '${{ steps.passed.outputs.apple_name }}', path: '${{ runner.temp }}/passed', retention-days: 30}
+      - if: steps.passed.outputs.windows_name != ''
+        uses: actions/upload-artifact@v7
+        with: {name: '${{ steps.passed.outputs.windows_name }}', path: '${{ runner.temp }}/passed', retention-days: 30}
+      - if: steps.passed.outputs.linux_name != ''
+        uses: actions/upload-artifact@v7
+        with: {name: '${{ steps.passed.outputs.linux_name }}', path: '${{ runner.temp }}/passed', retention-days: 30}
