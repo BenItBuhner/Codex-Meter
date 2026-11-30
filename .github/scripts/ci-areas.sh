@@ -35,6 +35,7 @@ classify_gate() {
     # Other workflows and their data, and the scripts only they use, run outside the gate.
     .github/workflows/*|.github/app-session-shots/*|.github/open-routing/*|.github/update-proof/*) R="" ;;
     .github/scripts/wait-for-gate-macos.sh|.github/scripts/release-tested.sh|.github/dependabot.yml) R="" ;;
+    .github/scripts/cancel-merged-pr-macos-runs.sh) R="" ;;
     .github/scripts/payload.sh) R=android ;;
     .github/*) R=ALL WHY="unclassified workflow file $1" ;;
     .swiftlint.yml) R=apple ;;

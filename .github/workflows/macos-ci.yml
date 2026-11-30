@@ -56,6 +56,28 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: .github/scripts/wait-for-gate-macos.sh
 
+  # A release tag's Mac build goes before optional pull request runs on the five macOS runners:
+  # this cancels pull requests' iOS CI and macOS CI runs (see the script). Not on pull requests.
+  free-macos-runners:
+    name: Free macOS runners for the release build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - name: Cancel pull requests' iOS CI and macOS CI runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALSO_OPEN: '1'
+        run: .github/scripts/cancel-merged-pr-macos-runs.sh
+
   mac-app:
     name: Mac app build, tests, and gallery
     needs: gate-first
