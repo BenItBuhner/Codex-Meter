@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.9.0-alpha.39 — 2026-11-30
 
 ### Added
 
@@ -26,6 +26,8 @@
 - **Claude reset times keep their time.** A Claude reset sent without a time zone was dropped, and one sent as a number in milliseconds was read as a date thousands of years away. Both now show the right countdown (Cursor reads its times the same way). All platforms.
 - **Kiro with several credit entries agrees everywhere.** Android used the last credit entry for the monthly meter, the other platforms the first. Android.
 - **A widget's Refresh button refreshes too.** It had the same five-minute skip, so a tap soon after a refresh did nothing. It now fetches every provider the widget shows, however fresh their numbers are. Android.
+- **Added providers show their usage on the Mac.** Copilot, Grok, Kimi and the other added providers always read as signed out with no usage in the Mac sidebar, the menu bar panel and the menu bar item, and Refresh skipped them. They now show their numbers, as on iPhone. macOS.
+- **The watch keeps the newest reading.** After the watch reconnected, an older usage update from the phone could arrive late and put older numbers back over the current ones. The watch now keeps whichever reading is newest. Wear OS.
 
 ## 2.9.0-alpha.38 — 2026-11-27
 
