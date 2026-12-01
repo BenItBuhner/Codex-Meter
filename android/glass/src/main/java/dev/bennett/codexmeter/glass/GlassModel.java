@@ -219,6 +219,8 @@ public final class GlassModel {
             SLIDER,
             /** a picture ({@link #image}) across the row, {@link #imageHeight} tall */
             IMAGE,
+            /** A size picker and compact controls for the widget preview. */
+            WIDGET_PREVIEW_CONTROLS,
             /** a paragraph of text in the list */
             TEXT,
             /** one option of several, with a check when {@link #checked} ({@link #onPress} picks it) */
@@ -244,6 +246,10 @@ public final class GlassModel {
         public boolean secondary;
         public String[] entries;
         public int selected = -1;
+        public Runnable onPinPreview;
+        public Runnable onTogglePreview;
+        public boolean previewPinned;
+        public boolean previewExpanded;
         /** LINK and SWITCH_LINK: the page this row opens, when it is a settings page. */
         public String link;
         /** A picture at the start of the row (PNG bytes), or the IMAGE row's picture. */
@@ -302,6 +308,8 @@ public final class GlassModel {
         public final String id;
         public String title;
         public final List<Section> sections = new ArrayList<>();
+        /** Section kept above the scrollable settings content. */
+        public Section pinnedSection;
         /** Buttons at the end of the nav bar. */
         public final List<Action> actions = new ArrayList<>();
         /** Text under the large title. */

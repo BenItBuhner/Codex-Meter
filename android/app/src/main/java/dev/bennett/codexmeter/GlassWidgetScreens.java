@@ -316,6 +316,9 @@ final class GlassWidgetScreens {
         private int accent;
         private int display;
         private boolean percentSymbol;
+        private int previewSize;
+        private boolean previewPinned = true;
+        private Boolean previewExpanded;
         private byte[] preview;
 
         Home(GlassScreens screens, int appWidgetId, Runnable done) {
@@ -391,14 +394,37 @@ final class GlassWidgetScreens {
                     "Customize widget");
             page.actions.add(new GlassModel.Action("Save", null, true, this::save));
             page.editButton = false;
-            if (preview == null) {
-                preview = renderPreview();
+            if (previewExpanded == null) {
+                previewExpanded = c.getResources().getConfiguration().screenHeightDp >= 550;
             }
             Section top = GlassScreens.section(null);
-            Row picture = preview(preview, 200);
-            picture.imageFill = true;
-            top.rows.add(picture);
+            if (previewExpanded) {
+                if (preview == null) preview = renderPreview();
+                Row picture = preview(preview, 200);
+                picture.imageFill = true;
+                picture.title = c.getString(R.string.widget_preview_resize_description,
+                        WidgetConfigActivity.PREVIEW_SIZES[previewSize],
+                        WidgetConfigActivity.PREVIEW_SIZES[nextPreviewSize()]);
+                picture.onPress = () -> selectPreviewSize(nextPreviewSize());
+                top.rows.add(picture);
+            }
+            Row controls = GlassScreens.row(Row.Kind.WIDGET_PREVIEW_CONTROLS, "previewSize", "Preview size", null);
+            controls.entries = WidgetConfigActivity.PREVIEW_SIZES;
+            controls.selected = previewSize;
+            controls.onChoose = this::selectPreviewSize;
+            controls.previewPinned = previewPinned;
+            controls.previewExpanded = previewExpanded;
+            controls.onPinPreview = () -> {
+                previewPinned = !previewPinned;
+                changed();
+            };
+            controls.onTogglePreview = () -> {
+                previewExpanded = !previewExpanded;
+                changed();
+            };
+            top.rows.add(controls);
             page.sections.add(top);
+            if (previewPinned) page.pinnedSection = top;
 
             Section providerSection = GlassScreens.section("Providers");
             providerSection.footer = "Turn on more than one to stack them, one row per provider. Small sizes "
@@ -559,10 +585,30 @@ final class GlassWidgetScreens {
                     .withVisibleMeters(WidgetMeters.serialize(ordered));
         }
 
+        private int nextPreviewSize() {
+            return (previewSize + 1) % WidgetConfigActivity.PREVIEW_SIZES.length;
+        }
+
+        private void selectPreviewSize(int index) {
+            previewSize = index;
+            previewExpanded = true;
+            preview = null;
+            changed();
+        }
+
+        private Bundle previewBounds() {
+            if (previewSize == 0) return size;
+            Bundle bounds = new Bundle();
+            bounds.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, WidgetConfigActivity.PREVIEW_WIDTHS[previewSize]);
+            bounds.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, WidgetConfigActivity.PREVIEW_HEIGHTS[previewSize]);
+            return bounds;
+        }
+
         private int option(String first, String second, int fallback) {
-            int value = size.getInt(first, 0);
+            Bundle bounds = previewBounds();
+            int value = bounds.getInt(first, 0);
             if (value <= 0) {
-                value = size.getInt(second, 0);
+                value = bounds.getInt(second, 0);
             }
             return value > 0 ? value : fallback;
         }
@@ -571,8 +617,8 @@ final class GlassWidgetScreens {
             WidgetOptions options = options();
             int height = option("appWidgetMinHeight", "appWidgetMaxHeight", 70);
             int width = option("appWidgetMinWidth", "appWidgetMaxWidth", 110);
-            int rows = size.getInt("semAppWidgetRowSpan", 0);
-            int columns = size.getInt("semAppWidgetColumnSpan", 0);
+            int rows = previewBounds().getInt("semAppWidgetRowSpan", 0);
+            int columns = previewBounds().getInt("semAppWidgetColumnSpan", 0);
             String visual = WidgetMeters.resolveHomeVisualStyle(options.layoutPreference(), options.singleMetric(),
                     rows, columns, height, width);
             int capacity = WidgetMeters.slotCapacity(visual, height);
@@ -615,15 +661,16 @@ final class GlassWidgetScreens {
             int boxH = Math.round(200 * density);
             try {
                 WidgetOptions options = options();
-                RemoteViews remote = WidgetRenderer.buildPreview(c, appWidgetId, options, size, providers);
+                RemoteViews remote = WidgetRenderer.buildPreview(c, appWidgetId, options, previewBounds(), providers);
                 FrameLayout surface = new FrameLayout(c);
                 boolean dark = WidgetOptions.THEME_DARK.equals(options.theme)
                         || (!WidgetOptions.THEME_LIGHT.equals(options.theme) && Ui.isDark(c));
                 int inset = Math.round(14 * density);
                 int maxW = areaW - 2 * inset;
                 int maxH = boxH - 2 * inset;
-                int columns = size.getInt("semAppWidgetColumnSpan", 0);
+                int columns = previewBounds().getInt("semAppWidgetColumnSpan", 0);
                 int w = columns > 0 ? Math.max(1, Math.round(maxW * (Math.min(4, columns) / 4.0f))) : maxW;
+                if (previewSize != 0) w = Math.min(w, Math.round(WidgetConfigActivity.PREVIEW_WIDTHS[previewSize] * density));
                 int h = Math.max(1, Math.round(w / aspect()));
                 if (h > maxH) {
                     h = maxH;

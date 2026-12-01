@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_preview_size_picker">Preview size</string>
+    <string name="widget_preview_size_picker_description">%1$s preview. Choose a size.</string>
+    <string name="widget_preview_resize_description">%1$s widget preview. Tap for %2$s.</string>
+    <string name="widget_preview_pin_description">Pin preview</string>
+    <string name="widget_preview_unpin_description">Unpin preview</string>
+    <string name="widget_preview_expand_description">Show preview</string>
+    <string name="widget_preview_collapse_description">Hide preview</string>
     <string name="widget_config_cancel">Cancel</string>
     <string name="widget_config_save">Save</string>
     <string name="widget_background">Background</string>
