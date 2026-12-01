@@ -313,9 +313,33 @@ public final class ProviderParsersSelfTest {
                         && snapshot.fiveHour.windowSeconds == 5 * 3600L,
                 "Antigravity Gemini windows from the nested remaining fraction");
         UsageLimit third = snapshot.additionalLimits.get(0);
-        check("Claude and GPT models".equals(third.name) && third.primary.usedPercent == 100
-                        && third.secondary.usedPercent == 10 && third.limitReached,
-                "Antigravity Claude and GPT limit, including the oneof value shape");
+        UsageLimit thirdWeekly = snapshot.additionalLimits.get(1);
+        check("Claude and GPT models".equals(third.name) && "third_party".equals(third.id)
+                        && third.primary.usedPercent == 100 && third.secondary == null
+                        && third.limitReached
+                        && "third_party_weekly".equals(thirdWeekly.id)
+                        && thirdWeekly.primary.usedPercent == 10
+                        && thirdWeekly.primary.windowSeconds == 7 * 86400L
+                        && thirdWeekly.secondary == null && !thirdWeekly.limitReached,
+                "Antigravity Claude and GPT get a 5-hour and a weekly card, including the oneof shape");
+        // The daily host's summary without the Gemini group (an outdated client), then its
+        // per-model catalog: Gemini comes from the catalog, Claude and GPT from the summary.
+        UsageSnapshot partial = ProviderUsageParsers.antigravity("{\"groups\":[{\"displayName\":"
+                + "\"Claude and GPT models\",\"buckets\":[{\"bucketId\":\"3p-weekly\","
+                + "\"window\":\"weekly\",\"remainingFraction\":1},{\"bucketId\":\"3p-5h\","
+                + "\"window\":\"5h\",\"remainingFraction\":1}]}]}", "Pro", NOW);
+        check(partial.fiveHour == null && partial.weekly == null
+                        && partial.additionalLimits.size() == 2,
+                "Antigravity summary without the Gemini group has only Claude and GPT");
+        UsageSnapshot catalog = ProviderUsageParsers.antigravity("{\"models\":{"
+                + "\"gemini-3-pro-high\":{\"quotaInfo\":{\"remainingFraction\":0.7}},"
+                + "\"claude-sonnet-4-6\":{\"quotaInfo\":{\"remainingFraction\":1}}}}", "Pro", NOW);
+        UsageSnapshot merged = ProviderUsageParsers.antigravityMerge(partial, catalog);
+        check(merged.fiveHour.usedPercent == 30 && merged.additionalLimits.size() == 2
+                        && "third_party_weekly".equals(merged.additionalLimits.get(1).id)
+                        && "Pro".equals(merged.planType)
+                        && ProviderUsageParsers.antigravityMerge(snapshot, catalog) == snapshot,
+                "Antigravity fills in Gemini from the catalog only when the summary left it out");
         UsageSnapshot unknown = ProviderUsageParsers.antigravity("{\"groups\":[{"
                 + "\"displayName\":\"Gemini Models\",\"buckets\":[{\"bucketId\":"
                 + "\"gemini-weekly\",\"resetTime\":\"2026-09-25T16:00:00Z\"},{\"bucketId\":"

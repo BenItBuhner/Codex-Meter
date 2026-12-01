@@ -210,12 +210,23 @@ extension DashboardEditView {
             default:
                 DashboardEditItem(
                     key: key,
-                    title: limits.first(where: { DashboardSections.limitKey($0) == key })?.displayName
+                    title: limits.first(where: { DashboardSections.limitKey($0) == key }).map(Self.limitTitle)
                         ?? "Additional limit",
                     summary: "Reported by \(provider.vendorName) for your plan"
                 )
             }
         }
+    }
+}
+
+extension DashboardEditView {
+    /// A limit with one window is one card, so its row names the window as the card does
+    /// ("Claude and GPT models · Weekly").
+    static func limitTitle(_ limit: UsageLimit) -> String {
+        guard let window = limit.primary, limit.secondary == nil else { return limit.displayName }
+        let cadence = ProviderEvents.cadenceLabel(window)
+        return limit.displayName.localizedCaseInsensitiveContains(cadence)
+            ? limit.displayName : "\(limit.displayName) · \(cadence)"
     }
 }
 

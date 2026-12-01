@@ -1129,11 +1129,16 @@ nonisolated struct AntigravityClient: ProviderClient {
         }
         let body: [String: Any] = project.isEmpty ? [:] : ["project": project]
         var last: Error?
+        // The daily host has the live numbers. Its catalog fills in Gemini when the summary leaves it out.
+        // Prod is a fallback only, since it reports Gemini as unused.
         let calls = [AntigravityOAuth.daily + "/v1internal:retrieveUserQuotaSummary",
+                     AntigravityOAuth.daily + "/v1internal:fetchAvailableModels",
                      AntigravityOAuth.prod + "/v1internal:retrieveUserQuotaSummary",
                      AntigravityOAuth.prod + "/v1internal:fetchAvailableModels",
                      AntigravityOAuth.prod + "/v1internal:retrieveUserQuota"]
+        var partial: UsageSnapshot?
         for url in calls {
+            if let partial, !url.hasPrefix(AntigravityOAuth.daily) { return ProviderFetch(snapshot: partial) }
             do {
                 let quota = try await post("antigravity_usage", url, tokens, body, http: http)
                 if quota.status == 401 { _ = try check(quota, "usage") }
@@ -1142,7 +1147,11 @@ nonisolated struct AntigravityClient: ProviderClient {
                     continue
                 }
                 let snapshot = ProviderUsageParsers.antigravity(quota.body, plan: plan, now: Date())
-                if snapshot.hasDisplayableData { return ProviderFetch(snapshot: snapshot) }
+                guard snapshot.hasDisplayableData else { continue }
+                if snapshot.fiveHour != nil || snapshot.weekly != nil {
+                    return ProviderFetch(snapshot: ProviderUsageParsers.antigravityMerge(partial, snapshot))
+                }
+                if partial == nil { partial = snapshot }
             } catch let error as ProviderClientError {
                 if case .unauthorized = error { throw error }
                 last = error
@@ -1150,15 +1159,17 @@ nonisolated struct AntigravityClient: ProviderClient {
                 last = error
             }
         }
+        if let partial { return ProviderFetch(snapshot: partial) }
         if let last { throw last }
         return try nonEmpty(ProviderUsageParsers.antigravity("{}", plan: plan, now: Date()))
     }
 
-    /// Cloud Code only serves quota to the Antigravity Hub client family.
+    /// Cloud Code only serves quota to the Antigravity Hub client family, and leaves the Gemini group out of
+    /// the quota summary for older Hub versions.
     private func post(_ operation: String, _ url: String, _ tokens: AuthTokens, _ body: [String: Any],
                       http: URLSession) async throws -> ProviderResponse {
         try await ProviderHTTP.send(operation, ProviderRequest.post(url).bearer(tokens.accessToken)
-            .header("User-Agent", "antigravity/hub/2.9.1 darwin/arm64").json(body), session: http)
+            .header("User-Agent", "antigravity/hub/2.24.0 darwin/arm64").json(body), session: http)
     }
 }
 
