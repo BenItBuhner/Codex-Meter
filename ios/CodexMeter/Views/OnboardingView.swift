@@ -141,39 +141,63 @@ struct OnboardingView: View {
             .cardSurface()
 
             let listed = ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: query)
-            VStack(spacing: 0) {
-                if listed.isEmpty {
-                    Text("No providers match \"\(query)\".")
+            let groups = ProviderCatalog.splitByTesting(listed)
+            if listed.isEmpty {
+                Text("No providers match \"\(query)\".")
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, AppChrome.cardPadding)
+                    .cardSurface()
+            }
+            if !groups.tested.isEmpty {
+                providerCard(groups.tested)
+            }
+            // Providers nobody has checked against a real account yet: header above the card.
+            if !groups.untested.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(ProviderCatalog.untestedHeader)
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(.secondary)
-                        .padding(.vertical, 14)
-                }
-                ForEach(listed) { provider in
-                    let picked = selection.contains(provider)
-                    Button {
-                        if picked { selection.remove(provider) } else { selection.insert(provider) }
-                    } label: {
-                        HStack(spacing: 10) {
-                            ProviderPickerRow(provider: provider)
-                            Image(systemName: picked ? "checkmark.circle.fill" : "circle")
-                                .font(.title3)
-                                .foregroundStyle(picked ? Color.accentColor : Color(.tertiaryLabel))
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .pointerHighlight()
-                    .padding(.vertical, 10)
-                    .accessibilityAddTraits(picked ? .isSelected : [])
-                    .accessibilityIdentifier("onboarding-provider-\(provider.rawValue)")
-                    if provider != listed.last {
-                        Divider().padding(.leading, 36)
-                    }
+                        .padding(.horizontal, AppChrome.cardPadding)
+                    providerCard(groups.untested)
+                    Text(ProviderCatalog.untestedFooter)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, AppChrome.cardPadding)
                 }
             }
-            .padding(.horizontal, AppChrome.cardPadding)
-            .padding(.vertical, 4)
-            .cardSurface()
         }
+    }
+
+    private func providerCard(_ listed: [UsageProvider]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(listed) { provider in
+                let picked = selection.contains(provider)
+                Button {
+                    if picked { selection.remove(provider) } else { selection.insert(provider) }
+                } label: {
+                    HStack(spacing: 10) {
+                        ProviderPickerRow(provider: provider)
+                        Image(systemName: picked ? "checkmark.circle.fill" : "circle")
+                            .font(.title3)
+                            .foregroundStyle(picked ? Color.accentColor : Color(.tertiaryLabel))
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .pointerHighlight()
+                .padding(.vertical, 10)
+                .accessibilityAddTraits(picked ? .isSelected : [])
+                .accessibilityIdentifier("onboarding-provider-\(provider.rawValue)")
+                if provider != listed.last {
+                    Divider().padding(.leading, 36)
+                }
+            }
+        }
+        .padding(.horizontal, AppChrome.cardPadding)
+        .padding(.vertical, 4)
+        .cardSurface()
     }
 
     private func connect(_ provider: UsageProvider) -> some View {

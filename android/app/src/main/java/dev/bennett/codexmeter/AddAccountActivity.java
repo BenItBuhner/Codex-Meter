@@ -89,8 +89,29 @@ public final class AddAccountActivity extends AppCompatActivity {
         field.onText = onQuery;
         search.rows.add(field);
         page.sections.add(search);
-        GlassModel.Section list = GlassScreens.section(null);
-        for (UsageProvider provider : ProviderCatalog.pickerProviders(connected(context), query)) {
+        List<UsageProvider> providers = ProviderCatalog.pickerProviders(connected(context), query);
+        List<UsageProvider> tested = ProviderCatalog.tested(providers);
+        List<UsageProvider> untested = ProviderCatalog.untested(providers);
+        if (providers.isEmpty()) {
+            GlassModel.Section none = GlassScreens.section(null);
+            none.rows.add(GlassScreens.text("none", "No providers match."));
+            page.sections.add(none);
+        }
+        if (!tested.isEmpty()) {
+            page.sections.add(glassList(null, tested, onPick));
+        }
+        if (!untested.isEmpty()) {
+            GlassModel.Section list = glassList(ProviderCatalog.UNTESTED_HEADER, untested, onPick);
+            list.footer = ProviderCatalog.UNTESTED_FOOTER;
+            page.sections.add(list);
+        }
+        return page;
+    }
+
+    private static GlassModel.Section glassList(String header, List<UsageProvider> providers,
+            Pick onPick) {
+        GlassModel.Section list = GlassScreens.section(header);
+        for (UsageProvider provider : providers) {
             ProviderCatalog.Entry entry = ProviderCatalog.get(provider);
             GlassModel.Row row = GlassScreens.row(GlassModel.Row.Kind.LINK, provider.id,
                     provider.displayName, entry.pickerSummary());
@@ -100,11 +121,7 @@ public final class AddAccountActivity extends AppCompatActivity {
             row.onPress = () -> onPick.pick(provider);
             list.rows.add(row);
         }
-        if (list.rows.isEmpty()) {
-            list.rows.add(GlassScreens.text("none", "No providers match."));
-        }
-        page.sections.add(list);
-        return page;
+        return list;
     }
 
     static List<UsageProvider> connected(Context context) {

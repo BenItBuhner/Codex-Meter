@@ -109,6 +109,17 @@ public class ProviderParserTests
         Assert.Empty(UsageProvider.PickerProviders([], "zzzz"));
     }
 
+    [Fact]
+    public void PickerSplitsTestedFromUntested()
+    {
+        // Same six as Android's ProviderCatalog.TESTED and iOS's ProviderCatalog.tested.
+        Assert.Equal(
+            new[] { UsageProvider.Codex, UsageProvider.ClaudeCode, UsageProvider.Cursor, UsageProvider.Grok, UsageProvider.Antigravity, UsageProvider.OpencodeFree }.ToHashSet(),
+            UsageProvider.All.Where(p => p.IsTested).ToHashSet());
+        Assert.False(UsageProvider.Copilot.IsTested);
+        Assert.Equal("Untested", UsageProvider.UntestedHeader);
+    }
+
     // JSON
 
     [Fact]

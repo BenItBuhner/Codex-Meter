@@ -55,7 +55,14 @@ public static class AddAccountDialog
         {
             list.Items.Clear();
             var providers = UsageProvider.PickerProviders(connected, search.Text).Where(state.Supports).ToList();
-            foreach (var provider in providers) list.Items.Add(Row(provider));
+            foreach (var provider in providers.Where(p => p.IsTested)) list.Items.Add(Row(provider));
+            // Providers nobody has checked against a real account yet sit under their own header.
+            var untested = providers.Where(p => !p.IsTested).ToList();
+            if (untested.Count > 0)
+            {
+                list.Items.Add(GroupHeader());
+                foreach (var provider in untested) list.Items.Add(Row(provider));
+            }
             empty.Visibility = providers.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -66,7 +73,8 @@ public static class AddAccountDialog
         search.QuerySubmitted += (_, _) =>
         {
             Fill();
-            if (list.Items.Count == 1 && list.Items[0] is FrameworkElement { Tag: UsageProvider only })
+            var rows = list.Items.OfType<FrameworkElement>().Where(item => item.Tag is UsageProvider).ToList();
+            if (rows.Count == 1 && rows[0].Tag is UsageProvider only)
             {
                 chosen = only;
                 dialog.Hide();
@@ -88,6 +96,23 @@ public static class AddAccountDialog
         };
         await dialog.ShowAsync();
         return chosen;
+    }
+
+    /// <summary>The "Untested" header and its explanation, as one list item that can't be clicked.</summary>
+    private static ListViewItem GroupHeader()
+    {
+        var header = new StackPanel { Spacing = 2, Margin = new Thickness(0, 14, 0, 4) };
+        header.Children.Add(new TextBlock { Text = UsageProvider.UntestedHeader, Style = Cards.Style("BodyStrongTextBlockStyle") });
+        header.Children.Add(new TextBlock
+        {
+            Text = UsageProvider.UntestedFooter,
+            Style = Cards.Style("CaptionSecondaryTextStyle"),
+            TextWrapping = TextWrapping.Wrap,
+        });
+        var item = new ListViewItem { Content = header, IsEnabled = false, IsHitTestVisible = false, IsTabStop = false };
+        AutomationProperties.SetAutomationId(item, "AddAccountUntestedHeader");
+        AutomationProperties.SetHeadingLevel(item, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level2);
+        return item;
     }
 
     private static Grid Row(UsageProvider provider)

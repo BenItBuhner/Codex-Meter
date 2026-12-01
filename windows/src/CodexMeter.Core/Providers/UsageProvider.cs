@@ -164,6 +164,26 @@ public sealed record UsageProvider(string Id, string DisplayName, string Account
     }
 
     /// <summary>
+    /// Ids of the providers checked end to end against a real account. Add account lists them
+    /// first and puts every other provider under an "Untested" header. This is the one list to
+    /// change on Windows and Linux; Android reads <c>ProviderCatalog.TESTED</c> and iOS and macOS
+    /// read <c>ProviderCatalog.tested</c>, and each platform's tests pin the same set.
+    /// </summary>
+    public static readonly IReadOnlySet<string> TestedIds = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "codex", "claude_code", "cursor", "grok", "antigravity", "opencode_free",
+    };
+
+    /// <summary>The header over the providers nobody has checked against a real account yet.</summary>
+    public const string UntestedHeader = "Untested";
+
+    /// <summary>The line under that group.</summary>
+    public const string UntestedFooter = "These haven't been checked against a real account yet, so their numbers may be off.";
+
+    /// <summary>Whether this provider has been checked end to end against a real account.</summary>
+    public bool IsTested => TestedIds.Contains(Id);
+
+    /// <summary>
     /// Providers the Add account dialog offers: everything not already connected that this build
     /// can sign in to, in recommended order, narrowed by <paramref name="query"/> (matched against
     /// the name, account, company, meters and sign-in kind).

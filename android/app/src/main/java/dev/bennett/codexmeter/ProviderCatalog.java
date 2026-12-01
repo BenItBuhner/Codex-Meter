@@ -2,6 +2,7 @@ package dev.bennett.codexmeter;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 
@@ -136,7 +137,46 @@ public final class ProviderCatalog {
                     "https://oz.warp.dev/settings", true, false),
     };
 
+    /**
+     * Providers checked end to end against a real account. Add account lists them first as a
+     * plain list and puts every other provider under an "Untested" header. This is the one list
+     * to change on Android; iOS and macOS read {@code ProviderCatalog.tested} and Windows and
+     * Linux read {@code UsageProvider.Tested}, and each platform's tests pin the same set.
+     */
+    private static final EnumSet<UsageProvider> TESTED = EnumSet.of(
+            UsageProvider.CODEX, UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR,
+            UsageProvider.GROK, UsageProvider.ANTIGRAVITY, UsageProvider.OPENCODE_FREE);
+
+    /** The header over the providers nobody has checked against a real account yet. */
+    public static final String UNTESTED_HEADER = "Untested";
+    /** The line under that group. */
+    public static final String UNTESTED_FOOTER =
+            "These haven't been checked against a real account yet, so their numbers may be off.";
+
     private ProviderCatalog() {
+    }
+
+    /** Whether {@code provider} has been checked end to end against a real account. */
+    public static boolean isTested(UsageProvider provider) {
+        return TESTED.contains(provider);
+    }
+
+    /** The tested providers of {@code providers}, in the same order. */
+    public static List<UsageProvider> tested(List<UsageProvider> providers) {
+        List<UsageProvider> result = new ArrayList<>();
+        for (UsageProvider provider : providers) {
+            if (isTested(provider)) result.add(provider);
+        }
+        return result;
+    }
+
+    /** The untested providers of {@code providers}, in the same order. */
+    public static List<UsageProvider> untested(List<UsageProvider> providers) {
+        List<UsageProvider> result = new ArrayList<>();
+        for (UsageProvider provider : providers) {
+            if (!isTested(provider)) result.add(provider);
+        }
+        return result;
     }
 
     public static Entry get(UsageProvider provider) {

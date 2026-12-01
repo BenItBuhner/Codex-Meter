@@ -96,6 +96,28 @@ public final class ProviderParsersSelfTest {
         check(ProviderCatalog.pickerProviders(null, "cognition").containsAll(Arrays.asList(
                 UsageProvider.DEVIN, UsageProvider.WINDSURF)), "search matches the company");
         check(ProviderCatalog.pickerProviders(null, "zzzz").isEmpty(), "no match -> empty");
+        List<UsageProvider> testedSet = new java.util.ArrayList<>();
+        for (UsageProvider provider : UsageProvider.values()) {
+            if (ProviderCatalog.isTested(provider)) testedSet.add(provider);
+        }
+        check(new HashSet<>(testedSet).equals(new HashSet<>(Arrays.asList(
+                        UsageProvider.CODEX, UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR,
+                        UsageProvider.GROK, UsageProvider.ANTIGRAVITY,
+                        UsageProvider.OPENCODE_FREE))),
+                "tested providers match iOS ProviderCatalog.tested and Windows UsageProvider.Tested");
+        List<UsageProvider> all = ProviderCatalog.pickerProviders(null, "");
+        check(ProviderCatalog.tested(all).equals(Arrays.asList(UsageProvider.CODEX,
+                        UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR, UsageProvider.GROK,
+                        UsageProvider.ANTIGRAVITY, UsageProvider.OPENCODE_FREE)),
+                "Add account lists tested providers first, in recommended order");
+        check(ProviderCatalog.untested(all).size() == all.size() - 6
+                        && ProviderCatalog.untested(all).get(0) == UsageProvider.COPILOT,
+                "every other provider goes under Untested");
+        check(ProviderCatalog.untested(ProviderCatalog.pickerProviders(null, "github")).equals(
+                        Collections.singletonList(UsageProvider.COPILOT))
+                        && ProviderCatalog.tested(ProviderCatalog.pickerProviders(null, "grok"))
+                                .equals(Collections.singletonList(UsageProvider.GROK)),
+                "search reaches both groups");
     }
 
     private static void testProviderTabs() {
