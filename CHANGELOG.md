@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.9.0-alpha.40 — 2026-12-01
+
+### Changed
+
+- **Add account puts tested providers first.** Providers we've checked against a real account (Codex, Claude Code, Cursor, Grok, Antigravity and OpenCode Free) come first, and every other provider is in a second group under **Untested**, with a note that their numbers may be off. Search looks through both. All platforms.
+- **Antigravity's Claude and GPT limits are two cards.** The 5-hour and weekly limits for Claude and GPT models now show as separate cards, and Edit can show or hide each one. A card you hid before stays hidden. All platforms.
+
+### Fixed
+
+- **Antigravity shows Gemini again.** Google stopped sending the Gemini models group to the Antigravity version Codex Meter identified as, so only Claude and GPT showed (or nothing). Codex Meter now identifies as a current Antigravity version and, if Gemini is still missing, reads it from Antigravity's model list. The numbers fill in on the next refresh. All platforms.
+
 ## 2.9.0-alpha.39 — 2026-11-30
 
 ### Added
