@@ -607,19 +607,48 @@ public enum ProviderUsageParsers {
                 thirdShort = makeWindow((1 - third.fraction) * 100, 5 * Self.hour, epochSeconds(third.reset), now)
             }
         }
-        if let primary = thirdShort ?? thirdWeekly {
-            let secondary = thirdShort != nil ? thirdWeekly : nil
-            let reached = primary.usedPercent >= 100 || (secondary?.usedPercent ?? 0) >= 100
+        // Claude and GPT get a card per window, so 5-hour and weekly can be picked separately.
+        for (id, window) in [(antigravityThirdWeekly, thirdWeekly), (antigravityThirdShort, thirdShort)] {
+            guard let window else { continue }
+            let reached = window.usedPercent >= 100
             out.extras.insert(UsageLimit(
-                id: "third_party",
+                id: id,
                 name: "Claude and GPT models",
                 allowed: !reached,
                 limitReached: reached,
-                primary: primary,
-                secondary: secondary
+                primary: window,
+                secondary: nil
             ), at: 0)
         }
         return out.build()
+    }
+
+    public static let antigravityThirdShort = "third_party"
+    public static let antigravityThirdWeekly = "third_party_weekly"
+
+    /// Fills in Gemini's windows when the quota summary left them out: Cloud Code's daily host drops the
+    /// Gemini group for clients it considers outdated, while its per-model catalog still carries Gemini's
+    /// live numbers. The summary's own limits are kept.
+    public static func antigravityMerge(_ summary: UsageSnapshot?, _ models: UsageSnapshot) -> UsageSnapshot {
+        guard let summary else { return models }
+        if summary.fiveHour != nil || summary.weekly != nil || (models.fiveHour == nil && models.weekly == nil) {
+            return summary
+        }
+        let reached = (models.fiveHour?.usedPercent ?? 0) >= 100 || (models.weekly?.usedPercent ?? 0) >= 100
+        return UsageSnapshot(
+            planType: summary.planType,
+            allowed: !reached,
+            limitReached: reached,
+            fiveHour: models.fiveHour,
+            weekly: models.weekly,
+            monthly: summary.monthly,
+            resetCreditsAvailable: summary.resetCreditsAvailable,
+            additionalLimits: summary.additionalLimits,
+            usageCredits: summary.usageCredits,
+            spendControl: summary.spendControl,
+            includedValueUsd: summary.includedValueUsd,
+            fetchedAt: summary.fetchedAt
+        )
     }
 
     /// "gemini", "third" (Claude, GPT and other partner models) or "" for anything else.

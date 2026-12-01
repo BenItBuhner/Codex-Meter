@@ -251,7 +251,7 @@ public final class DashboardReorderActivity extends AppCompatActivity {
     private static String limitName(List<UsageLimit> limits, String key, String fallback) {
         for (UsageLimit limit : limits) {
             if (limit != null && DashboardSections.limitKey(limit).equals(key)) {
-                return limit.displayName();
+                return MainActivity.limitEditTitle(limit);
             }
         }
         return fallback;

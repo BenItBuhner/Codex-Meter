@@ -1620,6 +1620,20 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         return "Usage";
     }
 
+    /**
+     * A limit's name in a dashboard's Edit list. A limit with one window is one card, so its row
+     * names the window as the card does ("Claude and GPT models · Weekly").
+     */
+    static String limitEditTitle(UsageLimit limit) {
+        String name = limit.displayName();
+        if (limit.primary == null || limit.secondary != null) {
+            return name;
+        }
+        String cadence = cadenceLabel(limit.primary);
+        return name.toLowerCase(java.util.Locale.ROOT).contains(cadence.toLowerCase(java.util.Locale.ROOT))
+                ? name : name + " · " + cadence;
+    }
+
     static String limitTitle(UsageLimit limit) {
         if (limit.limitReached) {
             return limit.displayName() + " (limit reached)";

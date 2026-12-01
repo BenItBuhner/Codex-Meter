@@ -967,7 +967,8 @@ public sealed class AntigravityClient() : ProviderClient(UsageProvider.Antigravi
 {
     private const string Prod = "https://cloudcode-pa.googleapis.com";
     private const string Daily = "https://daily-cloudcode-pa.googleapis.com";
-    private static readonly string UserAgent = "antigravity/hub/2.9.1 "
+    // Cloud Code leaves the Gemini group out of the quota summary for older Hub versions.
+    private static readonly string UserAgent = "antigravity/hub/2.24.0 "
         + (OperatingSystem.IsMacOS() ? "darwin" : "linux") + "/"
         + (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "arm64" : "amd64");
 
@@ -1054,10 +1055,15 @@ public sealed class AntigravityClient() : ProviderClient(UsageProvider.Antigravi
             }
         }
         ProviderException? last = null;
-        string[] calls = [Daily + "/v1internal:retrieveUserQuotaSummary", Prod + "/v1internal:retrieveUserQuotaSummary",
-            Prod + "/v1internal:fetchAvailableModels", Prod + "/v1internal:retrieveUserQuota"];
+        // The daily host has the live numbers. Its catalog fills in Gemini when the summary leaves it out.
+        // Prod is a fallback only, since it reports Gemini as unused.
+        string[] calls = [Daily + "/v1internal:retrieveUserQuotaSummary", Daily + "/v1internal:fetchAvailableModels",
+            Prod + "/v1internal:retrieveUserQuotaSummary", Prod + "/v1internal:fetchAvailableModels",
+            Prod + "/v1internal:retrieveUserQuota"];
+        UsageSnapshot? partial = null;
         foreach (var url in calls)
         {
+            if (partial is not null && !url.StartsWith(Daily, StringComparison.Ordinal)) return new ProviderFetch(partial);
             try
             {
                 var body = project.Length == 0 ? new JsonObject() : new JsonObject { ["project"] = project };
@@ -1069,11 +1075,15 @@ public sealed class AntigravityClient() : ProviderClient(UsageProvider.Antigravi
                     continue;
                 }
                 var snapshot = ProviderUsageParsers.Antigravity(quota.Body, plan, context.Now());
-                if (snapshot.HasDisplayableData) return new ProviderFetch(snapshot);
+                if (!snapshot.HasDisplayableData) continue;
+                if (snapshot.FiveHour is not null || snapshot.Weekly is not null)
+                    return new ProviderFetch(ProviderUsageParsers.AntigravityMerge(partial, snapshot));
+                partial ??= snapshot;
             }
             catch (ProviderUnauthorizedException) { throw; }
             catch (ProviderException error) { last = error; }
         }
+        if (partial is not null) return new ProviderFetch(partial);
         if (last is not null) throw last;
         return NonEmpty(ProviderUsageParsers.Antigravity("{}", plan, context.Now()));
     }

@@ -314,11 +314,32 @@ public class ProviderParserTests
         Assert.Equal(25, snapshot.FiveHour?.UsedPercent);
         Assert.Equal(5 * 3600L, snapshot.FiveHour?.WindowSeconds);
         Assert.Equal(50, snapshot.Weekly?.UsedPercent);
+        // Claude and GPT get a 5-hour and a weekly card, so each can be picked in Edit.
         var third = snapshot.AdditionalLimits[0];
         Assert.Equal("Claude and GPT models", third.Name);
+        Assert.Equal("third_party", third.Id);
         Assert.Equal(100, third.Primary?.UsedPercent);
-        Assert.Equal(10, third.Secondary?.UsedPercent);
+        Assert.Null(third.Secondary);
         Assert.True(third.LimitReached);
+        var thirdWeekly = snapshot.AdditionalLimits[1];
+        Assert.Equal("third_party_weekly", thirdWeekly.Id);
+        Assert.Equal(10, thirdWeekly.Primary?.UsedPercent);
+        Assert.Equal(7 * 86400L, thirdWeekly.Primary?.WindowSeconds);
+        Assert.Null(thirdWeekly.Secondary);
+        Assert.False(thirdWeekly.LimitReached);
+        Assert.Equal("Claude and GPT models · Weekly", CodexMeter.Core.Models.DashboardSections.Label(
+            CodexMeter.Core.Models.DashboardSections.LimitKey(thirdWeekly), snapshot));
+        // The daily host's summary without the Gemini group, then its per-model catalog: Gemini comes from
+        // the catalog, Claude and GPT from the summary.
+        var partial = P.Antigravity("""{"groups":[{"displayName":"Claude and GPT models","buckets":[{"bucketId":"3p-weekly","window":"weekly","remainingFraction":1},{"bucketId":"3p-5h","window":"5h","remainingFraction":1}]}]}""", "Pro", Now);
+        Assert.Null(partial.FiveHour);
+        Assert.Equal(2, partial.AdditionalLimits.Count);
+        var catalog = P.Antigravity("""{"models":{"gemini-3-pro-high":{"quotaInfo":{"remainingFraction":0.7}},"claude-sonnet-4-6":{"quotaInfo":{"remainingFraction":1}}}}""", "Pro", Now);
+        var merged = P.AntigravityMerge(partial, catalog);
+        Assert.Equal(30, merged.FiveHour?.UsedPercent);
+        Assert.Equal(2, merged.AdditionalLimits.Count);
+        Assert.Equal("Pro", merged.PlanType);
+        Assert.Same(snapshot, P.AntigravityMerge(snapshot, catalog));
         // A bucket with no fraction, or a disabled one, is unknown rather than used up.
         Assert.False(P.Antigravity("""{"groups":[{"displayName":"Gemini Models","buckets":[{"bucketId":"gemini-weekly","resetTime":"2026-09-25T16:00:00Z"},{"bucketId":"gemini-5h","disabled":true,"remaining":{"remainingFraction":1}}]}]}""", "", Now).HasDisplayableData);
         var models = P.Antigravity("""{"models":{"gemini-3-pro-high":{"displayName":"Gemini 3 Pro","quotaInfo":{"remainingFraction":0.4,"resetTime":"2026-09-21T16:00:00Z"}},"gemini-3-flash":{"quotaInfo":{"remainingFraction":0.8}},"claude-sonnet-4-6":{"quotaInfo":{"remainingFraction":1}}}}""", "", Now);
