@@ -306,6 +306,7 @@ public final class ProviderAccountSlots {
     public static void forgetAll(Context context) {
         synchronized (STORE_LOCK) {
             prefs(context).edit().clear().commit();
+            SecureTokenStore.CHANGES.incrementAndGet();
         }
     }
 
@@ -373,6 +374,7 @@ public final class ProviderAccountSlots {
             edit.putString(provider.id + SUFFIX_ORDER, new JSONArray(order).toString());
         }
         edit.commit();
+        SecureTokenStore.CHANGES.incrementAndGet();
     }
 
     private static JSONObject find(JSONArray parked, String key) {

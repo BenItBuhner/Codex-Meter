@@ -16,11 +16,64 @@ final class AccountSwitcher {
     private AccountSwitcher() {
     }
 
-    /** The menu's items for Liquid Glass's pull-down menu. */
+    private static final class Loaded {
+        final int changes;
+        final List<ProviderAccountSlots.Account> accounts;
+
+        Loaded(int changes, List<ProviderAccountSlots.Account> accounts) {
+            this.changes = changes;
+            this.accounts = accounts;
+        }
+    }
+
+    private static final java.util.Map<UsageProvider, Loaded> CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<UsageProvider> LOADING =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The provider's accounts as last read, for Liquid Glass, which builds its screens on its render
+     * thread: reading them means Keystore decrypts under the token store's lock, which can wait
+     * seconds behind a refresh and stall the frame (and an activity's pause behind it). Reads on the
+     * housekeeping thread instead and calls {@code loaded} on the main thread when the list changed;
+     * until then returns the last list (or an empty one).
+     */
+    static List<ProviderAccountSlots.Account> cached(android.content.Context context,
+            UsageProvider provider, Runnable loaded) {
+        Loaded last = CACHE.get(provider);
+        int changes = SecureTokenStore.CHANGES.get();
+        if ((last == null || last.changes != changes) && LOADING.add(provider)) {
+            android.content.Context app = context.getApplicationContext();
+            MainActivity.housekeeping(() -> {
+                try {
+                    int before = SecureTokenStore.CHANGES.get();
+                    List<ProviderAccountSlots.Account> fresh = ProviderAccountSlots.accounts(app, provider);
+                    Loaded previous = CACHE.put(provider, new Loaded(before, fresh));
+                    if (previous == null || !signature(previous.accounts).equals(signature(fresh))) {
+                        new android.os.Handler(android.os.Looper.getMainLooper()).post(loaded);
+                    }
+                } finally {
+                    LOADING.remove(provider);
+                }
+            });
+        }
+        return last == null ? new ArrayList<>() : last.accounts;
+    }
+
+    private static String signature(List<ProviderAccountSlots.Account> accounts) {
+        StringBuilder out = new StringBuilder();
+        for (ProviderAccountSlots.Account a : accounts) {
+            out.append(a.key).append('|').append(a.label).append('|').append(a.plan).append('|')
+                    .append(a.active).append('\n');
+        }
+        return out.toString();
+    }
+
+    /** The menu's items for Liquid Glass's pull-down menu, from {@link #cached}. */
     static List<GlassModel.MenuItem> glassMenu(MainActivity activity, UsageProvider provider,
-            Runnable manage) {
+            List<ProviderAccountSlots.Account> accounts, Runnable manage) {
         List<GlassModel.MenuItem> items = new ArrayList<>();
-        for (ProviderAccountSlots.Account account : ProviderAccountSlots.accounts(activity, provider)) {
+        for (ProviderAccountSlots.Account account : accounts) {
             items.add(GlassModel.MenuItem.choice(account.label,
                     account.plan.isEmpty() ? null : account.plan, account.active,
                     () -> switchTo(activity, provider, account)));

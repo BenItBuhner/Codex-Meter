@@ -487,10 +487,12 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
         // Edit comes first in the bar, from editSections(); the account switcher, then Settings
         if (!main().onPriorityTab()) {
             UsageProvider provider = main().glassProvider();
-            if (ProviderAccounts.isSignedIn(activity, provider)) {
+            // Read on the housekeeping thread: this runs on the render thread (see cached()).
+            List<ProviderAccountSlots.Account> list = AccountSwitcher.cached(activity, provider, this::changed);
+            if (!list.isEmpty()) {
                 MenuEntry accounts = new MenuEntry("Accounts", "personCircle", false,
                         () -> openSettings(GlassScreens.PREFIX + "provider:" + provider.id, false));
-                accounts.menu = AccountSwitcher.glassMenu(main(), provider,
+                accounts.menu = AccountSwitcher.glassMenu(main(), provider, list,
                         () -> openSettings(GlassScreens.PREFIX + "provider:" + provider.id, false));
                 menu.add(accounts);
             }

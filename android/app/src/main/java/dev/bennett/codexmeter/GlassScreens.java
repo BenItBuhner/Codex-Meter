@@ -495,7 +495,8 @@ final class GlassScreens {
             Section account = section(signedIn ? "Accounts" : "Account");
             if (signedIn) {
                 // Every account, a check on the one the dashboard shows; tap another to show it.
-                List<ProviderAccountSlots.Account> accounts = ProviderAccountSlots.accounts(c, provider);
+                List<ProviderAccountSlots.Account> accounts =
+                        AccountSwitcher.cached(c, provider, this::changed);
                 for (ProviderAccountSlots.Account a : accounts) {
                     Row r = row(Row.Kind.RADIO, "account:" + a.key, a.label, a.plan);
                     r.checked = a.active;
@@ -544,7 +545,7 @@ final class GlassScreens {
 
             if (signedIn) {
                 Section out = section(null);
-                boolean several = ProviderAccountSlots.hasOthers(c, provider);
+                boolean several = AccountSwitcher.cached(c, provider, this::changed).size() > 1;
                 String who = ProviderAccounts.email(c, provider);
                 Row signOut = row(Row.Kind.ACTION, "sign_out",
                         several && !who.isEmpty() ? "Sign out of " + who : "Sign out", null);

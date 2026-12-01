@@ -26,6 +26,9 @@ public final class SecureTokenStore {
      * which the screens did on the main thread for every provider on every redraw; the answer only
      * changes on save and clear, which keep it current.
      */
+    /** Bumps on every save or clear, so screens can tell their cached account list is old. */
+    static final java.util.concurrent.atomic.AtomicInteger CHANGES =
+            new java.util.concurrent.atomic.AtomicInteger();
     private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> SIGNED_IN =
             new java.util.concurrent.ConcurrentHashMap<>();
     private static final String PREFS = "secure_auth_v1";
@@ -118,6 +121,7 @@ public final class SecureTokenStore {
                 throw new Exception("Could not persist encrypted credentials.");
             }
             SIGNED_IN.put(prefsName(provider), authTokens.isUsable());
+            CHANGES.incrementAndGet();
         }
     }
 
@@ -152,6 +156,7 @@ public final class SecureTokenStore {
         DemoMode.clear(context, provider);
         synchronized (LOCK) {
             SIGNED_IN.put(prefsName(provider), false);
+            CHANGES.incrementAndGet();
             context.getSharedPreferences(prefsName(provider), 0).edit().clear().commit();
             try {
                 KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
