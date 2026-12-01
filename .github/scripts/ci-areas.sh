@@ -15,6 +15,13 @@
 # don't know, or a shared one, goes into every area's key. Two checkouts with the same key give
 # that area's checks the same inputs, so CI can reuse a pass instead of running them again
 # (.github/scripts/ci-reuse.sh). Self-test: .github/scripts/ci-areas-test.sh.
+#
+# The app version is left out of the keys: in the files that write it down (VERSION_FILES, the
+# same ones release-invariants.sh checks), the current versionName is hashed as a placeholder. So
+# a release bump that only changes the version (and CHANGELOG.md, which no gate job reads) keeps
+# every key and reuses the pass of the code it ships. release-invariants.sh runs on every gate run
+# to check that the version agrees everywhere and has changelog notes. A file that still has
+# another version, or any other edit, changes its key as usual.
 set -uo pipefail
 
 MODE="${1:?gate or ios}"
@@ -35,7 +42,7 @@ classify_gate() {
     # Other workflows and their data, and the scripts only they use, run outside the gate.
     .github/workflows/*|.github/app-session-shots/*|.github/open-routing/*|.github/update-proof/*) R="" ;;
     .github/scripts/wait-for-gate-macos.sh|.github/scripts/release-tested.sh|.github/dependabot.yml) R="" ;;
-    .github/scripts/cancel-merged-pr-macos-runs.sh) R="" ;;
+    .github/scripts/cancel-merged-pr-macos-runs.sh|.github/scripts/preempt-optional-macos.sh) R="" ;;
     .github/scripts/payload.sh) R=android ;;
     .github/*) R=ALL WHY="unclassified workflow file $1" ;;
     .swiftlint.yml) R=apple ;;
@@ -44,8 +51,8 @@ classify_gate() {
     # The desktop core and the provider icons are shared by the Windows and Linux apps.
     windows/src/CodexMeter.Core/*|windows/tests/CodexMeter.Core.Tests/*|windows/src/CodexMeter.App/Assets/ProviderIcons.g.cs)
       R="windows linux" ;;
-    # The release job reads CHANGELOG.md; no build or test reads any other Markdown file.
-    CHANGELOG.md) R=android ;;
+    # No build or test reads Markdown. release-invariants.sh checks CHANGELOG.md has notes for the
+    # version, and the gate's "Changed areas" job runs it on every run.
     *.md|LICENSE|.gitignore|.gitattributes|docs/*) R="" ;;
     android/*) R=android ;;
     windows/*) R=windows ;;
@@ -81,13 +88,31 @@ out() {
   exit 0
 }
 
+# Where the app version is written down; keep in step with release-invariants.sh.
+VERSION_FILES=(
+  android/app/build.gradle.kts android/wear/build.gradle.kts android/build.sh
+  android/app/src/main/java/dev/bennett/codexmeter/AppConstants.java
+  ios/CodexMeter.xcodeproj/project.pbxproj macos/CodexMeterMac.xcodeproj/project.pbxproj
+  windows/Directory.Build.props linux/Directory.Build.props
+)
+
 if [[ "${2:-}" == --keys ]]; then
+  # The version this checkout ships (from the staged android/app/build.gradle.kts).
+  version="$(git show :android/app/build.gradle.kts 2>/dev/null | awk -F'"' '/versionName = "/ { print $2; exit }')"
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z]+\.[0-9]+)?$ ]] || version=""
+  declare -A versioned
+  for f in "${VERSION_FILES[@]}"; do versioned[$f]=1; done
   # One line per tracked file (mode, blob hash, path) into each key the file feeds.
   declare -A lines
   for area in "${AREAS[@]}"; do lines[$area]=""; done
   index="$(git ls-files -s)" || { echo "git ls-files failed" >&2; exit 1; }
   while IFS= read -r line; do
     path="${line#*$'\t'}"
+    if [[ -n "$version" && -n "${versioned[$path]:-}" ]]; then
+      # Same mode and path; the hash is of the staged file with the version as a placeholder.
+      blob="$(git show ":$path" | sed "s/${version//./\\.}/@VERSION@/g" | git hash-object --stdin)" || blob=unreadable
+      line="${line%% *} $blob 0"$'\t'"$path"
+    fi
     "classify_$MODE" "$path"
     if [[ "$R" == ALL ]]; then
       for area in "${AREAS[@]}"; do lines[$area]+="$line"$'\n'; done

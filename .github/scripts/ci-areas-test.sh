@@ -31,9 +31,10 @@ check gate "windows linux" windows/src/CodexMeter.App/Assets/ProviderIcons.g.cs
 check gate "apple windows linux" ios/CodexMeterCore/Tests/CodexMeterCoreTests/Fixtures/usage.json
 check gate "android windows" android/app/build.gradle.kts windows/README.md windows/installer/setup.iss
 check gate "none" README.md docs/ci.md LICENSE
+check gate "none" CHANGELOG.md
 check gate "none" android/README.md windows/README.md ios/README.md
 check gate "none" .github/workflows/ios-ci.yml .github/scripts/wait-for-gate-macos.sh .github/scripts/release-tested.sh
-check gate "none" .github/scripts/cancel-merged-pr-macos-runs.sh
+check gate "none" .github/scripts/cancel-merged-pr-macos-runs.sh .github/scripts/preempt-optional-macos.sh
 check gate "all" .github/workflows/ci.yml
 check gate "all" android/tests/fixtures/codex-usage.json
 check gate "all" release-invariants.sh
@@ -87,5 +88,12 @@ key_check "Android file made executable" "android" 'chmod +x android/a'
 key_check "gate workflow edited" "android apple windows linux" 'echo 1 > .github/workflows/ci.yml'
 key_check "unknown file added" "android apple windows linux" 'echo 1 > top.txt'
 key_check "Linux file removed" "linux" 'git rm -qf linux/e'
+# A release bump changes only the version, so every key stays (release-invariants.sh checks it).
+(cd "$repo" && mkdir -p android/app && printf 'versionName = "2.9.0-alpha.1"\nimplementation("x:y:2.9.0")\n' > android/app/build.gradle.kts \
+  && printf '<Version>2.9.0-alpha.1</Version>\n' > windows/Directory.Build.props && touch CHANGELOG.md && git add -A)
+bump='sed -i "s/2\.9\.0-alpha\.1/2.9.0-alpha.2/" android/app/build.gradle.kts windows/Directory.Build.props'
+key_check "version bumped everywhere, changelog written" "" "$bump; echo notes >> CHANGELOG.md"
+key_check "version bumped back in one file only" "windows" 'sed -i "s/2\.9\.0-alpha\.2/2.9.0-alpha.1/" windows/Directory.Build.props'
+key_check "dependency version in a version file edited" "android" 'sed -i "s/x:y:2\.9\.0/x:y:2.9.1/" android/app/build.gradle.kts'
 
 exit "$failed"
