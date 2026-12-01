@@ -684,15 +684,42 @@ public final class ProviderUsageParsers {
                 thirdShort = window((1.0 - third) * 100.0, 5 * HOUR, epochSeconds(thirdReset), now);
             }
         }
-        if (thirdShort != null || thirdWeekly != null) {
-            UsageWindow primary = thirdShort != null ? thirdShort : thirdWeekly;
-            UsageWindow secondary = thirdShort != null ? thirdWeekly : null;
-            boolean reached = primary.usedPercent >= 100
-                    || (secondary != null && secondary.usedPercent >= 100);
-            out.extras.add(0, new UsageLimit("third_party", "Claude and GPT models", "",
-                    !reached, reached, primary, secondary));
+        // Claude and GPT get a card per window, so 5-hour and weekly can be picked separately.
+        if (thirdWeekly != null) {
+            boolean reached = thirdWeekly.usedPercent >= 100;
+            out.extras.add(0, new UsageLimit(ANTIGRAVITY_THIRD_WEEKLY, "Claude and GPT models", "",
+                    !reached, reached, thirdWeekly, null));
+        }
+        if (thirdShort != null) {
+            boolean reached = thirdShort.usedPercent >= 100;
+            out.extras.add(0, new UsageLimit(ANTIGRAVITY_THIRD_SHORT, "Claude and GPT models", "",
+                    !reached, reached, thirdShort, null));
         }
         return out.build();
+    }
+
+    static final String ANTIGRAVITY_THIRD_SHORT = "third_party";
+    static final String ANTIGRAVITY_THIRD_WEEKLY = "third_party_weekly";
+
+    /**
+     * Fills in Gemini's windows when the quota summary left them out: Cloud Code's daily host
+     * drops the Gemini group for clients it considers outdated, while its per-model catalog
+     * still carries Gemini's live numbers. The summary's own limits are kept.
+     */
+    public static UsageSnapshot antigravityMerge(UsageSnapshot summary, UsageSnapshot models) {
+        if (summary == null) return models;
+        if (models == null || summary.fiveHour != null || summary.weekly != null
+                || (models.fiveHour == null && models.weekly == null)) {
+            return summary;
+        }
+        boolean reached = reachedWindow(models.fiveHour) || reachedWindow(models.weekly);
+        return new UsageSnapshot(summary.planType, !reached, reached, models.fiveHour, models.weekly,
+                summary.monthly, summary.additionalLimits, summary.usageCredits, -1,
+                summary.fetchedAtMillis);
+    }
+
+    private static boolean reachedWindow(UsageWindow window) {
+        return window != null && window.usedPercent >= 100;
     }
 
     /** "gemini", "third" (Claude, GPT and other partner models) or "" for anything else. */

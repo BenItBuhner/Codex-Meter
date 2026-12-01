@@ -560,13 +560,35 @@ public static class ProviderUsageParsers
             if (gemini is { } g) output.ShortWindow = MakeWindow((1 - g.Fraction) * 100, 5 * Hour, EpochSeconds(g.Reset), now);
             if (third is { } t) thirdShort = MakeWindow((1 - t.Fraction) * 100, 5 * Hour, EpochSeconds(t.Reset), now);
         }
-        if ((thirdShort ?? thirdWeekly) is { } primary)
+        // Claude and GPT get a card per window, so 5-hour and weekly can be picked separately.
+        if (thirdWeekly is not null)
         {
-            var secondary = thirdShort is not null ? thirdWeekly : null;
-            var reached = primary.UsedPercent >= 100 || (secondary?.UsedPercent ?? 0) >= 100;
-            output.Extras.Insert(0, new UsageLimit("third_party", "Claude and GPT models", "", !reached, reached, primary, secondary));
+            var reached = thirdWeekly.UsedPercent >= 100;
+            output.Extras.Insert(0, new UsageLimit(AntigravityThirdWeekly, "Claude and GPT models", "", !reached, reached, thirdWeekly, null));
+        }
+        if (thirdShort is not null)
+        {
+            var reached = thirdShort.UsedPercent >= 100;
+            output.Extras.Insert(0, new UsageLimit(AntigravityThirdShort, "Claude and GPT models", "", !reached, reached, thirdShort, null));
         }
         return output.Build();
+    }
+
+    public const string AntigravityThirdShort = "third_party";
+    public const string AntigravityThirdWeekly = "third_party_weekly";
+
+    /// <summary>
+    /// Fills in Gemini's windows when the quota summary left them out: Cloud Code's daily host drops the Gemini
+    /// group for clients it considers outdated, while its per-model catalog still carries Gemini's live numbers.
+    /// The summary's own limits are kept.
+    /// </summary>
+    public static UsageSnapshot AntigravityMerge(UsageSnapshot? summary, UsageSnapshot models)
+    {
+        if (summary is null) return models;
+        if (summary.FiveHour is not null || summary.Weekly is not null || (models.FiveHour is null && models.Weekly is null))
+            return summary;
+        var reached = (models.FiveHour?.UsedPercent ?? 0) >= 100 || (models.Weekly?.UsedPercent ?? 0) >= 100;
+        return summary with { FiveHour = models.FiveHour, Weekly = models.Weekly, Allowed = !reached, LimitReached = reached };
     }
 
     /// <summary>"gemini", "third" (Claude, GPT and other partner models) or "" for anything else.</summary>

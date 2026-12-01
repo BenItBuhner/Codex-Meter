@@ -234,11 +234,31 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(snapshot.fiveHour?.usedPercent, 25)
         XCTAssertEqual(snapshot.fiveHour?.windowSeconds, 5 * 3600)
         XCTAssertEqual(snapshot.weekly?.usedPercent, 50)
-        let third = try XCTUnwrap(snapshot.additionalLimits.first)
+        // Claude and GPT get a 5-hour and a weekly card, so each can be picked in Edit.
+        XCTAssertEqual(snapshot.additionalLimits.count, 2)
+        let third = snapshot.additionalLimits[0]
         XCTAssertEqual(third.name, "Claude and GPT models")
+        XCTAssertEqual(third.id, "third_party")
         XCTAssertEqual(third.primary?.usedPercent, 100)
-        XCTAssertEqual(third.secondary?.usedPercent, 10)
+        XCTAssertNil(third.secondary)
         XCTAssertTrue(third.limitReached)
+        let thirdWeekly = snapshot.additionalLimits[1]
+        XCTAssertEqual(thirdWeekly.id, "third_party_weekly")
+        XCTAssertEqual(thirdWeekly.primary?.usedPercent, 10)
+        XCTAssertEqual(thirdWeekly.primary?.windowSeconds, 7 * 86_400)
+        XCTAssertNil(thirdWeekly.secondary)
+        XCTAssertFalse(thirdWeekly.limitReached)
+        // The daily host's summary without the Gemini group, then its per-model catalog: Gemini comes
+        // from the catalog, Claude and GPT from the summary.
+        let partial = ProviderUsageParsers.antigravity(#"{"groups":[{"displayName":"Claude and GPT models","buckets":[{"bucketId":"3p-weekly","window":"weekly","remainingFraction":1},{"bucketId":"3p-5h","window":"5h","remainingFraction":1}]}]}"#, plan: "Pro", now: now)
+        XCTAssertNil(partial.fiveHour)
+        XCTAssertEqual(partial.additionalLimits.count, 2)
+        let catalog = ProviderUsageParsers.antigravity(#"{"models":{"gemini-3-pro-high":{"quotaInfo":{"remainingFraction":0.7}},"claude-sonnet-4-6":{"quotaInfo":{"remainingFraction":1}}}}"#, plan: "Pro", now: now)
+        let merged = ProviderUsageParsers.antigravityMerge(partial, catalog)
+        XCTAssertEqual(merged.fiveHour?.usedPercent, 30)
+        XCTAssertEqual(merged.additionalLimits.count, 2)
+        XCTAssertEqual(merged.planType, "Pro")
+        XCTAssertEqual(ProviderUsageParsers.antigravityMerge(snapshot, catalog), snapshot)
         // A bucket with no fraction, or a disabled one, is unknown rather than used up.
         XCTAssertFalse(ProviderUsageParsers.antigravity(#"{"groups":[{"displayName":"Gemini Models","buckets":[{"bucketId":"gemini-weekly","resetTime":"2026-09-25T16:00:00Z"},{"bucketId":"gemini-5h","disabled":true,"remaining":{"remainingFraction":1}}]}]}"#, plan: "", now: now).hasDisplayableData)
         let models = ProviderUsageParsers.antigravity(#"{"models":{"gemini-3-pro-high":{"displayName":"Gemini 3 Pro","quotaInfo":{"remainingFraction":0.4,"resetTime":"2026-09-21T16:00:00Z"}},"gemini-3-flash":{"quotaInfo":{"remainingFraction":0.8}},"claude-sonnet-4-6":{"quotaInfo":{"remainingFraction":1}}}}"#, plan: "", now: now)

@@ -849,7 +849,7 @@ final class GlassScreens {
         private static String limitName(List<UsageLimit> limits, String key) {
             for (UsageLimit limit : limits) {
                 if (limit != null && DashboardSections.limitKey(limit).equals(key)) {
-                    return limit.displayName();
+                    return MainActivity.limitEditTitle(limit);
                 }
             }
             return "Additional limit";

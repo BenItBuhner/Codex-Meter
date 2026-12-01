@@ -405,7 +405,8 @@ public final class ProviderClients {
         static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
         static final String PROD = "https://cloudcode-pa.googleapis.com";
         static final String DAILY = "https://daily-cloudcode-pa.googleapis.com";
-        static final String USER_AGENT = "antigravity/hub/2.9.1 linux/arm64";
+        // Cloud Code leaves the Gemini group out of the quota summary for older Hub versions.
+        static final String USER_AGENT = "antigravity/hub/2.24.0 linux/arm64";
 
         Antigravity() {
             super(UsageProvider.ANTIGRAVITY);
@@ -525,11 +526,17 @@ public final class ProviderClients {
             JSONObject body = project.isEmpty() ? new JSONObject()
                     : new JSONObject().put("project", project);
             Exception last = null;
+            // The daily host has the live numbers. Its catalog fills in Gemini when the summary
+            // leaves it out. Prod is a fallback only, since it reports Gemini as unused.
             String[] calls = {DAILY + "/v1internal:retrieveUserQuotaSummary",
+                    DAILY + "/v1internal:fetchAvailableModels",
                     PROD + "/v1internal:retrieveUserQuotaSummary",
                     PROD + "/v1internal:fetchAvailableModels",
                     PROD + "/v1internal:retrieveUserQuota"};
+            UsageSnapshot partial = null;
             for (String url : calls) {
+                boolean daily = url.startsWith(DAILY);
+                if (partial != null && !daily) return partial;
                 try {
                     ProviderHttp.Response quota = send(context, "antigravity_usage", url, tokens,
                             body);
@@ -541,13 +548,18 @@ public final class ProviderClients {
                     }
                     UsageSnapshot snapshot = ProviderUsageParsers.antigravity(quota.body, plan,
                             now());
-                    if (snapshot.hasDisplayableData()) return snapshot;
+                    if (!snapshot.hasDisplayableData()) continue;
+                    if (snapshot.fiveHour != null || snapshot.weekly != null) {
+                        return ProviderUsageParsers.antigravityMerge(partial, snapshot);
+                    }
+                    if (partial == null) partial = snapshot;
                 } catch (Unauthorized unauthorized) {
                     throw unauthorized;
                 } catch (Exception exception) {
                     last = exception;
                 }
             }
+            if (partial != null) return partial;
             if (last != null) throw last;
             return nonEmpty(ProviderUsageParsers.antigravity("{}", plan, now()));
         }

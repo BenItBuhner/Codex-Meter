@@ -84,11 +84,22 @@ public static class DashboardSections
         return ResolveOrder(savedOrder, Available(snapshot, hasResetCredits, includeHistory, providerId)).Where(k => !hiddenKeys.Contains(k)).ToList();
     }
 
+    /// <summary>
+    /// A limit with one window is one card, so its Edit row names the window as the card does
+    /// ("Claude and GPT models · Weekly").
+    /// </summary>
+    private static string LimitLabel(UsageLimit limit)
+    {
+        if (limit.Primary is not { } window || limit.Secondary is not null) return limit.DisplayName;
+        var cadence = Formatting.UsageFormat.WindowName(window.WindowSeconds);
+        return limit.DisplayName.Contains(cadence, StringComparison.OrdinalIgnoreCase) ? limit.DisplayName : $"{limit.DisplayName} · {cadence}";
+    }
+
     /// <summary>Edit dashboard's name for a card.</summary>
     public static string Label(string key, UsageSnapshot? snapshot)
     {
         if (IsLimitKey(key))
-            return snapshot?.AdditionalLimits.FirstOrDefault(l => LimitKey(l) == key)?.DisplayName ?? "Additional limit";
+            return snapshot?.AdditionalLimits.FirstOrDefault(l => LimitKey(l) == key) is { } limit ? LimitLabel(limit) : "Additional limit";
         return key switch
         {
             FiveHour => snapshot?.FiveHour is { } window ? Formatting.UsageFormat.WindowName(window.WindowSeconds) + " limit" : "5-hour limit",
