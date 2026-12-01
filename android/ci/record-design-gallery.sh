@@ -553,7 +553,7 @@ open_account_menu() {
   if tap_desc "Accounts" 2>/dev/null; then return 0; fi
   local d
   d="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
-  adb shell input tap $(( W - 92 * d / 160 )) $(( 56 * d / 160 ))
+  adb shell input tap $(( W - 92 * d / 160 )) $(( 84 * d / 160 ))
 }
 
 pick_personal_account() {
@@ -561,7 +561,7 @@ pick_personal_account() {
   local d
   d="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
   # Liquid Glass's pull-down menu: the second row (the first is the checked work account)
-  adb shell input tap $(( W - 150 * d / 160 )) $(( 150 * d / 160 ))
+  adb shell input tap $(( W - 150 * d / 160 )) $(( 198 * d / 160 ))
 }
 
 accounts_scenes() {

@@ -47,6 +47,10 @@ final class AccountSwitcher {
             item.setChecked(account.active);
         }
         menu.setGroupCheckable(1, true, true);
+        // a line between the accounts and Add account / Manage accounts
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            menu.setGroupDividerEnabled(true);
+        }
         menu.add(2, 1000, 1000, "Add account");
         menu.add(2, 1001, 1001, "Manage accounts");
         popup.setOnMenuItemClickListener(item -> {
