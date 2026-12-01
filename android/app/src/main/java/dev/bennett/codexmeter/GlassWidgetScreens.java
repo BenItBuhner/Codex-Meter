@@ -316,6 +316,7 @@ final class GlassWidgetScreens {
         private int accent;
         private int display;
         private boolean percentSymbol;
+        private int barTiming;
         private byte[] preview;
 
         Home(GlassScreens screens, int appWidgetId, Runnable done) {
@@ -340,6 +341,9 @@ final class GlassWidgetScreens {
             accent = indexOf(WidgetOptionCatalog.ACCENT_VALUES, saved.accent);
             display = indexOf(WidgetOptionCatalog.DISPLAY_VALUES, saved.displayMode);
             percentSymbol = saved.showPercentSymbol;
+            for (int i = 0; i < WidgetOptionCatalog.BAR_TIMING_VALUES.length; i++) {
+                if (WidgetOptionCatalog.BAR_TIMING_VALUES[i].equals(saved.resetMode)) barTiming = i;
+            }
             List<String> available = WidgetMeters.availableKeys(null);
             List<String> chosen = WidgetMeters.resolveVisibleForWidget(saved.effectiveVisibleMeters(), available,
                     saved.metricMode);
@@ -469,6 +473,8 @@ final class GlassWidgetScreens {
             Section content = GlassScreens.section("Content");
             content.rows.add(choice("display", "Percentage", WidgetOptionCatalog.DISPLAY_LABELS, display,
                     i -> display = i));
+            content.rows.add(choice("barTiming", "Reset and expiry format",
+                    WidgetOptionCatalog.BAR_TIMING_LABELS, barTiming, i -> barTiming = i));
             content.rows.add(toggle("symbol", "Show % symbol", percentSymbol, on -> {
                 percentSymbol = on;
                 redraw();
@@ -553,7 +559,7 @@ final class GlassWidgetScreens {
             return new WidgetOptions(WidgetOptionCatalog.STYLE_VALUES[style],
                     WidgetOptions.DENSITY_AUTO, WidgetOptions.SURFACE_ONE_UI, WidgetOptions.GRAPHIC_AUTO,
                     WidgetOptionCatalog.THEME_VALUES[theme], WidgetOptionCatalog.ACCENT_VALUES[accent], opacity,
-                    WidgetOptions.RESET_HIDDEN, WidgetOptionCatalog.DISPLAY_VALUES[display],
+                    WidgetOptionCatalog.BAR_TIMING_VALUES[barTiming], WidgetOptionCatalog.DISPLAY_VALUES[display],
                     WidgetOptions.METRIC_BOTH, false, false, false, false, false, false)
                     .withPercentSymbol(percentSymbol)
                     .withVisibleMeters(WidgetMeters.serialize(ordered));

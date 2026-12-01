@@ -13,6 +13,9 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.RelativeSizeSpan;
 import android.util.Log;
 import android.util.SizeF;
 import android.util.TypedValue;
@@ -207,7 +210,7 @@ public final class WidgetRenderer {
         } else if (STYLE_FOUR_DIALS.equals(style)) {
             renderFourDials(context, remoteViews, widgetOptions, dark, slots);
         } else if (STYLE_BATTERY_LIST.equals(style)) {
-            renderBatteryList(context, remoteViews, widgetOptions, dark, slots);
+            renderBatteryList(context, remoteViews, widgetOptions, dark, slots, currentWidth(context, bundle));
         } else if (WidgetOptions.STYLE_DIALS.equals(style)) {
             renderGraphic(context, remoteViews, widgetOptions, dark, state, false, tier, slots);
         } else if (WidgetOptions.STYLE_MINIMAL.equals(style)) {
@@ -592,7 +595,7 @@ public final class WidgetRenderer {
     }
 
     private static void renderBatteryList(Context context, RemoteViews remoteViews,
-            WidgetOptions options, boolean dark, List<MeterSlot> slots) {
+            WidgetOptions options, boolean dark, List<MeterSlot> slots, int width) {
         int textColor = WidgetGraphics.mainTextColor(dark);
         int accent = WidgetGraphics.accentColor(context, options.accent, dark);
         int track = WidgetGraphics.trackColor(context, dark);
@@ -632,7 +635,15 @@ public final class WidgetRenderer {
             int max = slot.progressMax > 0 ? slot.progressMax : 100;
             remoteViews.setProgressBar(progressIds[index], max,
                     Math.max(0, slot.progress), false);
-            remoteViews.setTextViewText(valueIds[index], slot.valueText);
+            long now = System.currentTimeMillis();
+            String detail = WidgetBarTiming.detail(context, options.resetMode, slot.detailAt, now, width);
+            if (detail.isEmpty()) {
+                remoteViews.setTextViewText(valueIds[index], slot.valueText);
+            } else {
+                SpannableString text = new SpannableString(detail + " · " + slot.valueText);
+                text.setSpan(new RelativeSizeSpan(0.82f), 0, detail.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                remoteViews.setTextViewText(valueIds[index], text);
+            }
             remoteViews.setTextColor(valueIds[index], textColor);
             remoteViews.setImageViewResource(iconIds[index], slot.iconRes);
             remoteViews.setInt(iconIds[index], "setColorFilter", Color.WHITE);
@@ -713,7 +724,8 @@ public final class WidgetRenderer {
         int resetCount = credits == null ? 0 : credits.availableCount;
         ArrayList<MeterSlot> slots = new ArrayList<>();
         for (String key : visible) {
-            MeterSlot slot = buildSlot(key, snapshot, state, options, resetCount);
+            MeterSlot slot = buildSlot(key, snapshot, state, options, resetCount, credits != null && provider == UsageProvider.CODEX
+                        ? credits.nextExpiryMillis(System.currentTimeMillis()) : 0L);
             if (slot == null) {
                 // Keep the reserved slot so a toggled-on meter never collapses away.
                 slot = blankSlot(key, snapshot);
@@ -747,7 +759,8 @@ public final class WidgetRenderer {
                     : null;
             int resetCount = credits == null ? 0 : credits.availableCount;
             for (String key : keys) {
-                MeterSlot slot = buildSlot(key, snapshot, state, options, resetCount);
+                MeterSlot slot = buildSlot(key, snapshot, state, options, resetCount, credits != null && provider == UsageProvider.CODEX
+                        ? credits.nextExpiryMillis(System.currentTimeMillis()) : 0L);
                 if (slot == null) slot = blankSlot(key, snapshot);
                 // Battery-list rows name the meter when a provider has two, or when it is not a usage window.
                 boolean named = STYLE_BATTERY_LIST.equals(visualStyle) && (perProvider > 1 || !slot.usage);
@@ -756,7 +769,7 @@ public final class WidgetRenderer {
                         : slot.valueText;
                 slots.add(new MeterSlot(key, provider.displayName,
                         ProvidersActivity.iconRes(provider), slot.progress, value,
-                        slot.shortText, slot.progressMax, slot.usage));
+                        slot.shortText, slot.progressMax, slot.usage, slot.detailAt));
             }
         }
         return slots;
@@ -777,18 +790,18 @@ public final class WidgetRenderer {
     }
 
     private static MeterSlot buildSlot(String key, UsageSnapshot snapshot, WidgetState state,
-            WidgetOptions options, int resetCount) {
+            WidgetOptions options, int resetCount, long creditExpiry) {
         boolean used = WidgetOptions.DISPLAY_USED.equals(options.displayMode);
         if (WidgetMeters.FIVE_HOUR.equals(key)) {
             return usageSlot(key, "5h", R.drawable.ic_oui_time, state.primaryValue,
                     dialValue(state.primaryValue, options.showPercentSymbol),
-                    state.primaryShort);
+                    state.primaryShort, resetAt(snapshot, snapshot == null ? null : snapshot.fiveHour));
         }
         if (WidgetMeters.WEEKLY.equals(key)) {
             return usageSlot(key, WidgetMeters.shortLabel(key, snapshot),
                     R.drawable.ic_oui_calendar_week, state.secondaryValue,
                     dialValue(state.secondaryValue, options.showPercentSymbol),
-                    state.secondaryShort);
+                    state.secondaryShort, resetAt(snapshot, snapshot == null ? null : snapshot.longWindow()));
         }
         if (WidgetMeters.NEXT_RESET.equals(key)) {
             return new MeterSlot(key, "Reset", R.drawable.ic_oui_alarm, state.nextResetProgress,
@@ -798,7 +811,7 @@ public final class WidgetRenderer {
             int progress = Math.min(100, Math.round((Math.min(4, resetCount) / 4.0f) * 100));
             String text = String.valueOf(resetCount);
             return new MeterSlot(key, "Credits", R.drawable.ic_oui_refresh, progress, text, text,
-                    100, false);
+                    100, false, resetCount > 0 ? creditExpiry : 0L);
         }
         UsageLimit limit = WidgetMeters.findLimit(key, snapshot);
         if (limit != null) {
@@ -808,14 +821,18 @@ public final class WidgetRenderer {
             int icon = WidgetMeters.isLimitPrimary(key)
                     ? R.drawable.ic_oui_time : R.drawable.ic_oui_calendar_week;
             String text = dialValue(value, options.showPercentSymbol);
-            return usageSlot(key, label, icon, value, text, text);
+            return usageSlot(key, label, icon, value, text, text, resetAt(snapshot, window));
         }
         return null;
     }
 
+    private static long resetAt(UsageSnapshot snapshot, UsageWindow window) {
+        return window == null ? 0 : window.effectiveResetAtMillis(snapshot.fetchedAtMillis);
+    }
+
     private static MeterSlot usageSlot(String key, String label, int icon, int progress,
-            String valueText, String shortText) {
-        return new MeterSlot(key, label, icon, progress, valueText, shortText, 100, true);
+            String valueText, String shortText, long detailAt) {
+        return new MeterSlot(key, label, icon, progress, valueText, shortText, 100, true, detailAt);
     }
 
     private static final class MeterSlot {
@@ -828,9 +845,16 @@ public final class WidgetRenderer {
         final int progressMax;
         /** True for percent-based usage windows; false for countdown/credit helpers. */
         final boolean usage;
+        final long detailAt;
 
         MeterSlot(String key, String label, int iconRes, int progress, String valueText,
                 String shortText, int progressMax, boolean usage) {
+            this(key, label, iconRes, progress, valueText, shortText, progressMax, usage, 0);
+        }
+
+        MeterSlot(String key, String label, int iconRes, int progress, String valueText,
+                String shortText, int progressMax, boolean usage, long detailAt) {
+            this.detailAt = detailAt;
             this.key = key;
             this.label = label;
             this.iconRes = iconRes;
@@ -1014,7 +1038,7 @@ public final class WidgetRenderer {
 
     public static String shortReset(Context context, UsageWindow usageWindow, String mode,
             long observedAtMillis, long nowMillis) {
-        if (usageWindow == null || WidgetOptions.RESET_HIDDEN.equals(mode)
+        if (usageWindow == null || WidgetOptions.RESET_HIDDEN.equals(mode) || WidgetOptions.showsBarTiming(mode)
                 || !usageWindow.showsResetCountdown()) {
             return "";
         }

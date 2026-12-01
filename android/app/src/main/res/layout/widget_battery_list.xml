@@ -36,6 +36,8 @@
                 android:contentDescription="@string/five_hour" />
             <TextView
                 android:id="@+id/primary_list_value"
+                android:ellipsize="start"
+                android:singleLine="true"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:layout_gravity="end"
@@ -79,6 +81,8 @@
                 android:contentDescription="@string/weekly" />
             <TextView
                 android:id="@+id/secondary_list_value"
+                android:ellipsize="start"
+                android:singleLine="true"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:layout_gravity="end"
@@ -122,6 +126,8 @@
                 android:contentDescription="@string/widget_next_reset" />
             <TextView
                 android:id="@+id/reset_time_list_value"
+                android:ellipsize="start"
+                android:singleLine="true"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:layout_gravity="end"
@@ -163,6 +169,8 @@
                 android:contentDescription="@string/widget_reset_credits" />
             <TextView
                 android:id="@+id/reset_count_list_value"
+                android:ellipsize="start"
+                android:singleLine="true"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:layout_gravity="end"
