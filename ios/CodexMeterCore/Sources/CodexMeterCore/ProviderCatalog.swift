@@ -160,6 +160,29 @@ public enum ProviderCatalog {
         return listed + UsageProvider.allCases.filter { !listed.contains($0) }
     }
 
+    /// Providers checked end to end against a real account. Add account lists them first as a
+    /// plain list and puts every other provider under an "Untested" header. This is the one list
+    /// to change on iOS and macOS; Android reads `ProviderCatalog.TESTED` and Windows and Linux
+    /// read `UsageProvider.Tested`, and each platform's tests pin the same set.
+    public static let tested: Set<UsageProvider> = [
+        .codex, .claudeCode, .cursor, .grok, .antigravity, .opencodeFree,
+    ]
+
+    /// The header over the providers nobody has checked against a real account yet.
+    public static let untestedHeader = "Untested"
+    /// The line under that group.
+    public static let untestedFooter = "These haven't been checked against a real account yet, so their numbers may be off."
+
+    /// Whether `provider` has been checked end to end against a real account.
+    public static func isTested(_ provider: UsageProvider) -> Bool {
+        tested.contains(provider)
+    }
+
+    /// `providers` split into the tested ones and the rest, each in the same order.
+    public static func splitByTesting(_ providers: [UsageProvider]) -> (tested: [UsageProvider], untested: [UsageProvider]) {
+        (providers.filter(isTested), providers.filter { !isTested($0) })
+    }
+
     /// Providers the Add account picker offers on iOS: everything not already connected, in
     /// recommended order, narrowed by `query` (matched against name, company and sign-in).
     public static func pickerProviders(connected: some Collection<UsageProvider>, query: String) -> [UsageProvider] {

@@ -32,6 +32,21 @@ public static class AddAccountDialog
         list.AddCssClass("boxed-list");
         list.SetSelectionMode(Gtk.SelectionMode.None);
         list.SetName("AddAccountList");
+        // Providers nobody has checked against a real account yet: their own list under a header.
+        var untestedHeader = Gtk.Label.New(UsageProvider.UntestedHeader);
+        untestedHeader.AddCssClass("heading");
+        untestedHeader.SetXalign(0);
+        untestedHeader.SetMarginTop(12);
+        untestedHeader.SetName("AddAccountUntestedHeader");
+        var untestedList = Gtk.ListBox.New();
+        untestedList.AddCssClass("boxed-list");
+        untestedList.SetSelectionMode(Gtk.SelectionMode.None);
+        untestedList.SetName("AddAccountUntestedList");
+        var untestedFooter = Gtk.Label.New(UsageProvider.UntestedFooter);
+        untestedFooter.AddCssClass("dim-label");
+        untestedFooter.AddCssClass("caption");
+        untestedFooter.SetXalign(0);
+        untestedFooter.SetWrap(true);
         var empty = Adw.StatusPage.New();
         empty.SetIconName("edit-find-symbolic");
         empty.SetTitle("No Services Found");
@@ -43,15 +58,20 @@ public static class AddAccountDialog
         void Fill()
         {
             while (list.GetFirstChild() is { } child) list.Remove(child);
+            while (untestedList.GetFirstChild() is { } child) untestedList.Remove(child);
             rowProviders.Clear();
             var providers = UsageProvider.PickerProviders(connected, search.GetText()).Where(state.Supports).ToList();
             foreach (var provider in providers)
             {
                 var row = Row(provider);
                 rowProviders[row] = provider;
-                list.Append(row);
+                (provider.IsTested ? list : untestedList).Append(row);
             }
-            list.SetVisible(providers.Count > 0);
+            var anyUntested = providers.Any(p => !p.IsTested);
+            list.SetVisible(providers.Any(p => p.IsTested));
+            untestedHeader.SetVisible(anyUntested);
+            untestedList.SetVisible(anyUntested);
+            untestedFooter.SetVisible(anyUntested);
             empty.SetVisible(providers.Count == 0);
         }
 
@@ -62,6 +82,10 @@ public static class AddAccountDialog
         }
 
         list.OnRowActivated += (_, args) =>
+        {
+            if (rowProviders.TryGetValue(args.Row, out var provider)) Choose(provider);
+        };
+        untestedList.OnRowActivated += (_, args) =>
         {
             if (rowProviders.TryGetValue(args.Row, out var provider)) Choose(provider);
         };
@@ -77,6 +101,9 @@ public static class AddAccountDialog
         body.SetMarginStart(12);
         body.SetMarginEnd(12);
         body.Append(list);
+        body.Append(untestedHeader);
+        body.Append(untestedList);
+        body.Append(untestedFooter);
         body.Append(empty);
         var clamp = Adw.Clamp.New();
         clamp.SetChild(body);
