@@ -556,12 +556,23 @@ final class FakeSource implements GlassSource {
         field.value = "";
         search.rows.add(field);
         p.sections.add(search);
-        GlassModel.Section list = new GlassModel.Section(null);
-        String[][] rows = {
+        // Like the app: tested providers first, then the rest under "Untested".
+        GlassModel.Section tested = new GlassModel.Section(null);
+        addAccountRows(tested, new String[][] {
+                {"cursor", "Grok", "SuperGrok credits for the billing period · xAI sign-in", null},
+                {"codex", "OpenCode Free", "Daily free limit reset · No sign-in", null}});
+        p.sections.add(tested);
+        GlassModel.Section untested = new GlassModel.Section("Untested");
+        untested.footer = "These haven't been checked against a real account yet, so their numbers may be off.";
+        addAccountRows(untested, new String[][] {
                 {"copilot", "Copilot", "Monthly premium requests and chat · GitHub sign-in", null},
                 {"claude_code", "Kimi Code", "5-hour and weekly limits · Kimi sign-in", null},
-                {"cursor", "Grok", "SuperGrok credits for the billing period · xAI sign-in", "Experimental"},
-                {"codex", "Devin", "Daily and weekly quota · Windsurf token", "Experimental"}};
+                {"codex", "Devin", "Daily and weekly quota · Devin session", null}});
+        p.sections.add(untested);
+        return p;
+    }
+
+    private static void addAccountRows(GlassModel.Section section, String[][] rows) {
         for (String[] r : rows) {
             GlassModel.Row row = new GlassModel.Row(GlassModel.Row.Kind.LINK, r[1]);
             row.title = r[1];
@@ -570,10 +581,8 @@ final class FakeSource implements GlassSource {
             row.plainIcon = true;
             row.tag = r[3];
             row.onPress = () -> { };
-            list.rows.add(row);
+            section.rows.add(row);
         }
-        p.sections.add(list);
-        return p;
     }
 
     private GlassModel.Page signIn() {

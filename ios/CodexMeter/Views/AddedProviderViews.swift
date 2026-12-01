@@ -579,17 +579,25 @@ struct AddAccountView: View {
 
     var body: some View {
         let providers = ProviderCatalog.pickerProviders(connected: model.connectedProviders, query: query)
+        let groups = ProviderCatalog.splitByTesting(providers)
         List {
             if providers.isEmpty {
                 ContentUnavailableView.search(text: query)
             }
-            ForEach(providers) { provider in
-                Button {
-                    choose(provider)
-                } label: {
-                    ProviderPickerRow(provider: provider)
+            if !groups.tested.isEmpty {
+                Section {
+                    rows(groups.tested)
                 }
-                .accessibilityIdentifier("add-account-\(provider.rawValue)")
+            }
+            // Providers nobody has checked against a real account yet sit in their own group.
+            if !groups.untested.isEmpty {
+                Section {
+                    rows(groups.untested)
+                } header: {
+                    Text(ProviderCatalog.untestedHeader).textCase(nil)
+                } footer: {
+                    Text(ProviderCatalog.untestedFooter)
+                }
             }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search providers")
@@ -599,6 +607,17 @@ struct AddAccountView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
             }
+        }
+    }
+
+    private func rows(_ providers: [UsageProvider]) -> some View {
+        ForEach(providers) { provider in
+            Button {
+                choose(provider)
+            } label: {
+                ProviderPickerRow(provider: provider)
+            }
+            .accessibilityIdentifier("add-account-\(provider.rawValue)")
         }
     }
 }

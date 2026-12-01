@@ -605,9 +605,40 @@ public final class OnboardingActivity extends AppCompatActivity {
         search.rows.add(field);
         page.sections.add(search);
 
-        GlassModel.Section list = GlassScreens.section(this.picked.isEmpty() ? "Providers"
-                : this.picked.size() == 1 ? "1 chosen" : this.picked.size() + " chosen");
-        for (UsageProvider provider : ProviderCatalog.pickerProviders(null, this.query)) {
+        String chosenHeader = this.picked.isEmpty() ? "Providers"
+                : this.picked.size() == 1 ? "1 chosen" : this.picked.size() + " chosen";
+        List<UsageProvider> providers = ProviderCatalog.pickerProviders(null, this.query);
+        List<UsageProvider> tested = ProviderCatalog.tested(providers);
+        List<UsageProvider> untested = ProviderCatalog.untested(providers);
+        if (providers.isEmpty()) {
+            GlassModel.Section none = GlassScreens.section(chosenHeader);
+            none.rows.add(GlassScreens.text("none", "No providers match."));
+            page.sections.add(none);
+        }
+        if (!tested.isEmpty()) {
+            page.sections.add(expressiveProviderList(chosenHeader, tested));
+        }
+        if (!untested.isEmpty()) {
+            GlassModel.Section list = expressiveProviderList(ProviderCatalog.UNTESTED_HEADER,
+                    untested);
+            list.footer = ProviderCatalog.UNTESTED_FOOTER;
+            page.sections.add(list);
+        }
+
+        GlassModel.Section actions = GlassScreens.section(null);
+        GlassModel.Row next = expressiveButton("continue", "Continue", this::saveProvidersAndContinue);
+        next.enabled = !this.picked.isEmpty();
+        actions.rows.add(next);
+        if (this.picked.isEmpty()) {
+            actions.footer = "Choose at least one provider to continue.";
+        }
+        page.sections.add(actions);
+        return page;
+    }
+
+    private GlassModel.Section expressiveProviderList(String header, List<UsageProvider> providers) {
+        GlassModel.Section list = GlassScreens.section(header);
+        for (UsageProvider provider : providers) {
             ProviderCatalog.Entry entry = ProviderCatalog.get(provider);
             GlassModel.Row row = GlassScreens.row(GlassModel.Row.Kind.SWITCH, provider.id,
                     provider.displayName, entry.inferred
@@ -623,20 +654,7 @@ public final class OnboardingActivity extends AppCompatActivity {
             };
             list.rows.add(row);
         }
-        if (list.rows.isEmpty()) {
-            list.rows.add(GlassScreens.text("none", "No providers match."));
-        }
-        page.sections.add(list);
-
-        GlassModel.Section actions = GlassScreens.section(null);
-        GlassModel.Row next = expressiveButton("continue", "Continue", this::saveProvidersAndContinue);
-        next.enabled = !this.picked.isEmpty();
-        actions.rows.add(next);
-        if (this.picked.isEmpty()) {
-            actions.footer = "Choose at least one provider to continue.";
-        }
-        page.sections.add(actions);
-        return page;
+        return list;
     }
 
     private GlassModel.Page expressiveSignIn(UsageProvider provider) {

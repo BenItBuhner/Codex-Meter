@@ -21,7 +21,8 @@ import java.util.List;
 
 /**
  * The provider list shared by Settings → Accounts → Add account and the setup screen: a search
- * field over every provider not yet connected, in recommended order. Each row shows the
+ * field over every provider not yet connected, in recommended order, with the tested providers
+ * first and the rest in a second card under "Untested". Each row shows the
  * provider's mark, what it meters and how it signs in, and flags experimental providers.
  * Single-select mode reports a tap; multi-select mode shows checkboxes.
  */
@@ -38,6 +39,9 @@ public final class ProviderPicker {
     private final Listener listener;
     private final LinearLayout root;
     private final RoundedLinearLayout list;
+    private final View untestedHeader;
+    private final RoundedLinearLayout untestedList;
+    private final TextView untestedFooter;
     private final TextView empty;
 
     /**
@@ -58,6 +62,17 @@ public final class ProviderPicker {
         Ui.addSpacer(this.root, 16);
         this.list = Ui.seslRowCard(context, dark);
         this.root.addView(this.list);
+        // Providers nobody has checked against a real account sit in their own card below,
+        // under an "Untested" header (above the card, like every grouped list).
+        this.untestedHeader = Ui.separator(context, ProviderCatalog.UNTESTED_HEADER);
+        this.root.addView(this.untestedHeader);
+        this.untestedList = Ui.seslRowCard(context, dark);
+        this.root.addView(this.untestedList);
+        this.untestedFooter = Ui.text(context, ProviderCatalog.UNTESTED_FOOTER, 13.0f,
+                Ui.secondaryText(dark));
+        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, -2);
+        footerParams.setMargins(Ui.dp(context, 20), Ui.dp(context, 8), Ui.dp(context, 20), 0);
+        this.root.addView(this.untestedFooter, footerParams);
         this.empty = Ui.text(context, "No providers match.", 14.0f, Ui.secondaryText(dark));
         this.empty.setGravity(Gravity.CENTER);
         this.empty.setPadding(0, Ui.dp(context, 24), 0, Ui.dp(context, 24));
@@ -114,21 +129,32 @@ public final class ProviderPicker {
     }
 
     private void filter(String query) {
-        list.removeAllViews();
         List<UsageProvider> providers = ProviderCatalog.pickerProviders(hidden, query);
+        List<UsageProvider> tested = ProviderCatalog.tested(providers);
+        List<UsageProvider> untested = ProviderCatalog.untested(providers);
+        fill(list, tested);
+        fill(untestedList, untested);
         if (providers.isEmpty()) {
             list.addView(empty);
-            return;
         }
+        list.setVisibility(tested.isEmpty() && !providers.isEmpty() ? View.GONE : View.VISIBLE);
+        int untestedShown = untested.isEmpty() ? View.GONE : View.VISIBLE;
+        untestedHeader.setVisibility(untestedShown);
+        untestedList.setVisibility(untestedShown);
+        untestedFooter.setVisibility(untestedShown);
+    }
+
+    private void fill(LinearLayout card, List<UsageProvider> providers) {
+        card.removeAllViews();
         for (int i = 0; i < providers.size(); i++) {
-            list.addView(buildRow(providers.get(i)));
+            card.addView(buildRow(providers.get(i)));
             if (i < providers.size() - 1) {
                 View divider = new View(context);
                 divider.setBackgroundColor(Ui.divider(dark));
                 LinearLayout.LayoutParams dividerParams =
                         new LinearLayout.LayoutParams(-1, Math.max(1, Ui.dp(context, 0.5f)));
                 dividerParams.setMargins(Ui.dp(context, 66), 0, Ui.dp(context, 20), 0);
-                list.addView(divider, dividerParams);
+                card.addView(divider, dividerParams);
             }
         }
     }

@@ -62,6 +62,19 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertTrue(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "zzzz").isEmpty)
     }
 
+    func testPickerSplitsTestedFromUntested() {
+        // Same six as Android's ProviderCatalog.TESTED and Windows' UsageProvider.Tested.
+        XCTAssertEqual(ProviderCatalog.tested, [.codex, .claudeCode, .cursor, .grok, .antigravity, .opencodeFree])
+        let groups = ProviderCatalog.splitByTesting(ProviderCatalog.recommendedOrder)
+        XCTAssertEqual(groups.tested, [.codex, .claudeCode, .cursor, .grok, .antigravity, .opencodeFree])
+        XCTAssertEqual(groups.untested.first, .copilot)
+        XCTAssertEqual(groups.tested.count + groups.untested.count, UsageProvider.allCases.count)
+        // Search reaches both groups.
+        XCTAssertEqual(ProviderCatalog.splitByTesting(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "github")).untested, [.copilot])
+        XCTAssertEqual(ProviderCatalog.splitByTesting(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "grok")).tested, [.grok])
+        XCTAssertEqual(ProviderCatalog.untestedHeader, "Untested")
+    }
+
     func testIOSSignInFallsBackToKeys() {
         let openRouter = ProviderCatalog.iOSEntry(for: .openrouter)
         XCTAssertEqual(openRouter.signIn, .apiKey)
