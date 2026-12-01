@@ -561,7 +561,7 @@ pick_personal_account() {
   local d
   d="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
   # Liquid Glass's pull-down menu: the second row (the first is the checked work account)
-  adb shell input tap $(( W - 150 * d / 160 )) $(( 198 * d / 160 ))
+  adb shell input tap $(( W - 150 * d / 160 )) $(( 155 * d / 160 ))
 }
 
 accounts_scenes() {
