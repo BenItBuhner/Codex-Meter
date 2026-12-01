@@ -308,6 +308,18 @@ public class ProviderParserTests
         Assert.Equal(100, third.Primary?.UsedPercent);
         Assert.Equal(10, third.Secondary?.UsedPercent);
         Assert.True(third.LimitReached);
+        // A real reply once both weekly limits ran out: Cloud Code switches the 5-hour buckets
+        // off and keeps the weekly ones, so Gemini shows its weekly window at its limit.
+        var spent = P.Antigravity(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "android", "antigravity-quota-summary-weekly-limit.json")),
+            "Pro", DateTimeOffset.Parse("2026-12-01T03:00:00Z", System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Null(spent.FiveHour);
+        Assert.Equal(100, spent.Weekly?.UsedPercent);
+        Assert.Equal(7 * 24 * 3600L, spent.Weekly?.WindowSeconds);
+        var spentThird = Assert.Single(spent.AdditionalLimits);
+        Assert.Equal("Claude and GPT models", spentThird.Name);
+        Assert.Equal(100, spentThird.Primary?.UsedPercent);
+        Assert.Null(spentThird.Secondary);
+        Assert.True(spentThird.LimitReached);
         // A bucket with no fraction, or a disabled one, is unknown rather than used up.
         Assert.False(P.Antigravity("""{"groups":[{"displayName":"Gemini Models","buckets":[{"bucketId":"gemini-weekly","resetTime":"2026-09-25T16:00:00Z"},{"bucketId":"gemini-5h","disabled":true,"remaining":{"remainingFraction":1}}]}]}""", "", Now).HasDisplayableData);
         var models = P.Antigravity("""{"models":{"gemini-3-pro-high":{"displayName":"Gemini 3 Pro","quotaInfo":{"remainingFraction":0.4,"resetTime":"2026-09-21T16:00:00Z"}},"gemini-3-flash":{"quotaInfo":{"remainingFraction":0.8}},"claude-sonnet-4-6":{"quotaInfo":{"remainingFraction":1}}}}""", "", Now);

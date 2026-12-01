@@ -967,9 +967,9 @@ public sealed class AntigravityClient() : ProviderClient(UsageProvider.Antigravi
 {
     private const string Prod = "https://cloudcode-pa.googleapis.com";
     private const string Daily = "https://daily-cloudcode-pa.googleapis.com";
-    private static readonly string UserAgent = "antigravity/hub/2.9.1 "
-        + (OperatingSystem.IsMacOS() ? "darwin" : "linux") + "/"
-        + (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "arm64" : "amd64");
+    // Cloud Code picks the model groups it reports by this client version: an
+    // older Hub (2.9.1) gets only "Claude and GPT models", with no Gemini group.
+    public const string UserAgent = "antigravity/hub/2.24.0 (aidev_client; os_type=darwin; arch=arm64)";
 
     public override string? LoopbackAuthUrl(string redirectUri, SignInAttempt attempt)
     {
