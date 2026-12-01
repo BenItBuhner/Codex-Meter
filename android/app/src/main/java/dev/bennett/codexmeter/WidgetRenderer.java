@@ -118,6 +118,14 @@ public final class WidgetRenderer {
                 buildViews(context, widgetId, widgetOptions, tallStyle,
                         sizeBundle(250, 156),
                         single ? GRAPHIC_LARGE : GRAPHIC_STANDARD, providers), glass));
+        if (providers.size() == 1 && STYLE_BATTERY_LIST.equals(tallStyle)
+                && (widgetOptions.showRefresh || widgetOptions.showUpdated)) {
+            for (int width : new int[]{180, 250}) {
+                linkedHashMap.put(new SizeF(width, 180), onGlass(context,
+                        buildViews(context, widgetId, widgetOptions, tallStyle,
+                                sizeBundle(width, 180), GRAPHIC_STANDARD, providers), glass));
+            }
+        }
         return new RemoteViews(linkedHashMap);
     }
 
