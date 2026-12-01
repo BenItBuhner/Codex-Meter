@@ -175,14 +175,38 @@
                 android:textStyle="bold"
                 android:textSize="14sp" />
         </FrameLayout>
+        <LinearLayout
+            android:id="@+id/widget_battery_footer"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/updated_label"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textSize="12sp" />
+
+            <ImageView
+                android:id="@+id/refresh_button"
+                android:layout_width="48dp"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/widget_battery_refresh"
+                android:focusable="true"
+                android:scaleType="center" />
+        </LinearLayout>
     </LinearLayout>
 
     <TextView android:id="@+id/widget_title" android:visibility="gone" android:layout_width="0dp" android:layout_height="0dp" />
     <TextView android:id="@+id/plan_label" android:visibility="gone" android:layout_width="0dp" android:layout_height="0dp" />
-    <ImageView android:id="@+id/refresh_button" android:visibility="gone" android:layout_width="0dp" android:layout_height="0dp" android:contentDescription="@null" />
     <LinearLayout android:id="@+id/reset_credit_row" android:visibility="gone" android:layout_width="0dp" android:layout_height="0dp">
         <TextView android:id="@+id/reset_credit_info" android:layout_width="0dp" android:layout_height="0dp" />
         <TextView android:id="@+id/reset_credit_button" android:layout_width="0dp" android:layout_height="0dp" />
     </LinearLayout>
-    <TextView android:id="@+id/updated_label" android:visibility="gone" android:layout_width="0dp" android:layout_height="0dp" />
 </FrameLayout>

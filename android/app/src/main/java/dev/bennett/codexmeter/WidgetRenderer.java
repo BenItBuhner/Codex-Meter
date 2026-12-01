@@ -208,6 +208,8 @@ public final class WidgetRenderer {
             renderFourDials(context, remoteViews, widgetOptions, dark, slots);
         } else if (STYLE_BATTERY_LIST.equals(style)) {
             renderBatteryList(context, remoteViews, widgetOptions, dark, slots);
+            applyBatteryFooter(remoteViews, widgetOptions, state, dark, !multi,
+                    currentWidth(context, bundle), currentHeight(context, bundle));
         } else if (WidgetOptions.STYLE_DIALS.equals(style)) {
             renderGraphic(context, remoteViews, widgetOptions, dark, state, false, tier, slots);
         } else if (WidgetOptions.STYLE_MINIMAL.equals(style)) {
@@ -326,7 +328,7 @@ public final class WidgetRenderer {
         remoteViews.setTextViewText(R.id.plan_label, widgetState.plan);
         remoteViews.setViewVisibility(R.id.plan_label, (!widgetOptions.showPlan || widgetState.plan.isEmpty()) ? View.GONE : View.VISIBLE);
         remoteViews.setImageViewResource(R.id.refresh_button, dark ? R.drawable.ic_oui_refresh_widget_light : R.drawable.ic_oui_refresh_widget_dark);
-        remoteViews.setViewVisibility(R.id.refresh_button, widgetOptions.showRefresh ? View.VISIBLE : View.GONE);
+        remoteViews.setViewVisibility(R.id.refresh_button, View.GONE);
         applyIntents(context, remoteViews, widgetId);
     }
 
@@ -644,6 +646,20 @@ public final class WidgetRenderer {
         remoteViews.setViewVisibility(R.id.updated_label, View.GONE);
     }
 
+    private static void applyBatteryFooter(RemoteViews views, WidgetOptions options, WidgetState state,
+            boolean dark, boolean singleProvider, int width, int height) {
+        boolean fits = singleProvider && width >= 180 && height >= 180;
+        boolean refresh = fits && options.showRefresh;
+        boolean updated = fits && options.showUpdated;
+        views.setViewVisibility(R.id.widget_battery_footer, refresh || updated ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.refresh_button, refresh ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.updated_label, updated ? View.VISIBLE : View.GONE);
+        if (updated) {
+            views.setTextViewText(R.id.updated_label, state.updated);
+            views.setTextColor(R.id.updated_label, mutedColor(dark));
+        }
+    }
+
     private static String percentText(int value) {
         return value < 0 ? "—" : value + "%";
     }
@@ -667,7 +683,7 @@ public final class WidgetRenderer {
     private static void applyUpdated(RemoteViews remoteViews, WidgetOptions widgetOptions, WidgetState widgetState, int color) {
         remoteViews.setTextColor(R.id.updated_label, color);
         remoteViews.setTextViewText(R.id.updated_label, widgetState.updated);
-        remoteViews.setViewVisibility(R.id.updated_label, (!widgetOptions.showUpdated || widgetState.updated.isEmpty()) ? View.GONE : View.VISIBLE);
+        remoteViews.setViewVisibility(R.id.updated_label, View.GONE);
     }
 
     private static void applySlotVisibility(RemoteViews remoteViews, String style, List<MeterSlot> slots) {

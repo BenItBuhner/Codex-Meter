@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_battery_refresh">Refresh usage</string>
     <string name="widget_config_cancel">Cancel</string>
     <string name="widget_config_save">Save</string>
     <string name="widget_background">Background</string>

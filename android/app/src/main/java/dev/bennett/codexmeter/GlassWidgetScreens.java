@@ -316,6 +316,8 @@ final class GlassWidgetScreens {
         private int accent;
         private int display;
         private boolean percentSymbol;
+        private boolean footerRefresh;
+        private boolean footerUpdated;
         private byte[] preview;
 
         Home(GlassScreens screens, int appWidgetId, Runnable done) {
@@ -340,6 +342,8 @@ final class GlassWidgetScreens {
             accent = indexOf(WidgetOptionCatalog.ACCENT_VALUES, saved.accent);
             display = indexOf(WidgetOptionCatalog.DISPLAY_VALUES, saved.displayMode);
             percentSymbol = saved.showPercentSymbol;
+            footerRefresh = saved.showRefresh;
+            footerUpdated = saved.showUpdated;
             List<String> available = WidgetMeters.availableKeys(null);
             List<String> chosen = WidgetMeters.resolveVisibleForWidget(saved.effectiveVisibleMeters(), available,
                     saved.metricMode);
@@ -469,6 +473,14 @@ final class GlassWidgetScreens {
             Section content = GlassScreens.section("Content");
             content.rows.add(choice("display", "Percentage", WidgetOptionCatalog.DISPLAY_LABELS, display,
                     i -> display = i));
+            content.rows.add(toggle("footerRefresh", "Show refresh button", footerRefresh, on -> {
+                footerRefresh = on;
+                redraw();
+            }));
+            content.rows.add(toggle("footerUpdated", "Show last updated time", footerUpdated, on -> {
+                footerUpdated = on;
+                redraw();
+            }));
             content.rows.add(toggle("symbol", "Show % symbol", percentSymbol, on -> {
                 percentSymbol = on;
                 redraw();
@@ -554,7 +566,7 @@ final class GlassWidgetScreens {
                     WidgetOptions.DENSITY_AUTO, WidgetOptions.SURFACE_ONE_UI, WidgetOptions.GRAPHIC_AUTO,
                     WidgetOptionCatalog.THEME_VALUES[theme], WidgetOptionCatalog.ACCENT_VALUES[accent], opacity,
                     WidgetOptions.RESET_HIDDEN, WidgetOptionCatalog.DISPLAY_VALUES[display],
-                    WidgetOptions.METRIC_BOTH, false, false, false, false, false, false)
+                    WidgetOptions.METRIC_BOTH, false, false, footerUpdated, footerRefresh, false, false)
                     .withPercentSymbol(percentSymbol)
                     .withVisibleMeters(WidgetMeters.serialize(ordered));
         }
