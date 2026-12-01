@@ -7,7 +7,8 @@
 # is still working out its areas or has macOS jobs that haven't finished, and while a release
 # tag's Mac build is running. On alpha.40, #317's galleries started the moment #317's own gate had
 # runners, then held them while #318's gate queued for 18-21 minutes; only the pull request's own
-# gate counted then. Proceeds anyway after 20 minutes. Required gates that still find the runners
+# gate counted then. Also waits up to 20 minutes after this pull request's own gate fails. Proceeds
+# anyway after 20 minutes. Required gates that still find the runners
 # busy take them back with preempt-optional-macos.sh.
 #
 # Needs GH_TOKEN (actions: read), GITHUB_REPOSITORY and HEAD_SHA.
@@ -28,6 +29,13 @@ while (( SECONDS < 1200 )); do
   own="$(gh api "repos/$R/actions/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=50" \
     -q '[.workflow_runs[] | select(.name == "CI")] | max_by(.run_number) | .id // empty' 2>/dev/null)"
   [[ -n "$own" ]] || busy="no CI run for $HEAD_SHA yet"
+  # A gate that just failed is usually re-run or fixed within minutes, and a re-run of a failed
+  # job doesn't re-run the gate's runner priority job, so it would queue behind these runs.
+  if [[ -n "$own" ]]; then
+    failed_ago="$(gh api "repos/$R/actions/runs/$own" -q '
+      select(.status == "completed" and .conclusion == "failure") | now - (.updated_at | fromdateiso8601) | floor' 2>/dev/null)"
+    [[ "$failed_ago" =~ ^[0-9]+$ ]] && (( failed_ago < 1200 )) && busy="this pull request's CI run $own failed ${failed_ago}s ago and may be re-run"
+  fi
   # Every CI run in flight, and release tags' Mac builds (macOS CI on a push).
   runs="$( {
     gh api "repos/$R/actions/workflows/ci.yml/runs?per_page=30" \
