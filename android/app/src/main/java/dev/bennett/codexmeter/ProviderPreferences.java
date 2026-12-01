@@ -588,6 +588,8 @@ public final class ProviderPreferences {
         return out;
     }
 
+    // Commits on purpose: the account being switched in must be on disk before refreshes resume.
+    @SuppressLint("ApplySharedPref")
     private static void paste(SharedPreferences to, java.util.List<String> keys,
             org.json.JSONObject values) {
         SharedPreferences.Editor edit = to.edit();

@@ -24,6 +24,8 @@ import org.json.JSONObject;
  * that's already signed in sets the first one aside here instead of forgetting it
  * ({@link SecureTokenStore#forgetPreviousAccount}).
  */
+// Commits on purpose: a switch must be on disk before the refresh lock is let go.
+@android.annotation.SuppressLint("ApplySharedPref")
 public final class ProviderAccountSlots {
     private static final String PREFS = "codex_meter_account_slots_v1";
     private static final String KEY_ALIAS = "codex_meter_parked_accounts_key_v1";

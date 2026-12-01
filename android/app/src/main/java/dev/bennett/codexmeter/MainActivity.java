@@ -228,6 +228,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         });
     }
 
+    // The bar's three buttons (Edit, Accounts, Settings) always fit, as in the other designs.
+    @SuppressLint("AlwaysShowAction")
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         menu.add(Menu.NONE, MENU_REORDER, 0, "Edit dashboard")

@@ -104,7 +104,7 @@
             style="@style/Widget.Material3Expressive.Button.IconButton.Standard"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:contentDescription="Accounts"
+            android:contentDescription="@string/expressive_accounts"
             android:visibility="gone"
             app:icon="@drawable/ic_account_circle" />
 
