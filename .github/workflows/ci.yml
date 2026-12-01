@@ -28,7 +28,8 @@ jobs:
   changes:
     name: Changed areas
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Up to 20 minutes of that is waiting for another run with the same inputs (ci-reuse.sh).
+    timeout-minutes: 25
     permissions:
       actions: read
       contents: read
@@ -85,27 +86,53 @@ jobs:
       - name: Key each area to its inputs
         id: keys
         run: .github/scripts/ci-areas.sh gate --keys
+      # A version bump keeps every key (the version is a placeholder in them), so this checks
+      # what the keys leave out: one version everywhere, with changelog notes.
+      - name: Release invariants
+        run: ./release-invariants.sh
+      # When another run is checking the same inputs right now (the alpha push a version bump
+      # is cut from), this waits for its pass instead of running the same checks beside it.
       - name: Find areas whose inputs already passed
         id: reuse
         if: steps.areas.outputs.force != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           KEYS: ${{ toJSON(steps.keys.outputs) }}
-        run: .github/scripts/ci-reuse.sh $(echo "$KEYS" | jq -r 'to_entries[] | "\(.key | ltrimstr("key_"))=\(.value)"')
+          WANTED: ${{ toJSON(steps.areas.outputs) }}
+        run: |
+          export WANTED_AREAS="$(echo "$WANTED" | jq -r '[to_entries[] | select(.value == "true") | .key] | join(" ")')"
+          .github/scripts/ci-reuse.sh $(echo "$KEYS" | jq -r 'to_entries[] | "\(.key | ltrimstr("key_"))=\(.value)"')
       - name: Decide which areas run
         id: run
         env:
           WANTED: ${{ toJSON(steps.areas.outputs) }}
           REUSED: ${{ toJSON(steps.reuse.outputs) }}
+          KEYS: ${{ toJSON(steps.keys.outputs) }}
         run: |
           set -euo pipefail
           for area in android apple windows linux; do
+            key="$(echo "$KEYS" | jq -r --arg a "key_$area" '.[$a] // ""')"
             want="$(echo "$WANTED" | jq -r --arg a "$area" '.[$a] // "true"')"
             reused="$(echo "$REUSED" | jq -r --arg a "reused_$area" '.[$a] // "false"')"
             run=$([[ "$want" == true && "$reused" != true ]] && echo true || echo false)
             echo "$area: changed=$want, already passed=$reused -> runs=$run"
             echo "$area=$run" >> "$GITHUB_OUTPUT"
+            echo "${area}_running=$([[ "$run" == true && "$key" =~ ^[0-9a-f]{40}$ ]] && echo "ci-running-$area-$key")" >> "$GITHUB_OUTPUT"
           done
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/running.txt"
+      # Tells later runs with the same inputs that this one is checking them (ci-reuse.sh).
+      - if: steps.run.outputs.android_running != ''
+        uses: actions/upload-artifact@v7
+        with: {name: '${{ steps.run.outputs.android_running }}', path: '${{ runner.temp }}/running.txt', retention-days: 1}
+      - if: steps.run.outputs.apple_running != ''
+        uses: actions/upload-artifact@v7
+        with: {name: '${{ steps.run.outputs.apple_running }}', path: '${{ runner.temp }}/running.txt', retention-days: 1}
+      - if: steps.run.outputs.windows_running != ''
+        uses: actions/upload-artifact@v7
+        with: {name: '${{ steps.run.outputs.windows_running }}', path: '${{ runner.temp }}/running.txt', retention-days: 1}
+      - if: steps.run.outputs.linux_running != ''
+        uses: actions/upload-artifact@v7
+        with: {name: '${{ steps.run.outputs.linux_running }}', path: '${{ runner.temp }}/running.txt', retention-days: 1}
       - name: Check the area rules
         run: .github/scripts/ci-areas-test.sh
       - name: Headers keep their case (no forced capitals)
@@ -131,6 +158,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/cancel-merged-pr-macos-runs.sh
+
+  # When this run's macOS jobs queue behind optional pull request iOS/macOS CI runs, cancel and
+  # re-run those runs so the gate goes first (see the script). Not part of the gate.
+  macos-priority:
+    name: Give this run's macOS jobs the runners first
+    needs: changes
+    if: needs.changes.outputs.apple == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - name: Take macOS runners back from optional runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: .github/scripts/preempt-optional-macos.sh
 
   android:
     name: Android
