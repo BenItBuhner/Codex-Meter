@@ -83,6 +83,11 @@ public final class ProviderParsersSelfTest {
                         && "Included usage and extra spend".equals(
                                 ProviderCatalog.get(UsageProvider.CURSOR).meters),
                 "Cursor meter copy");
+        check("Gemini models · 5-hour".equals(ProviderCatalog.meterTitle(
+                        UsageProvider.ANTIGRAVITY, "5-hour"))
+                        && "Gemini models · Weekly".equals(ProviderCatalog.meterTitle(
+                                UsageProvider.ANTIGRAVITY, "Weekly")),
+                "Antigravity's main windows name its Gemini models");
         check(!ProviderCatalog.get(UsageProvider.COPILOT).inferred
                         && !ProviderCatalog.get(UsageProvider.CODEX).usesSignInScreen()
                         && ProviderCatalog.get(UsageProvider.COPILOT).usesSignInScreen(),
@@ -321,7 +326,7 @@ public final class ProviderParsersSelfTest {
                         && snapshot.fiveHour.windowSeconds == 5 * 3600L,
                 "Antigravity Gemini windows from the nested remaining fraction");
         UsageLimit third = snapshot.additionalLimits.get(0);
-        check("Claude and GPT models".equals(third.name) && third.primary.usedPercent == 100
+        check("Claude/GPT models".equals(third.name) && third.primary.usedPercent == 100
                         && third.secondary.usedPercent == 10 && third.limitReached,
                 "Antigravity Claude and GPT limit, including the oneof value shape");
         // A real reply once both weekly limits ran out: Cloud Code switches the 5-hour buckets
@@ -331,10 +336,38 @@ public final class ProviderParsersSelfTest {
         UsageLimit spentThird = spent.additionalLimits.get(0);
         check(spent.fiveHour == null && spent.weekly.usedPercent == 100
                         && spent.weekly.windowSeconds == 7 * 24 * 3600L
-                        && "Claude and GPT models".equals(spentThird.name)
+                        && "Claude/GPT models".equals(spentThird.name)
                         && spentThird.primary.usedPercent == 100 && spentThird.secondary == null
                         && spentThird.limitReached && spent.additionalLimits.size() == 1,
                 "Antigravity Gemini and the Claude and GPT group once both weekly limits run out");
+        // Their 5-hour buckets are paused until the weekly reset, not unused: the dashboard shows
+        // them used up and coming back with the weekly window, and nothing else reads them.
+        check(spent.pausedShortWindows.equals(Arrays.asList(
+                        DashboardSections.FIVE_HOUR, DashboardSections.limitKey(spentThird))),
+                "Antigravity lists both disabled 5-hour buckets as paused");
+        UsageWindow geminiPaused = DashboardSections.pausedShortWindow(spent,
+                DashboardSections.FIVE_HOUR);
+        UsageWindow thirdPaused = DashboardSections.pausedShortWindow(spent,
+                DashboardSections.limitKey(spentThird));
+        check(geminiPaused.usedPercent == 100 && geminiPaused.windowSeconds == 5 * 3600L
+                        && geminiPaused.resetAtEpochSeconds == spent.weekly.resetAtEpochSeconds
+                        && thirdPaused.usedPercent == 100
+                        && thirdPaused.resetAtEpochSeconds
+                                == spentThird.primary.resetAtEpochSeconds
+                        && DashboardSections.pausedShortWindow(snapshot,
+                                DashboardSections.FIVE_HOUR) == null,
+                "a paused 5-hour window comes back with its group's weekly reset");
+        UsageSnapshot restored = UsageSnapshot.fromJson(spent.toJson());
+        check(restored.pausedShortWindows.equals(spent.pausedShortWindows)
+                        && restored.withPlanType("Ultra").pausedShortWindows
+                                .equals(spent.pausedShortWindows)
+                        && !snapshot.toJson().has("paused_short_windows")
+                        && snapshot.pausedShortWindows.isEmpty(),
+                "paused 5-hour windows survive the saved snapshot");
+        check(DashboardSections.providerSections(spent, null).subList(0, 3).equals(
+                        Arrays.asList(DashboardSections.FIVE_HOUR,
+                                DashboardSections.WEEKLY, DashboardSections.limitKey(spentThird))),
+                "the paused Gemini 5-hour card keeps its place on the dashboard");
         UsageSnapshot unknown = ProviderUsageParsers.antigravity("{\"groups\":[{"
                 + "\"displayName\":\"Gemini Models\",\"buckets\":[{\"bucketId\":"
                 + "\"gemini-weekly\",\"resetTime\":\"2026-09-25T16:00:00Z\"},{\"bucketId\":"
@@ -739,7 +772,7 @@ public final class ProviderParsersSelfTest {
         saved.put(UsageProvider.CURSOR, null);
         java.util.function.Predicate<UsageProvider> canMonitor = provider ->
                 saved.containsKey(provider) && MonitorProviderPicker.hasWindows(saved.get(provider));
-        java.util.List<UsageProvider> order = java.util.Arrays.asList(UsageProvider.CURSOR,
+        java.util.List<UsageProvider> order = Arrays.asList(UsageProvider.CURSOR,
                 UsageProvider.CLAUDE_CODE);
         check(!canMonitor.test(UsageProvider.CODEX), "Codex is not signed in");
         check(MonitorProviderPicker.pick(UsageProvider.CURSOR, order, canMonitor)
@@ -752,7 +785,7 @@ public final class ProviderParsersSelfTest {
         saved.put(UsageProvider.CODEX, idle);
         check(MonitorProviderPicker.pick(UsageProvider.CLAUDE_CODE, order, canMonitor)
                 == UsageProvider.CLAUDE_CODE, "the selected tab leads even when Codex has limits");
-        check(MonitorProviderPicker.pick(UsageProvider.CURSOR, java.util.Arrays.asList(
+        check(MonitorProviderPicker.pick(UsageProvider.CURSOR, Arrays.asList(
                         UsageProvider.CODEX, UsageProvider.CLAUDE_CODE), canMonitor)
                 == UsageProvider.CODEX, "otherwise the first provider in tab order with limits");
         check(MonitorProviderPicker.pick(null, null, provider -> false) == UsageProvider.CODEX,

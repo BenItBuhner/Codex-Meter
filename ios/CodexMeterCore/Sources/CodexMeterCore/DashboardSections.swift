@@ -29,6 +29,31 @@ public enum DashboardSections {
         key.hasPrefix(limitPrefix)
     }
 
+    /// The short window to draw for `section` while the provider has paused it until the weekly
+    /// limit resets (`UsageSnapshot.pausedShortWindows`), or nil when it isn't paused. It reads as
+    /// used up and comes back with the weekly window of the same section. Mirrors Android.
+    public static func pausedShortWindow(_ snapshot: UsageSnapshot?, _ section: String) -> UsageWindow? {
+        guard let snapshot, snapshot.pausedShortWindows.contains(section) else { return nil }
+        let weekly: UsageWindow?
+        if section == fiveHour {
+            weekly = snapshot.weekly
+        } else {
+            let limit = snapshot.additionalLimits.last { limitKey($0) == section }
+            weekly = [limit?.primary, limit?.secondary].compactMap { $0 }.first { isWeekly($0) }
+        }
+        guard let weekly else { return nil }
+        return UsageWindow(
+            usedPercent: 100,
+            windowSeconds: 5 * 3600,
+            resetAfterSeconds: weekly.resetAfterSeconds,
+            resetAt: weekly.resetAt
+        )
+    }
+
+    private static func isWeekly(_ window: UsageWindow) -> Bool {
+        (432_000...777_600).contains(window.windowSeconds)
+    }
+
     /// Default order: standard windows, monthly, the monthly credit limit, detected additional
     /// limits, credits, history, resets.
     public static func defaultOrder(additionalLimits: [UsageLimit]) -> [String] {
@@ -56,7 +81,9 @@ public enum DashboardSections {
     ) -> [String] {
         var result: [String] = []
         if let snapshot {
-            if snapshot.fiveHour != nil { result.append(fiveHour) }
+            if snapshot.fiveHour != nil || snapshot.pausedShortWindows.contains(fiveHour) {
+                result.append(fiveHour)
+            }
             if snapshot.weekly != nil { result.append(weekly) }
             if snapshot.monthly != nil { result.append(monthly) }
             for limit in snapshot.additionalLimits {

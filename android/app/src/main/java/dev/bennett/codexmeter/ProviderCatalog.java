@@ -150,11 +150,14 @@ public final class ProviderCatalog {
 
     /**
      * A dashboard meter's title. Cursor meters its included usage, so its windows read
-     * "Included usage · Weekly"; every other provider just names the cadence. The Apple and
-     * desktop apps use the same words.
+     * "Included usage · Weekly"; Antigravity's main windows are its Gemini models, next to its
+     * "Claude/GPT models" limit, so they read "Gemini models · 5-hour". Every other provider
+     * just names the cadence. The Apple and desktop apps use the same words.
      */
     public static String meterTitle(UsageProvider provider, String cadence) {
-        return provider == UsageProvider.CURSOR ? "Included usage · " + cadence : cadence;
+        if (provider == UsageProvider.CURSOR) return "Included usage · " + cadence;
+        if (provider == UsageProvider.ANTIGRAVITY) return "Gemini models · " + cadence;
+        return cadence;
     }
 
     /** Every provider in recommended order. */

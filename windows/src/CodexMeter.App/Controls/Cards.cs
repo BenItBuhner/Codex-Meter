@@ -110,7 +110,7 @@ public static class Cards
     /// A usage window: title, the big number, a progress bar, the other half, reset time and pace.
     /// </summary>
     public static Border Meter(string title, string glyph, UsageWindow window, DateTimeOffset fetchedAt, MeterOptions options,
-        bool limitReached = false, string? automationId = null, DateTimeOffset? usageStart = null)
+        bool limitReached = false, string? automationId = null, DateTimeOffset? usageStart = null, bool paused = false)
     {
         var now = DateTimeOffset.UtcNow;
         var value = UsageFormat.Value(window, options.Display);
@@ -133,10 +133,11 @@ public static class Cards
         AutomationProperties.SetName(bar, $"{title} {UsageFormat.Percent(window, options.Display)}");
         panel.Children.Add(bar);
 
-        var reset = UsageFormat.Reset(window, options.Reset, fetchedAt, now, options.Use24Hour);
+        var reset = paused ? UsageFormat.PausedReset(window, fetchedAt, now)
+            : UsageFormat.Reset(window, options.Reset, fetchedAt, now, options.Use24Hour);
         var complement = UsageFormat.Complement(window, options.Display);
         panel.Children.Add(Text(reset.Length > 0 ? $"{complement} · {reset}" : complement, "CaptionSecondaryTextStyle"));
-        if (options.ShowPace)
+        if (options.ShowPace && !paused)
         {
             var pace = UsagePace.Describe(window, fetchedAt, now, options.Sensitivity, usageStart);
             if (pace.Length > 0)
@@ -147,7 +148,7 @@ public static class Cards
                     : Status(pace, "CaptionSecondaryTextStyle", null, null));
             }
         }
-        if (limitReached || window.RemainingPercent == 0) panel.Children.Add(Status("Limit reached", "CriticalTextStyle", "\uE783", "SystemFillColorCriticalBrush"));
+        if (!paused && (limitReached || window.RemainingPercent == 0)) panel.Children.Add(Status("Limit reached", "CriticalTextStyle", "\uE783", "SystemFillColorCriticalBrush"));
         var card = Card(panel, automationId);
         AutomationProperties.SetName(card, $"{title}: {UsageFormat.Percent(window, options.Display)}");
         return card;

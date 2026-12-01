@@ -192,11 +192,11 @@ public sealed class DashboardPage : PageBase
         if (!entry.SignedIn || usage is null) return;
 
         var options = new Cards.MeterOptions(settings.DisplayMode, settings.ResetDisplay, settings.Use24HourClock, settings.ShowPace, settings.PaceSensitivity);
-        void AddMeter(string name, UsageWindow? window, string id, bool reached = false, UsageHistory? history = null)
+        void AddMeter(string name, UsageWindow? window, string id, bool reached = false, UsageHistory? history = null, bool paused = false)
         {
             if (window is null) return;
             cards.Children.Add(Cards.Meter(name, Cards.Glyph(window.WindowSeconds), window, usage.FetchedAt, options, reached, id,
-                history?.UsageStart(window, usage.FetchedAt)));
+                history?.UsageStart(window, usage.FetchedAt), paused));
         }
 
         foreach (var key in State.VisibleSections(provider))
@@ -204,7 +204,9 @@ public sealed class DashboardPage : PageBase
             switch (key)
             {
                 case DashboardSections.FiveHour:
-                    AddMeter(usage.FiveHour is { } five ? UsageFormat.WindowName(five.WindowSeconds) : "5-hour", usage.FiveHour, "Meter_fiveHour", history: entry.History.FiveHour);
+                    AddMeter(provider.MeterTitle(usage.FiveHour is { } five ? UsageFormat.WindowName(five.WindowSeconds) : "5-hour"), usage.FiveHour, "Meter_fiveHour", history: entry.History.FiveHour);
+                    if (usage.FiveHour is null && DashboardSections.PausedShortWindow(usage, key) is { } pausedFive)
+                        AddMeter(provider.MeterTitle("5-hour"), pausedFive, "Meter_fiveHour", paused: true);
                     if (provider == UsageProvider.ClaudeCode && usage.FiveHour is null && usage.Weekly is not null)
                     {
                         cards.Children.Add(Cards.Text(ClaudeUsageParser.NoSessionLimitNote, "CaptionSecondaryTextStyle"));
@@ -236,8 +238,13 @@ public sealed class DashboardPage : PageBase
                     if (!DashboardSections.IsLimitKey(key)) break;
                     foreach (var limit in usage.AdditionalLimits.Where(l => DashboardSections.LimitKey(l) == key))
                     {
+                        var pausedShort = DashboardSections.PausedShortWindow(usage, key);
+                        if (pausedShort is not null)
+                            AddMeter($"{limit.DisplayName} · 5-hour", pausedShort, "Meter_" + limit.Id + "_paused", paused: true);
                         var both = limit.Primary is not null && limit.Secondary is not null;
-                        AddMeter(both ? $"{limit.DisplayName} · {UsageFormat.WindowName(limit.Primary!.WindowSeconds)}" : limit.DisplayName,
+                        // Next to a paused 5-hour card, the other window names its cadence too.
+                        var namedPrimary = limit.Primary is not null && (both || pausedShort is not null);
+                        AddMeter(namedPrimary ? $"{limit.DisplayName} · {UsageFormat.WindowName(limit.Primary!.WindowSeconds)}" : limit.DisplayName,
                             limit.Primary, "Meter_" + limit.Id + "_primary", limit.LimitReached);
                         AddMeter(both ? $"{limit.DisplayName} · {UsageFormat.WindowName(limit.Secondary!.WindowSeconds)}" : limit.DisplayName,
                             limit.Secondary, "Meter_" + limit.Id + "_secondary", limit.LimitReached);

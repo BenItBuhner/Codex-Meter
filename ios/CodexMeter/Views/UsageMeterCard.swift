@@ -12,6 +12,9 @@ struct UsageMeterCard: View {
     let accent: Color
     var fetchedAt: Date = .now
     var pace: UsagePaceAssessment = .unavailable
+    /// The provider paused this short window until the weekly limit resets
+    /// (`DashboardSections.pausedShortWindow`): it says so above when it comes back.
+    var paused = false
 
     private var remaining: Int { window?.remainingPercent ?? 0 }
     private var used: Int { window?.usedPercent ?? 0 }
@@ -58,7 +61,7 @@ struct UsageMeterCard: View {
                 if let window, window.showsResetCountdown,
                    let resetAt = window.effectiveResetDate(relativeTo: fetchedAt) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Resets in")
+                        Text(paused ? LocalizedStringKey(UsageFormat.pausedUntilWeekly) : "Resets in")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Text(resetAt, style: .relative)

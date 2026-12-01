@@ -36,7 +36,7 @@ public static class DashboardSections
         var result = new List<string>();
         if (snapshot is not null)
         {
-            if (snapshot.FiveHour is not null) result.Add(FiveHour);
+            if (snapshot.FiveHour is not null || snapshot.PausedShortWindows.Contains(FiveHour)) result.Add(FiveHour);
             if (snapshot.Weekly is not null) result.Add(Weekly);
             if (snapshot.Monthly is not null) result.Add(Monthly);
             if (snapshot.SpendControlLimit is not null) result.Add(SpendControl);
@@ -52,6 +52,29 @@ public static class DashboardSections
         if (hasResetCredits) result.Add(ResetCredits);
         return result;
     }
+
+    /// <summary>
+    /// The short window to draw for <paramref name="section"/> while the provider has paused it until the
+    /// weekly limit resets (<see cref="UsageSnapshot.PausedShortWindows"/>), or null when it isn't paused. It
+    /// reads as used up and comes back with the weekly window of the same section.
+    /// </summary>
+    public static UsageWindow? PausedShortWindow(UsageSnapshot? snapshot, string section)
+    {
+        if (snapshot is null || !snapshot.PausedShortWindows.Contains(section)) return null;
+        UsageWindow? weekly;
+        if (section == FiveHour)
+        {
+            weekly = snapshot.Weekly;
+        }
+        else
+        {
+            var limit = snapshot.AdditionalLimits.LastOrDefault(l => LimitKey(l) == section);
+            weekly = IsWeekly(limit?.Primary) ? limit!.Primary : IsWeekly(limit?.Secondary) ? limit!.Secondary : null;
+        }
+        return weekly is null ? null : new UsageWindow(100, 5 * 3600, weekly.ResetAfterSeconds, weekly.ResetAt);
+    }
+
+    private static bool IsWeekly(UsageWindow? window) => window is { WindowSeconds: >= 432_000 and <= 777_600 };
 
     /// <summary>
     /// Applies a saved order to the available keys. Unavailable saved keys drop out; new keys go

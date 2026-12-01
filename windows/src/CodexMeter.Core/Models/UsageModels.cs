@@ -195,6 +195,15 @@ public sealed record UsageSnapshot
     /// </summary>
     public double? IncludedValueUsd { get; init; }
 
+    /// <summary>
+    /// Dashboard sections (<see cref="DashboardSections.FiveHour"/> or a limit key) whose short window the
+    /// provider paused until the weekly limit resets. Antigravity disables the 5-hour bucket once the weekly
+    /// one runs out. The paused window stays out of <see cref="FiveHour"/> and the limit's windows, so the
+    /// tray, alerts and history never read it as unused; only the dashboard shows it, through
+    /// <see cref="DashboardSections.PausedShortWindow"/>.
+    /// </summary>
+    public IReadOnlyList<string> PausedShortWindows { get; init; } = [];
+
     [JsonIgnore] public SpendControlLimit? SpendControlLimit => SpendControl?.IndividualLimit;
 
     /// <summary>Weekly when present, otherwise the monthly window.</summary>

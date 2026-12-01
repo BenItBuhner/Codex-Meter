@@ -64,6 +64,19 @@ public final class UsageFormat {
                 nowMillis);
     }
 
+    /** Prefix for a short window paused until the weekly limit resets. */
+    public static final String PAUSED_UNTIL_WEEKLY = "Paused until weekly reset";
+
+    /**
+     * Copy for a short window the provider paused until the weekly limit resets
+     * ({@link DashboardSections#pausedShortWindow}): "Paused until weekly reset in 2d 6h".
+     */
+    public static String pausedReset(UsageWindow window, long observedAtMillis, long nowMillis) {
+        long at = window == null ? 0L : window.effectiveResetAtMillis(observedAtMillis);
+        return at > nowMillis ? PAUSED_UNTIL_WEEKLY + " " + relative(at, nowMillis)
+                : PAUSED_UNTIL_WEEKLY;
+    }
+
     /** Reset copy for an absolute instant that has already been resolved by the caller. */
     public static String resetAt(Context context, long resetAtMillis, String resetFormat,
             long nowMillis) {

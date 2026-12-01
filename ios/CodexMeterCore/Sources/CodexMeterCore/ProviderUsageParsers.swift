@@ -28,6 +28,7 @@ public enum ProviderUsageParsers {
         var monthly: UsageWindow?
         var extras: [UsageLimit] = []
         var credits: UsageCredits?
+        var pausedShortWindows: [String] = []
 
         init(now: Date) {
             self.now = now
@@ -78,6 +79,7 @@ public enum ProviderUsageParsers {
                 monthly: monthly,
                 additionalLimits: extras,
                 usageCredits: credits,
+                pausedShortWindows: pausedShortWindows,
                 fetchedAt: now
             )
         }
@@ -541,8 +543,9 @@ public enum ProviderUsageParsers {
     /// Antigravity usage from any of Cloud Code's three quota replies: `retrieveUserQuotaSummary`
     /// (`groups[].buckets[]` with `remaining`), `fetchAvailableModels` (`models.<id>.quotaInfo`) or
     /// `retrieveUserQuota` (`buckets[]` per model). Gemini is the main pair of windows; Claude and
-    /// GPT become one additional limit. A bucket with no fraction, or a disabled one, is unknown.
-    /// Mirrors Android.
+    /// GPT become one additional limit. A bucket with no fraction is unknown. A disabled 5-hour
+    /// bucket ("the 5-hour limit does not currently apply" once the weekly one runs out) is listed
+    /// in `UsageSnapshot.pausedShortWindows` instead of shown as unused. Mirrors Android.
     public static func antigravity(_ body: String, plan: String?, now: Date) -> UsageSnapshot {
         var root = object(body)
         if let wrapped = root.object("response") ?? root.object("summary"), wrapped.has("groups") { root = wrapped }
@@ -550,19 +553,25 @@ public enum ProviderUsageParsers {
         out.plan = plan ?? ""
         var thirdShort: UsageWindow?
         var thirdWeekly: UsageWindow?
+        var geminiPaused = false
+        var thirdPaused = false
         if let groups = root.array("groups") {
             for case let .object(group) in groups {
                 let groupName = string(group, "displayName", "name")
                 let family = antigravityFamily(groupName)
                 for case let .object(bucket) in group.array("buckets") ?? [] {
-                    if bucket.bool("disabled", default: false) { continue }
                     let id = string(bucket, "bucketId", "id", "name")
+                    let weekly = antigravityWeekly(string(bucket, "window") + " " + id + " " + string(bucket, "displayName"))
+                    let bucketFamily = family.isEmpty ? antigravityFamily(id) : family
+                    if bucket.bool("disabled", default: false) {
+                        if !weekly, bucketFamily == "gemini" { geminiPaused = true }
+                        if !weekly, bucketFamily == "third" { thirdPaused = true }
+                        continue
+                    }
                     let fraction = antigravityFraction(bucket)
                     guard !fraction.isNaN else { continue }
-                    let weekly = antigravityWeekly(string(bucket, "window") + " " + id + " " + string(bucket, "displayName"))
                     let window = makeWindow((1 - fraction) * 100, weekly ? Self.week : 5 * Self.hour,
                                             epochSeconds(first(bucket, "resetTime", "reset_time")), now)
-                    let bucketFamily = family.isEmpty ? antigravityFamily(id) : family
                     if bucketFamily == "gemini" {
                         if weekly, out.weekly == nil {
                             out.weekly = window
@@ -607,17 +616,24 @@ public enum ProviderUsageParsers {
                 thirdShort = makeWindow((1 - third.fraction) * 100, 5 * Self.hour, epochSeconds(third.reset), now)
             }
         }
+        if geminiPaused, out.shortWindow == nil, out.weekly != nil {
+            out.pausedShortWindows.append(DashboardSections.fiveHour)
+        }
         if let primary = thirdShort ?? thirdWeekly {
             let secondary = thirdShort != nil ? thirdWeekly : nil
             let reached = primary.usedPercent >= 100 || (secondary?.usedPercent ?? 0) >= 100
-            out.extras.insert(UsageLimit(
+            let third = UsageLimit(
                 id: "third_party",
-                name: "Claude and GPT models",
+                name: "Claude/GPT models",
                 allowed: !reached,
                 limitReached: reached,
                 primary: primary,
                 secondary: secondary
-            ), at: 0)
+            )
+            out.extras.insert(third, at: 0)
+            if thirdPaused, thirdShort == nil, thirdWeekly != nil {
+                out.pausedShortWindows.append(DashboardSections.limitKey(third))
+            }
         }
         return out.build()
     }

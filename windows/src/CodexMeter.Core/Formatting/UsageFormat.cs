@@ -53,6 +53,18 @@ public static class UsageFormat
         return ResetText(resetAt, mode, now, use24Hour, zone);
     }
 
+    /// <summary>Prefix for a short window paused until the weekly limit resets.</summary>
+    public const string PausedUntilWeekly = "Paused until weekly reset";
+
+    /// <summary>
+    /// Copy for a short window the provider paused until the weekly limit resets
+    /// (<see cref="DashboardSections.PausedShortWindow"/>): "Paused until weekly reset in 2d 6h".
+    /// </summary>
+    public static string PausedReset(UsageWindow window, DateTimeOffset fetchedAt, DateTimeOffset now) =>
+        window.EffectiveResetDate(fetchedAt) is { } resetAt && resetAt > now
+            ? $"{PausedUntilWeekly} {Relative(resetAt, now)}"
+            : PausedUntilWeekly;
+
     public static string ResetText(DateTimeOffset resetAt, ResetDisplayMode mode, DateTimeOffset now, bool use24Hour = false,
         TimeZoneInfo? zone = null)
     {

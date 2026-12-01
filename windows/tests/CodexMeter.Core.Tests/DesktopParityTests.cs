@@ -420,7 +420,7 @@ public sealed class DesktopParityTests
         var fetched = await new AntigravityClient().FetchAsync(
             new AuthTokens("g", "g-refresh", "", Now.AddHours(1), "", "me@gmail.com"), http.Context(Now), CancellationToken.None);
         Assert.Equal(100, fetched.Snapshot.Weekly?.UsedPercent);
-        Assert.Equal("Claude and GPT models", Assert.Single(fetched.Snapshot.AdditionalLimits).Name);
+        Assert.Equal("Claude/GPT models", Assert.Single(fetched.Snapshot.AdditionalLimits).Name);
     }
 
     [Fact]

@@ -151,7 +151,11 @@ public enum ProviderCatalog {
     /// A dashboard meter's title. Cursor's weekly and monthly meters are its included usage,
     /// so every platform names them "Included usage · Weekly" and "Included usage · Monthly".
     public static func meterTitle(_ provider: UsageProvider, _ cadence: String) -> String {
-        provider == .cursor ? "Included usage · \(cadence)" : cadence
+        switch provider {
+        case .cursor: "Included usage · \(cadence)"
+        case .antigravity: "Gemini models · \(cadence)"
+        default: cadence
+        }
     }
 
     /// Every provider in recommended order.

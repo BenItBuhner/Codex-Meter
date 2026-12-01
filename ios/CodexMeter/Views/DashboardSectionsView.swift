@@ -216,18 +216,22 @@ struct AdditionalLimitCard: View {
     @Environment(AppModel.self) private var model
     let window: AdditionalLimitWindow
     let fetchedAt: Date
+    /// Whether the title says "(limit reached)". Antigravity's spent limits already read 0% left
+    /// or paused until the weekly reset, so their name stays short, as on Android and desktop.
+    var showsLimitState = true
 
     var body: some View {
         UsageMeterCard(
             title: LocalizedStringKey(
-                "\(Self.limitTitle(window.limit)) · \(Self.cadenceLabel(window.window))"
+                "\(showsLimitState ? Self.limitTitle(window.limit) : window.limit.displayName) · \(Self.cadenceLabel(window.window))"
             ),
             systemImage: window.window.windowSeconds >= 86_400
                 ? "calendar.badge.clock" : "clock.badge",
             window: window.window,
             accent: window.accent,
             fetchedAt: fetchedAt,
-            pace: model.usagePace(for: window.window, observedAt: fetchedAt)
+            pace: window.paused ? .unavailable : model.usagePace(for: window.window, observedAt: fetchedAt),
+            paused: window.paused
         )
     }
 
@@ -544,7 +548,8 @@ struct ProviderDashboardCards: View {
             guard provider != .cursor,
                   let limit = usage.additionalLimits.first(where: { DashboardSections.limitKey($0) == key })
             else { return [Cell(id: key, key: key)] }
-            return AdditionalLimitWindow.windows(of: limit, keyPrefix: key).map {
+            let paused = DashboardSections.pausedShortWindow(usage, key)
+            return AdditionalLimitWindow.windows(of: limit, keyPrefix: key, pausedShort: paused).map {
                 Cell(id: $0.id, key: key, limitWindow: $0)
             }
         }
@@ -570,7 +575,11 @@ struct ProviderDashboardCards: View {
         } else {
             DashboardCardGrid(items: cells) { cell in
                 if let window = cell.limitWindow {
-                    AdditionalLimitCard(window: window, fetchedAt: usage.fetchedAt)
+                    AdditionalLimitCard(
+                        window: window,
+                        fetchedAt: usage.fetchedAt,
+                        showsLimitState: provider != .antigravity
+                    )
                 } else {
                     card(for: cell.key)
                 }
@@ -582,15 +591,17 @@ struct ProviderDashboardCards: View {
     private func card(for key: String) -> some View {
         switch key {
         case DashboardSections.fiveHour:
+            let paused = usage.fiveHour == nil ? DashboardSections.pausedShortWindow(usage, key) : nil
             UsageMeterCard(
                 // Added providers' short window isn't always five hours.
-                title: provider.isBuiltIn
+                title: LocalizedStringKey(ProviderCatalog.meterTitle(provider, provider.isBuiltIn
                     ? "5-hour"
-                    : LocalizedStringKey(ProviderUsageParsers.durationName(usage.fiveHour?.windowSeconds ?? 0)),
+                    : ProviderUsageParsers.durationName((usage.fiveHour ?? paused)?.windowSeconds ?? 0))),
                 systemImage: "clock",
-                window: usage.fiveHour,
+                window: usage.fiveHour ?? paused,
                 accent: .orange,
-                fetchedAt: usage.fetchedAt
+                fetchedAt: usage.fetchedAt,
+                paused: paused != nil
             )
         case DashboardSections.weekly:
             UsageMeterCard(

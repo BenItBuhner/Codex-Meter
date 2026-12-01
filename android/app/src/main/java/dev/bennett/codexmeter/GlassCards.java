@@ -302,8 +302,15 @@ final class GlassCards {
             for (String key : DashboardSections.resolveOrder(
                     ProviderPreferences.getDashboardOrder(a, target), available)) {
                 if (DashboardSections.FIVE_HOUR.equals(key)) {
-                    out.add(meter(a, target, MainActivity.cadenceLabel(snapshot.fiveHour), snapshot,
-                            snapshot.fiveHour, now));
+                    UsageWindow paused = DashboardSections.pausedShortWindow(snapshot, key);
+                    if (snapshot.fiveHour != null) {
+                        out.add(meter(a, target, ProviderCatalog.meterTitle(target,
+                                MainActivity.cadenceLabel(snapshot.fiveHour)), snapshot,
+                                snapshot.fiveHour, now));
+                    } else if (paused != null) {
+                        out.add(pausedMeter(ProviderCatalog.meterTitle(target,
+                                MainActivity.cadenceLabel(paused)), snapshot, paused, now));
+                    }
                 } else if (DashboardSections.WEEKLY.equals(key)) {
                     out.add(meter(a, target, ProviderCatalog.meterTitle(target, "Weekly"),
                             snapshot, snapshot.weekly, now));
@@ -320,13 +327,18 @@ final class GlassCards {
                         continue;
                     }
                     boolean cadence = target != UsageProvider.CURSOR;
+                    UsageWindow paused = DashboardSections.pausedShortWindow(snapshot, key);
+                    if (paused != null) {
+                        out.add(pausedMeter(MainActivity.limitTitle(target, limit) + " · "
+                                + MainActivity.cadenceLabel(paused), snapshot, paused, now));
+                    }
                     if (limit.primary != null) {
-                        out.add(meter(a, target, cadence ? MainActivity.limitTitle(limit) + " · "
+                        out.add(meter(a, target, cadence ? MainActivity.limitTitle(target, limit) + " · "
                                 + MainActivity.cadenceLabel(limit.primary) : limit.displayName(),
                                 snapshot, limit.primary, now));
                     }
                     if (limit.secondary != null) {
-                        out.add(meter(a, target, cadence ? MainActivity.limitTitle(limit) + " · "
+                        out.add(meter(a, target, cadence ? MainActivity.limitTitle(target, limit) + " · "
                                 + MainActivity.cadenceLabel(limit.secondary) : limit.displayName(),
                                 snapshot, limit.secondary, now));
                     }
@@ -352,6 +364,20 @@ final class GlassCards {
             out.add(credits(credits.unlimited ? "Unlimited" : credits.balance,
                     "Credit balance on your " + target.vendorName + " account", "Balance"));
         }
+    }
+
+    /** A short window paused until the weekly limit resets: used up, no pace. */
+    private static Card pausedMeter(String label, UsageSnapshot snapshot, UsageWindow window,
+            long now) {
+        Card c = new Card(Card.Kind.METER);
+        int percent = window.remainingPercent();
+        c.title = label;
+        c.value = percent + "%";
+        c.remaining = percent / 100.0;
+        c.icon = "clock";
+        c.color = "#007aff";
+        c.detail = UsageFormat.pausedReset(window, snapshot.fetchedAtMillis, now);
+        return c;
     }
 
     /** A usage window, as the One UI wave card shows it. */

@@ -117,6 +117,18 @@ public enum UsageFormat {
         return "\(prefix) \(timeFormatter.string(from: date))"
     }
 
+    /// Prefix for a short window paused until the weekly limit resets.
+    public static let pausedUntilWeekly = "Paused until weekly reset"
+
+    /// Copy for a short window the provider paused until the weekly limit resets
+    /// (`DashboardSections.pausedShortWindow`): "Paused until weekly reset in 2d 6h".
+    public static func pausedReset(_ window: UsageWindow, fetchedAt: Date, now: Date = Date()) -> String {
+        guard let resetAt = window.effectiveResetDate(relativeTo: fetchedAt), resetAt > now else {
+            return pausedUntilWeekly
+        }
+        return "\(pausedUntilWeekly) \(relative(until: resetAt, from: now))"
+    }
+
     public static func relative(until date: Date, from now: Date = Date()) -> String {
         let totalMinutes = Int64(max(0, date.timeIntervalSince(now)) / 60)
         let days = totalMinutes / 1_440
