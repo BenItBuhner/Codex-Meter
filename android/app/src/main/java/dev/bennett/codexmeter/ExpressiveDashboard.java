@@ -46,6 +46,9 @@ final class ExpressiveDashboard {
     private final View edit;
     private final View done;
     private final View settings;
+    private final View accounts;
+    /** the provider tab showing (null on Priority), for the account switcher */
+    private UsageProvider shownProvider;
     private final LinearLayout editList;
     private boolean editing;
     /** The tab drawn last, so a new one fades through and a redraw of the same one doesn't. */
@@ -146,6 +149,13 @@ final class ExpressiveDashboard {
         this.edit = this.root.findViewById(R.id.expressive_edit);
         this.done = this.root.findViewById(R.id.expressive_done);
         this.settings = this.root.findViewById(R.id.expressive_settings);
+        this.accounts = this.root.findViewById(R.id.expressive_accounts);
+        this.accounts.setOnClickListener(v -> {
+            UsageProvider shown = this.shownProvider;
+            if (shown != null) {
+                AccountSwitcher.showPopup(activity, v, shown, () -> activity.openProviderAccounts(shown));
+            }
+        });
         this.editList = this.root.findViewById(R.id.expressive_edit_list);
         this.rows = new ExpressiveRows(activity, dark, NO_SETTINGS, () -> this.root.post(this::renderEdit));
         this.edit.setOnClickListener(v -> {
@@ -200,6 +210,9 @@ final class ExpressiveDashboard {
         }
         boolean editable = DashboardEdit.sections(this.activity) != null;
         this.edit.setVisibility(editable && !this.editing ? View.VISIBLE : View.GONE);
+        this.shownProvider = priority ? null : provider;
+        this.accounts.setVisibility(!priority && !this.editing
+                && ProviderAccounts.isSignedIn(this.activity, provider) ? View.VISIBLE : View.GONE);
         if (this.editing) {
             renderEdit();
         }
@@ -235,6 +248,9 @@ final class ExpressiveDashboard {
         ExpressiveMotion.fadeThrough(in);
         this.edit.setVisibility(on ? View.GONE : View.VISIBLE);
         this.settings.setVisibility(on ? View.GONE : View.VISIBLE);
+        if (on) {
+            this.accounts.setVisibility(View.GONE);
+        }
         this.done.setVisibility(on ? View.VISIBLE : View.GONE);
         if (on) {
             ExpressiveMotion.fadeThrough(this.done);

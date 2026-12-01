@@ -47,6 +47,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
 
     private static final int MENU_SETTINGS = 8101;
     private static final int MENU_REORDER = 8102;
+    private static final int MENU_ACCOUNTS = 8103;
     /** {@link UsageProvider#id} of the tab to open, e.g. from a Claude Code widget. */
     public static final String EXTRA_PROVIDER = "provider";
     /** With {@code start_sign_in}: which provider to sign in to (Settings → Providers). */
@@ -232,7 +233,11 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         menu.add(Menu.NONE, MENU_REORDER, 0, "Edit dashboard")
                 .setIcon(R.drawable.ic_oui_edit_outline)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-        menu.add(Menu.NONE, MENU_SETTINGS, 1, "Settings")
+        // The account switcher, beside Settings: shown on a signed-in provider's tab
+        menu.add(Menu.NONE, MENU_ACCOUNTS, 1, "Accounts")
+                .setIcon(R.drawable.ic_account_circle)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        menu.add(Menu.NONE, MENU_SETTINGS, 2, "Settings")
                 .setIcon(R.drawable.ic_oui_settings_outline)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         return true;
@@ -245,6 +250,11 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             // Priority's Edit chooses and orders its sections, like Liquid Glass's Edit mode
             edit.setTitle(this.onPriority ? "Edit Priority" : "Edit dashboard");
         }
+        MenuItem accounts = menu.findItem(MENU_ACCOUNTS);
+        if (accounts != null) {
+            accounts.setVisible(!this.onPriority && this.provider != null
+                    && ProviderAccounts.isSignedIn(this, this.provider));
+        }
         return super.onPrepareOptionsMenu(menu);
     }
 
@@ -253,6 +263,13 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         if (item.getItemId() == MENU_SETTINGS) {
             DiagnosticLog.info(this, "user", "settings_opened");
             Ui.startSecondaryActivity(this, SettingsActivity.class);
+            return true;
+        }
+        if (item.getItemId() == MENU_ACCOUNTS) {
+            View anchor = findViewById(MENU_ACCOUNTS);
+            UsageProvider shown = this.provider;
+            AccountSwitcher.showPopup(this, anchor != null ? anchor : getWindow().getDecorView(), shown,
+                    () -> openProviderAccounts(shown));
             return true;
         }
         if (item.getItemId() == MENU_REORDER) {
@@ -727,6 +744,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         this.provider = selected;
         ProviderPreferences.setSelected(this, selected);
         setPriority(false);
+        // the account switcher shows only on a signed-in provider's tab
+        invalidateOptionsMenu();
         showRefreshing();
         rebuild();
         refreshSelectedProviderIfStale();
@@ -768,6 +787,26 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         for (UsageProvider p : ProviderPreferences.getEnabled(this)) {
             refreshIfStale(p);
         }
+    }
+
+    /** Manage accounts: the provider's page in Settings (its accounts, Add account, Sign out). */
+    void openProviderAccounts(UsageProvider target) {
+        DiagnosticLog.info(this, "user", "manage_accounts_opened", "provider", target.id);
+        if (this.glass != null) {
+            this.glass.openSettings(GlassScreens.PREFIX + "provider:" + target.id, false);
+            return;
+        }
+        Ui.startSecondaryActivity(this, ProviderAccountsActivity.intent(this, target));
+    }
+
+    /**
+     * Another account of {@code switched} is showing (the account switcher): redraw with its saved
+     * numbers, then refresh them if they're old.
+     */
+    void onAccountSwitched(UsageProvider switched) {
+        invalidateOptionsMenu();
+        rebuild();
+        refreshIfStale(switched);
     }
 
     private void refreshIfStale(UsageProvider target) {
@@ -2072,8 +2111,12 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
     }
 
     public void signOut() {
-        ProviderAccounts.signOut(this, UsageProvider.CODEX);
-        rebuild();
+        Context app = getApplicationContext();
+        // Off the main thread: another Codex account taking its place waits for a running refresh.
+        housekeeping(() -> {
+            ProviderAccountSlots.signOutActive(app, UsageProvider.CODEX);
+            runOnUiThread(this::rebuild);
+        });
     }
 
     /** "Explore demo": sample usage for the signed-out Codex, Claude Code and Cursor tabs. */

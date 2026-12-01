@@ -115,6 +115,15 @@ public final class AppPreferences {
                 .remove(KEY_REFRESH_FAILURES).apply();
     }
 
+    /** Codex's saves that belong to the signed-in account, for {@link ProviderAccountSlots}. */
+    static final String[] ACCOUNT_KEYS = {KEY_SNAPSHOT, KEY_ERROR, KEY_ERROR_AT, KEY_RESET_CREDITS,
+            KEY_RESET_ERROR, KEY_RESET_ERROR_AT, KEY_HISTORY_FIVE_HOUR, KEY_HISTORY_WEEKLY,
+            KEY_HISTORY_MONTHLY, KEY_REFRESH_FAILURES};
+
+    static SharedPreferences accountPrefs(Context context) {
+        return prefs(context);
+    }
+
     public static void clearSnapshot(Context context) {
         prefs(context).edit().remove(KEY_SNAPSHOT).remove(KEY_ERROR).remove(KEY_ERROR_AT)
                 .remove(KEY_RESET_CREDITS).remove(KEY_RESET_ERROR).remove(KEY_RESET_ERROR_AT)

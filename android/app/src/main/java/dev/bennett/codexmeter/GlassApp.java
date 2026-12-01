@@ -465,7 +465,17 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     @Override
     public List<MenuEntry> menu() {
         List<MenuEntry> menu = new ArrayList<>();
-        // Edit comes first in the bar, from editSections(); Settings after it
+        // Edit comes first in the bar, from editSections(); the account switcher, then Settings
+        if (!main().onPriorityTab()) {
+            UsageProvider provider = main().glassProvider();
+            if (ProviderAccounts.isSignedIn(activity, provider)) {
+                MenuEntry accounts = new MenuEntry("Accounts", "personCircle", false,
+                        () -> openSettings(GlassScreens.PREFIX + "provider:" + provider.id, false));
+                accounts.menu = AccountSwitcher.glassMenu(main(), provider,
+                        () -> openSettings(GlassScreens.PREFIX + "provider:" + provider.id, false));
+                menu.add(accounts);
+            }
+        }
         menu.add(new MenuEntry("Settings", "gearshape", false, () -> {
             DiagnosticLog.info(activity, "user", "settings_opened");
             openSettings("root", false);

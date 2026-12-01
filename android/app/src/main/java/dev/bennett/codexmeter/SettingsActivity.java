@@ -630,10 +630,16 @@ public final class SettingsActivity extends AppCompatActivity {
                             + " usage from this device. Other accounts stay signed in.")
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Sign out", (dialogInterface, which) -> {
-                        ProviderAccounts.signOut(requireContext(), provider);
-                        Toast.makeText(requireContext(), "Signed out of " + provider.accountName
-                                + ".", Toast.LENGTH_SHORT).show();
-                        bindAccounts();
+                        Context app = requireContext().getApplicationContext();
+                        android.app.Activity host = requireActivity();
+                        MainActivity.housekeeping(() -> {
+                            ProviderAccountSlots.signOutActive(app, provider);
+                            host.runOnUiThread(() -> {
+                                Toast.makeText(app, "Signed out of " + provider.accountName
+                                        + ".", Toast.LENGTH_SHORT).show();
+                                if (isAdded()) bindAccounts();
+                            });
+                        });
                     })
                     .create()
                     .show();

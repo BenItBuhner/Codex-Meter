@@ -17,7 +17,7 @@ public final class CursorUsageApi {
     private static final UsageProvider PROVIDER = UsageProvider.CURSOR;
     /** Opening the tab only re-fetches when the cached data is older than this. */
     public static final long STALE_AFTER_MILLIS = 5L * 60L * 1000L;
-    private static final Object LOCK = new Object();
+    static final Object LOCK = new Object();
 
     private CursorUsageApi() {
     }

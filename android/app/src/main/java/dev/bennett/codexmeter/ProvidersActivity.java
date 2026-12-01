@@ -113,39 +113,9 @@ public final class ProvidersActivity extends AppCompatActivity {
         }
     }
 
-    /** A provider's account: who is signed in, and Sign out, Arrange cards or Sign in. */
+    /** A provider's page: its accounts, Add account, Arrange cards and Sign out (or Sign in). */
     private void showProvider(UsageProvider provider) {
-        boolean signedIn = ProviderAccounts.isSignedIn(this, provider);
-        AppDialog dialog = new AppDialog(this)
-                .setTitle(provider.displayName)
-                .setMessage(ProviderAccounts.summary(this, provider));
-        if (signedIn) {
-            dialog.setPositiveButton("Sign out", (d, which) -> confirmSignOut(provider))
-                    .setNeutralButton("Arrange cards", (d, which) -> startActivity(
-                            new android.content.Intent(this, DashboardReorderActivity.class)
-                                    .putExtra(DashboardReorderActivity.EXTRA_PROVIDER, provider.id)))
-                    .setNegativeButton("Close", null);
-        } else {
-            dialog.setPositiveButton("Sign in", (d, which) ->
-                            startActivity(SignInActivity.intent(this, provider)))
-                    .setNegativeButton("Close", null);
-        }
-        dialog.create().show();
-    }
-
-    private void confirmSignOut(UsageProvider provider) {
-        new AppDialog(this)
-                .setTitle("Sign out of " + provider.accountName + "?")
-                .setMessage("This removes encrypted " + provider.accountName + " tokens and cached "
-                        + provider.displayName + " usage from this device. Other accounts stay signed in.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Sign out", (d, which) -> {
-                    ProviderAccounts.signOut(this, provider);
-                    Toast.makeText(this, "Signed out of " + provider.accountName + ".", Toast.LENGTH_SHORT).show();
-                    reload();
-                })
-                .create()
-                .show();
+        Ui.startSecondaryActivity(this, ProviderAccountsActivity.intent(this, provider));
     }
 
     @Override

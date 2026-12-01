@@ -1,0 +1,181 @@
+package dev.bennett.codexmeter;
+
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.appcompat.app.AppCompatActivity;
+import dev.oneuiproject.oneui.widget.CardItemView;
+import dev.oneuiproject.oneui.widget.RoundedLinearLayout;
+import java.util.List;
+
+/**
+ * Settings → Providers → a provider, in One UI and Classic: its accounts (a check on the one the
+ * dashboard shows; tap another to show it), Add account, Arrange cards and Sign out. Liquid Glass
+ * and Material 3 Expressive show the same page from {@link GlassScreens} ({@code provider:<id>}).
+ */
+public final class ProviderAccountsActivity extends AppCompatActivity {
+    public static final String EXTRA_PROVIDER = "provider";
+
+    private UsageProvider provider;
+    private LinearLayout content;
+    private boolean dark;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(DesignChrome.wrap(base));
+    }
+
+    static Intent intent(Context context, UsageProvider provider) {
+        return new Intent(context, ProviderAccountsActivity.class).putExtra(EXTRA_PROVIDER, provider.id);
+    }
+
+    @Override
+    protected void onCreate(Bundle state) {
+        Ui.applySelectedTheme(this);
+        super.onCreate(state);
+        if (GlassApp.redirect(this)) {
+            return;
+        }
+        this.provider = UsageProvider.fromId(getIntent().getStringExtra(EXTRA_PROVIDER));
+        if (this.provider == null) {
+            finish();
+            return;
+        }
+        this.dark = Ui.isDark(this);
+        this.content = Ui.installPage(this, provider.displayName, true).content;
+        androidx.swiperefreshlayout.widget.SwipeRefreshLayout refresh = findViewById(R.id.dashboard_refresh);
+        if (refresh != null) refresh.setEnabled(false);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (this.content != null) {
+            rebuild();
+        }
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() {
+        finish();
+        return true;
+    }
+
+    private void rebuild() {
+        content.removeAllViews();
+        boolean signedIn = ProviderAccounts.isSignedIn(this, provider);
+        if (!signedIn) {
+            content.addView(Ui.separator(this, "Account"));
+            RoundedLinearLayout card = Ui.cardGroup(this, dark);
+            card.addView(Ui.actionRow(this, "Sign in to " + provider.displayName,
+                    ProviderAccounts.summary(this, provider), R.drawable.ic_oui_add,
+                    v -> startActivity(SignInActivity.intent(this, provider))));
+            content.addView(card);
+            return;
+        }
+
+        List<ProviderAccountSlots.Account> accounts = ProviderAccountSlots.accounts(this, provider);
+        content.addView(Ui.separator(this, "Accounts"));
+        RoundedLinearLayout card = Ui.cardGroup(this, dark);
+        for (int i = 0; i < accounts.size(); i++) {
+            ProviderAccountSlots.Account account = accounts.get(i);
+            CardItemView row = Ui.actionRow(this, account.label,
+                    account.plan.isEmpty() ? null : account.plan, 0, v -> switchTo(account));
+            row.setShowTopDivider(i > 0);
+            android.widget.ImageView end = row.getEndImageView();
+            if (end != null) {
+                end.setImageResource(R.drawable.ic_reset_choice_check);
+                end.setVisibility(account.active ? View.VISIBLE : View.INVISIBLE);
+            }
+            row.setContentDescription(account.label + (account.active ? ", showing" : ""));
+            card.addView(row);
+        }
+        CardItemView add = Ui.actionRow(this, "Add account", null, R.drawable.ic_oui_add,
+                v -> AccountSwitcher.add(this, provider));
+        add.setShowTopDivider(true);
+        card.addView(add);
+        content.addView(card);
+        if (accounts.size() > 1) {
+            note("The dashboard, widgets and alerts follow the checked account.");
+        }
+
+        content.addView(Ui.separator(this, "Dashboard"));
+        RoundedLinearLayout dashboard = Ui.cardGroup(this, dark);
+        dashboard.addView(Ui.actionRow(this, "Arrange cards", null, 0, v -> startActivity(
+                new Intent(this, DashboardReorderActivity.class)
+                        .putExtra(DashboardReorderActivity.EXTRA_PROVIDER, provider.id))));
+        content.addView(dashboard);
+
+        boolean several = accounts.size() > 1;
+        String who = ProviderAccounts.email(this, provider);
+        String name = several && !who.isEmpty() ? who : provider.accountName;
+        Ui.addSpacer(content, 24);
+        RoundedLinearLayout out = Ui.cardGroup(this, dark);
+        CardItemView signOut = Ui.actionRow(this, several ? "Sign out of " + name : "Sign out", null, 0,
+                v -> confirmSignOut(name, several));
+        out.addView(signOut);
+        content.addView(out);
+    }
+
+    private void note(String text) {
+        Ui.addSpacer(content, 8);
+        TextView note = Ui.text(this, text, 13.0f, Ui.secondaryText(dark));
+        int inset = Ui.dp(this, 24.0f);
+        note.setPadding(inset, 0, inset, 0);
+        content.addView(note);
+    }
+
+    private void switchTo(ProviderAccountSlots.Account account) {
+        if (account.active) return;
+        Context app = getApplicationContext();
+        DiagnosticLog.info(app, "user", "account_switch_picked", "provider", provider.id);
+        MainActivity.housekeeping(() -> {
+            boolean ok;
+            try {
+                ok = ProviderAccountSlots.switchTo(app, provider, account.key);
+            } catch (Exception error) {
+                DiagnosticLog.error(app, "auth", "account_switch_failed", error, "provider", provider.id);
+                ok = false;
+            }
+            boolean done = ok;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                Toast.makeText(this, done ? "Showing " + account.label + "."
+                        : "Couldn't switch accounts. Try again.", Toast.LENGTH_SHORT).show();
+                rebuild();
+            });
+        });
+    }
+
+    private void confirmSignOut(String name, boolean several) {
+        new AppDialog(this)
+                .setTitle("Sign out of " + name + "?")
+                .setMessage(several
+                        ? "This removes this account's tokens and cached usage from this device. "
+                                + "Your other " + provider.displayName + " accounts stay."
+                        : "This removes encrypted " + provider.accountName + " tokens and cached "
+                                + provider.displayName + " usage from this device. Other accounts stay signed in.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Sign out", (d, which) -> {
+                    Context app = getApplicationContext();
+                    MainActivity.housekeeping(() -> {
+                        ProviderAccountSlots.signOutActive(app, provider);
+                        runOnUiThread(() -> {
+                            Toast.makeText(app, "Signed out of " + name + ".", Toast.LENGTH_SHORT).show();
+                            if (isFinishing()) return;
+                            if (ProviderAccounts.isSignedIn(app, provider)) {
+                                rebuild();
+                            } else {
+                                finish();
+                            }
+                        });
+                    });
+                })
+                .create()
+                .show();
+    }
+}
