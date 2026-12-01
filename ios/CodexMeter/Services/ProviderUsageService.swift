@@ -195,6 +195,7 @@ extension UsageSnapshot {
             additionalLimits: additionalLimits,
             usageCredits: usageCredits,
             spendControl: spendControl,
+            pausedShortWindows: pausedShortWindows,
             fetchedAt: fetchedAt
         )
     }

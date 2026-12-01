@@ -494,7 +494,9 @@ public static class ProviderUsageParsers
     /// <c>retrieveUserQuotaSummary</c> (<c>groups[].buckets[]</c> with <c>remaining</c>),
     /// <c>fetchAvailableModels</c> (<c>models.&lt;id&gt;.quotaInfo</c>) or <c>retrieveUserQuota</c>
     /// (<c>buckets[]</c> per model). Gemini is the main pair of windows; Claude and GPT become one
-    /// additional limit. A bucket with no fraction, or a disabled one, is unknown. Mirrors Android.
+    /// additional limit. A bucket with no fraction is unknown. A disabled 5-hour bucket ("the 5-hour limit
+    /// does not currently apply" once the weekly one runs out) is listed in
+    /// <see cref="UsageSnapshot.PausedShortWindows"/> instead of shown as unused. Mirrors Android.
     /// </summary>
     public static UsageSnapshot Antigravity(string body, string? plan, DateTimeOffset now)
     {
@@ -503,6 +505,7 @@ public static class ProviderUsageParsers
         if (wrapped is not null && ProviderJson.Has(wrapped, "groups")) root = wrapped;
         var output = new Builder(now) { Plan = plan ?? "" };
         UsageWindow? thirdShort = null, thirdWeekly = null;
+        bool geminiPaused = false, thirdPaused = false;
         if (ProviderJson.Arr(root, "groups") is { } groups)
         {
             foreach (var group in groups.OfType<JsonObject>())
@@ -511,13 +514,18 @@ public static class ProviderUsageParsers
                 var family = AntigravityFamily(groupName);
                 foreach (var bucket in (ProviderJson.Arr(group, "buckets") ?? []).OfType<JsonObject>())
                 {
-                    if (ProviderJson.Bool(bucket, "disabled", false)) continue;
                     var id = Str(bucket, "bucketId", "id", "name");
+                    var weekly = AntigravityWeekly(Str(bucket, "window") + " " + id + " " + Str(bucket, "displayName"));
+                    var bucketFamily = family.Length == 0 ? AntigravityFamily(id) : family;
+                    if (ProviderJson.Bool(bucket, "disabled", false))
+                    {
+                        if (!weekly && bucketFamily == "gemini") geminiPaused = true;
+                        if (!weekly && bucketFamily == "third") thirdPaused = true;
+                        continue;
+                    }
                     var fraction = AntigravityFraction(bucket);
                     if (double.IsNaN(fraction)) continue;
-                    var weekly = AntigravityWeekly(Str(bucket, "window") + " " + id + " " + Str(bucket, "displayName"));
                     var window = MakeWindow((1 - fraction) * 100, weekly ? Week : 5 * Hour, EpochSeconds(First(bucket, "resetTime", "reset_time")), now);
-                    var bucketFamily = family.Length == 0 ? AntigravityFamily(id) : family;
                     if (bucketFamily == "gemini")
                     {
                         if (weekly && output.Weekly is null) output.Weekly = window;
@@ -560,13 +568,17 @@ public static class ProviderUsageParsers
             if (gemini is { } g) output.ShortWindow = MakeWindow((1 - g.Fraction) * 100, 5 * Hour, EpochSeconds(g.Reset), now);
             if (third is { } t) thirdShort = MakeWindow((1 - t.Fraction) * 100, 5 * Hour, EpochSeconds(t.Reset), now);
         }
+        var paused = new List<string>();
+        if (geminiPaused && output.ShortWindow is null && output.Weekly is not null) paused.Add(DashboardSections.FiveHour);
         if ((thirdShort ?? thirdWeekly) is { } primary)
         {
             var secondary = thirdShort is not null ? thirdWeekly : null;
             var reached = primary.UsedPercent >= 100 || (secondary?.UsedPercent ?? 0) >= 100;
-            output.Extras.Insert(0, new UsageLimit("third_party", "Claude and GPT models", "", !reached, reached, primary, secondary));
+            var third = new UsageLimit("third_party", "Claude/GPT models", "", !reached, reached, primary, secondary);
+            output.Extras.Insert(0, third);
+            if (thirdPaused && thirdShort is null && thirdWeekly is not null) paused.Add(DashboardSections.LimitKey(third));
         }
-        return output.Build();
+        return output.Build() with { PausedShortWindows = paused };
     }
 
     /// <summary>"gemini", "third" (Claude, GPT and other partner models) or "" for anything else.</summary>

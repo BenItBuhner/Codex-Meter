@@ -404,6 +404,26 @@ public sealed class DesktopParityTests
     }
 
     [Fact]
+    public async Task AntigravityAsksAsACurrentHubSoGeminiIsReported()
+    {
+        // Cloud Code picks the model groups by the Hub version in the User-Agent: an older Hub
+        // (2.9.1) gets only "Claude and GPT models". This fake answers the same way.
+        var reply = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "android", "antigravity-quota-summary-weekly-limit.json"));
+        var claudeAndGptOnly = System.Text.Json.Nodes.JsonNode.Parse(reply)!.AsObject();
+        claudeAndGptOnly["groups"]!.AsArray().RemoveAt(0);
+        var http = new FakeHttp()
+            .On("POST", "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist", 200,
+                """{"currentTier":{"id":"standard-tier"},"cloudaicompanionProject":"p-1"}""")
+            .On("POST", "https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary", (request, _) =>
+                (200, string.Join(" ", request.Headers.GetValues("User-Agent")).StartsWith("antigravity/hub/2.24.0", StringComparison.Ordinal)
+                    ? reply : claudeAndGptOnly.ToJsonString()));
+        var fetched = await new AntigravityClient().FetchAsync(
+            new AuthTokens("g", "g-refresh", "", Now.AddHours(1), "", "me@gmail.com"), http.Context(Now), CancellationToken.None);
+        Assert.Equal(100, fetched.Snapshot.Weekly?.UsedPercent);
+        Assert.Equal("Claude/GPT models", Assert.Single(fetched.Snapshot.AdditionalLimits).Name);
+    }
+
+    [Fact]
     public void NewResetCreditsAlertOnlyWhenTheCountGrows()
     {
         var store = new SettingsStore(null);

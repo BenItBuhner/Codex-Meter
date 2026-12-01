@@ -405,7 +405,10 @@ public final class ProviderClients {
         static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
         static final String PROD = "https://cloudcode-pa.googleapis.com";
         static final String DAILY = "https://daily-cloudcode-pa.googleapis.com";
-        static final String USER_AGENT = "antigravity/hub/2.9.1 linux/arm64";
+        // Cloud Code picks the model groups it reports by this client version: an
+        // older Hub (2.9.1) gets only "Claude and GPT models", with no Gemini group.
+        static final String USER_AGENT =
+                "antigravity/hub/2.24.0 (aidev_client; os_type=darwin; arch=arm64)";
 
         Antigravity() {
             super(UsageProvider.ANTIGRAVITY);

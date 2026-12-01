@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Antigravity names its meters and shows a paused 5-hour limit.** Its cards read "Gemini models · 5-hour" and "Gemini models · Weekly", next to "Claude/GPT models · 5-hour" and "Claude/GPT models · Weekly". Once a weekly limit runs out, Google switches that group's 5-hour limit off. Its card used to disappear; it now stays, used up, with "Paused until weekly reset in 2d 6h". Widgets, the live notification, alerts and the watch keep showing the weekly limit, as before. Android, iOS, macOS, Windows, Linux.
+
+### Fixed
+
+- **Antigravity shows Gemini again.** Cloud Code chooses which model groups it reports by the Antigravity Hub version in the request's User-Agent. Codex Meter introduced itself as Hub 2.9.1, which now gets only "Claude and GPT models", so the Gemini 5-hour and weekly meters never appeared. It now introduces itself as Hub 2.24.0 and gets both groups. Android, iOS, macOS, Windows, Linux.
+
 ## 2.9.0-alpha.39 — 2026-11-30
 
 ### Added

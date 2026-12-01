@@ -1414,6 +1414,23 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         return card;
     }
 
+    /**
+     * A short window the provider paused until the weekly limit resets: drawn used up, with when
+     * it comes back instead of a pace estimate ({@link DashboardSections#pausedShortWindow}).
+     */
+    private LinearLayout buildPausedCard(String label, UsageSnapshot snapshot, UsageWindow window,
+            boolean invertedWave) {
+        LinearLayout card = Ui.card(this, this.dark);
+        card.setPadding(0, 0, 0, 0);
+        card.setMinimumHeight(Ui.dp(this, 103.0f));
+        UsageWaveView wave = new UsageWaveView(this);
+        wave.setUsage(label, UsageFormat.pausedReset(window, snapshot.fetchedAtMillis,
+                        System.currentTimeMillis()), "", window.remainingPercent(),
+                R.drawable.ic_oui_time, invertedWave, false);
+        card.addView(wave, new LinearLayout.LayoutParams(-1, Ui.dp(this, 103.0f)));
+        return card;
+    }
+
     private LinearLayout buildUsageHistoryCard(UsageProvider target) {
         LinearLayout card = Ui.card(this, this.dark);
         card.setPadding(Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 12));
@@ -1618,6 +1635,15 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             return hours + "-hour";
         }
         return "Usage";
+    }
+
+    /**
+     * A provider limit's title. Antigravity's spent limits already read 0% left or paused until
+     * the weekly reset, so their name stays short enough to fit beside the card's icon, as on
+     * the desktop apps.
+     */
+    static String limitTitle(UsageProvider provider, UsageLimit limit) {
+        return provider == UsageProvider.ANTIGRAVITY ? limit.displayName() : limitTitle(limit);
     }
 
     static String limitTitle(UsageLimit limit) {
@@ -2182,8 +2208,17 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             for (String key : DashboardSections.resolveOrder(
                     ProviderPreferences.getDashboardOrder(this, target), available)) {
                 if (DashboardSections.FIVE_HOUR.equals(key)) {
-                    addDashboardCard(column, buildMetricCard(cadenceLabel(snapshot.fiveHour),
-                            snapshot, snapshot.fiveHour, inverted));
+                    UsageWindow paused = DashboardSections.pausedShortWindow(snapshot, key);
+                    if (snapshot.fiveHour != null) {
+                        addDashboardCard(column, buildMetricCard(ProviderCatalog.meterTitle(
+                                        target, cadenceLabel(snapshot.fiveHour)),
+                                snapshot, snapshot.fiveHour, inverted));
+                    } else if (paused != null) {
+                        addDashboardCard(column, buildPausedCard(ProviderCatalog.meterTitle(
+                                target, cadenceLabel(paused)), snapshot, paused, inverted));
+                    } else {
+                        continue;
+                    }
                     inverted = !inverted;
                 } else if (DashboardSections.WEEKLY.equals(key)) {
                     addDashboardCard(column, buildMetricCard(
@@ -2204,16 +2239,22 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                     if (limit == null) continue;
                     // Cursor's pools all share the billing cycle, so the name says enough.
                     boolean cadence = target != UsageProvider.CURSOR;
+                    UsageWindow paused = DashboardSections.pausedShortWindow(snapshot, key);
+                    if (paused != null) {
+                        addDashboardCard(column, buildPausedCard(limitTitle(target, limit) + " · "
+                                + cadenceLabel(paused), snapshot, paused, inverted));
+                        inverted = !inverted;
+                    }
                     if (limit.primary != null) {
                         addDashboardCard(column, buildMetricCard(cadence
-                                        ? limitTitle(limit) + " · " + cadenceLabel(limit.primary)
+                                        ? limitTitle(target, limit) + " · " + cadenceLabel(limit.primary)
                                         : limit.displayName(),
                                 snapshot, limit.primary, inverted));
                         inverted = !inverted;
                     }
                     if (limit.secondary != null) {
                         addDashboardCard(column, buildMetricCard(cadence
-                                        ? limitTitle(limit) + " · " + cadenceLabel(limit.secondary)
+                                        ? limitTitle(target, limit) + " · " + cadenceLabel(limit.secondary)
                                         : limit.displayName(),
                                 snapshot, limit.secondary, inverted));
                         inverted = !inverted;

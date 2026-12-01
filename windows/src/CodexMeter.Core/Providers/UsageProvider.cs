@@ -129,7 +129,8 @@ public sealed record UsageProvider(string Id, string DisplayName, string Account
     /// A dashboard meter's title. Cursor's weekly and monthly meters are its included usage, so
     /// every platform names them "Included usage · Weekly" and "Included usage · Monthly".
     /// </summary>
-    public string MeterTitle(string cadence) => this == Cursor ? "Included usage · " + cadence : cadence;
+    public string MeterTitle(string cadence) =>
+        this == Cursor ? "Included usage · " + cadence : this == Antigravity ? "Gemini models · " + cadence : cadence;
 
     public string SignInLabel => SignIn switch
     {

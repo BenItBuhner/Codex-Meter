@@ -379,6 +379,12 @@ public struct UsageSnapshot: Codable, Sendable, Equatable {
     /// The usage the plan includes per cycle at API prices, when the provider reports it
     /// (Cursor's `planUsage.limit`), in dollars. `nil` for every other provider.
     public let includedValueUsd: Double?
+    /// Dashboard sections (`DashboardSections.fiveHour` or a limit key) whose short window the
+    /// provider paused until the weekly limit resets. Antigravity disables the 5-hour bucket once
+    /// the weekly one runs out. The paused window stays out of `fiveHour` and the limit's windows,
+    /// so widgets, alerts and the watch never read it as unused; only the dashboard shows it,
+    /// through `DashboardSections.pausedShortWindow`. Mirrors Android.
+    public let pausedShortWindows: [String]
     public let fetchedAt: Date
 
     public init(
@@ -393,6 +399,7 @@ public struct UsageSnapshot: Codable, Sendable, Equatable {
         usageCredits: UsageCredits? = nil,
         spendControl: SpendControl? = nil,
         includedValueUsd: Double? = nil,
+        pausedShortWindows: [String] = [],
         fetchedAt: Date
     ) {
         self.planType = planType
@@ -408,6 +415,7 @@ public struct UsageSnapshot: Codable, Sendable, Equatable {
         self.usageCredits = usageCredits
         self.spendControl = spendControl
         self.includedValueUsd = includedValueUsd.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        self.pausedShortWindows = pausedShortWindows
         self.fetchedAt = fetchedAt
     }
 
@@ -460,6 +468,7 @@ public struct UsageSnapshot: Codable, Sendable, Equatable {
         case usageCredits
         case spendControl
         case includedValueUsd
+        case pausedShortWindows
         case fetchedAt
     }
 
@@ -477,6 +486,7 @@ public struct UsageSnapshot: Codable, Sendable, Equatable {
             usageCredits: try container.decodeIfPresent(UsageCredits.self, forKey: .usageCredits),
             spendControl: try container.decodeIfPresent(SpendControl.self, forKey: .spendControl),
             includedValueUsd: try container.decodeIfPresent(Double.self, forKey: .includedValueUsd),
+            pausedShortWindows: try container.decodeIfPresent([String].self, forKey: .pausedShortWindows) ?? [],
             fetchedAt: try container.decodeIfPresent(Date.self, forKey: .fetchedAt)
                 ?? Date(timeIntervalSince1970: 0)
         )

@@ -61,9 +61,13 @@ public final class UsageWaveView extends View {
             animator.setDuration(warning ? WARNING_WAVE_DURATION_MS : NORMAL_WAVE_DURATION_MS);
         }
         phaseOffset = invertedWave ? (float) Math.PI : 0f;
+        String paused = UsageFormat.PAUSED_UNTIL_WEEKLY + " ";
         if (reset != null && reset.startsWith("Resets in ")) {
             resetTop = "Resets in";
             resetBottom = reset.substring("Resets in ".length());
+        } else if (reset != null && reset.startsWith(paused)) {
+            resetTop = UsageFormat.PAUSED_UNTIL_WEEKLY;
+            resetBottom = reset.substring(paused.length());
         } else {
             resetTop = reset == null ? "" : reset;
             resetBottom = "";

@@ -34,6 +34,7 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(ProviderCatalog.entry(for: .windsurf).signInSummary, "Windsurf token")
         XCTAssertEqual(ProviderCatalog.meterTitle(.cursor, "Weekly"), "Included usage · Weekly")
         XCTAssertEqual(ProviderCatalog.meterTitle(.copilot, "Weekly"), "Weekly")
+        XCTAssertEqual(ProviderCatalog.meterTitle(.antigravity, "5-hour"), "Gemini models · 5-hour")
         XCTAssertEqual(ProviderCatalog.entry(for: .cursor).meters, "Included usage and extra spend")
         XCTAssertFalse(ProviderCatalog.entry(for: .codex).usesSignInScreen)
         XCTAssertTrue(ProviderCatalog.entry(for: .copilot).usesSignInScreen)
@@ -222,10 +223,49 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(snapshot.fiveHour?.windowSeconds, 5 * 3600)
         XCTAssertEqual(snapshot.weekly?.usedPercent, 50)
         let third = try XCTUnwrap(snapshot.additionalLimits.first)
-        XCTAssertEqual(third.name, "Claude and GPT models")
+        XCTAssertEqual(third.name, "Claude/GPT models")
         XCTAssertEqual(third.primary?.usedPercent, 100)
         XCTAssertEqual(third.secondary?.usedPercent, 10)
         XCTAssertTrue(third.limitReached)
+        // A real reply once both weekly limits ran out: Cloud Code switches the 5-hour buckets
+        // off and keeps the weekly ones, so Gemini shows its weekly window at its limit.
+        let fixture = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("android/tests/fixtures/antigravity-quota-summary-weekly-limit.json")
+        let spent = ProviderUsageParsers.antigravity(try String(contentsOf: fixture, encoding: .utf8), plan: "Pro",
+                                                     now: Date(timeIntervalSince1970: 1_796_094_000))
+        XCTAssertNil(spent.fiveHour)
+        XCTAssertEqual(spent.weekly?.usedPercent, 100)
+        XCTAssertEqual(spent.weekly?.windowSeconds, 7 * 24 * 3600)
+        XCTAssertEqual(spent.additionalLimits.count, 1)
+        let spentThird = try XCTUnwrap(spent.additionalLimits.first)
+        XCTAssertEqual(spentThird.name, "Claude/GPT models")
+        XCTAssertEqual(spentThird.primary?.usedPercent, 100)
+        XCTAssertNil(spentThird.secondary)
+        XCTAssertTrue(spentThird.limitReached)
+        // Their 5-hour buckets are paused until the weekly reset, not unused: the dashboard shows
+        // them used up and coming back with the weekly window, and nothing else reads them.
+        XCTAssertEqual(spent.pausedShortWindows, [DashboardSections.fiveHour, DashboardSections.limitKey(spentThird)])
+        let geminiPaused = try XCTUnwrap(DashboardSections.pausedShortWindow(spent, DashboardSections.fiveHour))
+        XCTAssertEqual(geminiPaused.usedPercent, 100)
+        XCTAssertEqual(geminiPaused.windowSeconds, 5 * 3600)
+        XCTAssertEqual(geminiPaused.resetAt, spent.weekly?.resetAt)
+        XCTAssertEqual(
+            DashboardSections.pausedShortWindow(spent, DashboardSections.limitKey(spentThird))?.resetAt,
+            spentThird.primary?.resetAt
+        )
+        XCTAssertNil(DashboardSections.pausedShortWindow(snapshot, DashboardSections.fiveHour))
+        XCTAssertEqual(
+            Array(DashboardSections.providerSections(snapshot: spent, emptyDefaults: []).prefix(3)),
+            [DashboardSections.fiveHour, DashboardSections.weekly, DashboardSections.limitKey(spentThird)]
+        )
+        let restored = try JSONDecoder().decode(UsageSnapshot.self, from: JSONEncoder().encode(spent))
+        XCTAssertEqual(restored.pausedShortWindows, spent.pausedShortWindows)
+        XCTAssertEqual(
+            UsageFormat.pausedReset(geminiPaused, fetchedAt: spent.fetchedAt, now: spent.fetchedAt),
+            "Paused until weekly reset in 2d 7h"
+        )
         // A bucket with no fraction, or a disabled one, is unknown rather than used up.
         XCTAssertFalse(ProviderUsageParsers.antigravity(#"{"groups":[{"displayName":"Gemini Models","buckets":[{"bucketId":"gemini-weekly","resetTime":"2026-09-25T16:00:00Z"},{"bucketId":"gemini-5h","disabled":true,"remaining":{"remainingFraction":1}}]}]}"#, plan: "", now: now).hasDisplayableData)
         let models = ProviderUsageParsers.antigravity(#"{"models":{"gemini-3-pro-high":{"displayName":"Gemini 3 Pro","quotaInfo":{"remainingFraction":0.4,"resetTime":"2026-09-21T16:00:00Z"}},"gemini-3-flash":{"quotaInfo":{"remainingFraction":0.8}},"claude-sonnet-4-6":{"quotaInfo":{"remainingFraction":1}}}}"#, plan: "", now: now)

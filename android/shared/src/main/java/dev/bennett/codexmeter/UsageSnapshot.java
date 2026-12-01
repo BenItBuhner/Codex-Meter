@@ -28,6 +28,14 @@ public final class UsageSnapshot {
      * researched plan figure, since it is the provider's own number.
      */
     public final double includedValueUsd;
+    /**
+     * Dashboard sections ({@link DashboardSections#FIVE_HOUR} or a limit key) whose short window
+     * the provider has paused until the weekly limit resets. Antigravity disables the 5-hour
+     * bucket once the weekly one runs out. The paused window is kept out of {@link #fiveHour} and
+     * the limit's windows, so widgets, alerts and the watch never read it as unused; only the
+     * dashboard shows it, through {@link DashboardSections#pausedShortWindow}.
+     */
+    public final List<String> pausedShortWindows;
 
     public UsageSnapshot(String planType, boolean allowed, boolean limitReached, UsageWindow fiveHour, UsageWindow weekly, long fetchedAtMillis) {
         this(planType, allowed, limitReached, fiveHour, weekly, -1, fetchedAtMillis);
@@ -56,14 +64,14 @@ public final class UsageSnapshot {
             List<UsageLimit> additionalLimits,
             UsageCredits usageCredits, SpendControl spendControl, int resetCredits, long fetchedAtMillis) {
         this(planType, allowed, limitReached, fiveHour, weekly, monthlyWindow, additionalLimits,
-                usageCredits, spendControl, resetCredits, fetchedAtMillis, Double.NaN);
+                usageCredits, spendControl, resetCredits, fetchedAtMillis, Double.NaN, null);
     }
 
     private UsageSnapshot(String planType, boolean allowed, boolean limitReached, UsageWindow fiveHour,
             UsageWindow weekly, UsageWindow monthlyWindow,
             List<UsageLimit> additionalLimits,
             UsageCredits usageCredits, SpendControl spendControl, int resetCredits, long fetchedAtMillis,
-            double includedValueUsd) {
+            double includedValueUsd, List<String> pausedShortWindows) {
         this.includedValueUsd = includedValueUsd > 0d && !Double.isInfinite(includedValueUsd)
                 ? includedValueUsd : Double.NaN;
         this.planType = planType == null ? "" : planType;
@@ -79,20 +87,23 @@ public final class UsageSnapshot {
         this.spendControl = spendControl;
         this.resetCreditsAvailable = resetCredits < 0 ? -1 : resetCredits;
         this.fetchedAtMillis = fetchedAtMillis;
+        this.pausedShortWindows = pausedShortWindows == null || pausedShortWindows.isEmpty()
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(pausedShortWindows));
     }
 
     /** The same snapshot with a different plan badge. */
     public UsageSnapshot withPlanType(String plan) {
         return new UsageSnapshot(plan, allowed, limitReached, fiveHour, weekly, monthly,
                 additionalLimits, usageCredits, spendControl, resetCreditsAvailable,
-                fetchedAtMillis, includedValueUsd);
+                fetchedAtMillis, includedValueUsd, pausedShortWindows);
     }
 
     /** The same snapshot with the plan's included usage value per cycle, in dollars. */
     public UsageSnapshot withIncludedValueUsd(double dollars) {
         return new UsageSnapshot(planType, allowed, limitReached, fiveHour, weekly, monthly,
                 additionalLimits, usageCredits, spendControl, resetCreditsAvailable,
-                fetchedAtMillis, dollars);
+                fetchedAtMillis, dollars, pausedShortWindows);
     }
 
     /** The same snapshot with a count of banked resets (-1 when unknown). */
@@ -100,7 +111,7 @@ public final class UsageSnapshot {
         if (count == resetCreditsAvailable) return this;
         return new UsageSnapshot(planType, allowed, limitReached, fiveHour, weekly, monthly,
                 additionalLimits, usageCredits, spendControl, count, fetchedAtMillis,
-                includedValueUsd);
+                includedValueUsd, pausedShortWindows);
     }
 
     /** The same snapshot keeping only the first {@code count} named limits. */
@@ -109,7 +120,14 @@ public final class UsageSnapshot {
         if (keep == additionalLimits.size()) return this;
         return new UsageSnapshot(planType, allowed, limitReached, fiveHour, weekly, monthly,
                 additionalLimits.subList(0, keep), usageCredits, spendControl, resetCreditsAvailable,
-                fetchedAtMillis, includedValueUsd);
+                fetchedAtMillis, includedValueUsd, pausedShortWindows);
+    }
+
+    /** The same snapshot with these dashboard sections' short windows paused. */
+    public UsageSnapshot withPausedShortWindows(List<String> sections) {
+        return new UsageSnapshot(planType, allowed, limitReached, fiveHour, weekly, monthly,
+                additionalLimits, usageCredits, spendControl, resetCreditsAvailable,
+                fetchedAtMillis, includedValueUsd, sections);
     }
 
     /** Whether the provider reported its own included usage value. */
@@ -166,6 +184,9 @@ public final class UsageSnapshot {
         if (hasIncludedValue()) {
             json.put("included_value_usd", this.includedValueUsd);
         }
+        if (!this.pausedShortWindows.isEmpty()) {
+            json.put("paused_short_windows", new JSONArray(this.pausedShortWindows));
+        }
         json.put("fetched_at", this.fetchedAtMillis);
         return json;
     }
@@ -184,6 +205,14 @@ public final class UsageSnapshot {
                 }
             }
         }
+        ArrayList<String> paused = new ArrayList<>();
+        JSONArray pausedJson = json.optJSONArray("paused_short_windows");
+        if (pausedJson != null) {
+            for (int i = 0; i < pausedJson.length(); i++) {
+                String key = pausedJson.optString(i, "").trim();
+                if (!key.isEmpty() && !paused.contains(key)) paused.add(key);
+            }
+        }
         return new UsageSnapshot(
                 json.optString("plan_type", ""),
                 json.optBoolean("allowed", true),
@@ -197,7 +226,8 @@ public final class UsageSnapshot {
                 json.has("reset_credits_available")
                         ? json.optInt("reset_credits_available", -1) : -1,
                 json.optLong("fetched_at", 0L),
-                json.optDouble("included_value_usd", Double.NaN));
+                json.optDouble("included_value_usd", Double.NaN),
+                paused);
     }
 
     public long nextResetMillis(long now) {

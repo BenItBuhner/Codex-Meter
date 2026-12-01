@@ -101,11 +101,23 @@ struct AdditionalLimitWindow: Identifiable {
     let window: UsageWindow
     let accent: Color
     let id: String
+    /// A short window the provider paused until the weekly limit resets.
+    var paused = false
 
-    /// The limit's primary window (teal) and secondary window (purple), whichever it reports.
-    static func windows(of limit: UsageLimit, keyPrefix: String? = nil) -> [AdditionalLimitWindow] {
+    /// The limit's primary window (teal) and secondary window (purple), whichever it reports,
+    /// after its short window when the provider paused that one (`pausedShort`).
+    static func windows(
+        of limit: UsageLimit,
+        keyPrefix: String? = nil,
+        pausedShort: UsageWindow? = nil
+    ) -> [AdditionalLimitWindow] {
         let key = keyPrefix ?? DashboardSections.limitKey(limit)
         var result: [AdditionalLimitWindow] = []
+        if let pausedShort {
+            result.append(AdditionalLimitWindow(
+                limit: limit, window: pausedShort, accent: .teal, id: key + "#paused", paused: true
+            ))
+        }
         if let primary = limit.primary {
             result.append(AdditionalLimitWindow(limit: limit, window: primary, accent: .teal, id: key + "#primary"))
         }

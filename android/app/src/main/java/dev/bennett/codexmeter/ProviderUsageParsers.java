@@ -591,7 +591,9 @@ public final class ProviderUsageParsers {
      * {@code retrieveUserQuotaSummary} ({@code groups[].buckets[]} with {@code remaining}),
      * {@code fetchAvailableModels} ({@code models.<id>.quotaInfo}) or {@code retrieveUserQuota}
      * ({@code buckets[]} per model). Gemini is the main pair of windows; Claude and GPT
-     * become one additional limit. A bucket with no fraction, or a disabled one, is unknown.
+     * become one additional limit. A bucket with no fraction is unknown. A disabled 5-hour
+     * bucket ("the 5-hour limit does not currently apply" once the weekly one runs out) is
+     * listed in {@link UsageSnapshot#pausedShortWindows} instead of shown as unused.
      */
     public static UsageSnapshot antigravity(String body, String plan, long now) {
         JSONObject root = object(body);
@@ -602,6 +604,8 @@ public final class ProviderUsageParsers {
         out.plan = plan == null ? "" : plan;
         UsageWindow thirdShort = null;
         UsageWindow thirdWeekly = null;
+        boolean geminiPaused = false;
+        boolean thirdPaused = false;
         JSONArray groups = root.optJSONArray("groups");
         if (groups != null) {
             for (int g = 0; g < groups.length(); g++) {
@@ -613,15 +617,20 @@ public final class ProviderUsageParsers {
                 if (buckets == null) continue;
                 for (int b = 0; b < buckets.length(); b++) {
                     JSONObject bucket = buckets.optJSONObject(b);
-                    if (bucket == null || bucket.optBoolean("disabled", false)) continue;
+                    if (bucket == null) continue;
                     String id = string(bucket, "bucketId", "id", "name");
-                    double fraction = antigravityFraction(bucket);
-                    if (Double.isNaN(fraction)) continue;
                     boolean weekly = antigravityWeekly(string(bucket, "window") + " " + id + " "
                             + string(bucket, "displayName"));
+                    String bucketFamily = family.isEmpty() ? antigravityFamily(id) : family;
+                    if (bucket.optBoolean("disabled", false)) {
+                        if (!weekly && "gemini".equals(bucketFamily)) geminiPaused = true;
+                        if (!weekly && "third".equals(bucketFamily)) thirdPaused = true;
+                        continue;
+                    }
+                    double fraction = antigravityFraction(bucket);
+                    if (Double.isNaN(fraction)) continue;
                     UsageWindow window = window((1.0 - fraction) * 100.0, weekly ? WEEK : 5 * HOUR,
                             epochSeconds(first(bucket, "resetTime", "reset_time")), now);
-                    String bucketFamily = family.isEmpty() ? antigravityFamily(id) : family;
                     if ("gemini".equals(bucketFamily)) {
                         if (weekly && out.weekly == null) out.weekly = window;
                         else if (!weekly && out.shortWindow == null) out.shortWindow = window;
@@ -684,15 +693,23 @@ public final class ProviderUsageParsers {
                 thirdShort = window((1.0 - third) * 100.0, 5 * HOUR, epochSeconds(thirdReset), now);
             }
         }
+        List<String> paused = new ArrayList<>();
+        if (geminiPaused && out.shortWindow == null && out.weekly != null) {
+            paused.add(DashboardSections.FIVE_HOUR);
+        }
         if (thirdShort != null || thirdWeekly != null) {
             UsageWindow primary = thirdShort != null ? thirdShort : thirdWeekly;
             UsageWindow secondary = thirdShort != null ? thirdWeekly : null;
             boolean reached = primary.usedPercent >= 100
                     || (secondary != null && secondary.usedPercent >= 100);
-            out.extras.add(0, new UsageLimit("third_party", "Claude and GPT models", "",
-                    !reached, reached, primary, secondary));
+            UsageLimit third = new UsageLimit("third_party", "Claude/GPT models", "",
+                    !reached, reached, primary, secondary);
+            out.extras.add(0, third);
+            if (thirdPaused && thirdShort == null && thirdWeekly != null) {
+                paused.add(DashboardSections.limitKey(third));
+            }
         }
-        return out.build();
+        return out.build().withPausedShortWindows(paused);
     }
 
     /** "gemini", "third" (Claude, GPT and other partner models) or "" for anything else. */

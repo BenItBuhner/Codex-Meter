@@ -93,7 +93,7 @@ public static class Cards
 
     /// <summary>The main meter card: ring, title, value, the other half, reset time and pace.</summary>
     public static Gtk.Widget Meter(string title, string icon, UsageWindow window, DateTimeOffset fetchedAt, MeterOptions options,
-        bool limitReached = false, string? name = null, DateTimeOffset? usageStart = null)
+        bool limitReached = false, string? name = null, DateTimeOffset? usageStart = null, bool paused = false)
     {
         var now = DateTimeOffset.UtcNow;
         var value = UsageFormat.Value(window, options.Display);
@@ -113,9 +113,10 @@ public static class Cards
         header.SetMarginBottom(2);
         details.Append(header);
         details.Append(Label(UsageFormat.Complement(window, options.Display), "dim-label"));
-        var reset = UsageFormat.Reset(window, options.Reset, fetchedAt, now, options.Use24Hour);
+        var reset = paused ? UsageFormat.PausedReset(window, fetchedAt, now)
+            : UsageFormat.Reset(window, options.Reset, fetchedAt, now, options.Use24Hour);
         if (reset.Length > 0) details.Append(Label(reset));
-        if (options.ShowPace)
+        if (options.ShowPace && !paused)
         {
             var pace = UsagePace.Describe(window, fetchedAt, now, options.Sensitivity, usageStart);
             if (pace.Length > 0)
@@ -123,7 +124,7 @@ public static class Cards
                     ? Label(pace, "caption", "error", "pace-warning")
                     : Label(pace, "caption", "dim-label"));
         }
-        if (limitReached || window.RemainingPercent == 0) details.Append(Label("Limit reached", "caption-heading", "error"));
+        if (!paused && (limitReached || window.RemainingPercent == 0)) details.Append(Label("Limit reached", "caption-heading", "error"));
         layout.Append(details);
         var card = Card(layout, name);
         card.SetTooltipText($"{title}: {UsageFormat.Percent(window, options.Display)}");

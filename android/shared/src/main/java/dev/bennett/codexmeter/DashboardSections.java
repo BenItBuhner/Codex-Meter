@@ -82,7 +82,10 @@ public final class DashboardSections {
         if (snapshot == null) {
             if (emptyDefaults != null) order.addAll(emptyDefaults);
         } else {
-            if (snapshot.fiveHour != null) order.add(FIVE_HOUR);
+            if (snapshot.fiveHour != null
+                    || snapshot.pausedShortWindows.contains(FIVE_HOUR)) {
+                order.add(FIVE_HOUR);
+            }
             if (snapshot.weekly != null) order.add(WEEKLY);
             if (snapshot.monthly != null) order.add(MONTHLY);
             for (UsageLimit limit : snapshot.additionalLimits) {
@@ -93,6 +96,36 @@ public final class DashboardSections {
         }
         if (!order.contains(USAGE_HISTORY)) order.add(USAGE_HISTORY);
         return order;
+    }
+
+    /**
+     * The short window to draw for {@code section} while the provider has paused it until the
+     * weekly limit resets ({@link UsageSnapshot#pausedShortWindows}), or null when it isn't
+     * paused. It reads as used up and comes back with the weekly window of the same section.
+     */
+    public static UsageWindow pausedShortWindow(UsageSnapshot snapshot, String section) {
+        if (snapshot == null || section == null
+                || !snapshot.pausedShortWindows.contains(section)) {
+            return null;
+        }
+        UsageWindow weekly = null;
+        if (FIVE_HOUR.equals(section)) {
+            weekly = snapshot.weekly;
+        } else {
+            for (UsageLimit limit : snapshot.additionalLimits) {
+                if (limit == null || !section.equals(limitKey(limit))) continue;
+                weekly = isWeekly(limit.primary) ? limit.primary
+                        : isWeekly(limit.secondary) ? limit.secondary : null;
+            }
+        }
+        if (weekly == null) return null;
+        return new UsageWindow(100, 5L * 3600L, weekly.resetAfterSeconds,
+                weekly.resetAtEpochSeconds);
+    }
+
+    private static boolean isWeekly(UsageWindow window) {
+        return window != null && window.windowSeconds >= 432_000L
+                && window.windowSeconds <= 777_600L;
     }
 
     /** Whether a section key is present in the saved hidden-key CSV. */
