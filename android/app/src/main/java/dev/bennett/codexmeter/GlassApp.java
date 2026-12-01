@@ -332,6 +332,7 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     /** Tells the screens to draw again from the app's current state. */
     @Override
     public void changed() {
+        menuCache = null;
         for (Runnable listener : listeners) {
             listener.run();
         }
@@ -462,8 +463,26 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
         main().glassRefresh();
     }
 
+    /**
+     * The bar's buttons as last built, and the tab they were built for. The screens ask for them on
+     * every frame (the bar, the Duo column's button count), and the account switcher's list reads
+     * the provider's encrypted tokens, so they are built once per change instead.
+     */
+    private List<MenuEntry> menuCache;
+    private String menuCacheTab;
+
     @Override
     public List<MenuEntry> menu() {
+        String tab = selectedTab();
+        if (menuCache != null && tab.equals(menuCacheTab)) {
+            return menuCache;
+        }
+        menuCacheTab = tab;
+        menuCache = buildMenu();
+        return menuCache;
+    }
+
+    private List<MenuEntry> buildMenu() {
         List<MenuEntry> menu = new ArrayList<>();
         // Edit comes first in the bar, from editSections(); the account switcher, then Settings
         if (!main().onPriorityTab()) {
