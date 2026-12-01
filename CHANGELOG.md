@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Antigravity shows Gemini again.** Cloud Code chooses which model groups it reports by the Antigravity Hub version in the request's User-Agent. Codex Meter introduced itself as Hub 2.9.1, which now gets only "Claude and GPT models", so the Gemini 5-hour and weekly meters never appeared. It now introduces itself as Hub 2.24.0 and gets both groups. Android, iOS, macOS, Windows, Linux.
+
 ## 2.9.0-alpha.39 — 2026-11-30
 
 ### Added

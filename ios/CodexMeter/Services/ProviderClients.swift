@@ -1154,11 +1154,15 @@ nonisolated struct AntigravityClient: ProviderClient {
         return try nonEmpty(ProviderUsageParsers.antigravity("{}", plan: plan, now: Date()))
     }
 
-    /// Cloud Code only serves quota to the Antigravity Hub client family.
+    /// Cloud Code only serves quota to the Antigravity Hub client family, and picks the model
+    /// groups it reports by the client version: an older Hub (2.9.1) gets only
+    /// "Claude and GPT models", with no Gemini group.
+    static let userAgent = "antigravity/hub/2.24.0 (aidev_client; os_type=darwin; arch=arm64)"
+
     private func post(_ operation: String, _ url: String, _ tokens: AuthTokens, _ body: [String: Any],
                       http: URLSession) async throws -> ProviderResponse {
         try await ProviderHTTP.send(operation, ProviderRequest.post(url).bearer(tokens.accessToken)
-            .header("User-Agent", "antigravity/hub/2.9.1 darwin/arm64").json(body), session: http)
+            .header("User-Agent", Self.userAgent).json(body), session: http)
     }
 }
 

@@ -1,5 +1,8 @@
 package dev.bennett.codexmeter;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -296,7 +299,12 @@ public final class ProviderParsersSelfTest {
                 "a small Grok percentage stays small");
     }
 
-    private static void testAntigravity() {
+    private static String fixture(String name) throws Exception {
+        return new String(Files.readAllBytes(Paths.get(
+                System.getProperty("codex.fixtures", "tests/fixtures"), name)), StandardCharsets.UTF_8);
+    }
+
+    private static void testAntigravity() throws Exception {
         // retrieveUserQuotaSummary, as CodexBar's fixtures record it.
         String body = "{\"response\":{\"groups\":[{\"displayName\":\"Gemini Models\","
                 + "\"buckets\":[{\"bucketId\":\"gemini-weekly\",\"displayName\":"
@@ -316,6 +324,17 @@ public final class ProviderParsersSelfTest {
         check("Claude and GPT models".equals(third.name) && third.primary.usedPercent == 100
                         && third.secondary.usedPercent == 10 && third.limitReached,
                 "Antigravity Claude and GPT limit, including the oneof value shape");
+        // A real reply once both weekly limits ran out: Cloud Code switches the 5-hour buckets
+        // off and keeps the weekly ones, so Gemini shows its weekly window at its limit.
+        UsageSnapshot spent = ProviderUsageParsers.antigravity(fixture("antigravity-quota-summary-weekly-limit.json"), "Pro",
+                1_796_094_000_000L); // 2026-12-01T03:00:00Z
+        UsageLimit spentThird = spent.additionalLimits.get(0);
+        check(spent.fiveHour == null && spent.weekly.usedPercent == 100
+                        && spent.weekly.windowSeconds == 7 * 24 * 3600L
+                        && "Claude and GPT models".equals(spentThird.name)
+                        && spentThird.primary.usedPercent == 100 && spentThird.secondary == null
+                        && spentThird.limitReached && spent.additionalLimits.size() == 1,
+                "Antigravity Gemini and the Claude and GPT group once both weekly limits run out");
         UsageSnapshot unknown = ProviderUsageParsers.antigravity("{\"groups\":[{"
                 + "\"displayName\":\"Gemini Models\",\"buckets\":[{\"bucketId\":"
                 + "\"gemini-weekly\",\"resetTime\":\"2026-09-25T16:00:00Z\"},{\"bucketId\":"
