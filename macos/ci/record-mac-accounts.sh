@@ -39,5 +39,11 @@ for appearance in light dark; do
 done
 
 cp -f "$STAGING_DIR"/*.png "$OUT_DIR" 2>/dev/null || true
+if ! compgen -G "$OUT_DIR/*.png" >/dev/null; then
+  # The UI test runner may not reach /tmp: take the stills from the result bundles instead.
+  for appearance in light dark; do
+    xcrun xcresulttool export attachments --path "MacAccounts-$appearance.xcresult" --output-path "$OUT_DIR/attachments-$appearance" || true
+  done
+fi
 ls -la "$OUT_DIR"
 exit "$STATUS"
