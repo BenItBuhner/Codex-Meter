@@ -88,6 +88,8 @@ public class AccountTests
         Shot(app, "providers-expanded");
         Press(app.Find("ShowAccount_claude_code_1"));
         app.WaitUntil(() => app.Find("ShowAccount_claude_code_1").AsRadioButton().IsChecked == true, "The work account's radio button didn't stay chosen.");
+        // The radio checks at once; the switch itself finishes a moment later and the list shows it.
+        app.WaitUntil(() => app.TextOf("SignOut_claude_code") == "Sign out of alex@work.example", "The work account never became the shown one.");
         Shot(app, "providers-switched-to-work");
 
         // Sign out of the shown (work) account: the personal one takes its place and Claude Code stays.
