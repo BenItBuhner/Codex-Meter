@@ -47,8 +47,8 @@ nonisolated final class StoreGeneration: @unchecked Sendable {
 /// usual files, so the dashboard, widgets, alerts and background refresh follow it without knowing
 /// other accounts exist. Every other account is set aside under a Keychain item and files of its
 /// own (`….acct-<hash>`), and comes back exactly as it was left. Switching swaps the two.
-actor ProviderAccountSlots {
-    static let shared = ProviderAccountSlots()
+public actor ProviderAccountSlots {
+    public static let shared = ProviderAccountSlots()
 
     private let defaults: UserDefaults
     private let directory: URL
@@ -273,20 +273,20 @@ actor ProviderAccountSlots {
 /// A provider's Keychain item, seen through the account slots: saving a sign-in for a different
 /// account first sets the current one aside (`ProviderAccountSlots.receive`). Token refreshes of
 /// the same account pass straight through.
-nonisolated struct AccountSlotTokenStore: TokenStoring {
+public nonisolated struct AccountSlotTokenStore: TokenStoring {
     let provider: UsageProvider
     let inner: any TokenStoring
     let slots: ProviderAccountSlots
 
-    init(provider: UsageProvider, inner: (any TokenStoring)? = nil, slots: ProviderAccountSlots = .shared) {
+    public init(provider: UsageProvider, inner: (any TokenStoring)? = nil, slots: ProviderAccountSlots = .shared) {
         self.provider = provider
         self.inner = inner ?? KeychainTokenStore(account: ProviderAccountSlots.keychainAccount(for: provider))
         self.slots = slots
     }
 
-    func load() async throws -> AuthTokens? { try await inner.load() }
+    public func load() async throws -> AuthTokens? { try await inner.load() }
 
-    func save(_ tokens: AuthTokens) async throws {
+    public func save(_ tokens: AuthTokens) async throws {
         if let current = try? await inner.load(), current.isUsable,
            ProviderAccountSlots.key(of: current) == ProviderAccountSlots.key(of: tokens) {
             try await inner.save(tokens)
@@ -296,5 +296,5 @@ nonisolated struct AccountSlotTokenStore: TokenStoring {
         try await inner.save(tokens)
     }
 
-    func delete() async throws { try await inner.delete() }
+    public func delete() async throws { try await inner.delete() }
 }

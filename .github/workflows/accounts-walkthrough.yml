@@ -10,6 +10,8 @@ on:
     paths:
       - '.github/workflows/accounts-walkthrough.yml'
       - 'ios/CodexMeter/**'
+      - 'windows/**'
+      - 'linux/**'
       - 'ios/CodexMeterUITests/AccountsWalkthroughTests.swift'
       - 'macos/CodexMeterMac/**'
       - 'macos/CodexMeterMacUITests/MacAccountsWalkthroughTests.swift'

@@ -1,3 +1,4 @@
+import CodexMeterCore
 import Foundation
 
 nonisolated public struct OpenAIAuthConfiguration: Sendable, Equatable {

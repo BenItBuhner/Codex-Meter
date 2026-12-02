@@ -1,3 +1,4 @@
+import CodexMeterCore
 import Foundation
 
 /// Serializes refresh-token rotation so concurrent API calls cannot overwrite a
