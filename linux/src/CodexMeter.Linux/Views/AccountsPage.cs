@@ -24,6 +24,8 @@ public sealed class AccountsPage : IPage
     private readonly HashSet<string> expanded = [];
     private readonly Action<UsageProvider> onAccountsChanged;
     private int renderTicket;
+    /// <summary>What the list last showed; a refresh that changes none of it leaves the rows alone.</summary>
+    private string? rendered;
 
     public AccountsPage(AppState state, MainWindow window)
     {
@@ -87,6 +89,11 @@ public sealed class AccountsPage : IPage
         var loaded = new Dictionary<string, IReadOnlyList<ProviderAccount>>();
         foreach (var entry in state.Entries.Where(e => e.SignedIn)) loaded[entry.Provider.Id] = await state.AccountsAsync(entry.Provider);
         if (ticket != renderTicket) return;
+        // Refreshes land every few seconds while the page is open; rebuilding then would swap the
+        // rows under the pointer and swallow a click, so only rebuild when what's listed changed.
+        var signature = Signature(loaded);
+        if (signature == rendered) return;
+        rendered = signature;
         accounts.Clear();
         foreach (var (id, list) in loaded) accounts[id] = list;
         foreach (var group in groups) preferences.Remove(group);
@@ -288,5 +295,20 @@ public sealed class AccountsPage : IPage
         };
         dialog.Present(window.Window);
         return dialog;
+    }
+
+    private string Signature(Dictionary<string, IReadOnlyList<ProviderAccount>> loaded)
+    {
+        var text = new System.Text.StringBuilder();
+        var enabled = state.EnabledProviders;
+        foreach (var provider in state.SidebarCandidates.Concat(state.Entries.Where(e => e.SigningIn).Select(e => e.Provider)))
+        {
+            var entry = state[provider];
+            text.Append(provider.Id).Append(entry.SignedIn ? 'S' : '-').Append(entry.SigningIn ? 'I' : '-').Append(enabled.Contains(provider) ? 'E' : '-');
+            if (loaded.TryGetValue(provider.Id, out var list))
+                foreach (var account in list) text.Append('|').Append(account.Key).Append(account.Active ? '*' : ' ').Append(account.Summary);
+            text.Append('\n');
+        }
+        return text.ToString();
     }
 }

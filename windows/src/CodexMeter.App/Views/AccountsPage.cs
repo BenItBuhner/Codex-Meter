@@ -21,6 +21,8 @@ public sealed class AccountsPage : PageBase
     private readonly StackPanel connected = new() { Spacing = 4 };
     private bool dirty;
     private int renderTicket;
+    /// <summary>What the list last showed; a refresh that changes none of it leaves the rows alone.</summary>
+    private string? rendered;
     private readonly HashSet<string> expanded = [];
     private readonly Dictionary<string, IReadOnlyList<ProviderAccount>> accounts = new();
 
@@ -87,6 +89,12 @@ public sealed class AccountsPage : PageBase
         var loaded = new Dictionary<string, IReadOnlyList<ProviderAccount>>();
         foreach (var signedIn in State.Entries.Where(e => e.SignedIn)) loaded[signedIn.Provider.Id] = await State.AccountsAsync(signedIn.Provider);
         if (ticket != renderTicket) return;
+        // Refreshes land every few seconds while the page is open. Rebuilding then would swap every
+        // row under the pointer and swallow a click that was on its way, so only rebuild when
+        // something the list shows has changed.
+        var signature = Signature(loaded);
+        if (signature == rendered) return;
+        rendered = signature;
         accounts.Clear();
         foreach (var (id, list) in loaded) accounts[id] = list;
         connected.Children.Clear();
@@ -159,6 +167,21 @@ public sealed class AccountsPage : PageBase
             empty.Margin = new Thickness(1, 0, 0, 0);
             connected.Children.Add(empty);
         }
+    }
+
+    private string Signature(Dictionary<string, IReadOnlyList<ProviderAccount>> loaded)
+    {
+        var text = new System.Text.StringBuilder();
+        var enabled = State.EnabledProviders;
+        foreach (var provider in State.SidebarCandidates.Concat(State.Entries.Where(e => e.SigningIn).Select(e => e.Provider)))
+        {
+            var entry = State[provider];
+            text.Append(provider.Id).Append(entry.SignedIn ? 'S' : '-').Append(entry.SigningIn ? 'I' : '-').Append(enabled.Contains(provider) ? 'E' : '-');
+            if (loaded.TryGetValue(provider.Id, out var list))
+                foreach (var account in list) text.Append('|').Append(account.Key).Append(account.Active ? '*' : ' ').Append(account.Summary);
+            text.Append('\n');
+        }
+        return text.ToString();
     }
 
     internal static Button MoveButton(string glyph, string name, bool enabled, Action move)

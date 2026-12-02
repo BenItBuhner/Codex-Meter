@@ -84,37 +84,13 @@ public class AccountTests
         Expand(app.Find("Account_claude_code"));
         Assert.NotNull(app.Find("AccountRow_claude_code_1"));
         Shot(app, "providers-expanded");
-        // The list rebuilds when the dashboard's refresh lands; a click on a row that is being
-        // replaced is lost, so wait for the list to settle and click again if the choice didn't take.
-        Thread.Sleep(1000);
         Press(app.Find("ShowAccount_claude_code_1"));
-        app.WaitUntil(() =>
-        {
-            try
-            {
-                var radio = app.Find("ShowAccount_claude_code_1").AsRadioButton();
-                if (radio.IsChecked == true) return true;
-                Press(radio);
-                return false;
-            }
-            catch (Exception)
-            {
-                try { Expand(app.Find("Account_claude_code")); } catch (Exception) { }
-                return false;
-            }
-        }, "The work account's radio button didn't stay chosen.");
+        app.WaitUntil(() => app.Find("ShowAccount_claude_code_1").AsRadioButton().IsChecked == true, "The work account's radio button didn't stay chosen.");
         Shot(app, "providers-switched-to-work");
 
         // Sign out of the shown (work) account: the personal one takes its place and Claude Code stays.
-        Thread.Sleep(1000);
         Press(app.Find("SignOut_claude_code"));
-        app.WaitUntil(() =>
-        {
-            if (app.Window.FindFirstDescendant(cf => cf.ByAutomationId("PrimaryButton")) is not null) return true;
-            try { Press(app.Find("SignOut_claude_code")); } catch (Exception) { }
-            Thread.Sleep(1500);
-            return false;
-        }, "The sign-out dialog never opened.");
+        app.WaitUntil(() => app.Window.FindFirstDescendant(cf => cf.ByAutomationId("PrimaryButton")) is not null, "The sign-out dialog never opened.");
         Shot(app, "sign-out-dialog");
         Press(app.Find("PrimaryButton"));
         app.WaitUntil(() => app.TryFind("AccountRow_claude_code_1", TimeSpan.FromMilliseconds(300)) is null, "The work account stayed listed.");

@@ -109,7 +109,11 @@ struct ProviderSettingsView: View {
                             guard !account.active else { return }
                             Task { await model.switchAccount(provider, to: account.key) }
                         } label: {
-                            HStack {
+                            HStack(spacing: 10) {
+                                Image(systemName: "person.crop.circle.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(account.label)
                                         .foregroundStyle(Color.primary)
@@ -192,6 +196,9 @@ struct ProviderSettingsView: View {
                 }
             }
         }
+        // Grouped, like System Settings: on the Mac a plain Form lays its sections out in two
+        // columns, which squeezes the account rows into the right half of a sheet.
+        .formStyle(.grouped)
         .navigationTitle(provider.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .providerAccountPresentations(
