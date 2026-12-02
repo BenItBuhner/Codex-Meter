@@ -14,7 +14,8 @@
 # those sizes, or duo for Liquid Glass's Duo layout on a
 # Galaxy Z Fold 8's inner screen, next to the standard layout, and on the phone with Duo set to Always,
 # or expressive for Material 3 Expressive's Edit mode, drag handles and page motion (use with that design),
-# or opencode_free for only OpenCode Free's dashboard in light and dark.
+# or opencode_free for only OpenCode Free's dashboard in light and dark, or accounts for the account
+# switcher and a provider's Accounts page (two Claude Code accounts).
 set -euo pipefail
 
 APK="${1:?debug APK required}"
@@ -542,6 +543,63 @@ expressive_scenes() {
   sleep 2
   adb pull /sdcard/motion.mp4 "$OUT/motion-light.mp4" >/dev/null && echo "Saved motion-light.mp4"
 }
+
+# Several accounts per provider: Claude Code with a work (Max) and a personal (Pro) account. The
+# dashboard with its account button, the switcher open, a switch to the personal account, the
+# personal account's dashboard, and the provider's Accounts page in Settings; then a recording.
+# One UI, Classic and Material 3 Expressive find the button and menu rows by name; Liquid Glass
+# draws on one surface, so there they go by position (the bar's second button from the right).
+open_account_menu() {
+  if tap_desc "Accounts" 2>/dev/null; then return 0; fi
+  local d
+  d="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
+  adb shell input tap $(( W - 92 * d / 160 )) $(( 84 * d / 160 ))
+}
+
+pick_personal_account() {
+  if tap_desc "alex@personal.dev · Pro" 2>/dev/null; then return 0; fi
+  local d
+  d="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
+  # Liquid Glass's pull-down menu: the second row (the first is the checked work account)
+  adb shell input tap $(( W - 150 * d / 160 )) $(( 155 * d / 160 ))
+}
+
+accounts_scenes() {
+  for THEME in light dark; do
+    demo --ez demo_accounts true --es open_provider claude_code
+    shot "$THEME-60-accounts-dashboard" 6
+    open_account_menu || true
+    shot "$THEME-61-accounts-menu" 2
+    pick_personal_account || true
+    shot "$THEME-62-accounts-switched" 4
+    demo --ez demo_accounts true --ez demo_accounts_personal true --es open_provider claude_code
+    shot "$THEME-63-personal-dashboard" 6
+    demo --ez demo_accounts true --es open_provider_accounts claude_code
+    shot "$THEME-64-provider-accounts" 6
+    # the switch from the provider's page: tap the personal account's row
+    { tap_desc "alex@personal.dev" && shot "$THEME-65-provider-accounts-switched" 3; } || true
+  done
+  THEME=light
+  demo --ez demo_accounts true --es open_provider claude_code
+  sleep 5
+  adb shell screenrecord --time-limit 40 /sdcard/accounts.mp4 &
+  local rec=$!
+  sleep 2
+  open_account_menu || true; sleep 2.5
+  pick_personal_account || true; sleep 3.5
+  open_account_menu || true; sleep 2.5
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  adb shell pkill -INT screenrecord || true
+  wait "$rec" 2>/dev/null || true
+  sleep 2
+  adb pull /sdcard/accounts.mp4 "$OUT/accounts-light.mp4" >/dev/null && echo "Saved accounts-light.mp4"
+}
+
+if [[ "$SCENES" == accounts ]]; then
+  accounts_scenes
+  adb logcat -d -b crash > "$OUT/crash-log.txt" || true
+  exit 0
+fi
 
 if [[ "$SCENES" == expressive ]]; then
   expressive_scenes

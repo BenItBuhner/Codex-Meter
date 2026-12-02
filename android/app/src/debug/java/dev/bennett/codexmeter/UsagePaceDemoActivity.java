@@ -104,6 +104,8 @@ public final class UsagePaceDemoActivity extends Activity {
             finish();
             return;
         }
+        // A provider's page in Settings (its accounts), after the main scene below seeds them.
+        String accountsPage = getIntent().getStringExtra("open_provider_accounts");
         String screen = getIntent().getStringExtra("open_activity");
         if (screen != null && !screen.isEmpty()) {
             try {
@@ -186,6 +188,8 @@ public final class UsagePaceDemoActivity extends Activity {
             String creditsBalance = getIntent().getStringExtra("credits_balance");
             boolean creditsNone = getIntent().getBooleanExtra("credits_none", false);
             long now = System.currentTimeMillis();
+            // Each scene starts with one account per provider; "demo_accounts" adds more.
+            ProviderAccountSlots.forgetAll(this);
             long fiveHourReset = now - TimeUnit.HOURS.toMillis(1)
                     + TimeUnit.HOURS.toMillis(5);
             long weeklyReset = now - TimeUnit.HOURS.toMillis(1)
@@ -235,6 +239,9 @@ public final class UsagePaceDemoActivity extends Activity {
             }
             if (getIntent().getBooleanExtra("demo_providers", false)) {
                 seedProviders(now);
+                if (getIntent().getBooleanExtra("demo_accounts", false)) {
+                    seedAccounts(now);
+                }
             }
             UsagePacePreferences.setEnabled(this, true);
             UsagePacePreferences.setSensitivity(this, UsagePace.BALANCED);
@@ -259,8 +266,12 @@ public final class UsagePaceDemoActivity extends Activity {
             }
             Intent next = new Intent(this, livePreview ? SettingsActivity.class : MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (accountsPage != null && !accountsPage.isEmpty()) {
+                next = ProviderAccountsActivity.intent(this, UsageProvider.fromId(accountsPage))
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
             String openProvider = getIntent().getStringExtra("open_provider");
-            if (openProvider != null && !livePreview) {
+            if (openProvider != null && !livePreview && accountsPage == null) {
                 ProviderPreferences.setSelected(this, UsageProvider.fromId(openProvider));
                 PriorityPrefs.setTabSelected(this, false);
                 next.putExtra(MainActivity.EXTRA_PROVIDER, openProvider);
@@ -537,6 +548,42 @@ public final class UsagePaceDemoActivity extends Activity {
             ProviderPreferences.setEnabledProviders(this, enabled);
         }
         ProviderPreferences.setSelected(this, UsageProvider.CODEX);
+    }
+
+    /**
+     * "demo_accounts": two Claude Code accounts, a personal Pro and a work Max, signed in the way a
+     * person adds one (the second sign-in sets the first aside), then switched back to the work
+     * account, so the dashboard shows it and the switcher lists both.
+     */
+    private void seedAccounts(long now) throws Exception {
+        long nowSeconds = now / 1000L;
+        UsageProvider claude = UsageProvider.CLAUDE_CODE;
+        SecureTokenStore.save(this, claude, new AuthTokens("debug-work-access", "debug-work-refresh",
+                "", Long.MAX_VALUE, "debug-account-work", "alex@studio.work"));
+        ProviderPreferences.setEmail(this, claude, "alex@studio.work");
+        ProviderPreferences.saveSnapshot(this, claude, UsageSnapshot.fromJson(new org.json.JSONObject(
+                "{\"plan_type\":\"Max\",\"allowed\":true,\"limit_reached\":false,"
+                        + "\"five_hour\":" + window(71, 18000, nowSeconds + 52 * 60) + ","
+                        + "\"weekly\":" + window(34, 604800, nowSeconds + 5 * 86400) + ","
+                        + "\"fetched_at\":" + now + "}")));
+        ProviderPreferences.setRateLimitedAt(this, claude, now);
+        // Adding the personal account: an ordinary sign-in over the work one.
+        SecureTokenStore.saveSignIn(this, claude, new AuthTokens("debug-personal-access",
+                "debug-personal-refresh", "", Long.MAX_VALUE, "debug-account-personal",
+                "alex@personal.dev"));
+        ProviderPreferences.setEmail(this, claude, "alex@personal.dev");
+        ProviderPreferences.saveSnapshot(this, claude, UsageSnapshot.fromJson(new org.json.JSONObject(
+                "{\"plan_type\":\"Pro\",\"allowed\":true,\"limit_reached\":false,"
+                        + "\"five_hour\":" + window(18, 18000, nowSeconds + 3 * 3600) + ","
+                        + "\"weekly\":" + window(62, 604800, nowSeconds + 2 * 86400) + ","
+                        + "\"fetched_at\":" + now + "}")));
+        ProviderPreferences.setRateLimitedAt(this, claude, now);
+        // "demo_accounts_personal" leaves the personal account showing instead.
+        if (!getIntent().getBooleanExtra("demo_accounts_personal", false)
+                && !ProviderAccountSlots.switchTo(this, claude, "id:debug-account-work")) {
+            throw new IllegalStateException("The work account wasn't set aside");
+        }
+        ProviderPreferences.setSelected(this, claude);
     }
 
     private void seedProvider(UsageProvider provider, String json) throws Exception {

@@ -526,6 +526,92 @@ public final class ProviderPreferences {
                 .commit();
     }
 
+    /** What {@link #clearProvider} forgets: the saves that belong to the signed-in account. */
+    static java.util.List<String> accountKeys(UsageProvider provider) {
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        for (String suffix : new String[] {SUFFIX_HISTORY + UsageHistory.FIVE_HOUR,
+                SUFFIX_HISTORY + UsageHistory.WEEKLY, SUFFIX_HISTORY + UsageHistory.MONTHLY,
+                SUFFIX_SNAPSHOT, SUFFIX_ERROR, SUFFIX_ERROR_AT, SUFFIX_EMAIL,
+                SUFFIX_RATE_LIMITED_AT, SUFFIX_SAVED_RESETS, SUFFIX_ORGANIZATION,
+                SUFFIX_GRANTED_SCOPE, SUFFIX_SCOPE_UPGRADE_AT,
+                SUFFIX_SAVED_RESET_ATTEMPT + "expiry", SUFFIX_SAVED_RESET_ATTEMPT + "low_usage"}) {
+            keys.add(provider.id + suffix);
+        }
+        return keys;
+    }
+
+    /**
+     * The signed-in account's numbers, history, email and errors as JSON, so another account can
+     * take its place and this one come back later ({@link ProviderAccountSlots}).
+     */
+    static org.json.JSONObject exportAccount(Context context, UsageProvider provider) {
+        org.json.JSONObject out = new org.json.JSONObject();
+        try {
+            out.put("provider", copy(prefs(context), accountKeys(provider)));
+            if (provider == UsageProvider.CODEX) {
+                out.put("codex", copy(AppPreferences.accountPrefs(context),
+                        java.util.Arrays.asList(AppPreferences.ACCOUNT_KEYS)));
+            }
+        } catch (org.json.JSONException impossible) {
+            // Only strings and numbers go in.
+        }
+        return out;
+    }
+
+    /** Puts back what {@link #exportAccount} saved, in place of the account showing now. */
+    static void restoreAccount(Context context, UsageProvider provider, org.json.JSONObject saved) {
+        org.json.JSONObject state = saved == null ? new org.json.JSONObject() : saved;
+        paste(prefs(context), accountKeys(provider), state.optJSONObject("provider"));
+        if (provider == UsageProvider.CODEX) {
+            paste(AppPreferences.accountPrefs(context),
+                    java.util.Arrays.asList(AppPreferences.ACCOUNT_KEYS), state.optJSONObject("codex"));
+        }
+        PhoneWearSync.pushProviders(context);
+    }
+
+    private static org.json.JSONObject copy(SharedPreferences from, java.util.List<String> keys)
+            throws org.json.JSONException {
+        org.json.JSONObject out = new org.json.JSONObject();
+        java.util.Map<String, ?> all = from.getAll();
+        for (String key : keys) {
+            Object value = all.get(key);
+            if (value instanceof String) {
+                out.put(key, new org.json.JSONObject().put("s", value));
+            } else if (value instanceof Long) {
+                out.put(key, new org.json.JSONObject().put("l", value));
+            } else if (value instanceof Integer) {
+                out.put(key, new org.json.JSONObject().put("i", value));
+            } else if (value instanceof Boolean) {
+                out.put(key, new org.json.JSONObject().put("b", value));
+            }
+        }
+        return out;
+    }
+
+    // Commits on purpose: the account being switched in must be on disk before refreshes resume.
+    @SuppressLint("ApplySharedPref")
+    private static void paste(SharedPreferences to, java.util.List<String> keys,
+            org.json.JSONObject values) {
+        SharedPreferences.Editor edit = to.edit();
+        for (String key : keys) {
+            org.json.JSONObject value = values == null ? null : values.optJSONObject(key);
+            if (value == null) {
+                edit.remove(key);
+            } else if (value.has("s")) {
+                edit.putString(key, value.optString("s"));
+            } else if (value.has("l")) {
+                edit.putLong(key, value.optLong("l"));
+            } else if (value.has("i")) {
+                edit.putInt(key, value.optInt("i"));
+            } else if (value.has("b")) {
+                edit.putBoolean(key, value.optBoolean("b"));
+            } else {
+                edit.remove(key);
+            }
+        }
+        edit.commit();
+    }
+
     /**
      * Removes cached usage, history, errors, and identity for one provider. Codex keeps its
      * usage, reset credits and history in {@link AppPreferences}; those go too, so a new sign-in

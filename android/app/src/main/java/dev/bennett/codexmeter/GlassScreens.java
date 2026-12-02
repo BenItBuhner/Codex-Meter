@@ -107,6 +107,9 @@ final class GlassScreens {
         if (name.equals(ProvidersActivity.class.getName())) {
             return PREFIX + "tabs";
         }
+        if (name.equals(ProviderAccountsActivity.class.getName())) {
+            return PREFIX + "provider:" + providerOf(intent, ProviderAccountsActivity.EXTRA_PROVIDER);
+        }
         if (name.equals(AddAccountActivity.class.getName())) {
             return PREFIX + "add_account";
         }
@@ -489,18 +492,26 @@ final class GlassScreens {
             Context c = activity();
             GlassModel.Page page = new GlassModel.Page(PREFIX + "provider:" + provider.id, provider.displayName);
             boolean signedIn = ProviderAccounts.isSignedIn(c, provider);
-            Section account = section("Account");
+            Section account = section(signedIn ? "Accounts" : "Account");
             if (signedIn) {
-                String email = ProviderAccounts.email(c, provider);
-                Row who = row(Row.Kind.INFO, "who", "Signed in as", null);
-                who.value = email.isEmpty() ? ProviderAccounts.identifier(c, provider) : email;
-                account.rows.add(who);
-                String plan = ProviderAccounts.plan(c, provider);
-                if (!plan.isEmpty()) {
-                    Row planRow = row(Row.Kind.INFO, "plan", "Plan", null);
-                    planRow.value = plan;
-                    account.rows.add(planRow);
+                // Every account, a check on the one the dashboard shows; tap another to show it.
+                List<ProviderAccountSlots.Account> accounts =
+                        AccountSwitcher.cached(c, provider, this::changed);
+                for (ProviderAccountSlots.Account a : accounts) {
+                    Row r = row(Row.Kind.RADIO, "account:" + a.key, a.label, a.plan);
+                    r.checked = a.active;
+                    r.onPress = () -> switchAccount(a);
+                    account.rows.add(r);
                 }
+                Row add = row(Row.Kind.ACTION, "account_add", "Add account", null);
+                add.icon = "plus";
+                add.plainIcon = true;
+                add.color = "#34c759";
+                add.onPress = () -> screens.app.start(SignInActivity.addAccountIntent(c, provider));
+                account.rows.add(add);
+                account.footer = accounts.size() > 1
+                        ? "The dashboard, widgets and alerts follow the checked account."
+                        : null;
             } else {
                 Row signIn = row(Row.Kind.BUTTON, "sign_in", "Sign in to " + provider.displayName, null);
                 signIn.onPress = () -> screens.app.start(SignInActivity.intent(c, provider));
@@ -534,29 +545,71 @@ final class GlassScreens {
 
             if (signedIn) {
                 Section out = section(null);
-                Row signOut = row(Row.Kind.ACTION, "sign_out", "Sign out", null);
+                boolean several = AccountSwitcher.cached(c, provider, this::changed).size() > 1;
+                String who = ProviderAccounts.email(c, provider);
+                Row signOut = row(Row.Kind.ACTION, "sign_out",
+                        several && !who.isEmpty() ? "Sign out of " + who : "Sign out", null);
                 signOut.destructive = true;
                 signOut.onPress = this::confirmSignOut;
                 out.rows.add(signOut);
-                out.footer = "Removes this account's tokens and cached usage from this device. Other "
-                        + "accounts stay signed in.";
+                out.footer = several
+                        ? "Removes the checked account from this device. Your next account takes its place."
+                        : "Removes this account's tokens and cached usage from this device. Other "
+                                + "providers stay signed in.";
                 page.sections.add(out);
             }
             return page;
         }
 
+        /** Shows another account (off the main thread: it waits for a running refresh). */
+        private void switchAccount(ProviderAccountSlots.Account account) {
+            if (account.active) return;
+            Context app = activity().getApplicationContext();
+            DiagnosticLog.info(app, "user", "account_switch_picked", "provider", provider.id);
+            MainActivity.housekeeping(() -> {
+                boolean ok;
+                try {
+                    ok = ProviderAccountSlots.switchTo(app, provider, account.key);
+                } catch (Exception error) {
+                    DiagnosticLog.error(app, "auth", "account_switch_failed", error, "provider", provider.id);
+                    ok = false;
+                }
+                boolean done = ok;
+                screens.app.post(() -> {
+                    if (!done) {
+                        Toast.makeText(app, "Couldn't switch accounts. Try again.", Toast.LENGTH_SHORT).show();
+                    }
+                    changed();
+                });
+            });
+        }
+
         private void confirmSignOut() {
             Context c = activity();
+            boolean several = ProviderAccountSlots.hasOthers(c, provider);
+            String who = ProviderAccounts.email(c, provider);
+            String name = several && !who.isEmpty() ? who : provider.accountName;
             new AppDialog(c)
-                    .setTitle("Sign out of " + provider.accountName + "?")
-                    .setMessage("This removes encrypted " + provider.accountName + " tokens and cached "
-                            + provider.displayName + " usage from this device. Other accounts stay signed in.")
+                    .setTitle("Sign out of " + name + "?")
+                    .setMessage(several
+                            ? "This removes this account's tokens and cached usage from this device. "
+                                    + "Your other " + provider.displayName + " accounts stay."
+                            : "This removes encrypted " + provider.accountName + " tokens and cached "
+                                    + provider.displayName + " usage from this device. Other accounts stay signed in.")
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Sign out", (dialog, which) -> {
-                        ProviderAccounts.signOut(c, provider);
-                        Toast.makeText(c, "Signed out of " + provider.accountName + ".", Toast.LENGTH_SHORT).show();
-                        changed();
-                        screens.app.pop();
+                        Context app = c.getApplicationContext();
+                        // Off the main thread: bringing the next account in waits for a running refresh.
+                        MainActivity.housekeeping(() -> {
+                            ProviderAccountSlots.signOutActive(app, provider);
+                            screens.app.post(() -> {
+                                Toast.makeText(app, "Signed out of " + name + ".", Toast.LENGTH_SHORT).show();
+                                changed();
+                                if (!ProviderAccounts.isSignedIn(app, provider)) {
+                                    screens.app.pop();
+                                }
+                            });
+                        });
                     })
                     .create()
                     .show();

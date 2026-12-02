@@ -51,6 +51,8 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
     }
 
     public static final String EXTRA_PROVIDER = "provider";
+    /** Sign in to one more account of a provider that's already signed in. */
+    public static final String EXTRA_ADD_ACCOUNT = "add_account";
 
     /** The paste sign-in in progress, kept across screen rotation and trips to the browser. */
     private static ProviderClient.Session pasteSession;
@@ -62,6 +64,10 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
     private ProviderClient client;
     private LinearLayout content;
     private boolean dark;
+    /** Adding another account: the signed-in one stays until a new sign-in completes. */
+    private boolean adding;
+    /** How many accounts the provider had when this page opened (to tell a new one apart). */
+    private int startingAccounts;
     private boolean receiverRegistered;
     private final SignInFlow flow = new SignInFlow();
     private String status = "";
@@ -92,8 +98,9 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
                     openUrl(url, true);
                 }
             } else if (AppConstants.ACTION_OAUTH_RESULT.equals(action)) {
+                // While adding, the account already signed in says nothing about this sign-in.
                 boolean success = intent.getBooleanExtra(AppConstants.EXTRA_SUCCESS, false)
-                        || SecureTokenStore.isSignedIn(SignInActivity.this, provider);
+                        || (!adding && SecureTokenStore.isSignedIn(SignInActivity.this, provider));
                 flow.on(success ? SignInFlow.Event.SERVICE_SUCCEEDED : SignInFlow.Event.SERVICE_FAILED);
                 if (success) {
                     finishConnected();
@@ -117,6 +124,16 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
         return new Intent(context, SignInActivity.class).putExtra(EXTRA_PROVIDER, provider.id);
     }
 
+    /** Sign-in for one more account; the accounts already added stay as they are. */
+    public static Intent addAccountIntent(Context context, UsageProvider provider) {
+        return intent(context, provider).putExtra(EXTRA_ADD_ACCOUNT, true);
+    }
+
+    /** The hero title: "Connect Claude Code", or "Add a Claude Code account" when adding. */
+    private String heroTitle() {
+        return adding ? "Add a " + provider.displayName + " account" : "Connect " + provider.displayName;
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         Ui.applySelectedTheme(this);
@@ -125,6 +142,9 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
         this.entry = ProviderCatalog.get(provider);
         this.client = ProviderClients.get(provider);
         this.dark = Ui.isDark(this);
+        this.adding = getIntent().getBooleanExtra(EXTRA_ADD_ACCOUNT, false)
+                && SecureTokenStore.isSignedIn(this, provider);
+        this.startingAccounts = ProviderAccountSlots.count(this, provider);
         boolean expressiveDesign = AppPreferences.isMaterialExpressiveDesign(this);
         if (AppPreferences.isLiquidGlassDesign(this)) {
             glass = new GlassApp(this, super::dispatchTouchEvent, GlassScreens.PREFIX + "signin:" + provider.id);
@@ -209,7 +229,7 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
         } catch (RuntimeException exception) {
             receiverRegistered = false;
         }
-        if (SecureTokenStore.isSignedIn(this, provider) && !flow.connecting()) {
+        if (!adding && SecureTokenStore.isSignedIn(this, provider) && !flow.connecting()) {
             finishConnected();
             return;
         }
@@ -312,7 +332,7 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
         top.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 54), Ui.dp(this, 54)));
         LinearLayout labels = new LinearLayout(this);
         labels.setOrientation(LinearLayout.VERTICAL);
-        TextView title = Ui.text(this, "Connect " + provider.displayName, 22.0f,
+        TextView title = Ui.text(this, heroTitle(), 22.0f,
                 Ui.mainText(dark));
         title.setTypeface(Ui.mediumTypeface(this));
         labels.addView(title);
@@ -551,7 +571,7 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
                 provider.displayName);
         GlassModel.Section hero = GlassScreens.section(null);
         GlassModel.Row head = GlassScreens.row(GlassModel.Row.Kind.INFO, "hero",
-                "Connect " + provider.displayName, entry.meters);
+                heroTitle(), entry.meters);
         head.icon = "provider_" + provider.id;
         head.plainIcon = true;
         if (entry.inferred) {
@@ -813,7 +833,14 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
     private void finishConnected() {
         ProviderPreferences.setEnabled(this, provider, true);
         AppPreferences.setOAuthPending(this, false, "");
-        Toast.makeText(this, provider.displayName + " connected.", Toast.LENGTH_SHORT).show();
+        String done = provider.displayName + " connected.";
+        if (adding) {
+            done = ProviderAccountSlots.count(this, provider) > startingAccounts
+                    ? provider.displayName + " account added."
+                    : "That account was already added. To add another, sign out of "
+                            + provider.accountName + " in your browser first.";
+        }
+        Toast.makeText(this, done, adding ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
         setResult(RESULT_OK);
         finish();
     }

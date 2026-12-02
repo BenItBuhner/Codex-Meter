@@ -26,6 +26,9 @@ public final class SecureTokenStore {
      * which the screens did on the main thread for every provider on every redraw; the answer only
      * changes on save and clear, which keep it current.
      */
+    /** Bumps on every save or clear, so screens can tell their cached account list is old. */
+    static final java.util.concurrent.atomic.AtomicInteger CHANGES =
+            new java.util.concurrent.atomic.AtomicInteger();
     private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> SIGNED_IN =
             new java.util.concurrent.ConcurrentHashMap<>();
     private static final String PREFS = "secure_auth_v1";
@@ -89,7 +92,11 @@ public final class SecureTokenStore {
         DiagnosticLog.info(context, "auth", "sign_in_account_changed", "provider", provider.id,
                 "change", change.name().toLowerCase(java.util.Locale.ROOT));
         if (change == SignInAccount.Change.DIFFERENT) {
+            // The earlier account isn't lost: it stays as another account to switch back to, and
+            // an account added before comes back with its own numbers and history.
+            ProviderAccountSlots.park(context, provider, previous);
             ProviderPreferences.clearProvider(context, provider);
+            ProviderAccountSlots.adopt(context, provider, authTokens);
         } else {
             ProviderPreferences.clearReading(context, provider);
         }
@@ -114,6 +121,7 @@ public final class SecureTokenStore {
                 throw new Exception("Could not persist encrypted credentials.");
             }
             SIGNED_IN.put(prefsName(provider), authTokens.isUsable());
+            CHANGES.incrementAndGet();
         }
     }
 
@@ -148,6 +156,7 @@ public final class SecureTokenStore {
         DemoMode.clear(context, provider);
         synchronized (LOCK) {
             SIGNED_IN.put(prefsName(provider), false);
+            CHANGES.incrementAndGet();
             context.getSharedPreferences(prefsName(provider), 0).edit().clear().commit();
             try {
                 KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
@@ -161,6 +170,31 @@ public final class SecureTokenStore {
                 DiagnosticLog.error(context, "auth", "token_key_delete_failed", error,
                         "provider", provider.id);
             }
+        }
+    }
+
+    /** Encrypts {@code plain} with the Keystore key {@code alias}: "iv" and "ct" in base64. */
+    static String seal(String alias, String plain) throws Exception {
+        synchronized (LOCK) {
+            Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+            cipher.init(1, getOrCreateKey(alias));
+            byte[] ciphertext = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
+            return new JSONObject()
+                    .put("iv", Base64.getEncoder().encodeToString(cipher.getIV()))
+                    .put("ct", Base64.getEncoder().encodeToString(ciphertext))
+                    .toString();
+        }
+    }
+
+    /** Reverses {@link #seal}. */
+    static String open(String alias, String sealed) throws Exception {
+        synchronized (LOCK) {
+            JSONObject blob = new JSONObject(sealed);
+            byte[] iv = Base64.getDecoder().decode(blob.getString("iv"));
+            byte[] ciphertext = Base64.getDecoder().decode(blob.getString("ct"));
+            Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+            cipher.init(2, getOrCreateKey(alias), new GCMParameterSpec(128, iv));
+            return new String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8);
         }
     }
 

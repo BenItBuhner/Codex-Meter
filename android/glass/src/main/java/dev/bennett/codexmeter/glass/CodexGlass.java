@@ -443,7 +443,10 @@ public final class CodexGlass {
             }
             if (!edit || !hasEdit) {
                 for (GlassSource.MenuEntry entry : src.menu()) {
-                    if (entry != null) {
+                    if (entry != null && entry.menu != null) {
+                        out.add(pullDown(new GlassModel.Action(entry.label, entry.icon, false, entry.onSelect),
+                                entry.menu));
+                    } else if (entry != null) {
                         out.add(GlassButton(P.of("key", "b:" + entry.label, "id", "b:" + entry.icon,
                                 "icon", entry.icon, "onPress", entry.onSelect)));
                     }
@@ -671,15 +674,19 @@ public final class CodexGlass {
      * open while they flip; the page rebuilds with the new state, and the open menu redraws it.
      */
     private static El pullDown(GlassModel.Action a) {
+        return pullDown(a, a.menu);
+    }
+
+    private static El pullDown(GlassModel.Action a, List<GlassModel.MenuItem> items) {
         List<MenuItem> rows = new ArrayList<>();
-        for (GlassModel.MenuItem item : a.menu) {
+        for (GlassModel.MenuItem item : items) {
             if (item == null) {
                 rows.add(null);
             } else if (item.header) {
                 rows.add(new MenuItem(item.label, null, false, null, null, null, false, false, true));
             } else {
-                rows.add(new MenuItem(item.label, item.icon, false, item.onSelect, item.checked, null, false,
-                        item.checked != null));
+                rows.add(new MenuItem(item.label, item.icon, false, item.onSelect, item.checked, item.subtitle,
+                        false, item.keepOpen));
             }
         }
         return GlassMenu(P.of("key", "a:" + a.label, "id", "a:" + a.label, "icon", a.icon != null ? a.icon : "ellipsis",

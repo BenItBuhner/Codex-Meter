@@ -15,7 +15,7 @@ public final class ProviderUsageApi {
     public static final long BACKGROUND_INTERVAL_MILLIS = 15L * 60L * 1000L;
     /** Renew tokens that expire within this margin. */
     private static final long REFRESH_MARGIN_MILLIS = 5L * 60L * 1000L;
-    private static final Object LOCK = new Object();
+    static final Object LOCK = new Object();
 
     private ProviderUsageApi() {
     }

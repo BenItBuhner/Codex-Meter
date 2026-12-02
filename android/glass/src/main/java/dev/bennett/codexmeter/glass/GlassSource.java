@@ -44,6 +44,11 @@ public interface GlassSource {
         public final String icon;
         public final boolean destructive;
         public final Runnable onSelect;
+        /**
+         * A pull-down menu out of the button instead, or null. {@link #onSelect} is still what the
+         * Duo layout's column does, since it can't open menus.
+         */
+        public List<GlassModel.MenuItem> menu;
 
         public MenuEntry(String label, String icon, boolean destructive, Runnable onSelect) {
             this.label = label;

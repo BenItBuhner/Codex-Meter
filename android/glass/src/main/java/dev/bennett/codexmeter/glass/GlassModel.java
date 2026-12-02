@@ -168,6 +168,10 @@ public final class GlassModel {
         public final Runnable onSelect;
         /** a section title over the items after it (not tappable) */
         public final boolean header;
+        /** a second line under the label, or null */
+        public String subtitle;
+        /** stays open after a tap (toggles do; a choice closes the menu) */
+        public boolean keepOpen;
 
         public MenuItem(String label, String icon, Boolean checked, Runnable onSelect) {
             this(label, icon, checked, onSelect, false);
@@ -179,11 +183,23 @@ public final class GlassModel {
             this.checked = checked;
             this.onSelect = onSelect;
             this.header = header;
+            this.keepOpen = checked != null;
         }
 
         /** A section title in the menu. */
         public static MenuItem header(String label) {
             return new MenuItem(label, null, null, null, true);
+        }
+
+        /**
+         * One of several choices (a Picker in a Menu): a checkmark on the one picked, an optional
+         * second line, and a tap picks it and closes the menu.
+         */
+        public static MenuItem choice(String label, String subtitle, boolean checked, Runnable onSelect) {
+            MenuItem item = new MenuItem(label, null, checked, onSelect, false);
+            item.subtitle = subtitle;
+            item.keepOpen = false;
+            return item;
         }
     }
 

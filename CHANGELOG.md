@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.0-alpha.41 — 2026-12-02
+
+### Added
+
+- **Several accounts for one provider.** Add a second (or third) Claude Code, Codex, Cursor or any other provider's account without signing the first one out. Each provider keeps a single tab. A new account button at the top right of its dashboard switches which account you see: a pull-down menu in Liquid Glass, One UI's own dialog in One UI and Classic, and a popup menu in Material 3 Expressive. Each account keeps its own usage, history and saved resets, so switching back shows its numbers right away. In Settings, opening a provider lists its accounts with Add account, and Sign out removes only the checked account. Widgets and alerts follow the account you're viewing, and only that account refreshes in the background. Android. iPhone, Mac, Windows and Linux get it in a later alpha.
+
 ## 2.9.0-alpha.40 — 2026-12-01
 
 ### Changed

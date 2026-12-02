@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material 3 Expressive dashboard: a large header with Edit and Settings, cards (or Edit mode's
+<!-- Material 3 Expressive dashboard: a large header with Edit, Accounts and Settings, cards (or Edit mode's
      list) and a floating toolbar of provider tabs, all Material Components views (ExpressiveDashboard
      fills it). Edit and Settings stay at the top while the page scrolls. Pull down to refresh. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -96,6 +96,17 @@
             android:text="@string/expressive_done"
             android:visibility="gone"
             app:icon="@drawable/ic_m3_check" />
+
+        <!-- The account switcher: the provider's accounts in a menu (shown on a signed-in
+             provider's tab). -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/expressive_accounts"
+            style="@style/Widget.Material3Expressive.Button.IconButton.Standard"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/expressive_accounts"
+            android:visibility="gone"
+            app:icon="@drawable/ic_m3_account" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/expressive_settings"
