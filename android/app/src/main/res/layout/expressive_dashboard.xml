@@ -106,7 +106,7 @@
             android:layout_height="wrap_content"
             android:contentDescription="@string/expressive_accounts"
             android:visibility="gone"
-            app:icon="@drawable/ic_account_circle" />
+            app:icon="@drawable/ic_m3_account" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/expressive_settings"

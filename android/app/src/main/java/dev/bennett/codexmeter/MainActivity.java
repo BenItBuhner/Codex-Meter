@@ -237,7 +237,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         // The account switcher, beside Settings: shown on a signed-in provider's tab
         menu.add(Menu.NONE, MENU_ACCOUNTS, 1, "Accounts")
-                .setIcon(R.drawable.ic_account_circle)
+                .setIcon(R.drawable.ic_oui_contact_outline)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         menu.add(Menu.NONE, MENU_SETTINGS, 2, "Settings")
                 .setIcon(R.drawable.ic_oui_settings_outline)
