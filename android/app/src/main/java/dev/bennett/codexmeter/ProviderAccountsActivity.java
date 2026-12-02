@@ -117,6 +117,11 @@ public final class ProviderAccountsActivity extends AppCompatActivity {
         RoundedLinearLayout out = Ui.cardGroup(this, dark);
         CardItemView signOut = Ui.actionRow(this, several ? "Sign out of " + name : "Sign out", null, 0,
                 v -> confirmSignOut(name, several));
+        // One UI draws a destructive row's title in red
+        android.widget.TextView signOutTitle = signOut.findViewById(dev.oneuiproject.oneui.design.R.id.cardview_title);
+        if (signOutTitle != null) {
+            signOutTitle.setTextColor(dark ? 0xFFFF6B5E : 0xFFE5372C);
+        }
         out.addView(signOut);
         content.addView(out);
     }

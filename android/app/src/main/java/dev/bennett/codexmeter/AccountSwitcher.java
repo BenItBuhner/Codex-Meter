@@ -85,10 +85,16 @@ final class AccountSwitcher {
     }
 
     /**
-     * Popup menu for One UI, Classic and Material 3 Expressive, anchored to the bar's account button.
+     * The switcher outside Liquid Glass: a One UI dialog (One UI 9, 9.5 and Classic) with the
+     * accounts as a single-choice list, or a popup menu from the bar's account button in Material 3
+     * Expressive.
      */
     static void showPopup(MainActivity activity, android.view.View anchor, UsageProvider provider,
             Runnable manage) {
+        if (!AppPreferences.isMaterialExpressiveDesign(activity)) {
+            showDialog(activity, provider, manage);
+            return;
+        }
         android.widget.PopupMenu popup = new android.widget.PopupMenu(activity, anchor,
                 android.view.Gravity.END);
         android.view.Menu menu = popup.getMenu();
@@ -117,6 +123,27 @@ final class AccountSwitcher {
             return true;
         });
         popup.show();
+    }
+
+    /** One UI's own dialog: tap an account to show it; Add account and Manage as buttons. */
+    private static void showDialog(MainActivity activity, UsageProvider provider, Runnable manage) {
+        List<ProviderAccountSlots.Account> accounts = ProviderAccountSlots.accounts(activity, provider);
+        CharSequence[] labels = new CharSequence[accounts.size()];
+        int checked = -1;
+        for (int i = 0; i < accounts.size(); i++) {
+            labels[i] = accounts.get(i).summary();
+            if (accounts.get(i).active) checked = i;
+        }
+        new AppDialog(activity)
+                .setTitle(provider.displayName + " accounts")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    switchTo(activity, provider, accounts.get(which));
+                })
+                .setPositiveButton("Add account", (dialog, which) -> add(activity, provider))
+                .setNeutralButton("Manage", (dialog, which) -> manage.run())
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     /** Shows another account; the dashboard redraws with its saved numbers, then refreshes them. */
