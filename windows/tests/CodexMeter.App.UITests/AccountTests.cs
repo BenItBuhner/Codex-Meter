@@ -106,7 +106,15 @@ public class AccountTests
         Shot(app, "providers-switched-to-work");
 
         // Sign out of the shown (work) account: the personal one takes its place and Claude Code stays.
+        Thread.Sleep(1000);
         Press(app.Find("SignOut_claude_code"));
+        app.WaitUntil(() =>
+        {
+            if (app.Window.FindFirstDescendant(cf => cf.ByAutomationId("PrimaryButton")) is not null) return true;
+            try { Press(app.Find("SignOut_claude_code")); } catch (Exception) { }
+            Thread.Sleep(1500);
+            return false;
+        }, "The sign-out dialog never opened.");
         Shot(app, "sign-out-dialog");
         Press(app.Find("PrimaryButton"));
         app.WaitUntil(() => app.TryFind("AccountRow_claude_code_1", TimeSpan.FromMilliseconds(300)) is null, "The work account stayed listed.");

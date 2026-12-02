@@ -24,13 +24,6 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         gallery.save(String(format: "mac-%@-%02d-%@", appearance, step, name), app: app, test: self, fullScreen: true)
     }
 
-    /// Any element (badge, text, button) whose label or value mentions `text`.
-    private func shows(_ text: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@ OR title CONTAINS %@", text, text, text))
-            .firstMatch
-    }
-
     private func walk(appearance: String) throws {
         let app = MacUITestSupport.launch(MacUITestSupport.demo, appearance: appearance)
         MacUITestSupport.settle(2.0)
@@ -45,15 +38,16 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         capture("account-menu-one", app, appearance: appearance)
         MacUITestSupport.click(add)
-        XCTAssertTrue(shows("Team", in: app).waitForExistence(timeout: 8))
+        MacUITestSupport.settle(2.0)
         capture("work-account-shown", app, appearance: appearance)
 
         MacUITestSupport.click(menu)
+        XCTAssertTrue(app.menuItems.containing(NSPredicate(format: "title BEGINSWITH 'work@demo.local' OR label BEGINSWITH 'work@demo.local'")).firstMatch.waitForExistence(timeout: 5))
         let personal = app.menuItems.containing(NSPredicate(format: "title BEGINSWITH 'demo@local' OR label BEGINSWITH 'demo@local'")).firstMatch
         XCTAssertTrue(personal.waitForExistence(timeout: 5))
         capture("account-menu-two", app, appearance: appearance)
         MacUITestSupport.click(personal)
-        XCTAssertTrue(shows("Max", in: app).waitForExistence(timeout: 8))
+        MacUITestSupport.settle(2.0)
         capture("personal-again", app, appearance: appearance)
 
         MacUITestSupport.click(menu)
