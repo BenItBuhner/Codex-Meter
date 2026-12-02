@@ -384,11 +384,18 @@ public sealed class AppState
         if (Hub.Accounts is not { } slots) return;
         var entry = this[provider];
         while (entry.Refreshing) await Task.Delay(100);
-        if (!await slots.SwitchAsync(provider, key)) return;
-        entry.RefillHeldSince = null;
-        entry.SkipRefillHoldUntil = null;
-        entry.RateLimitedAt = null;
-        await ReloadAsync(provider);
+        // Holds refreshes off while the accounts swap: one that started now would fetch with the
+        // old account's sign-in and save its numbers over the new account's.
+        entry.Refreshing = true;
+        try
+        {
+            if (!await slots.SwitchAsync(provider, key)) return;
+            entry.RefillHeldSince = null;
+            entry.SkipRefillHoldUntil = null;
+            entry.RateLimitedAt = null;
+            await ReloadAsync(provider);
+        }
+        finally { entry.Refreshing = false; }
         ProviderChanged?.Invoke(provider);
         AccountsChanged?.Invoke(provider);
         await RefreshAsync(provider, force: false);
@@ -417,13 +424,24 @@ public sealed class AppState
             while (entry.Refreshing) await Task.Delay(100);
             if (Hub.Accounts is { } accounts)
             {
-                await Hub[provider].SignOutAsync();
-                await HistoryStore.ClearAsync(provider.Id);
-                if (await accounts.PromoteNextAsync(provider, activeKey))
+                bool promoted;
+                // As in SwitchAccountAsync: no refresh may start mid-swap.
+                entry.Refreshing = true;
+                try
                 {
-                    entry.RefillHeldSince = null;
-                    entry.SkipRefillHoldUntil = null;
-                    await ReloadAsync(provider);
+                    await Hub[provider].SignOutAsync();
+                    await HistoryStore.ClearAsync(provider.Id);
+                    promoted = await accounts.PromoteNextAsync(provider, activeKey);
+                    if (promoted)
+                    {
+                        entry.RefillHeldSince = null;
+                        entry.SkipRefillHoldUntil = null;
+                        await ReloadAsync(provider);
+                    }
+                }
+                finally { entry.Refreshing = false; }
+                if (promoted)
+                {
                     ProviderChanged?.Invoke(provider);
                     AccountsChanged?.Invoke(provider);
                     await RefreshAsync(provider, force: false);
