@@ -33,6 +33,24 @@ public class AccountTests
         catch (FlaUI.Core.Exceptions.NoClickablePointException) { element.AsButton().Invoke(); }
     }
 
+    /// <summary>
+    /// A menu item: hovers first so the flyout has finished opening, clicks, and invokes it through
+    /// UI Automation if the menu is still open (a click during the open animation can be dropped).
+    /// </summary>
+    private static void PressMenuItem(AutomationElement item)
+    {
+        try { item.Click(moveMouse: true); } catch (FlaUI.Core.Exceptions.NoClickablePointException) { }
+        Thread.Sleep(800);
+        try
+        {
+            if (item.IsOffscreen) return;
+            if (item.Patterns.Invoke.TryGetPattern(out var invoke)) invoke.Invoke();
+            else if (item.Patterns.Toggle.TryGetPattern(out var toggle)) toggle.Toggle();
+            else if (item.Patterns.SelectionItem.TryGetPattern(out var select)) select.Select();
+        }
+        catch (Exception) { /* The menu closed: the click landed. */ }
+    }
+
     private static void Expand(AutomationElement element)
     {
         if (element.Patterns.ExpandCollapse.TryGetPattern(out var pattern)) pattern.Expand();
@@ -56,7 +74,8 @@ public class AccountTests
         Press(app.Find("AccountButton"));
         Assert.NotNull(app.FindAnywhere("SwitchAccount_1"));
         Shot(app, "account-menu-two");
-        Press(app.FindAnywhere("SwitchAccount_0"));
+        Thread.Sleep(600);
+        PressMenuItem(app.FindAnywhere("SwitchAccount_0"));
         app.WaitUntil(() => app.TextOf("PlanBadge") == "Max", "Switching back to the personal account didn't work.");
         Assert.Contains("alex@example.com", app.TextOf("DashboardSubtitle"));
         Shot(app, "personal-again");
