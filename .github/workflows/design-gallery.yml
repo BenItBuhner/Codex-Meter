@@ -21,8 +21,11 @@ on:
         description: 'Design to record (liquid_glass, material_3_expressive, one_ui_9, one_ui_9_5 or classic)'
         default: liquid_glass
       scenes:
-        description: 'all, new_models, priority, perf (Liquid Glass navigation pass), wide (foldable and tablet sizes), phones (a large and a compact phone, then foldable and tablet), duo (Duo layout on a Galaxy Z Fold 8 and on a phone) expressive (Material 3 Expressive Edit mode, drag handles and motion) opencode_free (OpenCode Free dashboard) or accounts (account switcher and a provider Accounts page)'
+        description: 'all, new_models, priority, perf (Liquid Glass navigation pass), wide (foldable and tablet sizes), phones (a large and a compact phone, then foldable and tablet), duo (Duo layout on a Galaxy Z Fold 8 and on a phone) expressive (Material 3 Expressive Edit mode, drag handles and motion) opencode_free (OpenCode Free dashboard) or accounts (account switcher and a provider Accounts page) or motion (Material 3 Expressive animation clips, normal and slowed)'
         default: all
+      app_ref:
+        description: 'Optional branch or commit whose app code to record (for before/after clips); blank records this branch'
+        default: ''
 
 permissions:
   contents: read
@@ -61,6 +64,16 @@ jobs:
           [[ -x "$SDKMANAGER" ]] || SDKMANAGER="$(command -v sdkmanager)"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-37.0" "platforms;android-37.1" "build-tools;36.0.0"
+
+      - name: Use another ref's app code
+        if: github.event.inputs.app_ref != ''
+        shell: bash
+        env:
+          APP_REF: ${{ github.event.inputs.app_ref }}
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin "$APP_REF"
+          git checkout FETCH_HEAD -- android/app/src
 
       - name: Build debug phone app
         shell: bash
