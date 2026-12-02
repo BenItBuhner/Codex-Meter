@@ -25,12 +25,18 @@ final class ExpressiveCards {
     private final Context ctx;
     private final boolean dark;
     private final ViewGroup parent;
+    /** Names the tab whose meters these are, so each meter fills from what it last showed. */
+    private String motionKey;
 
     /** {@code ctx} must carry the Expressive theme ({@link ExpressiveDashboard#themed}). */
     ExpressiveCards(Context ctx, boolean dark, ViewGroup parent) {
         this.ctx = ctx;
         this.dark = dark;
         this.parent = parent;
+    }
+
+    void setMotionKey(String key) {
+        this.motionKey = key;
     }
 
     int cardColor() {
@@ -112,7 +118,7 @@ final class ExpressiveCards {
                 if (c.progress >= 0) {
                     ExpressiveWave bar = new ExpressiveWave(this.ctx, color(R.attr.colorPrimary),
                             color(R.attr.colorSurfaceContainerHighest));
-                    bar.setFraction(c.progress);
+                    ExpressiveMotion.fill(bar, null, c.progress);
                     LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
                     bp.topMargin = Ui.dp(this.ctx, 14);
                     body.addView(bar, bp);
@@ -127,6 +133,7 @@ final class ExpressiveCards {
                         R.attr.colorOnSurfaceVariant, 4);
                 if (c.onPress != null) {
                     card.setOnClickListener(v -> c.onPress.run());
+                    ExpressiveMotion.pressable(card);
                 }
                 break;
             case NOTE:
@@ -136,6 +143,7 @@ final class ExpressiveCards {
                         R.attr.colorOnSurfaceVariant, 8);
                 if (c.onPress != null) {
                     card.setOnClickListener(v -> c.onPress.run());
+                    ExpressiveMotion.pressable(card);
                 }
                 break;
             case MESSAGE:
@@ -154,6 +162,7 @@ final class ExpressiveCards {
                         R.attr.colorOnSurfaceVariant, 6);
                 if (c.onPress != null) {
                     card.setOnClickListener(v -> c.onPress.run());
+                    ExpressiveMotion.pressable(card);
                 }
                 break;
         }
@@ -265,7 +274,7 @@ final class ExpressiveCards {
         ExpressiveWave bar = new ExpressiveWave(this.ctx,
                 color(c.fast || empty ? R.attr.colorError : R.attr.colorPrimary),
                 color(c.fast || empty ? R.attr.colorErrorContainer : R.attr.colorSecondaryContainer));
-        bar.setFraction(c.remaining);
+        ExpressiveMotion.fill(bar, this.motionKey == null ? null : this.motionKey + "/" + c.title, c.remaining);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
         bp.topMargin = Ui.dp(this.ctx, 12);
         body.addView(bar, bp);
@@ -336,6 +345,7 @@ final class ExpressiveCards {
         button.setText(label);
         button.setEnabled(!disabled);
         button.setOnClickListener(v -> onPress.run());
+        ExpressiveMotion.pressable(button);
         body.addView(button);
     }
 

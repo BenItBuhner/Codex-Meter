@@ -141,7 +141,11 @@ public final class ExpressivePull extends FrameLayout {
 
     private void settle(float y, float progress) {
         float s = 0.4f + 0.6f * progress;
+        // springs into its refreshing place with a little bounce, and away without one
+        ExpressiveMotion.Spring spring = progress > 0f ? ExpressiveMotion.FAST_SPATIAL
+                : ExpressiveMotion.DEFAULT_EFFECTS;
         this.indicator.animate().translationY(y).alpha(progress).scaleX(s).scaleY(s)
-                .setDuration(ReducedMotion.isRequested(getContext()) ? 0 : 220).start();
+                .setInterpolator(spring)
+                .setDuration(ReducedMotion.isRequested(getContext()) ? 0 : spring.duration()).start();
     }
 }

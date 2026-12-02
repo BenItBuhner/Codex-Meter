@@ -241,8 +241,9 @@ final class ExpressiveRows {
                     }
                     float end = to > this.from ? this.rows.get(to).getBottom() - row.getBottom()
                             : to < this.from ? this.rows.get(to).getTop() - row.getTop() : 0f;
-                    row.animate().translationY(end).setDuration(motion(160))
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    row.animate().translationY(end).scaleX(1f).scaleY(1f)
+                            .setDuration(motion(ExpressiveMotion.FAST_SPATIAL.duration()))
+                            .setInterpolator(ExpressiveMotion.FAST_SPATIAL)
                             .withEndAction(() -> {
                                 if (to != this.from) {
                                     android.util.Log.i("CodexGlass", "reorder rows " + this.from + " " + to);
@@ -272,8 +273,9 @@ final class ExpressiveRows {
                 }
                 float to = this.from < j && j <= this.target ? -shift
                         : this.target <= j && j < this.from ? shift : 0f;
-                this.rows.get(j).animate().translationY(to).setDuration(motion(180))
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                this.rows.get(j).animate().translationY(to)
+                        .setDuration(motion(ExpressiveMotion.DEFAULT_SPATIAL.duration()))
+                        .setInterpolator(ExpressiveMotion.DEFAULT_SPATIAL).start();
             }
         }
 
@@ -288,6 +290,10 @@ final class ExpressiveRows {
                 card.setCardBackgroundColor(color(R.attr.colorSurfaceContainerHighest));
                 card.setCardElevation(dp(6));
                 card.setTranslationZ(dp(2));
+                // lifted rows grow a touch, on the fast spring
+                card.animate().scaleX(1.03f).scaleY(1.03f)
+                        .setDuration(motion(ExpressiveMotion.FAST_SPATIAL.duration()))
+                        .setInterpolator(ExpressiveMotion.FAST_SPATIAL).start();
             } else {
                 if (this.shape != null) {
                     card.setShapeAppearanceModel(this.shape);
@@ -296,6 +302,8 @@ final class ExpressiveRows {
                 card.setCardElevation(0);
                 card.setTranslationZ(0);
                 card.setTranslationY(0);
+                card.setScaleX(1f);
+                card.setScaleY(1f);
             }
         }
     }
