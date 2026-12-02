@@ -97,6 +97,16 @@ public sealed class AccountsPage : PageBase
         rendered = signature;
         accounts.Clear();
         foreach (var (id, list) in loaded) accounts[id] = list;
+        // Keep open what is open now, however it was opened (a click, the keyboard, UI Automation).
+        foreach (var open in connected.Children.OfType<SettingsExpander>())
+        {
+            var id = AutomationProperties.GetAutomationId(open);
+            if (id.StartsWith("Account_", StringComparison.Ordinal))
+            {
+                if (open.IsExpanded) expanded.Add(id["Account_".Length..]);
+                else expanded.Remove(id["Account_".Length..]);
+            }
+        }
         connected.Children.Clear();
         var enabled = State.EnabledProviders;
         var order = State.SidebarCandidates.ToList();

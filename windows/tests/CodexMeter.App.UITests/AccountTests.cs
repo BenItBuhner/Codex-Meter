@@ -55,6 +55,8 @@ public class AccountTests
     {
         if (element.Patterns.ExpandCollapse.TryGetPattern(out var pattern)) pattern.Expand();
         else element.Click();
+        // The rows slide in; a click before they settle lands where a row was a moment ago.
+        Thread.Sleep(700);
     }
 
     [Fact]
