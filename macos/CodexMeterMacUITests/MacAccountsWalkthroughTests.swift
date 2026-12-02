@@ -64,14 +64,14 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         XCTAssertTrue(signOut.waitForExistence(timeout: 5))
         capture("right-click-sign-out", app, appearance: appearance)
         MacUITestSupport.click(signOut)
-        let confirm = app.buttons["Sign out"].firstMatch
+        let confirm = app.windows.buttons["Sign out"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         capture("sign-out-confirm", app, appearance: appearance)
         MacUITestSupport.click(confirm)
         XCTAssertTrue(work.waitForNonExistence(timeout: 8))
         capture("signed-out-work", app, appearance: appearance)
 
-        MacUITestSupport.click(app.buttons["Done"].firstMatch)
+        MacUITestSupport.click(app.windows.buttons["Done"].firstMatch)
         MacUITestSupport.settle(1.0)
         MacUITestSupport.click(menu)
         XCTAssertTrue(app.menuItems["Add account"].firstMatch.waitForExistence(timeout: 5))
