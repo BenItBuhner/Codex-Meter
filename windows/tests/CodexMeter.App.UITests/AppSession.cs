@@ -50,9 +50,15 @@ public sealed class AppSession : IDisposable
     public string TextOf(string automationId) =>
         Retry.WhileNull(() =>
         {
-            var element = Window.FindFirstDescendant(Cf.ByAutomationId(automationId));
-            var name = element?.Name;
-            return string.IsNullOrEmpty(name) ? null : name;
+            // The element can be replaced between finding and reading it (the page re-rendered): try again.
+            try
+            {
+                var element = Window.FindFirstDescendant(Cf.ByAutomationId(automationId));
+                var name = element?.Name;
+                return string.IsNullOrEmpty(name) ? null : name;
+            }
+            catch (FlaUI.Core.Exceptions.PropertyNotSupportedException) { return null; }
+            catch (System.Runtime.InteropServices.COMException) { return null; }
         }, Timeout, throwOnTimeout: true, timeoutMessage: $"'{automationId}' has no text.").Result!;
 
     public void WaitUntil(Func<bool> condition, string message) =>
