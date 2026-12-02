@@ -56,11 +56,11 @@ public actor ProviderAccountSlots {
     private let makeStore: @Sendable (String) -> any TokenStoring
 
     init(
-        defaults: UserDefaults = .standard,
+        defaultsSuite: String? = nil,
         directory: URL = AppCacheStore.defaultDirectoryURL(),
         makeStore: @escaping @Sendable (String) -> any TokenStoring = { KeychainTokenStore(account: $0) }
     ) {
-        self.defaults = defaults
+        self.defaults = defaultsSuite.flatMap { UserDefaults(suiteName: $0) } ?? .standard
         self.directory = directory
         self.makeStore = makeStore
     }
