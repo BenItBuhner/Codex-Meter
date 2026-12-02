@@ -37,7 +37,7 @@ public actor LiveCodexService: CodexService {
     public init(
         backend: CodexBackendConfiguration = .init(),
         authConfiguration: OpenAIAuthConfiguration = .init(),
-        tokenStore: any TokenStoring = KeychainTokenStore(),
+        tokenStore: any TokenStoring = AccountSlotTokenStore(provider: .codex),
         session: URLSession? = nil,
         appCache: AppCacheStore = .shared,
         widgetCache: WidgetSnapshotCache = .shared,

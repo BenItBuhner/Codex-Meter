@@ -9,6 +9,10 @@ on:
     branches: ['claude/**']
     paths:
       - '.github/workflows/accounts-walkthrough.yml'
+      - 'ios/CodexMeter/**'
+      - 'ios/CodexMeterUITests/AccountsWalkthroughTests.swift'
+      - 'macos/CodexMeterMac/**'
+      - 'macos/CodexMeterMacUITests/MacAccountsWalkthroughTests.swift'
 
 permissions:
   contents: read
@@ -102,3 +106,73 @@ jobs:
         with:
           name: accounts-walkthrough-windows
           path: windows/out/walkthrough
+
+  iphone:
+    name: iPhone (SwiftUI)
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pick an iPhone simulator
+        id: simulator
+        run: |
+          DEVICE="iPhone 17e"
+          if ! xcrun simctl list devices available | grep -Fq "$DEVICE ("; then
+            DEVICE="$(xcrun simctl list devices available | sed -nE 's/^[[:space:]]+(iPhone [A-Za-z0-9 ]*[A-Za-z0-9]) \(.*/\1/p' | head -n 1)"
+          fi
+          echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
+      - name: Build for testing
+        run: |
+          xcodebuild -project CodexMeter.xcodeproj -scheme CodexMeter -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath DerivedData ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO -quiet build-for-testing
+      - name: Record light and dark
+        env:
+          DEVICE_NAME: ${{ steps.simulator.outputs.device }}
+        run: |
+          status=0
+          for appearance in light dark; do
+            APPEARANCE=$appearance ./ci/record-accounts-walkthrough.sh "$DEVICE_NAME" "$PWD/out/walkthrough" DerivedData || status=1
+          done
+          ls -la out/walkthrough
+          exit $status
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: accounts-walkthrough-iphone
+          path: |
+            ios/out/walkthrough
+            ios/AccountsResults-*.xcresult
+
+  mac:
+    name: Mac (SwiftUI)
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: macos
+    env:
+      SIGNING_ARGS: CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= PROVISIONING_PROFILE_SPECIFIER= ENABLE_HARDENED_RUNTIME=NO
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build for testing
+        run: |
+          # shellcheck disable=SC2086
+          xcodebuild build-for-testing -project CodexMeterMac.xcodeproj -scheme CodexMeterMac -destination 'platform=macOS' \
+            -derivedDataPath DerivedData ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO $SIGNING_ARGS -quiet
+      - name: Install ffmpeg
+        continue-on-error: true
+        run: brew install ffmpeg
+      - name: Record light and dark
+        run: |
+          # shellcheck disable=SC2086
+          ./ci/record-mac-accounts.sh "$PWD/out/walkthrough" DerivedData $SIGNING_ARGS
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: accounts-walkthrough-mac
+          path: |
+            macos/out/walkthrough
+            macos/MacAccounts-*.xcresult

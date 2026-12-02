@@ -76,6 +76,10 @@ struct ClaudeDashboardView: View {
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                 }
+                // The account button sits at the far right, like Android's dashboards.
+                if claude.phase != .signedOut {
+                    AccountMenu(provider: .claudeCode)
+                }
             }
         }
         .refreshable {

@@ -180,6 +180,7 @@ jobs:
             -derivedDataPath DerivedData \
             -resultBundlePath TestResults.xcresult \
             -skip-testing:CodexMeterMacUITests/MacGalleryTests \
+            -skip-testing:CodexMeterMacUITests/MacAccountsWalkthroughTests \
             -retry-tests-on-failure -test-iterations 2 \
             $SIGNING_ARGS
 

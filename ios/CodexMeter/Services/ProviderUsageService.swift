@@ -37,7 +37,7 @@ actor ProviderUsageService {
         guard let client = ProviderClients.client(for: provider) else { return nil }
         self.provider = provider
         self.client = client
-        self.tokenStore = tokenStore ?? KeychainTokenStore(account: Self.keychainAccount(for: provider))
+        self.tokenStore = tokenStore ?? AccountSlotTokenStore(provider: provider)
         self.session = session ?? HTTPClientSupport.session()
         self.cache = cache ?? AppCacheStore(fileURL: AppCacheStore.defaultDirectoryURL()
             .appendingPathComponent(Self.cacheFileName(for: provider)))
@@ -95,9 +95,8 @@ actor ProviderUsageService {
         guard tokens.isUsable else {
             throw ProviderClientError.message("\(provider.displayName) didn't return a usable sign-in.")
         }
+        // The account slots set a different account aside first.
         try await tokenStore.save(tokens)
-        // A different account may have been signed in before.
-        try? await cache.clear()
         return tokens
     }
 

@@ -96,6 +96,10 @@ struct AddedProviderDashboardView: View {
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                 }
+                // The account button sits at the far right, like Android's dashboards.
+                if state.phase != .signedOut {
+                    AccountMenu(provider: provider)
+                }
             }
         }
         .refreshable {

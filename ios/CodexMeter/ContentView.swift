@@ -104,6 +104,7 @@ struct ContentView: View {
             .padding(.vertical, 10)
             .accessibilityIdentifier("sidebar-settings")
         }
+        .accountSheets()
         .sheet(isPresented: $model.isShowingSettings) {
             NavigationStack {
                 SettingsView()

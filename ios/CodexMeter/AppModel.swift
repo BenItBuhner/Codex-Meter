@@ -157,6 +157,16 @@ final class AppModel {
     var isShowingSignIn = false
     /// Settings → Providers → Add account.
     var isAddingAccount = false
+    /// Another account of an already connected provider is being added (its sign-in sheet is up).
+    var addingAccountFor: UsageProvider?
+    /// The account menu's Manage Accounts: the provider's settings page in a sheet.
+    var managingAccountsFor: UsageProvider?
+    /// Bumped whenever any provider's accounts change, so account menus and lists reload.
+    var accountsRevision = 0
+    /// Demo mode's accounts per provider ("personal", plus "work" once added) and which one shows.
+    var demoAccounts: [UsageProvider: [String]] = [:]
+    var demoActiveAccount: [UsageProvider: String] = [:]
+    @ObservationIgnored var accountsObserver: (any NSObjectProtocol)?
     /// First-run setup, shown once on a fresh install.
     var isShowingOnboarding = false
     /// The full-screen What's new page, once per big release (`WhatsNew`).
@@ -359,6 +369,7 @@ final class AppModel {
     func startIfNeeded() async {
         guard !hasStarted, !isPreview else { return }
         hasStarted = true
+        observeAccountChanges()
         apply(history: await usageHistoryStore.load())
         DiagnosticLog.info("process", "started", details: [
             "mode": mode.rawValue,
@@ -542,6 +553,12 @@ final class AppModel {
                 guard !Task.isCancelled else { return }
                 mode = .live
                 defaults.set(AppMode.live.rawValue, forKey: Self.modeDefaultsKey)
+                // The account slots set any other account aside; show only what this one has.
+                usage = nil
+                credits = nil
+                accountPlan = ""
+                if let cached = try? await cache.load() { apply(cache: cached) }
+                apply(history: await usageHistoryStore.load())
                 apply(tokens: tokens)
                 authChallenge = nil
                 isAuthenticating = false
@@ -811,6 +828,27 @@ final class AppModel {
     }
 
     // MARK: Provider accounts and first-run setup
+
+    /// Codex's account was swapped (another switched in, or the shown one signed out and the next
+    /// took its place, or a sign-in set the previous one aside): load what storage now holds.
+    func reloadCodexAccount() async {
+        guard mode != .demo else { return }
+        usage = nil
+        credits = nil
+        accountPlan = ""
+        visibleError = nil
+        isUsingCachedData = false
+        if let cached = try? await cache.load() { apply(cache: cached) }
+        apply(history: await usageHistoryStore.load())
+        if let tokens = try? await liveService.currentTokens(), tokens.isUsable {
+            mode = .live
+            defaults.set(AppMode.live.rawValue, forKey: Self.modeDefaultsKey)
+            apply(tokens: tokens)
+            if usage == nil || usage?.isStale(at: .now, maxAge: 5 * 60) == true { await refresh() }
+        } else {
+            clearSessionState()
+        }
+    }
 
     /// A real (not demo) session exists for `provider`.
     func isSignedIn(_ provider: UsageProvider) -> Bool {

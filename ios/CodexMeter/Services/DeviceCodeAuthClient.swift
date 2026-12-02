@@ -73,7 +73,7 @@ public actor DeviceCodeAuthClient {
 
     public init(
         configuration: OpenAIAuthConfiguration = .init(),
-        tokenStore: any TokenStoring = KeychainTokenStore(),
+        tokenStore: any TokenStoring = AccountSlotTokenStore(provider: .codex),
         session: URLSession? = nil,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
