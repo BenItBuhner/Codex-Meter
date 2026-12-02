@@ -114,7 +114,7 @@ public sealed class AccountsPage : PageBase
                 {
                     Header = provider.DisplayName,
                     HeaderIcon = ProviderIcons.Create(provider.Id, 20),
-                    Description = list.Count == 1 ? shown?.Summary : $"{list.Count} accounts · showing {shown?.Label}",
+                    Description = list.Count == 1 ? shown?.Summary ?? "" : $"{list.Count} accounts · showing {shown?.Label}",
                     IsExpanded = expanded.Contains(provider.Id),
                 };
                 expander.Expanded += (_, _) => expanded.Add(provider.Id);
@@ -224,9 +224,9 @@ public sealed class AccountsPage : PageBase
             var item = new SettingsCard
             {
                 Header = radio,
-                Description = account.Plan.Length > 0 ? account.Plan : null,
                 Content = signOut,
             };
+            if (account.Plan.Length > 0) item.Description = account.Plan;
             AutomationProperties.SetAutomationId(item, $"AccountRow_{provider.Id}_{index}");
             expander.Items.Add(item);
         }

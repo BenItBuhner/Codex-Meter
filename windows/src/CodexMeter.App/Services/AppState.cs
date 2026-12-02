@@ -369,8 +369,8 @@ public sealed class AppState
     public async Task<IReadOnlyList<ProviderAccount>> AccountsAsync(UsageProvider provider) =>
         Hub.Accounts is { } slots ? await slots.AccountsAsync(provider)
         : this[provider].Account is { IsUsable: true } account
-            ? [new ProviderAccount(AccountSlots.KeyOf(account), AccountSlots.LabelOf(provider, account), "", true)]
-            : [];
+            ? new List<ProviderAccount> { new(AccountSlots.KeyOf(account), AccountSlots.LabelOf(provider, account), "", true) }
+            : new List<ProviderAccount>();
 
     /// <summary>Raised when a provider's list of accounts changes (added, switched, removed).</summary>
     public event Action<UsageProvider>? AccountsChanged;

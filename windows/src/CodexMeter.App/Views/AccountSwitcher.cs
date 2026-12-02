@@ -36,7 +36,7 @@ public sealed class AccountSwitcher
     public AppBarButton Button { get; }
 
     /// <summary>The accounts as last loaded (for tests and the walk-through).</summary>
-    public IReadOnlyList<ProviderAccount> Accounts { get; private set; } = [];
+    public IReadOnlyList<ProviderAccount> Accounts { get; private set; } = Array.Empty<ProviderAccount>();
 
     /// <summary>Reloads the account list; the button shows once the provider is signed in.</summary>
     public async Task RefreshAsync()
