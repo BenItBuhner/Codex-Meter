@@ -312,6 +312,7 @@ public sealed class AppState
             entry.SigningIn = false;
             ProviderChanged?.Invoke(provider);
             ProvidersChanged?.Invoke();
+            AccountsChanged?.Invoke(provider);
         }
         await RefreshAsync(provider, force: true);
     }
@@ -332,6 +333,7 @@ public sealed class AppState
             entry.SigningIn = false;
             ProviderChanged?.Invoke(provider);
             ProvidersChanged?.Invoke();
+            AccountsChanged?.Invoke(provider);
         }
         await RefreshAsync(provider, force: true);
     }
@@ -339,10 +341,18 @@ public sealed class AppState
     private async Task AfterSignInAsync(UsageProvider provider)
     {
         var entry = this[provider];
-        entry.Cache = null;
-        // A different account's history must not carry over.
-        await HistoryStore.ClearAsync(provider.Id);
-        entry.History = new ProviderHistory();
+        if (Hub.Accounts is null)
+        {
+            entry.Cache = null;
+            // A different account's history must not carry over.
+            await HistoryStore.ClearAsync(provider.Id);
+            entry.History = new ProviderHistory();
+        }
+        else
+        {
+            // The account slots already set the previous account aside (or brought this one back).
+            await ReloadAsync(provider);
+        }
         // Signing in to a provider turns its page on.
         Settings.Update(s =>
         {
@@ -353,6 +363,80 @@ public sealed class AppState
                 OnboardingDone = true,
             };
         });
+    }
+
+    /// <summary>Every account of <paramref name="provider"/>, the shown one marked active.</summary>
+    public async Task<IReadOnlyList<ProviderAccount>> AccountsAsync(UsageProvider provider) =>
+        Hub.Accounts is { } slots ? await slots.AccountsAsync(provider)
+        : this[provider].Account is { IsUsable: true } account
+            ? [new ProviderAccount(AccountSlots.KeyOf(account), AccountSlots.LabelOf(provider, account), "", true)]
+            : [];
+
+    /// <summary>Raised when a provider's list of accounts changes (added, switched, removed).</summary>
+    public event Action<UsageProvider>? AccountsChanged;
+
+    /// <summary>
+    /// Shows another account of <paramref name="provider"/>. A refresh that's running finishes on
+    /// the account it started with first, so its reading never lands on the other one.
+    /// </summary>
+    public async Task SwitchAccountAsync(UsageProvider provider, string key)
+    {
+        if (Hub.Accounts is not { } slots) return;
+        var entry = this[provider];
+        while (entry.Refreshing) await Task.Delay(100);
+        if (!await slots.SwitchAsync(provider, key)) return;
+        entry.RefillHeldSince = null;
+        entry.SkipRefillHoldUntil = null;
+        entry.RateLimitedAt = null;
+        await ReloadAsync(provider);
+        ProviderChanged?.Invoke(provider);
+        AccountsChanged?.Invoke(provider);
+        await RefreshAsync(provider, force: false);
+    }
+
+    private async Task ReloadAsync(UsageProvider provider)
+    {
+        var entry = this[provider];
+        var service = Hub[provider];
+        entry.Account = await service.AccountAsync();
+        entry.Cache = await service.CachedAsync();
+        entry.History = await HistoryStore.LoadAsync(provider.Id);
+    }
+
+    /// <summary>
+    /// Signs out of one account. The shown account is signed out (and the next one, if any, takes
+    /// its place); a set-aside account is just forgotten. Only the last account hides the page.
+    /// </summary>
+    public async Task SignOutAsync(UsageProvider provider, string? key)
+    {
+        var entry = this[provider];
+        if (Hub.Accounts is not { } slots || key is null || entry.Account is not { IsUsable: true } active
+            || AccountSlots.KeyOf(active) == key)
+        {
+            var activeKey = entry.Account is { IsUsable: true } shown ? AccountSlots.KeyOf(shown) : null;
+            while (entry.Refreshing) await Task.Delay(100);
+            if (Hub.Accounts is { } accounts)
+            {
+                await Hub[provider].SignOutAsync();
+                await HistoryStore.ClearAsync(provider.Id);
+                if (await accounts.PromoteNextAsync(provider, activeKey))
+                {
+                    entry.RefillHeldSince = null;
+                    entry.SkipRefillHoldUntil = null;
+                    await ReloadAsync(provider);
+                    ProviderChanged?.Invoke(provider);
+                    AccountsChanged?.Invoke(provider);
+                    await RefreshAsync(provider, force: false);
+                    return;
+                }
+            }
+            await SignOutAsync(provider);
+            AccountsChanged?.Invoke(provider);
+            return;
+        }
+        if (await slots.RemoveParkedAsync(provider, key) is { } removed) await Hub[provider].ForgetAsync(removed);
+        AccountsChanged?.Invoke(provider);
+        ProviderChanged?.Invoke(provider);
     }
 
     public async Task SignOutAsync(UsageProvider provider)

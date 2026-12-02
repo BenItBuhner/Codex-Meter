@@ -50,6 +50,9 @@ public sealed record LaunchOptions(bool Demo, string? ScreenshotDirectory, bool 
     /// <summary><c>--perf-budget FILE</c>: demo mode, then write the start-up time and memory to FILE and quit (CI budgets).</summary>
     public string? PerfBudgetFile { get; init; }
 
+    /// <summary><c>--demo-accounts</c>: demo mode where Codex and Claude Code each have a second account.</summary>
+    public bool DemoAccounts { get; init; }
+
     public bool AllowMultipleInstances => Demo || ScreenshotDirectory is not null;
 
     public static LaunchOptions Parse(string[] args)
@@ -63,12 +66,14 @@ public sealed record LaunchOptions(bool Demo, string? ScreenshotDirectory, bool 
         var screenshots = Value("--screenshots");
         var feed = Value("--update-feed");
         var perf = Value("--perf-budget");
-        return new LaunchOptions(Flag("--demo") || screenshots is not null || perf is not null, screenshots, Flag("--minimized"),
+        var demoAccounts = Flag("--demo-accounts");
+        return new LaunchOptions(Flag("--demo") || demoAccounts || screenshots is not null || perf is not null, screenshots, Flag("--minimized"),
             Value("--theme"), Value("--page"), Flag("--demo-signed-out"))
         {
             UpdateFeed = feed,
             InstalledVersionOverride = feed is null ? null : Value("--installed-version"),
             PerfBudgetFile = perf,
+            DemoAccounts = demoAccounts,
         };
     }
 }

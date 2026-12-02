@@ -18,6 +18,8 @@ public sealed class DashboardPage : IPage
     private readonly Gtk.Button refreshButton;
     private readonly Gtk.Spinner spinner;
     private readonly Gtk.Button editButton;
+    private readonly AccountSwitcher switcher;
+    private readonly Action<UsageProvider> onAccountsChanged;
     private (ProviderHistory History, IReadOnlyList<string> Overrides, bool Clock, HistoryCard Card)? historyCard;
     private readonly uint ticker;
     private readonly Action<UsageProvider> onProviderChanged;
@@ -46,11 +48,17 @@ public sealed class DashboardPage : IPage
         editButton.SetTooltipText("Edit Dashboard");
         editButton.SetName("EditDashboardButton");
         editButton.OnClicked += (_, _) => EditDashboardDialog.Present(state, provider, window.Window);
+        // The account button sits at the far right, like Android's dashboards.
+        switcher = new AccountSwitcher(state, window, provider);
+        scaffold.Header.PackEnd(switcher.Button);
         scaffold.Header.PackEnd(editButton);
         scaffold.Header.PackEnd(refreshButton);
         scaffold.Header.PackEnd(spinner);
 
         onProviderChanged = changed => { if (changed == provider) Render(); };
+        onAccountsChanged = changed => { if (changed == provider) _ = switcher.RefreshAsync(); };
+        state.AccountsChanged += onAccountsChanged;
+        _ = switcher.RefreshAsync();
         onSettingsChanged = (_, _) => Render();
         state.ProviderChanged += onProviderChanged;
         state.Settings.Changed += onSettingsChanged;
@@ -69,11 +77,13 @@ public sealed class DashboardPage : IPage
     public UsageProvider Provider => provider;
     public Adw.NavigationPage Page => scaffold.Page;
     public Gtk.ScrolledWindow Scroller => scaffold.Scroller;
+    public AccountSwitcher Switcher => switcher;
 
     public void Detach()
     {
         detached = true;
         state.ProviderChanged -= onProviderChanged;
+        state.AccountsChanged -= onAccountsChanged;
         state.Settings.Changed -= onSettingsChanged;
         GLib.Functions.SourceRemove(ticker);
     }

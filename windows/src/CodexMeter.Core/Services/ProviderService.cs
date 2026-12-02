@@ -13,6 +13,8 @@ public sealed class ProviderContext(HttpClient http, ITokenStore tokens, Provide
     public Func<DateTimeOffset> Now { get; } = now ?? (() => DateTimeOffset.UtcNow);
     /// <summary>Optional diagnostic sink: (category, message). Never receives secrets.</summary>
     public Action<string, string>? Log { get; init; }
+    /// <summary>Several accounts per provider; without it a new sign-in replaces the old one.</summary>
+    public AccountSlots? Accounts { get; init; }
 }
 
 /// <summary>
@@ -91,6 +93,12 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
     private async Task StoreSignInAsync(AuthTokens tokens)
     {
         if (!tokens.IsUsable) throw new ProviderException($"{Provider.DisplayName} didn't return a usable sign-in.");
+        if (Context.Accounts is { } accounts)
+        {
+            // Another account of this provider is set aside, not forgotten; a returning one comes back as it was.
+            await accounts.ReceiveSignInAsync(Provider, tokens).ConfigureAwait(false);
+            return;
+        }
         await Context.Tokens.SaveAsync(Provider.Id, tokens).ConfigureAwait(false);
         // A different account may have been signed in before; never show its numbers.
         await Context.Cache.ClearAsync(Provider.Id).ConfigureAwait(false);
@@ -176,6 +184,13 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
     }
 
     protected virtual Task RevokeAsync(AuthTokens tokens) => Task.CompletedTask;
+
+    /// <summary>Best-effort revoke of an account that was set aside and is now removed.</summary>
+    public async Task ForgetAsync(AuthTokens tokens)
+    {
+        try { await RevokeAsync(tokens).ConfigureAwait(false); }
+        catch (Exception) { /* Best effort; local credentials are already gone. */ }
+    }
 
     protected Task SaveTokensAsync(AuthTokens tokens) => Context.Tokens.SaveAsync(Provider.Id, tokens);
 

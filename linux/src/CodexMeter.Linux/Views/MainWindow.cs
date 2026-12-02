@@ -288,6 +288,14 @@ public sealed class MainWindow
         return error;
     }
 
+    /// <summary>Signs in to another account of <paramref name="provider"/>; the current one is set aside, not signed out.</summary>
+    public async Task<string?> AddAccountAsync(UsageProvider provider)
+    {
+        var error = await SignInDialog.RunAsync(state, provider, Window);
+        if (error is null && state[provider].SignedIn) Navigate(provider.Id);
+        return error;
+    }
+
     /// <summary>Opens Edit dashboard for the page on screen.</summary>
     public Adw.Dialog? EditDashboard() =>
         current is DashboardPage page ? EditDashboardDialog.Present(state, page.Provider, Window) : null;

@@ -225,7 +225,13 @@ public sealed class App
     {
         if (options.Demo)
         {
-            var context = new ProviderContext(CreateHttpClient(), new MemoryTokenStore(), new ProviderCacheStore(null));
+            var demoHistory = new UsageHistoryStore(null);
+            var demoTokens = new MemoryTokenStore();
+            var demoCache = new ProviderCacheStore(null);
+            var context = new ProviderContext(CreateHttpClient(), demoTokens, demoCache)
+            {
+                Accounts = new AccountSlots(demoTokens, demoCache, demoHistory, null),
+            };
             var signedOut = UsageProvider.All.Select(p => p.Id)
                 .Where(id => options.SignedOutDemo || !DemoConnected.Contains(id));
             var hub = await ProviderHub.DemoAsync(context, signedOut);
@@ -240,13 +246,22 @@ public sealed class App
                 EnabledProviders = connected.Count > 0 ? connected : s.EnabledProviders,
                 ProviderOrder = connected.Concat(s.ProviderOrder).Distinct().ToList(),
             });
-            // A few weeks of sample history so the chart and its highlights have something to show.
-            var history = new UsageHistoryStore(null);
+            // A few weeks of sample demoHistory so the chart and its highlights have something to show.
             var now = DateTimeOffset.UtcNow;
             foreach (var provider in hub.Providers.Where(p => connected.Contains(p.Id)))
-                await history.SetAsync(provider.Id, DemoData.History(provider, now));
+                await demoHistory.SetAsync(provider.Id, DemoData.History(provider, now));
+            // --demo-accounts: Codex and Claude Code each have a second (work) account to switch to.
+            if (options.DemoAccounts && !options.SignedOutDemo)
+            {
+                foreach (var provider in hub.Providers.Where(p => p == Core.Providers.UsageProvider.Codex || p == Core.Providers.UsageProvider.ClaudeCode))
+                {
+                    await context.Accounts.ReceiveSignInAsync(provider, DemoData.WorkAccount(provider, now));
+                    await demoCache.UpdateAsync(provider.Id, e => e with { Usage = DemoData.WorkSnapshot(provider, now), UpdatedAt = now });
+                    await context.Accounts.SwitchAsync(provider, AccountSlots.KeyOf(DemoData.Account(provider, now)));
+                }
+            }
             // Demo mode saves nothing: the diagnostic log switch works but keeps no file.
-            return new AppState(hub, settings, history) { Diagnostics = new DiagnosticLog(null) };
+            return new AppState(hub, settings, demoHistory) { Diagnostics = new DiagnosticLog(null) };
         }
 
         AppPaths.EnsurePrivate(AppPaths.DataDirectory);
@@ -256,13 +271,15 @@ public sealed class App
         KeyLocation = protector.Location;
         var diagnostics = new DiagnosticLog(AppPaths.CacheDirectory);
         AppLog.Diagnostics = diagnostics;
-        var live = new ProviderContext(CreateHttpClient(), new FileTokenStore(AppPaths.DataDirectory, protector),
-            new ProviderCacheStore(AppPaths.CacheDirectory))
-        { Log = (category, message) => AppLog.Write($"[{category}] {message}") };
+        var tokens = new FileTokenStore(AppPaths.DataDirectory, protector);
+        var cache = new ProviderCacheStore(AppPaths.CacheDirectory);
+        var history = new UsageHistoryStore(AppPaths.DataDirectory);
+        var live = new ProviderContext(CreateHttpClient(), tokens, cache)
+        { Accounts = new AccountSlots(tokens, cache, history, AppPaths.DataDirectory), Log = (category, message) => AppLog.Write($"[{category}] {message}") };
         // Status feeds and OpenRouter speed figures are public: their own client, no account headers.
         var publicHttp = CreateHttpClient();
         return new AppState(ProviderHub.Live(live), new SettingsStore(Path.Combine(AppPaths.ConfigDirectory, "settings.json")),
-            new UsageHistoryStore(AppPaths.DataDirectory))
+            history)
         {
             Models = new ModelDiscoveryStore(AppPaths.CacheDirectory, CreateHttpClient()),
             Status = new ProviderStatusStore(AppPaths.CacheDirectory, publicHttp),

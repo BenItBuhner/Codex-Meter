@@ -150,6 +150,26 @@ public static class DemoData
 
     public static AuthTokens Account(UsageProvider provider, DateTimeOffset now) => new("demo-access", "demo-refresh", "",
         now.AddYears(1), "demo", provider == UsageProvider.Cursor ? "alex@example.dev" : "alex@example.com");
+
+    /// <summary>A second demo account ("work"), so adding and switching accounts can be shown.</summary>
+    public static AuthTokens WorkAccount(UsageProvider provider, DateTimeOffset now) => new("demo-work-access", "demo-work-refresh", "",
+        now.AddYears(1), WorkAccountId, "alex@work.example");
+
+    public const string WorkAccountId = "demo-work";
+
+    /// <summary>The work account's numbers: a different plan and lighter use, so a switch is easy to see.</summary>
+    public static UsageSnapshot WorkSnapshot(UsageProvider provider, DateTimeOffset now)
+    {
+        var personal = Snapshot(provider, now);
+        static UsageWindow? Lighter(UsageWindow? window, int used) => window is null ? null : window with { UsedPercent = used };
+        return personal with
+        {
+            PlanType = provider == UsageProvider.Codex ? "team" : provider == UsageProvider.ClaudeCode ? "Team" : personal.PlanType,
+            FiveHour = Lighter(personal.FiveHour, 12),
+            Weekly = Lighter(personal.Weekly, 31),
+            Monthly = Lighter(personal.Monthly, 22),
+        };
+    }
 }
 
 /// <summary>A provider service that serves <see cref="DemoData"/> and never touches the network.</summary>
@@ -171,7 +191,11 @@ public sealed class DemoProviderService(UsageProvider provider, ProviderContext 
     protected override async Task<AuthTokens> RunSignInAsync(Func<Uri, Task> openBrowser, CancellationToken cancellationToken)
     {
         await Task.Delay(600, cancellationToken).ConfigureAwait(false);
-        return DemoData.Account(Provider, Now);
+        // With the personal account already in, the next sign-in is a second (work) account.
+        var current = await AccountAsync().ConfigureAwait(false);
+        return current is { IsUsable: true } && current.AccountId != DemoData.WorkAccountId
+            ? DemoData.WorkAccount(Provider, Now)
+            : DemoData.Account(Provider, Now);
     }
 
     protected override async Task<UsageSnapshot> FetchAsync(AuthTokens tokens)
@@ -186,8 +210,9 @@ public sealed class DemoProviderService(UsageProvider provider, ProviderContext 
                 var saved = (e.SavedResets ?? DemoData.SavedResets(Now)) with { FetchedAt = Now };
                 return e with { SavedResets = saved, Credits = saved.AvailableCount(Now) > 0 ? saved.ToResetCredits(Now) : null };
             }).ConfigureAwait(false);
-            return DemoData.Snapshot(Provider, Now);
+            return tokens.AccountId == DemoData.WorkAccountId ? DemoData.WorkSnapshot(Provider, Now) : DemoData.Snapshot(Provider, Now);
         }
+        if (tokens.AccountId == DemoData.WorkAccountId) return DemoData.WorkSnapshot(Provider, Now);
         var cached = (await CachedAsync().ConfigureAwait(false))?.Credits;
         var snapshot = DemoData.Snapshot(Provider, Now);
         return cached is null ? snapshot : snapshot.WithResetCredits(cached.AvailableCount);
