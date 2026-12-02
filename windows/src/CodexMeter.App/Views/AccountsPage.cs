@@ -107,7 +107,11 @@ public sealed class AccountsPage : PageBase
                 else expanded.Remove(id["Account_".Length..]);
             }
         }
+        // Removing the old expanders can raise their Collapsed events: decide from a copy taken now.
+        var keepOpen = new HashSet<string>(expanded);
         connected.Children.Clear();
+        expanded.Clear();
+        expanded.UnionWith(keepOpen);
         var enabled = State.EnabledProviders;
         var order = State.SidebarCandidates.ToList();
         var listed = order.Concat(State.Entries.Where(e => e.SigningIn && !order.Contains(e.Provider)).Select(e => e.Provider)).ToList();
@@ -125,10 +129,11 @@ public sealed class AccountsPage : PageBase
                     Header = provider.DisplayName,
                     HeaderIcon = ProviderIcons.Create(provider.Id, 20),
                     Description = list.Count == 1 ? shown?.Summary ?? "" : $"{list.Count} accounts · showing {shown?.Label}",
-                    IsExpanded = expanded.Contains(provider.Id),
+                    IsExpanded = keepOpen.Contains(provider.Id),
                 };
                 expander.Expanded += (_, _) => expanded.Add(provider.Id);
-                expander.Collapsed += (_, _) => expanded.Remove(provider.Id);
+                // A detached expander (the list was just rebuilt) reports Collapsed too: only a shown one counts.
+                expander.Collapsed += (sender, _) => { if (sender is FrameworkElement { IsLoaded: true }) expanded.Remove(provider.Id); };
                 AutomationProperties.SetAutomationId(expander, "Account_" + provider.Id);
                 AddAccountItems(expander, provider, list);
             }

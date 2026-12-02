@@ -90,11 +90,12 @@ public class AccountTests
         app.WaitUntil(() => app.Find("ShowAccount_claude_code_1").AsRadioButton().IsChecked == true, "The work account's radio button didn't stay chosen.");
         // The radio checks at once; the switch itself finishes a moment later and the list shows it.
         app.WaitUntil(() => app.TextOf("SignOut_claude_code") == "Sign out of alex@work.example", "The work account never became the shown one.");
+        Thread.Sleep(800); // The new account's refresh lands right after; let the page settle as a person would.
         Shot(app, "providers-switched-to-work");
 
         // Sign out of the shown (work) account: the personal one takes its place and Claude Code stays.
         Press(app.Find("SignOut_claude_code"));
-        app.WaitUntil(() => app.Window.FindFirstDescendant(cf => cf.ByAutomationId("PrimaryButton")) is not null, "The sign-out dialog never opened.");
+        app.WaitUntil(() => app.TryFind("PrimaryButton", TimeSpan.FromMilliseconds(300)) is not null, "The sign-out dialog never opened.");
         Shot(app, "sign-out-dialog");
         Press(app.Find("PrimaryButton"));
         app.WaitUntil(() => app.TryFind("AccountRow_claude_code_1", TimeSpan.FromMilliseconds(300)) is null, "The work account stayed listed.");
