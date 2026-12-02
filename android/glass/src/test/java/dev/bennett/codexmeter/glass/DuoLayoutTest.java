@@ -70,13 +70,13 @@ public class DuoLayoutTest {
         assertEquals(0, CodexGlass.railWidth(FOLD8_W, FOLD8_H), 0);
     }
 
-    /** Back starts about a quarter of the way down (thumb reach), not by the status bar. */
+    /** Back starts a short padding under the status bar, with no thumb-reach gap above it. */
     @Test
-    public void railButtonsSitWithinThumbReach() {
+    public void railButtonsStartUnderTheStatusBar() {
         double top = CodexGlass.railTop(FOLD8_H, 32, 24, 2, 4);
-        assertTrue("rail top " + top, top >= FOLD8_H * 0.25 && top <= FOLD8_H * 0.3);
+        assertTrue("rail top " + top, top == 32 + CodexGlass.RAIL_PAD);
         double phone = CodexGlass.railTop(PHONE_H, 48, 24, 2, 4);
-        assertTrue("phone rail top " + phone, phone >= PHONE_H * 0.25);
+        assertTrue("phone rail top " + phone, phone == 48 + CodexGlass.RAIL_PAD);
         // a short window gives the tabs their room first, never going under the status bar
         double shortTop = CodexGlass.railTop(400, 32, 24, 2, 4);
         assertTrue(shortTop >= 44);

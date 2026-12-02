@@ -61,7 +61,6 @@ import com.benitbuhner.glasse.kit.R;
 import com.benitbuhner.glasse.kit.Ref;
 import com.benitbuhner.glasse.kit.State;
 import com.benitbuhner.glasse.kit.TopTab;
-import com.benitbuhner.glasse.core.GlassStyles;
 import com.benitbuhner.glasse.port.Sk;
 import com.benitbuhner.glasse.ui.Env;
 import com.benitbuhner.glasse.ui.MenuItem;
@@ -215,26 +214,36 @@ public final class CodexGlass {
     static boolean shared;
     static volatile RailState dashboardRail;
     static volatile RailState settingsRail;
+    /**
+     * Without the Duo column, the shared overlay holds the top bar's glass buttons the same way: the
+     * dashboard's (Edit, the account switcher, Settings) at the trailing end and Settings' Back at the
+     * leading end. They stay where they are while the pages slide under them, as UIKit's navigation
+     * bar keeps its buttons in place during a push; the dashboard's Settings glass becomes Back.
+     */
+    static volatile List<El> dashboardBar;
+    static volatile Runnable settingsBack;
 
     /** The glass identity the dashboard's Settings button and Settings' Back share. */
     static final String LEAD = "lead";
 
+    /** The padding between the status bar and the column's first button. */
+    static final double RAIL_PAD = 16;
+
     /**
      * Where the column's buttons start. The iPhone Duo keeps its status at the top of the column
-     * and its buttons below it; Android's status bar runs along the top of the screen instead, so
-     * the buttons start about a quarter of the way down, where the thumb reaches, never under the
-     * status bar, and moved up only when the tabs would not fit under them.
+     * and its buttons right below it; Android's status bar runs along the top of the screen instead,
+     * so the buttons start a short padding under it (no thumb-reach gap), moved up only when the
+     * tabs would not fit under them.
      */
     static double railTop(double h, double top, double bottom, int buttons, int tabs) {
-        double reach = Math.max(top + 12, Math.round(h * 0.27));
         double tabsTop = h - bottom - 8 - (tabs * RAIL_TAB + 8);
         double room = tabsTop - 16 - buttonsHeight(buttons);
-        return Math.max(top + 12, Math.min(reach, room));
+        return Math.max(top + 12, Math.min(top + RAIL_PAD, room));
     }
 
     /** How many tabs fit in the column under its buttons (at least two). */
     static int railTabsFit(double h, double top, double bottom, int buttons) {
-        double room = h - bottom - 8 - 8 - (top + 12) - buttonsHeight(buttons) - 16;
+        double room = h - bottom - 8 - 8 - (top + RAIL_PAD) - buttonsHeight(buttons) - 16;
         return Math.max(2, (int) Math.floor(room / RAIL_TAB));
     }
 
@@ -427,8 +436,8 @@ public final class CodexGlass {
         R.useEffectRun(R.deps(onMore), () -> morePast.set(false));
 
         // The bar's buttons: Edit, then Settings, each its own glass button side by side like iOS's
-        // toolbar items. Edit works like Photos' Select: in Edit mode its capsule shrinks into a blue
-        // ✓ Done circle (the label blur-replaces into the check, the tint fades in) and Settings
+        // toolbar items. Edit works like Photos' Select: in Edit mode its capsule shrinks into a ✓ Done
+        // circle, a blue check on plain glass like the Duo column's (the label blur-replaces into the check) and Settings
         // merges away into it; Done runs it backwards. Pull the page down to refresh. More's list
         // has no sections, so its bar keeps only Settings.
         boolean hasEdit = sections != null && !moreRoot;
@@ -437,7 +446,7 @@ public final class CodexGlass {
             if (hasEdit) {
                 out.add(edit
                         ? GlassButton(P.of("key", "edit", "id", "edit", "icon", "check", "w", 44, "h", 44,
-                                "glass", GlassStyles.tinted(t.accent, 0.92), "onPress", toggleEdit))
+                                "color", t.accent, "onPress", toggleEdit))
                         : GlassButton(P.of("key", "edit", "id", "edit", "label", "Edit", "h", 44, "padX", 14,
                                 "onPress", toggleEdit)));
             }
@@ -447,7 +456,9 @@ public final class CodexGlass {
                         out.add(pullDown(new GlassModel.Action(entry.label, entry.icon, false, entry.onSelect),
                                 entry.menu));
                     } else if (entry != null) {
-                        out.add(GlassButton(P.of("key", "b:" + entry.label, "id", "b:" + entry.icon,
+                        // Settings is the glass Settings' Back takes over (LEAD) in the shared bar
+                        String id = shared && "gearshape".equals(entry.icon) ? LEAD : "b:" + entry.icon;
+                        out.add(GlassButton(P.of("key", id, "id", id,
                                 "icon", entry.icon, "onPress", entry.onSelect)));
                     }
                 }
@@ -573,6 +584,10 @@ public final class CodexGlass {
                             "value", value, "onChange", pickTab, "onReselect", reselect)),
                     R.h(CodexGlass.DialogLayer, P.of("src", src, "screen", DASHBOARD, "v", version)));
         }
+        if (shared) {
+            dashboardBar = trailing;
+            RailOverlay.changed();
+        }
         return Box(P.of("fill", true, "bg", t.pal.grouped),
                 page,
                 edits,
@@ -582,7 +597,7 @@ public final class CodexGlass {
                 EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", fade)),
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
                 GlassNavBar(P.of("key", navKey(t), "title", barTitle, "titleVisible", fade,
-                        "trailing", trailing, "onBack", pushed ? back : null)),
+                        "trailing", shared ? null : trailing, "onBack", pushed ? back : null)),
                 kitTabs.size() >= 2 ? GlassTabBar(P.of(
                         "key", tabKey.toString(),
                         "tabs", kitTabs,
@@ -1040,11 +1055,14 @@ public final class CodexGlass {
         GlassModel.Page topPage = R.useMemo(R.deps(version, top), () -> top.startsWith(CHOICE) ? null : src.page(top));
         List<El> actions = new ArrayList<>();
         if (topPage != null && reorderable(topPage)) {
-            // iOS: Edit shows the reorder handles, Done (filled) puts them away
+            // iOS: Edit shows the reorder handles, Done puts them away: the same blue check on plain
+            // glass as the dashboard's Edit mode and the Duo column
             boolean on = top.equals(editing.get());
-            actions.add(GlassButton(P.of("key", "edit", "id", "edit", "label", on ? "Done" : "Edit", "padX", 16,
-                    "variant", on ? "filled" : "glass", "fillColor", on ? t.accent : null, "color", on ? "#fff" : null,
-                    "onPress", (Runnable) () -> editing.set(on ? "" : top))));
+            Runnable flip = () -> editing.set(on ? "" : top);
+            actions.add(on
+                    ? GlassButton(P.of("key", "edit", "id", "edit", "icon", "check", "w", 44, "h", 44,
+                            "color", t.accent, "onPress", flip))
+                    : GlassButton(P.of("key", "edit", "id", "edit", "label", "Edit", "padX", 16, "onPress", flip)));
         }
         if (topPage != null) {
             for (GlassModel.Action a : topPage.actions) {
@@ -1061,7 +1079,7 @@ public final class CodexGlass {
         double labelsWidth = 0;
         if (topPage != null) {
             if (reorderable(topPage)) {
-                labelsWidth += buttonWidth(top.equals(editing.get()) ? "Done" : "Edit");
+                labelsWidth += buttonWidth(top.equals(editing.get()) ? null : "Edit");
             }
             for (GlassModel.Action a : topPage.actions) {
                 labelsWidth += buttonWidth(a.icon != null ? null : a.label);
@@ -1134,6 +1152,10 @@ public final class CodexGlass {
                     shared ? null : duoColumn(t, rail, railButtons.size(), 0, P.of("buttons", railButtons)),
                     R.h(CodexGlass.DialogLayer, P.of("src", src, "screen", SETTINGS, "v", version)));
         }
+        if (shared) {
+            settingsBack = back;
+            RailOverlay.changed();
+        }
         return Box(P.of("fill", true, "bg", t.pal.grouped),
                 Stack(P.of("onPop", pop, "bg", t.pal.grouped), els),
                 EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", past.get())),
@@ -1144,7 +1166,7 @@ public final class CodexGlass {
                 GlassNavBar(P.of("key", navKey(t), "title", navTitle, "titleVisible",
                         past.get() && navTitleFits(navTitle, labelsWidth, sub, t.W),
                         "trailing", actions.isEmpty() ? null : actions,
-                        "onBack", back)),
+                        "onBack", shared ? null : back)),
                 ROOT.equals(pages.get(0)) ? Anim(P.of("abs", true, "left", 16, "right", 16, "bottom", t.B + 14,
                                 "to", P.of("opacity", sub ? 0 : 1, "scale", sub ? 0.96 : 1),
                                 "pointerEvents", sub ? "none" : null),
