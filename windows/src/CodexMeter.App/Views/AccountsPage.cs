@@ -2,6 +2,7 @@ using CodexMeter.App.Assets;
 using CodexMeter.App.Controls;
 using CodexMeter.Core.Formatting;
 using CodexMeter.Core.Providers;
+using CodexMeter.Core.Services;
 using CommunityToolkit.WinUI.Controls;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -19,6 +20,9 @@ public sealed class AccountsPage : PageBase
     private readonly InfoBar status = new() { IsClosable = true, IsOpen = false, Margin = new Thickness(0, 0, 0, 8) };
     private readonly StackPanel connected = new() { Spacing = 4 };
     private bool dirty;
+    private int renderTicket;
+    private readonly HashSet<string> expanded = [];
+    private readonly Dictionary<string, IReadOnlyList<ProviderAccount>> accounts = new();
 
     public AccountsPage() : base(1000)
     {
@@ -52,6 +56,7 @@ public sealed class AccountsPage : PageBase
     {
         State.ProviderChanged += OnChanged;
         State.ProvidersChanged += QueueRender;
+        State.AccountsChanged += OnChanged;
         Render();
     }
 
@@ -59,6 +64,7 @@ public sealed class AccountsPage : PageBase
     {
         State.ProviderChanged -= OnChanged;
         State.ProvidersChanged -= QueueRender;
+        State.AccountsChanged -= OnChanged;
     }
 
     private void OnChanged(UsageProvider _) => QueueRender();
@@ -75,8 +81,14 @@ public sealed class AccountsPage : PageBase
         });
     }
 
-    private void Render()
+    private async void Render()
     {
+        var ticket = ++renderTicket;
+        var loaded = new Dictionary<string, IReadOnlyList<ProviderAccount>>();
+        foreach (var signedIn in State.Entries.Where(e => e.SignedIn)) loaded[signedIn.Provider.Id] = await State.AccountsAsync(signedIn.Provider);
+        if (ticket != renderTicket) return;
+        accounts.Clear();
+        foreach (var (id, list) in loaded) accounts[id] = list;
         connected.Children.Clear();
         var enabled = State.EnabledProviders;
         var order = State.SidebarCandidates.ToList();
@@ -84,32 +96,41 @@ public sealed class AccountsPage : PageBase
         foreach (var provider in listed)
         {
             var entry = State[provider];
-            var card = new SettingsCard
+            // A connected service expands to its accounts, like the account lists in Windows Settings.
+            SettingsCard? card = null;
+            SettingsExpander? expander = null;
+            if (entry.SignedIn && accounts.TryGetValue(provider.Id, out var list) && list.Count > 0)
             {
-                Header = provider.DisplayName,
-                HeaderIcon = ProviderIcons.Create(provider.Id, 20),
-            };
-            // Account_ marks a connected (or connecting) service; ProviderRow_ one that isn't.
-            AutomationProperties.SetAutomationId(card, (entry.SignedIn || entry.SigningIn ? "Account_" : "ProviderRow_") + provider.Id);
-            if (entry.SigningIn && !entry.SignedIn)
-            {
-                card.Description = "Signing in…";
-                card.Content = new ProgressRing { IsActive = true, Width = 20, Height = 20 };
-                connected.Children.Add(card);
-                continue;
-            }
-            // A connected row is just the name; hovering it shows the account and plan.
-            if (entry.SignedIn)
-            {
-                var plan = entry.Usage is { } usage
-                    ? (provider == UsageProvider.Codex ? UsageFormat.PlanLabel(usage.PlanType) : usage.PlanType)
-                    : "";
-                var who = entry.Account!.Email.Length > 0 ? entry.Account.Email : $"Signed in with {provider.AccountName}";
-                ToolTipService.SetToolTip(card, plan.Length > 0 ? $"{who} · {plan}" : who);
+                var shown = list.FirstOrDefault(a => a.Active);
+                expander = new SettingsExpander
+                {
+                    Header = provider.DisplayName,
+                    HeaderIcon = ProviderIcons.Create(provider.Id, 20),
+                    Description = list.Count == 1 ? shown?.Summary : $"{list.Count} accounts · showing {shown?.Label}",
+                    IsExpanded = expanded.Contains(provider.Id),
+                };
+                expander.Expanded += (_, _) => expanded.Add(provider.Id);
+                expander.Collapsed += (_, _) => expanded.Remove(provider.Id);
+                AutomationProperties.SetAutomationId(expander, "Account_" + provider.Id);
+                AddAccountItems(expander, provider, list);
             }
             else
             {
-                card.Description = "Not signed in";
+                card = new SettingsCard
+                {
+                    Header = provider.DisplayName,
+                    HeaderIcon = ProviderIcons.Create(provider.Id, 20),
+                };
+                // Account_ marks a connected (or connecting) service; ProviderRow_ one that isn't.
+                AutomationProperties.SetAutomationId(card, (entry.SignedIn || entry.SigningIn ? "Account_" : "ProviderRow_") + provider.Id);
+                if (entry.SigningIn && !entry.SignedIn)
+                {
+                    card.Description = "Signing in…";
+                    card.Content = new ProgressRing { IsActive = true, Width = 20, Height = 20 };
+                    connected.Children.Add(card);
+                    continue;
+                }
+                if (!entry.SignedIn) card.Description = "Not signed in";
             }
             var position = order.IndexOf(provider);
             var controls = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
@@ -121,16 +142,16 @@ public sealed class AccountsPage : PageBase
             toggle.IsEnabled = !(toggle.IsOn && enabled.Count == 1);
             toggle.Toggled += (_, _) => State.SetEnabled(provider, toggle.IsOn);
             controls.Children.Add(toggle);
-            if (entry.SignedIn)
+            if (expander is not null)
             {
-                var signOut = new Button { Content = "Sign out" };
-                AutomationProperties.SetAutomationId(signOut, "SignOut_" + provider.Id);
-                AutomationProperties.SetName(signOut, $"Sign out of {provider.DisplayName}");
-                signOut.Click += async (_, _) => await ConfirmSignOutAsync(provider);
-                controls.Children.Add(signOut);
+                expander.Content = controls;
+                connected.Children.Add(expander);
             }
-            card.Content = controls;
-            connected.Children.Add(card);
+            else
+            {
+                card!.Content = controls;
+                connected.Children.Add(card);
+            }
         }
         if (connected.Children.Count == 0)
         {
@@ -149,16 +170,66 @@ public sealed class AccountsPage : PageBase
         return button;
     }
 
-    private async Task ConfirmSignOutAsync(UsageProvider provider)
+    /// <summary>
+    /// The accounts inside a service's expander: a radio button for the one shown, Sign out for
+    /// each, and Add account for another sign-in to the same service.
+    /// </summary>
+    private void AddAccountItems(SettingsExpander expander, UsageProvider provider, IReadOnlyList<ProviderAccount> list)
     {
-        var dialog = SignInFlow.Dialog(XamlRoot, $"Sign out of {provider.DisplayName}?",
-            Cards.Text($"Codex Meter forgets this {provider.AccountName} sign-in, its saved usage and its history on this PC. Your other accounts stay connected.",
+        for (var index = 0; index < list.Count; index++)
+        {
+            var account = list[index];
+            var radio = new RadioButton
+            {
+                GroupName = "shown_" + provider.Id,
+                IsChecked = account.Active,
+                MinWidth = 0,
+                Content = account.Label,
+            };
+            AutomationProperties.SetAutomationId(radio, $"ShowAccount_{provider.Id}_{index}");
+            AutomationProperties.SetName(radio, $"Show {account.Label}");
+            radio.Checked += async (_, _) =>
+            {
+                if (account.Active) return;
+                await State.SwitchAccountAsync(provider, account.Key);
+                Show($"Showing {account.Label}.", InfoBarSeverity.Success);
+            };
+            var signOut = new Button { Content = "Sign out" };
+            AutomationProperties.SetAutomationId(signOut, account.Active ? "SignOut_" + provider.Id : $"SignOut_{provider.Id}_{index}");
+            AutomationProperties.SetName(signOut, $"Sign out of {account.Label}");
+            signOut.Click += async (_, _) => await ConfirmSignOutAsync(provider, account);
+            var item = new SettingsCard
+            {
+                Header = radio,
+                Description = account.Plan.Length > 0 ? account.Plan : null,
+                Content = signOut,
+            };
+            AutomationProperties.SetAutomationId(item, $"AccountRow_{provider.Id}_{index}");
+            expander.Items.Add(item);
+        }
+        var add = new HyperlinkButton { Content = "Add account" };
+        AutomationProperties.SetAutomationId(add, "AddAccount_" + provider.Id);
+        add.Click += async (_, _) =>
+        {
+            if (App.Current?.Window is { } window && await window.AddAccountAsync(provider) is { } error) Show(error, InfoBarSeverity.Error);
+        };
+        expander.ItemsFooter = new SettingsCard { Header = $"Another {provider.AccountName} account", HeaderIcon = new SymbolIcon(Symbol.Add), Content = add };
+    }
+
+    private async Task ConfirmSignOutAsync(UsageProvider provider, ProviderAccount? account = null)
+    {
+        var others = accounts.TryGetValue(provider.Id, out var list) ? list.Count - 1 : 0;
+        var rest = others > 0
+            ? $"Your other {provider.DisplayName} {(others == 1 ? "account stays" : "accounts stay")} connected."
+            : "Your other accounts stay connected.";
+        var dialog = SignInFlow.Dialog(XamlRoot, account is null ? $"Sign out of {provider.DisplayName}?" : $"Sign out of {account.Label}?",
+            Cards.Text($"Codex Meter forgets this {provider.AccountName} sign-in, its saved usage and its history on this PC. {rest}",
                 "BodyTextBlockStyle"), "SignOutDialog");
         dialog.PrimaryButtonText = "Sign out";
         dialog.DefaultButton = ContentDialogButton.Close;
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
-        await State.SignOutAsync(provider);
-        Show($"Signed out of {provider.DisplayName}.", InfoBarSeverity.Success);
+        await State.SignOutAsync(provider, account?.Key);
+        Show($"Signed out of {account?.Label ?? provider.DisplayName}.", InfoBarSeverity.Success);
     }
 
     private void Show(string message, InfoBarSeverity severity)

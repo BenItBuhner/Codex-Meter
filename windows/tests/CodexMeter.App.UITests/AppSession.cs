@@ -34,6 +34,12 @@ public sealed class AppSession : IDisposable
         Retry.WhileNull(() => Window.FindFirstDescendant(Cf.ByAutomationId(automationId)), Timeout,
             throwOnTimeout: true, timeoutMessage: $"No element with automation id '{automationId}'.").Result!;
 
+    /// <summary>Finds an element in the window or in a popup above it (menu flyouts open in their own popup).</summary>
+    public AutomationElement FindAnywhere(string automationId) =>
+        Retry.WhileNull(() => Window.FindFirstDescendant(Cf.ByAutomationId(automationId))
+                ?? Automation.GetDesktop().FindFirstDescendant(Cf.ByAutomationId(automationId)), Timeout,
+            throwOnTimeout: true, timeoutMessage: $"No element with automation id '{automationId}' in the window or a popup.").Result!;
+
     public AutomationElement? TryFind(string automationId, TimeSpan? wait = null) =>
         Retry.WhileNull(() => Window.FindFirstDescendant(Cf.ByAutomationId(automationId)), wait ?? TimeSpan.FromSeconds(3)).Result;
 

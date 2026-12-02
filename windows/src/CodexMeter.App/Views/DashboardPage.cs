@@ -31,6 +31,7 @@ public sealed class DashboardPage : PageBase
     private readonly ProgressRing refreshing = new() { Width = 18, Height = 18, IsActive = false, VerticalAlignment = VerticalAlignment.Center };
     private readonly AppBarButton refreshButton;
     private readonly AppBarButton editButton;
+    private readonly AccountSwitcher switcher;
     private readonly InfoBar status = new() { IsClosable = true, IsOpen = false, Margin = new Thickness(0, 8, 0, 4) };
     private readonly InfoBar service = new() { IsClosable = false, IsOpen = false, Margin = new Thickness(0, 8, 0, 4) };
     private readonly StackPanel signedOutPanel = new() { Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = 460 };
@@ -86,6 +87,13 @@ public sealed class DashboardPage : PageBase
         };
         commands.PrimaryCommands.Add(refreshButton);
         commands.PrimaryCommands.Add(editButton);
+        // The account button sits at the far right, like Android's dashboards.
+        switcher = new AccountSwitcher(State, provider, error =>
+        {
+            if (error is not null) ShowMessage(error, InfoBarSeverity.Error);
+            return Task.CompletedTask;
+        });
+        commands.PrimaryCommands.Add(switcher.Button);
 
         var header = new Grid { ColumnSpacing = 14 };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -118,11 +126,15 @@ public sealed class DashboardPage : PageBase
 
     public UsageProvider Provider => provider;
 
+    public AccountSwitcher Switcher => switcher;
+
     protected override void Attach()
     {
         State.ProviderChanged += OnProviderChanged;
         State.Settings.Changed += OnSettingsChanged;
         State.ServiceChanged += OnServiceChanged;
+        State.AccountsChanged += OnAccountsChanged;
+        _ = switcher.RefreshAsync();
         ticker = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         ticker.Tick += (_, _) => Render();
         ticker.Start();
@@ -136,6 +148,7 @@ public sealed class DashboardPage : PageBase
         State.ProviderChanged -= OnProviderChanged;
         State.Settings.Changed -= OnSettingsChanged;
         State.ServiceChanged -= OnServiceChanged;
+        State.AccountsChanged -= OnAccountsChanged;
         ticker?.Stop();
         ticker = null;
     }
@@ -146,6 +159,11 @@ public sealed class DashboardPage : PageBase
     }
 
     private void OnSettingsChanged(object? sender, AppSettings settings) => Render();
+
+    private void OnAccountsChanged(UsageProvider changed)
+    {
+        if (changed == provider) _ = switcher.RefreshAsync();
+    }
 
     private void OnServiceChanged() => DispatcherQueue.TryEnqueue(Render);
 

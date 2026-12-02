@@ -101,6 +101,9 @@ public class AppTests
     {
         using var app = new AppSession("--page", "accounts");
         Assert.Equal("Providers", app.TextOf("AccountsTitle"));
+        // A connected service is an expander listing its accounts, each with Sign out.
+        var cursor = app.Find("Account_cursor");
+        if (cursor.Patterns.ExpandCollapse.TryGetPattern(out var expand)) expand.Expand(); else cursor.Click();
         app.Find("SignOut_cursor").AsButton().Invoke();
         app.Find("PrimaryButton").AsButton().Invoke();
         app.WaitUntil(() => app.TryFind("Account_cursor", TimeSpan.FromMilliseconds(300)) is null, "Cursor stayed connected.");

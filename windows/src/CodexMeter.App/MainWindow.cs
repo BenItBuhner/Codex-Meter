@@ -351,6 +351,15 @@ public sealed class MainWindow : Window
         return error;
     }
 
+    /// <summary>Signs in to another account of <paramref name="provider"/>; the current one is set aside, not signed out.</summary>
+    public async Task<string?> AddAccountAsync(UsageProvider provider)
+    {
+        if (root.XamlRoot is not { } xamlRoot) return null;
+        var error = await SignInFlow.RunAsync(provider, xamlRoot);
+        if (error is null && state[provider].SignedIn) Navigate(provider.Id);
+        return error;
+    }
+
     /// <summary>Opens Edit dashboard for the page on screen.</summary>
     public Task EditDashboardAsync(Action<ContentDialog>? opened = null) =>
         host.Children.FirstOrDefault() is DashboardPage page && root.XamlRoot is { } xamlRoot
