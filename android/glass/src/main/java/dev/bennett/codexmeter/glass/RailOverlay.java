@@ -67,7 +67,7 @@ final class RailOverlay implements Screen {
         double rail = CodexGlass.rail(t);
         railW = rail;
         if (rail <= 0) {
-            return topBar(host, t);
+            return null;
         }
         CodexGlass.RailState dash = CodexGlass.dashboardRail;
         CodexGlass.RailState settings = CodexGlass.settingsRail;
@@ -90,35 +90,12 @@ final class RailOverlay implements Screen {
                         "tabsShift", shift)));
     }
 
-    /**
-     * The top bar's glass buttons without the Duo column, where GlassNavBar puts them: Settings' Back
-     * at the leading end, the dashboard's buttons at the trailing end, all in one glass group that
-     * never slides with a page.
-     */
-    private static com.benitbuhner.glasse.kit.El topBar(Host host, KTheme t) {
-        Runnable back = CodexGlass.settingsBack;
-        boolean inSettings = CodexGlass.SETTINGS.equals(host.topApp()) && back != null;
-        List<com.benitbuhner.glasse.kit.El> trailing = CodexGlass.dashboardBar;
-        return Kit.Box(P.of("fill", true),
-                Kit.Box(P.of("key", "bar:" + Math.round(t.W) + ":" + Math.round(t.T), "abs", true, "left", 16,
-                                "right", 16, "top", t.T + 6, "h", 52),
-                        // one group across the bar, so Settings is the glass Back takes over (LEAD): it
-                        // slides to the leading end and swaps its symbol while Edit and the account
-                        // switcher merge into it, as the Duo column does in place; closing runs it back
-                        Kit.GlassGroup(P.of("key", "bar-group", "abs", true, "left", 0, "right", 0, "top", 4,
-                                        "spacing", 10, "gap", 10, "justify", inSettings ? "start" : "end"),
-                                inSettings ? Kit.GlassButton(P.of("key", CodexGlass.LEAD, "id", CodexGlass.LEAD,
-                                        "icon", "back", "onPress", back))
-                                        : trailing)));
-    }
-
     @Override
     public void under(Picture pic) {
         // the column's strip, with room for a morph's swell: the part of the pages its glass samples
         double rail = railW;
         double m = 24;
-        kit.glassArea = rail > 0 ? new double[] {host.env.getW() - rail - m, 0, rail + m, host.env.getH()}
-                : new double[] {0, 0, host.env.getW(), host.env.getH()};
+        kit.glassArea = new double[] {host.env.getW() - rail - m, 0, rail + m, host.env.getH()};
         kit.under(pic);
     }
 
