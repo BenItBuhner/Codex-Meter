@@ -42,6 +42,7 @@ import com.benitbuhner.glasse.ui.Host;
 import com.benitbuhner.glasse.ui.RailButton;
 import com.benitbuhner.glasse.ui.TabView;
 import com.benitbuhner.glasse.kit.Comp;
+import com.benitbuhner.glasse.core.GlassStyles;
 import com.benitbuhner.glasse.kit.El;
 import com.benitbuhner.glasse.kit.KTheme;
 import com.benitbuhner.glasse.kit.Kit;
@@ -437,7 +438,7 @@ public final class CodexGlass {
 
         // The bar's buttons: Edit, then Settings, each its own glass button side by side like iOS's
         // toolbar items. Edit works like Photos' Select: in Edit mode its capsule shrinks into a ✓ Done
-        // circle, a blue check on plain glass like the Duo column's (the label blur-replaces into the check) and Settings
+        // circle, a white check on blue glass like the Duo column's (the label blur-replaces into the check) and Settings
         // merges away into it; Done runs it backwards. Pull the page down to refresh. More's list
         // has no sections, so its bar keeps only Settings.
         boolean hasEdit = sections != null && !moreRoot;
@@ -446,7 +447,7 @@ public final class CodexGlass {
             if (hasEdit) {
                 out.add(edit
                         ? GlassButton(P.of("key", "edit", "id", "edit", "icon", "check", "w", 44, "h", 44,
-                                "color", t.accent, "onPress", toggleEdit))
+                                "glass", GlassStyles.tinted(t.accent, 0.92), "color", "#ffffff", "onPress", toggleEdit))
                         : GlassButton(P.of("key", "edit", "id", "edit", "label", "Edit", "h", 44, "padX", 14,
                                 "onPress", toggleEdit)));
             }
@@ -1055,13 +1056,13 @@ public final class CodexGlass {
         GlassModel.Page topPage = R.useMemo(R.deps(version, top), () -> top.startsWith(CHOICE) ? null : src.page(top));
         List<El> actions = new ArrayList<>();
         if (topPage != null && reorderable(topPage)) {
-            // iOS: Edit shows the reorder handles, Done puts them away: the same blue check on plain
+            // iOS: Edit shows the reorder handles, Done puts them away: the same white check on blue
             // glass as the dashboard's Edit mode and the Duo column
             boolean on = top.equals(editing.get());
             Runnable flip = () -> editing.set(on ? "" : top);
             actions.add(on
                     ? GlassButton(P.of("key", "edit", "id", "edit", "icon", "check", "w", 44, "h", 44,
-                            "color", t.accent, "onPress", flip))
+                            "glass", GlassStyles.tinted(t.accent, 0.92), "color", "#ffffff", "onPress", flip))
                     : GlassButton(P.of("key", "edit", "id", "edit", "label", "Edit", "padX", 16, "onPress", flip)));
         }
         if (topPage != null) {
