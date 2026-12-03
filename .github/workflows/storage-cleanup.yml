@@ -1,0 +1,58 @@
+# Weekly housekeeping for GitHub Actions storage (artifacts and caches).
+# - Deletes artifacts that GitHub already marks expired, plus artifacts older than
+#   1 day (the repository retention setting is 1 day; this catches stragglers).
+# - Deletes caches not accessed for 7 days (GitHub also evicts those on its own).
+# No checkout and no third-party actions: it only calls the GitHub API with gh.
+name: storage-cleanup
+
+on:
+  schedule:
+    - cron: "23 7 * * 1" # Mondays 07:23 UTC
+  workflow_dispatch:
+
+permissions:
+  actions: write # list and delete artifacts and caches in this repository
+
+concurrency:
+  group: storage-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Delete expired or old artifacts and stale caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ARTIFACT_MAX_AGE_DAYS: "1"
+          CACHE_MAX_IDLE_DAYS: "7"
+        run: |
+          set -euo pipefail
+          art_cutoff="$(date -u -d "${ARTIFACT_MAX_AGE_DAYS} days ago" +%Y-%m-%dT%H:%M:%SZ)"
+          cache_cutoff="$(date -u -d "${CACHE_MAX_IDLE_DAYS} days ago" +%Y-%m-%dT%H:%M:%SZ)"
+
+          gh api --paginate "repos/${GH_REPO}/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | [.id, .expired, .created_at, .size_in_bytes] | @tsv' > artifacts.tsv
+          awk -F'\t' -v c="$art_cutoff" '$2 == "true" || $3 < c' artifacts.tsv > artifacts_delete.tsv
+          deleted=0; freed=0
+          while IFS=$'\t' read -r id expired created size; do
+            [ -n "$id" ] || continue
+            if gh api -X DELETE "repos/${GH_REPO}/actions/artifacts/${id}" --silent 2>/dev/null; then
+              deleted=$((deleted + 1)); freed=$((freed + size))
+            fi
+          done < artifacts_delete.tsv
+          echo "Artifacts: deleted ${deleted} of $(wc -l < artifacts.tsv), freed $((freed / 1000000)) MB"
+
+          gh api --paginate "repos/${GH_REPO}/actions/caches?per_page=100" \
+            --jq '.actions_caches[] | [.id, .last_accessed_at, .size_in_bytes] | @tsv' > caches.tsv
+          awk -F'\t' -v c="$cache_cutoff" '$2 < c' caches.tsv > caches_delete.tsv
+          cdeleted=0; cfreed=0
+          while IFS=$'\t' read -r id accessed size; do
+            [ -n "$id" ] || continue
+            if gh api -X DELETE "repos/${GH_REPO}/actions/caches/${id}" --silent 2>/dev/null; then
+              cdeleted=$((cdeleted + 1)); cfreed=$((cfreed + size))
+            fi
+          done < caches_delete.tsv
+          echo "Caches: deleted ${cdeleted} of $(wc -l < caches.tsv), freed $((cfreed / 1000000)) MB"

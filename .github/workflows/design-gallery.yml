@@ -88,3 +88,4 @@ jobs:
           name: design-gallery
           path: design-gallery/
           if-no-files-found: warn
+          retention-days: 1
