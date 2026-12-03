@@ -173,6 +173,7 @@ jobs:
         with:
           name: CodexMeter-win-setup
           path: windows/out/CodexMeter-Setup-*.exe
+          retention-days: 1
 
       - name: Upload screenshots
         if: always()
@@ -181,6 +182,7 @@ jobs:
           name: windows-screenshots
           path: windows/out/screenshots
           if-no-files-found: ignore
+          retention-days: 1
 
       - name: Upload test results
         if: always()
@@ -189,18 +191,21 @@ jobs:
           name: windows-ui-test-results
           path: windows/out/test-results
           if-no-files-found: ignore
+          retention-days: 1
 
       - name: Upload x64 build
         uses: actions/upload-artifact@v7
         with:
           name: CodexMeter-win-x64
           path: windows/out/CodexMeter-win-x64.zip
+          retention-days: 1
 
       - name: Upload ARM64 build
         uses: actions/upload-artifact@v7
         with:
           name: CodexMeter-win-arm64
           path: windows/out/CodexMeter-win-arm64.zip
+          retention-days: 1
 
   release:
     name: Attach to the GitHub release

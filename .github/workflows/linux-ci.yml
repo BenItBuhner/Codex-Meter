@@ -134,12 +134,14 @@ jobs:
           name: linux-screenshots
           path: linux/out/screenshots
           if-no-files-found: ignore
+          retention-days: 1
 
       - name: Upload packages
         uses: actions/upload-artifact@v7
         with:
           name: codex-meter-linux-${{ matrix.arch }}
           path: linux/out/dist
+          retention-days: 1
 
   release:
     name: Attach to the GitHub release
