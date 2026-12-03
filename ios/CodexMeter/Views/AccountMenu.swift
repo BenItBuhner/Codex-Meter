@@ -86,20 +86,10 @@ private struct AccountSheets: ViewModifier {
             }
             .sheet(item: $model.managingAccountsFor) { provider in
                 #if os(macOS)
-                // A Mac sheet has no navigation bar: a title above the grouped form and Done at
-                // the bottom right, like the account sheets in System Settings.
+                // The provider's name in the sheet's title bar, the grouped form, and Done at the
+                // bottom right, like the account sheets in System Settings.
                 NavigationStack {
                     VStack(spacing: 0) {
-                        HStack(spacing: 10) {
-                            ProviderMark(provider: provider)
-                                .frame(width: 22, height: 22)
-                            Text("\(provider.displayName) accounts")
-                                .font(.title3.weight(.semibold))
-                            Spacer()
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.top, 18)
-                        .padding(.bottom, 4)
                         ProviderSettingsView(provider: provider)
                         Divider()
                         HStack {
