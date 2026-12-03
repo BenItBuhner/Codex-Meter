@@ -59,7 +59,7 @@ open_app
 adb shell screenrecord --time-limit 150 /sdcard/more.mp4 & REC=$!
 t0=$(date +%s.%N); sleep 1
 i=0
-for how in button back-key swipe reselect button2; do
+for how in button back-key swipe page-swipe reselect button2; do
   i=$((i + 1))
   mark "$how: tap More"; adb shell input tap "$MORE_X" "$MORE_Y"
   sleep 2; adb exec-out screencap -p > "$OUT/$i-$how-1-list.png"
@@ -70,6 +70,7 @@ for how in button back-key swipe reselect button2; do
     button|button2) adb shell input tap "$BACK_X" "$BACK_Y" ;;
     back-key) adb shell input keyevent KEYCODE_BACK ;;
     swipe) adb shell input swipe 2 $((H / 2)) $((W * 3 / 4)) $((H / 2)) 300 ;;
+    page-swipe) adb shell input swipe $((W / 3)) $((H / 2)) $((W * 9 / 10)) $((H / 2)) 400 ;;
     reselect) adb shell input tap "$MORE_X" "$MORE_Y" ;;
   esac
   sleep 2; adb exec-out screencap -p > "$OUT/$i-$how-3-list-again.png"

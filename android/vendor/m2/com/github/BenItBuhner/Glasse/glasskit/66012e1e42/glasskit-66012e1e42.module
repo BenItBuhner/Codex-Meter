@@ -3,7 +3,7 @@
   "component": {
     "group": "com.github.BenItBuhner.Glasse",
     "module": "glasskit",
-    "version": "582048ca07",
+    "version": "66012e1e42",
     "attributes": {
       "org.gradle.status": "release"
     }
@@ -36,13 +36,13 @@
       ],
       "files": [
         {
-          "name": "glasskit-582048ca07.jar",
-          "url": "glasskit-582048ca07.jar",
-          "size": 1021421,
-          "sha512": "f2b5b1f60c9985ae4ea11d47c4b5e848677dc3dc084e359d2380c2014b6ace33a4d631ca76e8677dc500057c1f809c2014a06803c652c6339173037bf9e1a64c",
-          "sha256": "52bf0990b1ad48beecd90bddcb654b8f007d01c97b9dae93dc08bc0ba6d2936a",
-          "sha1": "80454fbb603e9ea7a14fc9733637f8ebcea3d016",
-          "md5": "8e7059e0beb38a6743911d994d0882bb"
+          "name": "glasskit-66012e1e42.jar",
+          "url": "glasskit-66012e1e42.jar",
+          "size": 1021436,
+          "sha512": "9714032b2fb716892ccafd41082b73171ff05975eac597cced45b4d754e6ae396bdaa31337a801f0b90778045eac5a6c5ba2e471469dc38f41c04062cf7b3901",
+          "sha256": "77c60f35d6fbf677e29b25c7ec1fbd704bdb1a628d0bf041847e90f53020ae5a",
+          "sha1": "5b5a3e838d6ddffeb9eb9b69d05d39fc6fa1547c",
+          "md5": "ed07ccc1862d9a051c83cdcfee13e048"
         }
       ]
     },
@@ -68,13 +68,13 @@
       ],
       "files": [
         {
-          "name": "glasskit-582048ca07.jar",
-          "url": "glasskit-582048ca07.jar",
-          "size": 1021421,
-          "sha512": "f2b5b1f60c9985ae4ea11d47c4b5e848677dc3dc084e359d2380c2014b6ace33a4d631ca76e8677dc500057c1f809c2014a06803c652c6339173037bf9e1a64c",
-          "sha256": "52bf0990b1ad48beecd90bddcb654b8f007d01c97b9dae93dc08bc0ba6d2936a",
-          "sha1": "80454fbb603e9ea7a14fc9733637f8ebcea3d016",
-          "md5": "8e7059e0beb38a6743911d994d0882bb"
+          "name": "glasskit-66012e1e42.jar",
+          "url": "glasskit-66012e1e42.jar",
+          "size": 1021436,
+          "sha512": "9714032b2fb716892ccafd41082b73171ff05975eac597cced45b4d754e6ae396bdaa31337a801f0b90778045eac5a6c5ba2e471469dc38f41c04062cf7b3901",
+          "sha256": "77c60f35d6fbf677e29b25c7ec1fbd704bdb1a628d0bf041847e90f53020ae5a",
+          "sha1": "5b5a3e838d6ddffeb9eb9b69d05d39fc6fa1547c",
+          "md5": "ed07ccc1862d9a051c83cdcfee13e048"
         }
       ]
     }
