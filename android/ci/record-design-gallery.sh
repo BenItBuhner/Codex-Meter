@@ -13,6 +13,7 @@
 # tablet screen sizes (the emulator's display resized), phones for a large and a compact phone plus
 # those sizes, or duo for Liquid Glass's Duo layout on a
 # Galaxy Z Fold 8's inner screen, next to the standard layout, and on the phone with Duo set to Always,
+# motion (Material 3 Expressive animation clips at normal and 5x slow speed),
 # or expressive for Material 3 Expressive's Edit mode, drag handles and page motion (use with that design),
 # or opencode_free for only OpenCode Free's dashboard in light and dark, or accounts for the account
 # switcher and a provider's Accounts page (two Claude Code accounts).
@@ -544,6 +545,60 @@ expressive_scenes() {
   adb pull /sdcard/motion.mp4 "$OUT/motion-light.mp4" >/dev/null && echo "Saved motion-light.mp4"
 }
 
+# Material 3 Expressive's motion, one clip per animation so each can be watched on its own: the
+# cards springing in on launch (with the meters filling), a tab switch, a tab held down (the press
+# squish) then let go, and Edit mode with a drag. Each clip is recorded twice: at normal speed and
+# with Android's animator duration scale at 5, so the springs are easy to follow even when the
+# emulator drops frames.
+motion_clip() {
+  local name="$1"; shift
+  adb shell screenrecord --bit-rate 12000000 --time-limit 30 "/sdcard/$name.mp4" &
+  local rec=$!
+  sleep 1
+  "$@" || true
+  sleep 1
+  adb shell pkill -INT screenrecord || true
+  wait "$rec" 2>/dev/null || true
+  sleep 1
+  adb pull "/sdcard/$name.mp4" "$OUT/$name.mp4" >/dev/null && echo "Saved $name.mp4"
+}
+
+motion_launch() { demo; sleep "$((2 * SLOW))"; }
+motion_tabs() {
+  { tap_desc "Claude Code" || tap_desc "Cursor"; } || true; sleep "$((2 * SLOW))"
+  tap_desc "Codex" || true; sleep "$((2 * SLOW))"
+}
+motion_press() {
+  local x y
+  read -r x y _ _ <<<"$(center_of "Claude Code")"
+  [[ -n "${x:-}" ]] || return 0
+  adb shell input motionevent DOWN "$x" "$y"; sleep "$((1 * SLOW))"
+  adb shell input motionevent UP "$x" "$y"; sleep "$((2 * SLOW))"
+  tap_desc "Codex" || true; sleep "$((1 * SLOW))"
+}
+motion_edit() {
+  tap_desc "Edit" || return 0; sleep "$((1 * SLOW))"
+  drag_first_handle "motion-drag"; sleep "$((1 * SLOW))"
+  tap_desc "Done" || true; sleep "$((2 * SLOW))"
+}
+
+motion_scenes() {
+  THEME=light
+  for speed in 1 5; do
+    SLOW=$(( speed == 1 ? 1 : 3 ))
+    local tag; tag=$([[ $speed == 1 ]] && echo normal || echo slow)
+    adb shell settings put global animator_duration_scale "$speed"
+    adb shell settings put global transition_animation_scale "$speed"
+    demo; sleep 6
+    motion_clip "motion-$tag-1-launch" motion_launch
+    motion_clip "motion-$tag-2-tabs" motion_tabs
+    motion_clip "motion-$tag-3-press" motion_press
+    motion_clip "motion-$tag-4-edit-drag" motion_edit
+  done
+  adb shell settings put global animator_duration_scale 1
+  adb shell settings put global transition_animation_scale 1
+}
+
 # Several accounts per provider: Claude Code with a work (Max) and a personal (Pro) account. The
 # dashboard with its account button, the switcher open, a switch to the personal account, the
 # personal account's dashboard, and the provider's Accounts page in Settings; then a recording.
@@ -597,6 +652,12 @@ accounts_scenes() {
 
 if [[ "$SCENES" == accounts ]]; then
   accounts_scenes
+  adb logcat -d -b crash > "$OUT/crash-log.txt" || true
+  exit 0
+fi
+
+if [[ "$SCENES" == motion ]]; then
+  motion_scenes
   adb logcat -d -b crash > "$OUT/crash-log.txt" || true
   exit 0
 fi

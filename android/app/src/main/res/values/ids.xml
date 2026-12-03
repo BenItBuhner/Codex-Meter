@@ -2,6 +2,7 @@
 <resources>
     <item name="design_chrome_installed" type="id" />
     <item name="oneui95_rim" type="id" />
+    <item name="expressive_press_morph" type="id" />
     <!-- Liquid Glass: holds the settings pages' fragments out of sight (GlassSettings). -->
     <item name="glass_fragments" type="id" />
 </resources>

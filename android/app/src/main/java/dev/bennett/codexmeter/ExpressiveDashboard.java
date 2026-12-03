@@ -165,6 +165,9 @@ final class ExpressiveDashboard {
         this.done.setOnClickListener(v -> setEditing(false));
         // Back leaves Edit mode first, as in the other designs.
         activity.getOnBackPressedDispatcher().addCallback(activity, this.editBack);
+        for (View button : new View[] {this.edit, this.done, this.accounts, this.settings}) {
+            ExpressiveMotion.pressable(button);
+        }
         this.settings.setOnClickListener(v -> {
             DiagnosticLog.info(activity, "user", "settings_opened");
             Ui.startSecondaryActivity(activity, SettingsActivity.class);
@@ -183,7 +186,8 @@ final class ExpressiveDashboard {
     void render(UsageProvider provider, List<UsageProvider> enabled) {
         boolean priority = this.activity.onPriorityTab();
         String tab = priority ? PriorityPage.TAB_ID : provider.id;
-        boolean switched = this.shownTab != null && !this.shownTab.equals(tab);
+        boolean first = this.shownTab == null;
+        boolean switched = !first && !this.shownTab.equals(tab);
         this.shownTab = tab;
         if (switched && this.editing) {
             setEditing(false);
@@ -192,6 +196,7 @@ final class ExpressiveDashboard {
                 : GlassCards.build(this.activity, provider);
         this.title.setText(model.title);
         this.cards.removeAllViews();
+        this.look.setMotionKey(tab);
         List<GlassModel.Card> list = model.cards;
         for (int i = 0; i < list.size(); i++) {
             GlassModel.Card c = list.get(i);
@@ -216,9 +221,13 @@ final class ExpressiveDashboard {
         if (this.editing) {
             renderEdit();
         }
-        renderTabs(priority ? null : provider, enabled);
         if (switched) {
-            ExpressiveMotion.fadeThrough(this.cards);
+            ExpressiveMotion.morphTabs((ViewGroup) this.toolbar.getParent());
+        }
+        renderTabs(priority ? null : provider, enabled);
+        if (first || switched) {
+            // the new tab's cards spring up in turn under a title that fades through
+            ExpressiveMotion.staggerIn(this.cards);
             ExpressiveMotion.fadeThrough(this.title);
         }
     }
@@ -245,7 +254,7 @@ final class ExpressiveDashboard {
         View in = on ? this.editList : this.cards;
         out.setVisibility(View.GONE);
         in.setVisibility(View.VISIBLE);
-        ExpressiveMotion.fadeThrough(in);
+        ExpressiveMotion.staggerIn((ViewGroup) in);
         this.edit.setVisibility(on ? View.GONE : View.VISIBLE);
         this.settings.setVisibility(on ? View.GONE : View.VISIBLE);
         if (on) {
@@ -300,6 +309,8 @@ final class ExpressiveDashboard {
                     on ? R.layout.expressive_tab_selected : R.layout.expressive_tab, this.tabs, false);
             tab.setIconResource(R.drawable.ic_priority);
             tab.setContentDescription(PriorityPage.TITLE);
+            tab.setTransitionName("expressive_tab_" + PriorityPage.TAB_ID);
+            ExpressiveMotion.pressable(tab);
             if (on) {
                 tab.setText(PriorityPage.TITLE);
             }
@@ -315,6 +326,8 @@ final class ExpressiveDashboard {
                     on ? R.layout.expressive_tab_selected : R.layout.expressive_tab, this.tabs, false);
             tab.setIconResource(ProvidersActivity.iconRes(provider));
             tab.setContentDescription(provider.displayName);
+            tab.setTransitionName("expressive_tab_" + provider.id);
+            ExpressiveMotion.pressable(tab);
             if (on) {
                 tab.setText(provider.displayName);
             }
