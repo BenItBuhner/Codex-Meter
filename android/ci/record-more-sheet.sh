@@ -70,7 +70,7 @@ for how in button back-key swipe page-swipe reselect button2; do
     button|button2) adb shell input tap "$BACK_X" "$BACK_Y" ;;
     back-key) adb shell input keyevent KEYCODE_BACK ;;
     swipe) adb shell input swipe 2 $((H / 2)) $((W * 3 / 4)) $((H / 2)) 300 ;;
-    page-swipe) adb shell input swipe $((W / 3)) $((H / 2)) $((W * 9 / 10)) $((H / 2)) 400 ;;
+    page-swipe) adb shell input swipe $((W / 3)) $((H * 3 / 10)) $((W * 9 / 10)) $((H * 3 / 10)) 400 ;;
     reselect) adb shell input tap "$MORE_X" "$MORE_Y" ;;
   esac
   sleep 2; adb exec-out screencap -p > "$OUT/$i-$how-3-list-again.png"
@@ -78,7 +78,7 @@ for how in button back-key swipe page-swipe reselect button2; do
   # start the next round from Codex
   adb shell input tap "$(python3 -c "print(round(($WD * 0.2) * $DENS / 160))")" "$MORE_Y"; sleep 2
 done
-kill -INT $REC 2>/dev/null || true; sleep 3
+adb shell pkill -INT screenrecord || true; kill -INT $REC 2>/dev/null || true; sleep 3
 adb pull /sdcard/more.mp4 "$OUT/more.mp4" >/dev/null || true
 adb logcat -d > "$OUT/logcat.txt" || true
 grep -E "FATAL|AndroidRuntime" "$OUT/logcat.txt" && exit 1 || true
