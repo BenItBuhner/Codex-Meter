@@ -36,7 +36,7 @@ public actor ClaudeCodeService {
     private var activeRefresh: Task<UsageSnapshot, Error>?
 
     public init(
-        tokenStore: any TokenStoring = KeychainTokenStore(account: ClaudeCodeService.keychainAccount),
+        tokenStore: any TokenStoring = AccountSlotTokenStore(provider: .claudeCode),
         session: URLSession? = nil,
         cache: AppCacheStore = .claude,
         now: @escaping @Sendable () -> Date = Date.init
@@ -80,9 +80,9 @@ public actor ClaudeCodeService {
         guard tokens.isUsable else {
             throw ClaudeAuthorizationError.incompleteCredentials
         }
+        // Saving through the account slots sets a different account aside (files and all) first,
+        // so the cache now holds this account's numbers or none.
         try await tokenStore.save(tokens)
-        // A different account may have been signed in before; never show its numbers.
-        try? await cache.clear()
         return tokens
     }
 

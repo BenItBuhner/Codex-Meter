@@ -34,7 +34,7 @@ public actor CursorService {
     private var activeRefresh: Task<UsageSnapshot, Error>?
 
     public init(
-        tokenStore: any TokenStoring = KeychainTokenStore(account: CursorService.keychainAccount),
+        tokenStore: any TokenStoring = AccountSlotTokenStore(provider: .cursor),
         session: URLSession? = nil,
         cache: AppCacheStore = .cursor,
         now: @escaping @Sendable () -> Date = Date.init
@@ -72,9 +72,8 @@ public actor CursorService {
                     let response = CursorTokenResponse.parse(payload.data)
                     if !response.accessToken.isEmpty {
                         let tokens = makeTokens(response, previous: nil)
+                        // The account slots set a different account aside first.
                         try await tokenStore.save(tokens)
-                        // A different account may have been signed in before.
-                        try? await cache.clear()
                         return tokens
                     }
                     failures += 1

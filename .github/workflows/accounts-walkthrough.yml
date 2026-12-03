@@ -1,0 +1,180 @@
+name: Accounts walk-through
+
+# Records several-accounts-per-provider in each desktop and Apple app, driven like a person would:
+# add a second account from the dashboard's account button, switch between them, then switch and
+# sign one out from the provider's account list. Uploads a video and a screenshot per step.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths:
+      - '.github/workflows/accounts-walkthrough.yml'
+      - 'ios/CodexMeter/**'
+      - 'windows/**'
+      - 'linux/**'
+      - 'ios/CodexMeterUITests/AccountsWalkthroughTests.swift'
+      - 'macos/CodexMeterMac/**'
+      - 'macos/CodexMeterMacUITests/MacAccountsWalkthroughTests.swift'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: accounts-walkthrough-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  linux:
+    name: Linux (GTK)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install GTK, Xvfb and recorders
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgtk-4-1 libadwaita-1-0 gir1.2-adw-1 xvfb xauth dbus dbus-x11 \
+            xdotool xcompmgr ffmpeg imagemagick fonts-cantarell adwaita-icon-theme
+      - run: dotnet build src/CodexMeter.Linux -c Debug
+      - name: Record light and dark
+        run: |
+          ci/accounts-walkthrough.sh "$PWD/out/walkthrough" light
+          WALK_DISPLAY=78 ci/accounts-walkthrough.sh "$PWD/out/walkthrough" dark
+          ls -la out/walkthrough
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: accounts-walkthrough-linux
+          path: linux/out/walkthrough
+
+  windows:
+    name: Windows (WinUI)
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish x64
+        run: dotnet publish src/CodexMeter.App/CodexMeter.App.csproj -c Release -r win-x64 -p:Platform=x64 -o out/CodexMeter-win-x64
+      - name: Use a 1080p desktop
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Install ffmpeg
+        run: choco install ffmpeg -y --no-progress
+      - name: Build the UI tests
+        run: dotnet build tests/CodexMeter.App.UITests
+      - name: Record light and dark
+        env:
+          CODEXMETER_EXE: ${{ github.workspace }}\windows\out\CodexMeter-win-x64\CodexMeter.exe
+        run: |
+          $out = Join-Path $PWD 'out/walkthrough'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $env:CODEXMETER_WALKTHROUGH = $out
+          foreach ($theme in 'light', 'dark') {
+            $env:CODEXMETER_WALKTHROUGH_THEME = $theme
+            # Matroska survives the recorder being stopped; it's remuxed to MP4 afterwards.
+            $raw = Join-Path $out "windows-$theme-accounts.mkv"
+            $rec = Start-Process ffmpeg -ArgumentList '-loglevel', 'error', '-y', '-f', 'gdigrab', '-framerate', '30', '-i', 'desktop',
+              '-vf', 'scale=1600:-2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'veryfast', "`"$raw`"" -PassThru
+            Start-Sleep 2
+            dotnet test tests/CodexMeter.App.UITests --no-build --filter "FullyQualifiedName~AccountTests" --logger "console;verbosity=normal"
+            $failed = $LASTEXITCODE
+            Start-Sleep 2
+            Stop-Process -Id $rec.Id -ErrorAction SilentlyContinue
+            Start-Sleep 2
+            ffmpeg -loglevel error -y -i $raw -c copy (Join-Path $out "windows-$theme-accounts.mp4")
+            Remove-Item $raw -ErrorAction SilentlyContinue
+            if ($failed -ne 0) { exit $failed }
+          }
+          Get-ChildItem $out | Format-Table Name, Length
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: accounts-walkthrough-windows
+          path: windows/out/walkthrough
+
+  iphone:
+    name: iPhone (SwiftUI)
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pick an iPhone simulator
+        id: simulator
+        run: |
+          DEVICE="iPhone 17e"
+          if ! xcrun simctl list devices available | grep -Fq "$DEVICE ("; then
+            DEVICE="$(xcrun simctl list devices available | sed -nE 's/^[[:space:]]+(iPhone [A-Za-z0-9 ]*[A-Za-z0-9]) \(.*/\1/p' | head -n 1)"
+          fi
+          echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
+      - name: Build for testing
+        run: |
+          xcodebuild -project CodexMeter.xcodeproj -scheme CodexMeter -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath DerivedData ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO -quiet build-for-testing
+      - name: Record light and dark
+        env:
+          DEVICE_NAME: ${{ steps.simulator.outputs.device }}
+        run: |
+          status=0
+          for appearance in light dark; do
+            APPEARANCE=$appearance ./ci/record-accounts-walkthrough.sh "$DEVICE_NAME" "$PWD/out/walkthrough" DerivedData || status=1
+          done
+          ls -la out/walkthrough
+          exit $status
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: accounts-walkthrough-iphone
+          path: |
+            ios/out/walkthrough
+            ios/AccountsResults-*.xcresult
+
+  mac:
+    name: Mac (SwiftUI)
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: macos
+    env:
+      SIGNING_ARGS: CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= PROVISIONING_PROFILE_SPECIFIER= ENABLE_HARDENED_RUNTIME=NO
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build for testing
+        run: |
+          # shellcheck disable=SC2086
+          xcodebuild build-for-testing -project CodexMeterMac.xcodeproj -scheme CodexMeterMac -destination 'platform=macOS' \
+            -derivedDataPath DerivedData ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO $SIGNING_ARGS -quiet
+      - name: Install ffmpeg
+        continue-on-error: true
+        run: brew install ffmpeg
+      - name: Record light and dark
+        run: |
+          # shellcheck disable=SC2086
+          ./ci/record-mac-accounts.sh "$PWD/out/walkthrough" DerivedData $SIGNING_ARGS
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: accounts-walkthrough-mac
+          path: |
+            macos/out/walkthrough
+            macos/MacAccounts-*.xcresult

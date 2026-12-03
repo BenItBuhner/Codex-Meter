@@ -148,9 +148,12 @@ internal static class States
 {
     public static async Task<AppState> DemoAsync(IEnumerable<string>? signedOut = null, IEnumerable<string>? enabled = null)
     {
-        var context = new ProviderContext(ProviderHttp.CreateClient(), new MemoryTokenStore(), new ProviderCacheStore(null));
+        var tokens = new MemoryTokenStore();
+        var cache = new ProviderCacheStore(null);
+        var history = new UsageHistoryStore(null);
+        var context = new ProviderContext(ProviderHttp.CreateClient(), tokens, cache) { Accounts = new AccountSlots(tokens, cache, history, null) };
         var hub = await ProviderHub.DemoAsync(context, signedOut);
-        var state = new AppState(hub, new SettingsStore(null), new UsageHistoryStore(null));
+        var state = new AppState(hub, new SettingsStore(null), history);
         await state.InitializeAsync();
         if (enabled is not null) state.Settings.Update(s => s with { EnabledProviders = enabled.ToList(), OnboardingDone = true });
         // Each demo refresh waits 250 ms like a network call; side by side, not one after another.

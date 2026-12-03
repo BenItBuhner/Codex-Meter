@@ -51,7 +51,11 @@ public actor AppCacheStore {
 
     private let fileURL: URL
     private let fileManager: FileManager
-    private var memorySnapshot: AppCacheSnapshot?
+    private var memorySnapshot: AppCacheSnapshot? {
+        didSet { seenGeneration = StoreGeneration.shared.current }
+    }
+    /// Account switches move this file; a newer generation means read it again.
+    private var seenGeneration = StoreGeneration.shared.current
 
     public init(fileURL: URL? = nil, fileManager: FileManager = .default) {
         self.fileManager = fileManager
@@ -67,7 +71,7 @@ public actor AppCacheStore {
     }
 
     public func load() async throws -> AppCacheSnapshot? {
-        if let memorySnapshot {
+        if let memorySnapshot, seenGeneration == StoreGeneration.shared.current {
             return memorySnapshot
         }
         guard fileManager.fileExists(atPath: fileURL.path) else {

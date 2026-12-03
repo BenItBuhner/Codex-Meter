@@ -120,6 +120,26 @@ final class ProviderUsageModel {
         }
     }
 
+    /// Another of this provider's accounts was switched in (or the shown one signed out and the
+    /// next took its place): forget what's on screen and load that account from storage.
+    func reloadAccount() async {
+        guard phase != .demo else { return }
+        refillHold.reset()
+        usage = nil
+        visibleError = nil
+        isUsingCachedData = false
+        accountEmail = ""
+        phase = .signedOut
+        loadTask = nil
+        await loadIfNeeded()
+        if phase == .live {
+            ProviderWidgetPublisher.publish(provider, demo: false, usage: usage)
+            await tabOpened()
+        } else {
+            ProviderWidgetPublisher.publishSignedOut(provider)
+        }
+    }
+
     /// Called whenever this provider's tab becomes visible.
     func tabOpened() async {
         await loadIfNeeded()

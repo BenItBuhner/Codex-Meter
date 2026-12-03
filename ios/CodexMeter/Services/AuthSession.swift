@@ -1,3 +1,4 @@
+import CodexMeterCore
 import Foundation
 
 /// Serializes refresh-token rotation so concurrent API calls cannot overwrite a
@@ -11,7 +12,7 @@ public actor AuthSession {
 
     public init(
         configuration: OpenAIAuthConfiguration = .init(),
-        tokenStore: any TokenStoring = KeychainTokenStore(),
+        tokenStore: any TokenStoring = AccountSlotTokenStore(provider: .codex),
         session: URLSession? = nil,
         now: @escaping @Sendable () -> Date = Date.init
     ) {

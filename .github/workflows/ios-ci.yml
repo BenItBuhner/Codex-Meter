@@ -109,7 +109,7 @@ jobs:
         include:
           - shard: unit tests and main UI suite
             key: main
-            tests: -skip-testing:CodexMeterUITests/DemoGalleryTests -skip-testing:CodexMeterUITests/PriorityParityUITests
+            tests: -skip-testing:CodexMeterUITests/DemoGalleryTests -skip-testing:CodexMeterUITests/AccountsWalkthroughTests -skip-testing:CodexMeterUITests/PriorityParityUITests
           - shard: Priority UI tests
             key: priority
             tests: -only-testing:CodexMeterUITests/PriorityParityUITests

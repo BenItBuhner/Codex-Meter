@@ -96,6 +96,28 @@ final class ClaudeUsageModel {
         }
     }
 
+    /// Another of this provider's accounts was switched in (or the shown one signed out and the
+    /// next took its place): forget what's on screen and load that account from storage.
+    func reloadAccount() async {
+        guard phase != .demo else { return }
+        refillHold.reset()
+        usage = nil
+        savedResets = nil
+        resetMessage = nil
+        visibleError = nil
+        isUsingCachedData = false
+        accountEmail = ""
+        phase = .signedOut
+        loadTask = nil
+        await loadIfNeeded()
+        if phase == .live {
+            ProviderWidgetPublisher.publish(.claudeCode, demo: false, usage: usage)
+            await tabOpened()
+        } else {
+            ProviderWidgetPublisher.publishSignedOut(.claudeCode)
+        }
+    }
+
     /// Called whenever the Claude Code tab becomes visible.
     func tabOpened() async {
         await loadIfNeeded()
@@ -328,12 +350,19 @@ final class ClaudeUsageModel {
         }
     }
 
+    /// Demo: the second (work) account added from the account menu is the one shown.
+    var demoShowsWork = false {
+        didSet { if phase == .demo, oldValue != demoShowsWork { showDemo() } }
+    }
+
     private func showDemo() {
         phase = .demo
-        accountEmail = "demo@local"
+        accountEmail = demoShowsWork ? Self.demoWorkEmail : "demo@local"
         visibleError = nil
         isUsingCachedData = false
-        usage = Self.demoSnapshot(at: .now, refreshCount: demoRefreshCount)
+        usage = demoShowsWork
+            ? Self.demoWorkSnapshot(at: .now)
+            : Self.demoSnapshot(at: .now, refreshCount: demoRefreshCount)
         savedResets = Self.demoSavedResets(at: .now)
         ProviderWidgetPublisher.publish(.claudeCode, demo: true, usage: usage)
     }
@@ -351,6 +380,22 @@ final class ClaudeUsageModel {
         authorization = nil
         pastedCode = ""
         authenticationError = nil
+    }
+
+    static let demoWorkEmail = "work@demo.local"
+
+    /// The demo's second account: a Team plan with lighter use, so a switch is easy to see.
+    static func demoWorkSnapshot(at now: Date) -> UsageSnapshot {
+        let personal = demoSnapshot(at: now)
+        return UsageSnapshot(
+            planType: "Team (Demo)",
+            allowed: true,
+            limitReached: false,
+            fiveHour: personal.fiveHour.map { UsageWindow(usedPercent: 12, windowSeconds: $0.windowSeconds, resetAt: $0.resetAt) },
+            weekly: personal.weekly.map { UsageWindow(usedPercent: 31, windowSeconds: $0.windowSeconds, resetAt: $0.resetAt) },
+            additionalLimits: personal.additionalLimits,
+            fetchedAt: now
+        )
     }
 
     static func demoSavedResets(at now: Date) -> ClaudeSavedResets {

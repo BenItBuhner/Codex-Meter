@@ -94,6 +94,10 @@ struct DashboardView: View {
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                 }
+                // The account button sits at the far right, like Android's dashboards.
+                if model.mode != .signedOut {
+                    AccountMenu(provider: .codex)
+                }
             }
         }
         .refreshable {

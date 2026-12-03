@@ -37,6 +37,7 @@ struct MacRootView: View {
             .id(model.isPriorityTabSelected ? AppModel.priorityTag : model.selectedProvider.rawValue)
         }
         .frame(minWidth: 780, minHeight: 560)
+        .accountSheets()
         .sheet(isPresented: $model.isShowingReset) {
             NavigationStack {
                 ResetCreditView()

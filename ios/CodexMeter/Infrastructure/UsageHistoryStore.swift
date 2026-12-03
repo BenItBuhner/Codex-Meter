@@ -43,7 +43,11 @@ actor UsageHistoryStore {
 
     private let fileURL: URL
     private let fileManager: FileManager
-    private var memorySnapshot: LocalUsageHistorySnapshot?
+    private var memorySnapshot: LocalUsageHistorySnapshot? {
+        didSet { seenGeneration = StoreGeneration.shared.current }
+    }
+    /// Account switches move this file; a newer generation means read it again.
+    private var seenGeneration = StoreGeneration.shared.current
 
     init(fileURL: URL? = nil, fileManager: FileManager = .default) {
         self.fileManager = fileManager
@@ -59,7 +63,7 @@ actor UsageHistoryStore {
     }
 
     func load() -> LocalUsageHistorySnapshot {
-        if let memorySnapshot {
+        if let memorySnapshot, seenGeneration == StoreGeneration.shared.current {
             return memorySnapshot
         }
         guard fileManager.fileExists(atPath: fileURL.path),

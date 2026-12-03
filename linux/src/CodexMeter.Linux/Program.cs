@@ -40,11 +40,15 @@ public sealed record LaunchOptions(bool Demo, string? ScreenshotDirectory, bool 
     /// <summary><c>--perf-budget FILE</c>: demo mode, then write the start-up time and memory to FILE and quit (CI budgets).</summary>
     public string? PerfBudgetFile { get; init; }
 
+    /// <summary><c>--demo-accounts</c>: demo mode where Codex and Claude Code each have a second account.</summary>
+    public bool DemoAccounts { get; init; }
+
     public const string Usage = """
         Usage: codex-meter [options]
 
           --demo                 Sample data for every provider, nothing saved, no network.
           --demo-signed-out      Demo mode with no accounts connected.
+          --demo-accounts        Demo mode where Codex and Claude Code have a second account.
           --page PAGE            Open codex, claude_code, cursor, accounts or settings.
           --theme THEME          light, dark or system.
           --minimized            Start in the tray (used by "Start when you log in").
@@ -67,12 +71,14 @@ public sealed record LaunchOptions(bool Demo, string? ScreenshotDirectory, bool 
         var signedOut = Flag("--demo-signed-out");
         var feed = Value("--update-feed");
         var perf = Value("--perf-budget");
-        return new LaunchOptions(Flag("--demo") || signedOut || screenshots is not null || perf is not null, screenshots, Flag("--minimized"),
+        var demoAccounts = Flag("--demo-accounts");
+        return new LaunchOptions(Flag("--demo") || demoAccounts || signedOut || screenshots is not null || perf is not null, screenshots, Flag("--minimized"),
             Value("--theme"), Value("--page"), signedOut, Flag("--help") || Flag("-h"))
         {
             UpdateFeed = feed,
             InstalledVersionOverride = feed is null ? null : Value("--installed-version"),
             PerfBudgetFile = perf,
+            DemoAccounts = demoAccounts,
         };
     }
 }

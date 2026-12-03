@@ -76,6 +76,10 @@ struct CursorDashboardView: View {
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                 }
+                // The account button sits at the far right, like Android's dashboards.
+                if cursor.phase != .signedOut {
+                    AccountMenu(provider: .cursor)
+                }
             }
         }
         .refreshable {

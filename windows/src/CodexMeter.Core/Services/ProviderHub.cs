@@ -8,11 +8,18 @@ public sealed class ProviderHub
 {
     private readonly Dictionary<string, ProviderService> services;
 
-    private ProviderHub(Dictionary<string, ProviderService> services, bool demo)
+    private ProviderHub(Dictionary<string, ProviderService> services, bool demo, ProviderContext context)
     {
         this.services = services;
         IsDemo = demo;
+        Context = context;
     }
+
+    /// <summary>The stores every service shares.</summary>
+    public ProviderContext Context { get; }
+
+    /// <summary>Several accounts per provider, or null when this hub keeps one each.</summary>
+    public AccountSlots? Accounts => Context.Accounts;
 
     public bool IsDemo { get; }
 
@@ -28,7 +35,7 @@ public sealed class ProviderHub
         {
             if (AddedProviderService.Create(provider, context) is { } service) map[provider.Id] = service;
         }
-        return new ProviderHub(map, false);
+        return new ProviderHub(map, false, context);
     }
 
     /// <summary>Demo services with every provider already signed in (optionally all but some).</summary>
@@ -39,7 +46,7 @@ public sealed class ProviderHub
             .ToDictionary(p => p.Id, p => (ProviderService)new DemoProviderService(p, context));
         foreach (var provider in UsageProvider.All.Where(p => p.IsAvailable && !skip.Contains(p.Id)))
             await context.Tokens.SaveAsync(provider.Id, DemoData.Account(provider, context.Now())).ConfigureAwait(false);
-        return new ProviderHub(map, true);
+        return new ProviderHub(map, true, context);
     }
 
     public ProviderService this[UsageProvider provider] => services[provider.Id];
