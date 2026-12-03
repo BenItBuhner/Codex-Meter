@@ -219,7 +219,7 @@ public final class CodexGlass {
      * Without the Duo column, the shared overlay holds the top bar's glass buttons the same way: the
      * dashboard's (Edit, the account switcher, Settings) at the trailing end and Settings' Back at the
      * leading end. They stay where they are while the pages slide under them, as UIKit's navigation
-     * bar keeps its buttons in place during a push; the dashboard's Settings glass becomes Back.
+     * bar keeps its buttons in place during a push: one set fades out where it stands as the other fades in.
      */
     static volatile List<El> dashboardBar;
     static volatile Runnable settingsBack;
@@ -457,9 +457,7 @@ public final class CodexGlass {
                         out.add(pullDown(new GlassModel.Action(entry.label, entry.icon, false, entry.onSelect),
                                 entry.menu));
                     } else if (entry != null) {
-                        // Settings is the glass Settings' Back takes over (LEAD) in the shared bar
-                        String id = shared && "gearshape".equals(entry.icon) ? LEAD : "b:" + entry.icon;
-                        out.add(GlassButton(P.of("key", id, "id", id,
+                        out.add(GlassButton(P.of("key", "b:" + entry.label, "id", "b:" + entry.icon,
                                 "icon", entry.icon, "onPress", entry.onSelect)));
                     }
                 }

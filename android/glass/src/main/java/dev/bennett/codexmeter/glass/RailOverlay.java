@@ -92,8 +92,7 @@ final class RailOverlay implements Screen {
 
     /**
      * The top bar's glass buttons without the Duo column, where GlassNavBar puts them: Settings' Back
-     * at the leading end, the dashboard's buttons at the trailing end, all in one glass group that
-     * never slides with a page.
+     * at the leading end, the dashboard's buttons at the trailing end; neither slides with a page.
      */
     private static com.benitbuhner.glasse.kit.El topBar(Host host, KTheme t) {
         Runnable back = CodexGlass.settingsBack;
@@ -102,14 +101,17 @@ final class RailOverlay implements Screen {
         return Kit.Box(P.of("fill", true),
                 Kit.Box(P.of("key", "bar:" + Math.round(t.W) + ":" + Math.round(t.T), "abs", true, "left", 16,
                                 "right", 16, "top", t.T + 6, "h", 52),
-                        // one group across the bar, so Settings is the glass Back takes over (LEAD): it
-                        // slides to the leading end and swaps its symbol while Edit and the account
-                        // switcher merge into it, as the Duo column does in place; closing runs it back
-                        Kit.GlassGroup(P.of("key", "bar-group", "abs", true, "left", 0, "right", 0, "top", 4,
-                                        "spacing", 10, "gap", 10, "justify", inSettings ? "start" : "end"),
-                                inSettings ? Kit.GlassButton(P.of("key", CodexGlass.LEAD, "id", CodexGlass.LEAD,
-                                        "icon", "back", "onPress", back))
-                                        : trailing)));
+                        // as in a UIKit navigation push, nothing slides across the bar: the dashboard's
+                        // buttons fade out where they stand while Back fades in at the leading end, and
+                        // closing Settings runs it back
+                        Kit.Anim(P.of("key", "lead", "abs", true, "left", 0, "top", 4, "dir", "row",
+                                        "to", P.of("opacity", inSettings ? 1 : 0, "scale", inSettings ? 1 : 0.9),
+                                        "pointerEvents", inSettings ? null : "none"),
+                                back == null ? null : Kit.GlassButton(P.of("key", "back", "icon", "back", "onPress", back))),
+                        Kit.Anim(P.of("key", "trail", "abs", true, "right", 0, "top", 4, "dir", "row",
+                                        "to", P.of("opacity", inSettings ? 0 : 1, "scale", inSettings ? 0.9 : 1),
+                                        "pointerEvents", inSettings ? "none" : null),
+                                trailing == null ? null : Kit.GlassGroup(P.of("spacing", 10, "gap", 10), trailing))));
     }
 
     @Override
