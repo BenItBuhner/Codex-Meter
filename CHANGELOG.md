@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.9.0-alpha.42 — 2026-12-03
+
+### Added
+
+- **Several accounts on iPhone, Mac, Windows and Linux.** The multi-account support from alpha.41 now works everywhere. An account button on each provider's dashboard switches accounts (a menu on iPhone and Mac, an Account button on Windows, an account menu on Linux), and the provider's page in Settings lists its accounts with Add account. Each account keeps its own usage, history and saved resets, widgets and alerts follow the account you're viewing, and Sign out removes only the chosen account. iOS, macOS, Windows, Linux.
+
+### Changed
+
+- **Material 3 Expressive moves.** Cards spring in one after another, buttons, tabs and cards squeeze while you press them, meters fill from their last value on refresh, the selected tab's label springs open, and Edit's drag lifts and settles on springs. Reduced motion keeps everything instant. Material 3 Expressive, Android.
+- **Edit's Done is one look.** Done is a blue check on plain glass on the dashboard, the Duo column and Providers. Liquid Glass, Android.
+
+### Fixed
+
+- **No gap at the top of the Duo column.** Its buttons now start just under the status bar instead of a quarter of the way down, and the column no longer keeps showing an earlier screen's buttons. Liquid Glass, Android.
+- **Top bar buttons stay put.** With Duo off, the top bar's buttons no longer jump while Settings slides in; the glass morphs into Back the way the Duo column does. Liquid Glass, Android.
+
 ## 2.9.0-alpha.41 — 2026-12-02
 
 ### Added
