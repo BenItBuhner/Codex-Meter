@@ -276,13 +276,24 @@ final class FakeSource implements GlassSource {
         if (noEdit) {
             return Arrays.asList(new MenuEntry("Settings", "gearshape", false, null));
         }
-        return Arrays.asList(
-                new MenuEntry("Settings", "gearshape", false, () -> {
+        List<MenuEntry> out = new ArrayList<>();
+        if (accounts && !priority) {
+            MenuEntry a = new MenuEntry("Accounts", "personCircle", false, () -> { });
+            a.menu = new ArrayList<>();
+            a.menu.add(new GlassModel.MenuItem("Work", null, true, () -> { }));
+            a.menu.add(new GlassModel.MenuItem("Personal", null, false, () -> { }));
+            out.add(a);
+        }
+        out.add(new MenuEntry("Settings", "gearshape", false, () -> {
                     if (onSettings != null) {
                         onSettings.run();
                     }
                 }));
+        return out;
     }
+
+    /** a provider tab shows the account switcher before Settings, as with two accounts signed in */
+    boolean accounts;
 
     /** Edit mode's order of each tab's sections, by label */
     final List<String> priorityOrder = new ArrayList<>(Arrays.asList("Outages and slowdowns", "Recent activity",
