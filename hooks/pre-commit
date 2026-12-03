@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Shared pre-commit hook: block staged secrets with gitleaks (install gitleaks >= 8.30.1).
+# Install per host:  git config --global core.hooksPath ~/.config/git/hooks  (copy this file there, chmod +x)
+# or per repo via pre-commit framework (see .pre-commit-config.yaml).
+set -euo pipefail
+command -v gitleaks >/dev/null || { echo "pre-commit: gitleaks not installed; skipping (install it!)" >&2; exit 0; }
+cfg=()
+top=$(git rev-parse --show-toplevel)
+[ -f "$top/.gitleaks.toml" ] && cfg=(--config "$top/.gitleaks.toml")
+exec gitleaks git --pre-commit --staged --redact --no-banner "${cfg[@]}"

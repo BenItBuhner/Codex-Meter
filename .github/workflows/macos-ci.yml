@@ -47,8 +47,9 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Wait until the gate's macOS jobs have runners
         env:
@@ -69,8 +70,9 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Cancel pull requests' iOS CI and macOS CI runs
         env:
@@ -85,6 +87,8 @@ jobs:
     if: ${{ !cancelled() && needs.gate-first.result != 'failure' }}
     runs-on: macos-26
     timeout-minutes: 75
+    # OAuth client secrets live in the `release` Environment and reach only release builds.
+    environment: ${{ (github.ref_type == 'tag' || inputs.release_tag != '') && 'release' || '' }}
     permissions:
       contents: read
       actions: read
@@ -93,8 +97,9 @@ jobs:
         working-directory: macos
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ inputs.release_tag || '' }}
 
       # A release tag's commit already passed the CI gate on alpha, which builds the Release Mac
@@ -153,7 +158,7 @@ jobs:
 
       - name: Upload smoke diagnostics
         if: always() && steps.smoke.outcome != 'skipped'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-smoke
           path: macos/smoke/
@@ -210,7 +215,7 @@ jobs:
 
       - name: Upload gallery
         if: (success() || failure()) && steps.gallery.outcome != 'skipped'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-demo-gallery
           path: macos/ci-gallery/
@@ -222,8 +227,8 @@ jobs:
         env:
           # Antigravity's Google client, as for the Android build; Xcode reads these into
           # Info.plist. Without them the Mac app simply doesn't offer Antigravity.
-          ANTIGRAVITY_CLIENT_ID: ${{ secrets.ANTIGRAVITY_CLIENT_ID }}
-          ANTIGRAVITY_CLIENT_SECRET: ${{ secrets.ANTIGRAVITY_CLIENT_SECRET }}
+          ANTIGRAVITY_CLIENT_ID: ${{ (github.ref_type == 'tag' || inputs.release_tag != '') && secrets.ANTIGRAVITY_CLIENT_ID || '' }}
+          ANTIGRAVITY_CLIENT_SECRET: ${{ (github.ref_type == 'tag' || inputs.release_tag != '') && secrets.ANTIGRAVITY_CLIENT_SECRET || '' }}
         run: |
           set -euo pipefail
           # Release builds show the tag's version (v2.9.0-alpha.14 -> 2.9.0; the bundle's short
@@ -289,7 +294,7 @@ jobs:
           ls -la "$GITHUB_WORKSPACE/macos/CodexMeter-macOS-unsigned.dmg"
 
       - name: Upload Release app
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-app-unsigned
           path: |
@@ -299,7 +304,7 @@ jobs:
 
       - name: Upload test results on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-test-results
           path: |
@@ -319,7 +324,7 @@ jobs:
       contents: write
     steps:
       - name: Download the app
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: macos-app-unsigned
           path: dist

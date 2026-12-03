@@ -45,8 +45,9 @@ jobs:
       key_windows: ${{ steps.keys.outputs.key_windows }}
       key_linux: ${{ steps.keys.outputs.key_linux }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       # A pull request runs only the stacks its files touch (.github/scripts/ci-areas.sh). Pushes
       # to main and alpha, manual runs, a "full CI" label and "[full ci]" in the head commit's
@@ -122,16 +123,16 @@ jobs:
           echo "$GITHUB_SHA" > "$RUNNER_TEMP/running.txt"
       # Tells later runs with the same inputs that this one is checking them (ci-reuse.sh).
       - if: steps.run.outputs.android_running != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: '${{ steps.run.outputs.android_running }}', path: '${{ runner.temp }}/running.txt', retention-days: 1}
       - if: steps.run.outputs.apple_running != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: '${{ steps.run.outputs.apple_running }}', path: '${{ runner.temp }}/running.txt', retention-days: 1}
       - if: steps.run.outputs.windows_running != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: '${{ steps.run.outputs.windows_running }}', path: '${{ runner.temp }}/running.txt', retention-days: 1}
       - if: steps.run.outputs.linux_running != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: '${{ steps.run.outputs.linux_running }}', path: '${{ runner.temp }}/running.txt', retention-days: 1}
       - name: Check the area rules
         run: .github/scripts/ci-areas-test.sh
@@ -151,8 +152,9 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Cancel merged pull requests' iOS CI and macOS CI runs
         env:
@@ -172,8 +174,9 @@ jobs:
       actions: write
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Take macOS runners back from optional runs
         env:
@@ -192,8 +195,10 @@ jobs:
         shell: bash
         working-directory: android
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
@@ -221,7 +226,7 @@ jobs:
             :app:lintRelease :wear:lintRelease :wear:minifyReleaseWithR8
       - name: Upload lint and test reports
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-reports
           path: |
@@ -237,14 +242,16 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           path: pr
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: main
           path: main
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
@@ -271,7 +278,7 @@ jobs:
         if: github.event_name == 'pull_request'
         # A fork's token can't comment; the table is still in the job summary.
         continue-on-error: true
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
             const body = require('fs').readFileSync('payload.md', 'utf8');
@@ -292,7 +299,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # Before the emulator install starts: two sdkmanager runs at once can trip over each other.
       - name: Install Android platforms
         run: |
@@ -301,7 +310,7 @@ jobs:
           [[ -x "$SDKMANAGER" ]] || SDKMANAGER="$(command -v sdkmanager)"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-37.0" "platforms;android-37.1" "build-tools;36.0.0"
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
@@ -336,7 +345,7 @@ jobs:
         run: echo "key=avd-35-google_apis-x86_64-pixel_7-$ImageOS-$ImageVersion-v2" >> "$GITHUB_OUTPUT"
       - name: Restore the emulator snapshot
         id: avd
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.android/avd/ci.avd
@@ -355,7 +364,7 @@ jobs:
         if: steps.avd.outputs.cache-hit != 'true'
         # Six jobs miss at once on a new runner image; the first to finish stores it.
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.android/avd/ci.avd
@@ -395,7 +404,9 @@ jobs:
           - designs: liquid_glass
             part: '3/3'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # Before the emulator install starts: two sdkmanager runs at once can trip over each other.
       - name: Install Android platforms
         run: |
@@ -404,7 +415,7 @@ jobs:
           [[ -x "$SDKMANAGER" ]] || SDKMANAGER="$(command -v sdkmanager)"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-37.0" "platforms;android-37.1" "build-tools;36.0.0"
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
@@ -427,7 +438,7 @@ jobs:
         run: echo "key=avd-35-google_apis-x86_64-pixel_7-$ImageOS-$ImageVersion-v2" >> "$GITHUB_OUTPUT"
       - name: Restore the emulator snapshot
         id: avd
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.android/avd/ci.avd
@@ -446,7 +457,7 @@ jobs:
         if: steps.avd.outputs.cache-hit != 'true'
         # Six jobs miss at once on a new runner image; the first to finish stores it.
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.android/avd/ci.avd
@@ -466,7 +477,7 @@ jobs:
         run: ./android/ci/shrunk-smoke.sh "$RUNNER_TEMP/app-debug-shrunk.apk" shrunk-smoke
       - name: Upload the R8 smoke screenshots
         if: success() || failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shrunk-smoke-${{ matrix.designs }}-${{ strategy.job-index }}
           path: shrunk-smoke/
@@ -479,8 +490,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
       - name: Install GTK 4, libadwaita and a virtual display
@@ -521,8 +534,10 @@ jobs:
         shell: pwsh
         working-directory: windows
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
       - name: Build with warnings as errors
@@ -541,7 +556,9 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # First, so the iPhone budgets job (booting its simulator meanwhile) gets it as early as
       # possible. Generic destination (see the iOS unit tests job), built for arm64, the runner's arch.
       - name: Build the Release iPhone app (for the iPhone budgets job)
@@ -554,7 +571,7 @@ jobs:
           cd "$RUNNER_TEMP/ios/Build/Products/Release-iphonesimulator"
           tar -czf "$RUNNER_TEMP/iphone-release-app.tgz" ./*.app
       - name: Hand the iPhone app to the iPhone budgets job
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: iphone-release-app
           path: ${{ runner.temp }}/iphone-release-app.tgz
@@ -582,7 +599,9 @@ jobs:
     env:
       SIGNING_ARGS: CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= PROVISIONING_PROFILE_SPECIFIER= ENABLE_HARDENED_RUNTIME=NO
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # Warnings are errors through the project's own build settings. Passing them on the
       # command line would also reach the CodexMeterCore package, which Xcode builds with
       # -suppress-warnings, and the two flags conflict. swift test covers the package.
@@ -599,7 +618,7 @@ jobs:
           # The .xctestrun and the products it points at (relative to it), executable bits kept.
           tar -czf "$RUNNER_TEMP/ios-unit-tests.tgz" -C DerivedData/Build Products
       - name: Hand the unit tests to the iOS unit tests job
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-unit-tests
           path: ${{ runner.temp }}/ios-unit-tests.tgz
@@ -627,7 +646,9 @@ jobs:
     env:
       SIGNING_ARGS: CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= PROVISIONING_PROFILE_SPECIFIER= ENABLE_HARDENED_RUNTIME=NO
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Mac app unit tests
         run: |
           set -euo pipefail
@@ -647,8 +668,9 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           sparse-checkout: |
             .github/scripts
             macos/ci
@@ -662,7 +684,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/wait-for-artifact.sh ios-unit-tests "iOS unit test build and Mac performance budgets"
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ios-unit-tests
           path: ${{ runner.temp }}
@@ -697,7 +719,9 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # The Release app is built by the Apple lint job, so this runner does nothing but boot the
       # simulator (2-8 minutes of first-boot data migration) while it builds; nothing else runs
       # alongside the boot, as before. Then it installs the app and measures.
@@ -710,7 +734,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/wait-for-artifact.sh iphone-release-app "Apple lint, core tests and the Release iPhone build"
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: iphone-release-app
           path: ${{ runner.temp }}
@@ -728,7 +752,7 @@ jobs:
           macos/ci/perf-budgets.sh ios "$APP" "$UDID"
       - name: Upload screenshots of a launch that printed no first frame
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apple-perf-budget-screens
           path: ${{ runner.temp }}/perf-budget-*.png
@@ -749,8 +773,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
       - name: Install GTK 4, libadwaita and a virtual display
@@ -784,8 +810,10 @@ jobs:
         shell: pwsh
         working-directory: windows
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
       - name: Publish the release build
@@ -856,14 +884,14 @@ jobs:
             echo "${area}_name=$([[ "$ran" == true && "$key" =~ ^[0-9a-f]{40}$ ]] && echo "ci-passed-$area-$key")" >> "$GITHUB_OUTPUT"
           done
       - if: steps.passed.outputs.android_name != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: '${{ steps.passed.outputs.android_name }}', path: '${{ runner.temp }}/passed', retention-days: 30}
       - if: steps.passed.outputs.apple_name != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: '${{ steps.passed.outputs.apple_name }}', path: '${{ runner.temp }}/passed', retention-days: 30}
       - if: steps.passed.outputs.windows_name != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: '${{ steps.passed.outputs.windows_name }}', path: '${{ runner.temp }}/passed', retention-days: 30}
       - if: steps.passed.outputs.linux_name != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: '${{ steps.passed.outputs.linux_name }}', path: '${{ runner.temp }}/passed', retention-days: 30}

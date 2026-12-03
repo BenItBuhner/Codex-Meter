@@ -1,0 +1,63 @@
+# Shared gitleaks config (repo-hardening phase 1, Dec 2 2026). Copy to repo root as .gitleaks.toml.
+# Extends the gitleaks default ruleset; adds Bennett-specific token formats; allowlists known fixture noise.
+title = "bennett-shared-gitleaks"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "claude-projects-ccp-token"
+description = "Claude Code Projects connector token (ccp_)"
+regex = '''\bccp_[A-Za-z0-9_\-]{20,}'''
+keywords = ["ccp_"]
+
+[[rules]]
+id = "claude-projects-cpg-token"
+description = "Claude Code Projects gateway token (cpg_)"
+regex = '''\bcpg_[A-Za-z0-9_\-]{20,}'''
+keywords = ["cpg_"]
+
+[[rules]]
+id = "groq-api-key"
+description = "Groq API key"
+regex = '''\bgsk_[A-Za-z0-9]{40,}'''
+keywords = ["gsk_"]
+
+[[rules]]
+id = "xai-api-key"
+description = "xAI API key"
+regex = '''\bxai-[A-Za-z0-9]{60,}'''
+keywords = ["xai-"]
+
+[[rules]]
+id = "nvidia-api-key"
+description = "NVIDIA NIM / Riva API key"
+regex = '''\bnvapi-[A-Za-z0-9_\-]{50,}'''
+keywords = ["nvapi-"]
+
+[[rules]]
+id = "convex-deploy-key"
+description = "Convex deploy key"
+regex = '''\b(?:prod|dev|preview|project):[a-z0-9\-]+\|[A-Za-z0-9+/=_\-]{40,}'''
+keywords = ["prod:", "dev:", "preview:", "project:"]
+
+[[rules]]
+id = "clerk-secret-key"
+description = "Clerk live/test secret key"
+regex = '''\bsk_(?:live|test)_[A-Za-z0-9]{30,}'''
+keywords = ["sk_live_", "sk_test_"]
+
+[allowlist]
+description = "Known fixture / sample noise (triaged Dec 2 2026: no live secrets)"
+paths = [
+  '''(^|/)fingerprints/fixtures/''',
+  '''(^|/)test/fixtures/''',
+  '''(^|/)__fixtures__/''',
+  '''(^|/)bundle-sample\.json$''',
+  '''(^|/)eval/.*\.(sha256|hash|hashes)\.json$''',
+  '''(^|/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|bun\.lockb?|Cargo\.lock|go\.sum|uv\.lock|poetry\.lock)$''',
+  '''\.(?:png|jpe?g|gif|webp|ico|woff2?|ttf|wav|flac|mp3|mp4)$''',
+]
+regexes = [
+  '''(?i)(?:example|placeholder|dummy|fake|changeme|your[_-]?(?:api[_-]?)?key|xxxx+)''',
+]

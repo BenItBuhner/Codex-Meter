@@ -1,0 +1,72 @@
+# Shared security baseline (repo-hardening phase 1, Dec 2026).
+# Copy to .github/workflows/security-baseline.yml. Needs .gitleaks.toml at repo root.
+# - gitleaks on the new commits only (PR range / pushed range), so old triaged fixtures don't fail it
+# - tracked-path guard: agent leftovers, env files, recordings
+# - zizmor (GitHub Actions static analysis), high severity blocks
+name: security-baseline
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets-and-paths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks 8.30.1 (checksum-verified)
+        run: |
+          set -euo pipefail
+          v=8.30.1
+          f=gitleaks_${v}_linux_x64.tar.gz
+          curl -fsSLo "/tmp/$f" "https://github.com/gitleaks/gitleaks/releases/download/v${v}/${f}"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/$f" | sha256sum -c -
+          tar -xzf "/tmp/$f" -C /tmp gitleaks
+      - name: gitleaks (new commits only)
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cfg=(); [ -f .gitleaks.toml ] && cfg=(--config .gitleaks.toml)
+          if [ "$EVENT" = "pull_request" ]; then range="${PR_BASE}..${PR_HEAD}"
+          elif [ "$EVENT" = "push" ] && [ -n "${PUSH_BEFORE}" ] && ! [[ "$PUSH_BEFORE" =~ ^0+$ ]]; then range="${PUSH_BEFORE}..${SHA}"
+          else range="-1"; fi
+          echo "scanning range: $range"
+          if [ "$range" = "-1" ]; then /tmp/gitleaks dir . --redact --no-banner "${cfg[@]}"
+          else /tmp/gitleaks git --log-opts="$range" --redact --no-banner "${cfg[@]}"; fi
+      - name: Tracked-path guard
+        run: |
+          set -euo pipefail
+          deny='(^|/)\.claude/settings\.local\.json$|(^|/)\.codex/(sessions|auth\.json)|(^|/)\.cursor/mcp\.json$|(^|/)\.mcp\.json$|(^|/)\.env($|\.(?!example$|sample$|template$|defaults$)[^/]*$)|\.(wav|flac|m4a)$'
+          bad=$(git ls-files | grep -P "$deny" | grep -Pv '(^|/)fixtures/synthetic/' || true)
+          if [ -n "$bad" ]; then echo "::error::Tracked files that must not be in git:"; echo "$bad"; exit 1; fi
+          echo "tracked-path guard: clean"
+
+  zizmor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: zizmor 1.33.1 (offline, high severity blocks)
+        run: |
+          set -euo pipefail
+          pipx run --spec zizmor==1.33.1 zizmor --offline --min-severity high .github/workflows
