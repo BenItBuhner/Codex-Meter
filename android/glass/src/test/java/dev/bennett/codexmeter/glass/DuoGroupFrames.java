@@ -50,7 +50,15 @@ public class DuoGroupFrames {
         c = new Capture(w, h, top, bottom, 1.5, System.getProperty("cap.scheme", "dark"),
                 env -> CodexGlass.dashboard(env, src), makers);
         CodexGlass.attach(c.host);
-        src.onSettings = () -> c.host.open(CodexGlass.SETTINGS, false);
+        src.onSettings = () -> {
+            if (CodexGlass.embedsSettings(w, h)) {
+                src.nav = new GlassSource.Nav(true, "root");
+                CodexGlass.openEmbeddedSettings();
+                src.changed();
+            } else {
+                c.host.open(CodexGlass.SETTINGS, false);
+            }
+        };
         c.run(2500);
         boolean rail = !CodexGlass.DUO_OFF.equals(duo);
         double x = rail ? w - CodexGlass.railWidth(w, h) / 2 : 0;
@@ -81,6 +89,15 @@ public class DuoGroupFrames {
         tap(editX, editY);
         step(60);
         tap(rail ? x : w - 38, editY);
+        step(60);
+        tap(gearX, gearY);
+        step(70);
+        c.host.back();
+        step(70);
+        // into a Settings page and back out, then back to the dashboard
+        src.navigate(new GlassSource.Nav(false, "x:about"));
+        step(70);
+        c.host.back();
         step(60);
         tap(gearX, gearY);
         step(70);

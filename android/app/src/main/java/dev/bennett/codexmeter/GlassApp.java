@@ -191,7 +191,7 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     }
 
     void save(Bundle out) {
-        if (CodexGlass.SETTINGS.equals(glasse.getHost().app)) {
+        if (settingsShowing()) {
             out.putString(STATE_PAGE, shownPage);
         }
     }
@@ -281,11 +281,11 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     @Override
     public void openPage(String id, Intent intent) {
         screens.opened(id, intent);
-        if (glasse.getHost().app != null || landing != null) {
+        if (settingsShowing() || landing != null) {
             nav = new Nav(false, id);
         } else {
             nav = new Nav(true, id, true, false);
-            glasse.getHost().open(CodexGlass.SETTINGS, false);
+            openSettingsScreen(false);
         }
         changed();
     }
@@ -299,19 +299,46 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
 
     void openSettings(String page, boolean instant) {
         String id = SettingsActivity.normalizePage(page);
-        if (CodexGlass.SETTINGS.equals(glasse.getHost().app)) {
+        if (settingsShowing()) {
             nav = new Nav(false, id);
         } else {
             nav = new Nav(true, id);
-            glasse.getHost().open(CodexGlass.SETTINGS, instant);
+            openSettingsScreen(instant);
         }
         changed();
     }
 
+    /** Glass Settings is on screen: its own screen over the dashboard, or pushed in the dashboard's stack. */
+    private boolean settingsShowing() {
+        return CodexGlass.SETTINGS.equals(glasse.getHost().app) || landing == null && CodexGlass.settingsOpen();
+    }
+
+    /**
+     * Without the Duo column Settings is pushed in the dashboard's own navigation stack, sharing its
+     * nav bar; with it, Settings is its own screen beside the column.
+     */
+    private void openSettingsScreen(boolean instant) {
+        com.benitbuhner.glasse.ui.Host host = glasse.getHost();
+        if (CodexGlass.embedsSettings(host.env.getW(), host.env.getH())) {
+            CodexGlass.openEmbeddedSettings();
+        } else {
+            host.open(CodexGlass.SETTINGS, instant);
+        }
+    }
+
+    private void closeSettingsScreen() {
+        if (CodexGlass.settingsOpen()) {
+            CodexGlass.closeEmbeddedSettings();
+            changed();
+        } else {
+            glasse.getHost().close();
+        }
+    }
+
     /** Closes glass Settings when it is open, back to the dashboard. */
     void showDashboard() {
-        if (landing == null && CodexGlass.SETTINGS.equals(glasse.getHost().app)) {
-            glasse.getHost().close();
+        if (landing == null && settingsShowing()) {
+            closeSettingsScreen();
         }
     }
 
@@ -321,11 +348,11 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
      */
     boolean showsUpdate(boolean cardOnTab) {
         String app = glasse.getHost().app;
-        if (app == null) {
+        if (app == null && !settingsShowing()) {
             return landing == null && cardOnTab;
         }
         String page = shownPage;
-        return CodexGlass.SETTINGS.equals(app) && ("updates".equals(page)
+        return settingsShowing() && ("updates".equals(page)
                 || (GlassScreens.PREFIX + "update").equals(page));
     }
 
@@ -362,7 +389,8 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     void showDialog(GlassDialog value) {
         dialog = value;
         String app = glasse.getHost().app;
-        dialogScreen = app != null ? app : landing != null ? CodexGlass.SETTINGS : CodexGlass.DASHBOARD;
+        dialogScreen = app != null ? app
+                : landing != null || settingsShowing() ? CodexGlass.SETTINGS : CodexGlass.DASHBOARD;
         changed();
     }
 
@@ -378,7 +406,8 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     void showDialog(GlassModel.Dialog value) {
         model = value;
         String app = glasse.getHost().app;
-        dialogScreen = app != null ? app : landing != null ? CodexGlass.SETTINGS : CodexGlass.DASHBOARD;
+        dialogScreen = app != null ? app
+                : landing != null || settingsShowing() ? CodexGlass.SETTINGS : CodexGlass.DASHBOARD;
         changed();
     }
 
@@ -548,7 +577,7 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
         if (landing != null) {
             activity.finish();
         } else {
-            glasse.getHost().close();
+            closeSettingsScreen();
         }
     }
 

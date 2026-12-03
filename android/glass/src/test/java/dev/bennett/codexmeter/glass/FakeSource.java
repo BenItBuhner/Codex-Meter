@@ -522,6 +522,10 @@ final class FakeSource implements GlassSource {
 
     @Override
     public void closeSettings() {
+        if (CodexGlass.settingsOpen) {
+            CodexGlass.closeEmbeddedSettings();
+            changed();
+        }
     }
 
     @Override

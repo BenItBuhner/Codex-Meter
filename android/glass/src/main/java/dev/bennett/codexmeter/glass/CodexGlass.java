@@ -216,6 +216,35 @@ public final class CodexGlass {
     static volatile RailState dashboardRail;
     static volatile RailState settingsRail;
 
+    /**
+     * Without the Duo column, Settings is a page pushed in the dashboard's own navigation stack, under
+     * the one nav bar the two share, as a UINavigationController pushes a view controller: the bar
+     * stays put and its buttons change the way they do between Settings' own pages. Open while true.
+     */
+    static volatile boolean settingsOpen;
+    /** What Settings' bar shows while it is pushed in the dashboard's stack. */
+    private static volatile P settingsBar;
+
+    /** Whether Settings opens inside the dashboard's stack in a window this size. */
+    public static boolean embedsSettings(double w, double h) {
+        return shared && railWidth(w, h) <= 0;
+    }
+
+    /** Pushes Settings in the dashboard's stack (the caller queues the page with a Nav first). */
+    public static void openEmbeddedSettings() {
+        settingsOpen = true;
+    }
+
+    /** Whether Settings is pushed in the dashboard's stack. */
+    public static boolean settingsOpen() {
+        return settingsOpen;
+    }
+
+    /** Pops Settings off the dashboard's stack. */
+    public static void closeEmbeddedSettings() {
+        settingsOpen = false;
+    }
+
     /** The glass identity the dashboard's Settings button and Settings' Back share. */
     static final String LEAD = "lead";
 
@@ -350,6 +379,9 @@ public final class CodexGlass {
         GlassSource src = props.g("src");
         KTheme t = Kit.useTheme();
         int version = useSource(kit, src);
+        // Settings pushed in this stack publishes its bar; this redraws the shared bar from it
+        State<Integer> barV = R.useState(0);
+        Runnable onBar = R.useMemo(R.deps(), () -> (Runnable) () -> barV.update(v -> v + 1));
         State<Boolean> past = R.useState(false);
         State<Boolean> min = R.useState(false);
         // More's list is showing (More picked, no provider pushed over the list)
@@ -575,7 +607,27 @@ public final class CodexGlass {
                             "value", value, "onChange", pickTab, "onReselect", reselect)),
                     R.h(CodexGlass.DialogLayer, P.of("src", src, "screen", DASHBOARD, "v", version)));
         }
-        return Box(P.of("fill", true, "bg", t.pal.grouped),
+        El tabBar = kitTabs.size() >= 2 ? GlassTabBar(P.of(
+                "key", tabKey.toString(),
+                "tabs", kitTabs,
+                "value", value,
+                "onChange", pickTab,
+                "onReselect", reselect,
+                "minimized", min.get(),
+                "onExpand", (Runnable) () -> min.set(false))) : null;
+        boolean inSettings = settingsOpen && embedsSettings(t.W, t.H);
+        P sb = settingsBar;
+        // One bar for the dashboard and Settings pushed over it: its buttons morph the way they do
+        // between Settings' own pages, and Back appears as Settings slides in
+        // A hidden small title is left out, not only faded: the bar's title blur-replaces when it
+        // changes between the two pages, and the incoming text would draw over the fade.
+        boolean sbTitle = sb != null && sb.b("titleVisible");
+        El bar = inSettings && sb != null
+                ? GlassNavBar(P.of("key", navKey(t), "title", sbTitle ? sb.s("title") : "", "titleVisible", sbTitle,
+                        "trailing", sb.get("trailing"), "onBack", sb.get("onBack")))
+                : GlassNavBar(P.of("key", navKey(t), "title", fade || !embedsSettings(t.W, t.H) ? barTitle : "",
+                        "titleVisible", fade, "trailing", trailing, "onBack", pushed ? back : null));
+        El home = Box(P.of("key", "home", "fill", true, "bg", t.pal.grouped),
                 page,
                 edits,
                 EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", fade)),
@@ -583,16 +635,25 @@ public final class CodexGlass {
                 // backdrop (a second fade over just the bar) instead of only the soft fade.
                 EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", fade)),
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
-                GlassNavBar(P.of("key", navKey(t), "title", barTitle, "titleVisible", fade,
-                        "trailing", trailing, "onBack", pushed ? back : null)),
-                kitTabs.size() >= 2 ? GlassTabBar(P.of(
-                        "key", tabKey.toString(),
-                        "tabs", kitTabs,
-                        "value", value,
-                        "onChange", pickTab,
-                        "onReselect", reselect,
-                        "minimized", min.get(),
-                        "onExpand", (Runnable) () -> min.set(false))) : null,
+                // the tab bar belongs to the dashboard's page: it leaves with it as Settings pushes in
+                embedsSettings(t.W, t.H) ? tabBar : null);
+        if (embedsSettings(t.W, t.H)) {
+            List<El> stackPages = new ArrayList<>();
+            stackPages.add(home);
+            if (inSettings) {
+                stackPages.add(Box(P.of("key", "settings", "fill", true),
+                        R.h(CodexGlass.SettingsApp, P.of("kit", kit, "src", src, "embedded", true, "onBar", onBar))));
+            }
+            return Box(P.of("fill", true, "bg", t.pal.grouped),
+                    Stack(P.of("key", "home-stack", "bg", t.pal.grouped,
+                            "onPop", (Runnable) () -> src.closeSettings()), stackPages),
+                    bar,
+                    R.h(CodexGlass.DialogLayer, P.of("src", src, "screen", DASHBOARD, "v", version)));
+        }
+        return Box(P.of("fill", true, "bg", t.pal.grouped),
+                home,
+                bar,
+                tabBar,
                 R.h(CodexGlass.DialogLayer, P.of("src", src, "screen", DASHBOARD, "v", version)));
     };
 
@@ -1139,6 +1200,19 @@ public final class CodexGlass {
                     shared ? null : duoColumn(t, rail, railButtons.size(), 0, P.of("buttons", railButtons)),
                     R.h(CodexGlass.DialogLayer, P.of("src", src, "screen", SETTINGS, "v", version)));
         }
+        boolean embedded = props.b("embedded");
+        if (embedded) {
+            // pushed in the dashboard's stack: the dashboard draws the one bar from what this publishes
+            P bar = P.of("title", navTitle, "titleVisible", past.get() && navTitleFits(navTitle, labelsWidth, sub, t.W),
+                    "trailing", actions.isEmpty() ? null : actions, "onBack", back);
+            Runnable bump = props.g("onBar");
+            R.useEffectRun(R.deps(navTitle, bar.get("titleVisible"), editing.get(), top, version), () -> {
+                settingsBar = bar;
+                if (bump != null) {
+                    bump.run();
+                }
+            });
+        }
         return Box(P.of("fill", true, "bg", t.pal.grouped),
                 Stack(P.of("onPop", pop, "bg", t.pal.grouped), els),
                 EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", past.get())),
@@ -1146,7 +1220,7 @@ public final class CodexGlass {
                 // backdrop (a second fade over just the bar) instead of only the soft fade.
                 EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", past.get())),
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
-                GlassNavBar(P.of("key", navKey(t), "title", navTitle, "titleVisible",
+                embedded ? null : GlassNavBar(P.of("key", navKey(t), "title", navTitle, "titleVisible",
                         past.get() && navTitleFits(navTitle, labelsWidth, sub, t.W),
                         "trailing", actions.isEmpty() ? null : actions,
                         "onBack", back)),
