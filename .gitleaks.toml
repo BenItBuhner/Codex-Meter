@@ -1,19 +1,19 @@
 # Shared gitleaks config (repo-hardening phase 1, Dec 2 2026). Copy to repo root as .gitleaks.toml.
-# Extends the gitleaks default ruleset; adds Bennett-specific token formats; allowlists known fixture noise.
-title = "bennett-shared-gitleaks"
+# Extends the gitleaks default ruleset; adds custom token formats; allowlists known fixture noise.
+title = "shared-gitleaks"
 
 [extend]
 useDefault = true
 
 [[rules]]
-id = "claude-projects-ccp-token"
-description = "Claude Code Projects connector token (ccp_)"
+id = "internal-ccp-token"
+description = "Internal connector token (ccp_)"
 regex = '''\bccp_[A-Za-z0-9_\-]{20,}'''
 keywords = ["ccp_"]
 
 [[rules]]
-id = "claude-projects-cpg-token"
-description = "Claude Code Projects gateway token (cpg_)"
+id = "internal-cpg-token"
+description = "Internal gateway token (cpg_)"
 regex = '''\bcpg_[A-Za-z0-9_\-]{20,}'''
 keywords = ["cpg_"]
 
