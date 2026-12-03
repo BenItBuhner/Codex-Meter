@@ -43,6 +43,8 @@ jobs:
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
+    # OAuth client secrets live in the `release` Environment and reach only release builds.
+    environment: ${{ (github.ref_type == 'tag') && 'release' || '' }}
     permissions:
       contents: read
       actions: read
@@ -51,7 +53,9 @@ jobs:
         shell: bash
         working-directory: linux
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # A release tag's commit already passed the CI gate on alpha (core and Linux tests, the
       # start-up budgets), so release runs skip the unit tests and screenshot run and keep the
@@ -63,7 +67,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: ../.github/scripts/release-tested.sh ci.yml
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
 
@@ -92,8 +96,8 @@ jobs:
         # The Antigravity (Google) OAuth client is built in from secrets, as on Android; without
         # them (forks) Antigravity stays out of the provider picker.
         env:
-          ANTIGRAVITY_CLIENT_ID: ${{ secrets.ANTIGRAVITY_CLIENT_ID }}
-          ANTIGRAVITY_CLIENT_SECRET: ${{ secrets.ANTIGRAVITY_CLIENT_SECRET }}
+          ANTIGRAVITY_CLIENT_ID: ${{ (github.ref_type == 'tag') && secrets.ANTIGRAVITY_CLIENT_ID || '' }}
+          ANTIGRAVITY_CLIENT_SECRET: ${{ (github.ref_type == 'tag') && secrets.ANTIGRAVITY_CLIENT_SECRET || '' }}
         run: |
           packaging/publish.sh ${{ matrix.arch }}
           echo "VERSION=$(cat out/publish-${{ matrix.arch }}/VERSION)" >> "$GITHUB_ENV"
@@ -166,14 +170,14 @@ jobs:
 
       - name: Upload screenshots
         if: always() && matrix.arch == 'x64'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-screenshots
           path: linux/out/screenshots
           if-no-files-found: ignore
 
       - name: Upload packages
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: codex-meter-linux-${{ matrix.arch }}
           path: linux/out/dist
@@ -187,7 +191,7 @@ jobs:
       contents: write
     steps:
       - name: Download packages
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: codex-meter-linux-*
           merge-multiple: true

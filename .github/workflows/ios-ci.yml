@@ -27,8 +27,9 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Wait until the gate's macOS jobs have runners
         env:
@@ -50,8 +51,9 @@ jobs:
       ipad: ${{ steps.areas.outputs.ipad }}
       watch: ${{ steps.areas.outputs.watch }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Work out which areas changed
         id: areas
@@ -82,7 +84,9 @@ jobs:
         working-directory: ios
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Show Swift toolchain
         shell: bash
@@ -118,7 +122,9 @@ jobs:
         working-directory: ios
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Show Xcode version
         shell: bash
@@ -184,7 +190,7 @@ jobs:
 
       - name: Upload test results on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-test-results-${{ matrix.key }}
           path: ios/TestResults.xcresult
@@ -203,7 +209,9 @@ jobs:
         working-directory: ios
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Select iPhone simulator
         id: simulator
@@ -263,7 +271,7 @@ jobs:
 
       - name: Upload demo gallery
         if: success() || failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-demo-gallery
           path: ios/ci-gallery/
@@ -272,7 +280,7 @@ jobs:
 
       - name: Upload gallery test results on failure
         if: steps.gallery.outcome == 'failure'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-gallery-results
           path: ios/GalleryResults.xcresult
@@ -312,7 +320,9 @@ jobs:
         working-directory: ios
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Pick the iPad simulator
         id: ipad
@@ -399,7 +409,7 @@ jobs:
 
       - name: Upload iPad gallery
         if: (success() || failure()) && matrix.appearances != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ipad-gallery-${{ matrix.slot }}
           path: ios/ci-ipad-gallery/
@@ -408,7 +418,7 @@ jobs:
 
       - name: Upload iPad test results on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ipad-test-results-${{ matrix.slot }}
           path: ios/iPad*.xcresult
@@ -427,7 +437,9 @@ jobs:
         working-directory: ios
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Show Xcode version
         shell: bash
@@ -456,7 +468,7 @@ jobs:
 
       - name: Upload watch gallery
         if: success() || failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: watch-gallery
           path: ios/watch-gallery/
