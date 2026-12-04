@@ -212,4 +212,55 @@ public class MoreTabTest {
             CodexGlass.setDuoMode(CodexGlass.DUO_WIDE);
         }
     }
+
+    /** the brightest pixel (0-255) of the nav bar's centre, where its small title draws */
+    private int barTitleLight() throws java.io.IOException {
+        File f = File.createTempFile("more", ".png");
+        c.shot(f.getPath());
+        java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(f);
+        f.delete();
+        int max = 0;
+        for (int y = (int) (BACK_Y - 10); y <= BACK_Y + 10; y++) {
+            for (int x = 110; x <= 230; x++) {
+                int rgb = img.getRGB(x, y);
+                max = Math.max(max, Math.max((rgb >> 16) & 0xff, Math.max((rgb >> 8) & 0xff, rgb & 0xff)));
+            }
+        }
+        return max;
+    }
+
+    /**
+     * Bennett, alpha.42: the small title showed on a page More pushed while its large title was still
+     * on screen, and then stuck on every tab. Back appearing in the bar made the bar's title, which had
+     * no key, take over another node and lose its fade (Glassé GlassNavBar).
+     */
+    @Test
+    public void aPushedPagesSmallTitleWaitsForItsScroll() throws java.io.IOException {
+        open();
+        tapMore();
+        pick(1);
+        Assert.assertTrue("no small title over a page that has not scrolled", barTitleLight() < 90);
+        c.tap(BACK_X, BACK_Y, 80);
+        c.run(900);
+        c.tap(CODEX_X, BAR_Y, 80);
+        c.run(900);
+        Assert.assertTrue("and none on the tab picked after More", barTitleLight() < 90);
+    }
+
+    /** Swiping a page More pushed from anywhere on it goes back, as iOS's full-page back swipe does. */
+    @Test
+    public void aSwipeFromThePageReturnsToTheList() {
+        open();
+        tapMore();
+        pick(1);
+        c.host.down(120, 400);
+        for (int i = 1; i <= 16; i++) {
+            c.host.move(120 + i * 16, 400);
+            c.run(1000.0 / 60);
+        }
+        c.host.up(120 + 16 * 16, 400);
+        c.run(900);
+        pick(2);
+        Assert.assertEquals("the swipe went back to More's list", "grok", src.selectedTab());
+    }
 }

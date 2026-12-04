@@ -8,7 +8,7 @@ import org.junit.Test;
 
 /**
  * Debug: every 60 Hz frame of More with six providers (open its list, push a provider, Back, push
- * another, swipe back from the edge, push again, tap More to pop to the list), for recordings. Only with
+ * another, swipe back from the edge, push again, swipe back from the page, push again, tap More to pop to the list), for recordings. Only with
  * {@code -Dcap.frames=<dir>}.
  */
 public class MoreTabFrames {
@@ -61,6 +61,16 @@ public class MoreTabFrames {
             step(1);
         }
         c.host.backCommit(true, 0.6);
+        step(50);
+        tap(W / 2, MoreTabTest.FIRST_ROW_Y + MoreTabTest.ROW_H); // Antigravity
+        step(50);
+        // a finger swipe from the middle of the page, iOS's full-page back swipe
+        c.host.down(120, 420);
+        for (int i = 1; i <= 16; i++) {
+            c.host.move(120 + i * 15, 420);
+            step(1);
+        }
+        c.host.up(120 + 16 * 15, 420);
         step(50);
         tap(W / 2, MoreTabTest.FIRST_ROW_Y + MoreTabTest.ROW_H); // Antigravity
         step(50);
