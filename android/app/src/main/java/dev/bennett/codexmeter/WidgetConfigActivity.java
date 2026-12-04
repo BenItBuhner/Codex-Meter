@@ -99,6 +99,8 @@ public final class WidgetConfigActivity extends AppCompatActivity
     private SeslSeekBar opacitySlider;
     private SwitchCompat backgroundSwitch;
     private SwitchCompat percentSymbolSwitch;
+    private SwitchCompat footerRefreshSwitch;
+    private SwitchCompat footerUpdatedSwitch;
     private View opacityControl;
     private View backgroundRow;
     private FrameLayout previewContainer;
@@ -258,6 +260,14 @@ public final class WidgetConfigActivity extends AppCompatActivity
         this.percentSymbolSwitch = new SwitchCompat(this);
         this.percentSymbolSwitch.setChecked(saved.showPercentSymbol);
         contentCard.addView(buildSwitchRow("Show % symbol", this.percentSymbolSwitch, false));
+        footerRefreshSwitch = new SwitchCompat(this);
+        footerRefreshSwitch.setChecked(saved.showRefresh);
+        footerRefreshSwitch.setOnCheckedChangeListener((button, checked) -> renderPreview());
+        contentCard.addView(buildSwitchRow("Show refresh button", footerRefreshSwitch, true));
+        footerUpdatedSwitch = new SwitchCompat(this);
+        footerUpdatedSwitch.setChecked(saved.showUpdated);
+        footerUpdatedSwitch.setOnCheckedChangeListener((button, checked) -> renderPreview());
+        contentCard.addView(buildSwitchRow("Show last updated time", footerUpdatedSwitch, true));
         content.addView(contentCard);
 
         content.addView(Ui.separator(this, "Widget tap action"));
@@ -467,7 +477,7 @@ public final class WidgetConfigActivity extends AppCompatActivity
                 WidgetOptions.RESET_HIDDEN,
                 WidgetOptionCatalog.DISPLAY_VALUES[this.displaySpinner.getSelectedItemPosition()],
                 WidgetOptions.METRIC_BOTH,
-                false, false, false, false, false, false)
+                false, false, footerUpdatedSwitch.isChecked(), footerRefreshSwitch.isChecked(), false, false)
                 .withPercentSymbol(this.percentSymbolSwitch == null
                         || this.percentSymbolSwitch.isChecked())
                 .withVisibleMeters(WidgetMeters.serialize(orderedSelectedMeters()));
