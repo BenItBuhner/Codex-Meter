@@ -763,7 +763,8 @@ public final class AppPreferences {
     private static WidgetOptions normalizeLoaded(WidgetOptions options) {
         return new WidgetOptions(options.layout, WidgetOptions.DENSITY_AUTO,
                 WidgetOptions.SURFACE_ONE_UI, "auto", options.theme, options.accent,
-                options.opacity, WidgetOptions.RESET_HIDDEN, options.displayMode, options.metricMode,
+                options.opacity, WidgetOptions.showsBarTiming(options.resetMode) ? options.resetMode
+                        : WidgetOptions.RESET_HIDDEN, options.displayMode, options.metricMode,
                 false, false, false, false, false, false)
                 .withPercentSymbol(options.showPercentSymbol)
                 .withVisibleMeters(options.visibleMeters);

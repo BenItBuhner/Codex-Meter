@@ -25,6 +25,8 @@ public final class WidgetOptions {
     public static final String METRIC_BOTH = "both";
     public static final String METRIC_FIVE_HOUR = "five_hour";
     public static final String METRIC_WEEKLY = "weekly";
+    static final String RESET_BAR_DATE = "bar_date";
+    static final String RESET_BAR_COUNTDOWN = "bar_countdown";
     public static final String RESET_ABSOLUTE = "absolute";
     public static final String RESET_BOTH = "both";
     public static final String RESET_HIDDEN = "hidden";
@@ -112,7 +114,8 @@ public final class WidgetOptions {
             opacity = snapOpacity(opacity);
         }
         this.opacity = opacity;
-        this.resetMode = oneOf(resetMode, RESET_ABSOLUTE, RESET_RELATIVE, "both", RESET_HIDDEN) ? resetMode : RESET_ABSOLUTE;
+        this.resetMode = oneOf(resetMode, RESET_ABSOLUTE, RESET_RELATIVE, "both", RESET_HIDDEN,
+                RESET_BAR_DATE, RESET_BAR_COUNTDOWN) ? resetMode : RESET_ABSOLUTE;
         this.displayMode = DISPLAY_USED.equals(displayMode) ? DISPLAY_USED : DISPLAY_REMAINING;
         this.metricMode = oneOf(metricMode, "both", "five_hour", "weekly") ? metricMode : "both";
         this.showTitle = showTitle;
@@ -123,6 +126,10 @@ public final class WidgetOptions {
         this.showResetAction = showResetAction;
         this.showPercentSymbol = showPercentSymbol;
         this.visibleMeters = visibleMeters == null ? "" : visibleMeters.trim();
+    }
+
+    static boolean showsBarTiming(String mode) {
+        return RESET_BAR_DATE.equals(mode) || RESET_BAR_COUNTDOWN.equals(mode);
     }
 
     public WidgetOptions withPercentSymbol(boolean show) {

@@ -28,6 +28,10 @@ final class WidgetOptionCatalog {
     static final String[] DISPLAY_LABELS = {"Percent remaining", "Percent used"};
     static final String[] DISPLAY_VALUES = {WidgetOptions.DISPLAY_REMAINING, WidgetOptions.DISPLAY_USED};
 
+    static final String[] BAR_TIMING_LABELS = {"Hide timing", "Date and time", "Countdown + weekday/date"};
+    static final String[] BAR_TIMING_VALUES = {WidgetOptions.RESET_HIDDEN,
+            WidgetOptions.RESET_BAR_DATE, WidgetOptions.RESET_BAR_COUNTDOWN};
+
     private WidgetOptionCatalog() {
     }
 
