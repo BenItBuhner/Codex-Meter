@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.9.0-alpha.43 — 2026-12-04
+
+### Fixed
+
+- **The small title no longer sticks.** After visiting More, a provider's small title could show at the top next to Edit while its large title was still on the page, and then stay on every tab. It now only appears once you scroll. Liquid Glass, Android.
+- **More's top buttons behave.** Opening a provider from More and going back no longer makes the top buttons jump or leaves Edit over More's list. Back blurs out as you return to the list and blurs in when you open a page. Liquid Glass, Android.
+- **Swipe back from More's pages.** A provider opened from More now goes back with a swipe from anywhere on the page, as well as with Back and Android's back gesture. Liquid Glass, Android.
+
 ## 2.9.0-alpha.42 — 2026-12-03
 
 ### Added
