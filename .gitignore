@@ -43,3 +43,32 @@ ios/**/xcuserdata/
 ios/**/*.xcuserstate
 ios/**/.build/
 ios/**/.swiftpm/
+
+# >>> agent-leftover hardening block (shared, Dec 2026) >>>
+# Agent tool state and per-machine approvals (may hold secrets)
+.claude/settings.local.json
+.claude/projects/
+.claude/logs/
+.claude/history*
+.codex/sessions/
+.codex/auth.json
+.cursor/mcp.json
+.mcp.json
+.opencode/
+# Env files: commit only *.example / *.sample
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+# Local databases, build caches
+*.db
+*.sqlite
+*.sqlite3
+.next/
+# Recordings never belong in git (real audio = privacy incident). Synthetic fixtures only:
+*.wav
+*.flac
+*.m4a
+!**/fixtures/synthetic/**
+# <<< agent-leftover hardening block <<<

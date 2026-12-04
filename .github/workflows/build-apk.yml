@@ -30,32 +30,38 @@ jobs:
       contents: read
       packages: read
       actions: read
+    # Signing and OAuth client secrets live in the `release` Environment and reach only tag
+    # builds; pull requests and branch pushes build with no secrets beyond GITHUB_TOKEN.
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
     outputs:
       version: ${{ steps.version.outputs.name }}
       prerelease: ${{ steps.version.outputs.prerelease }}
     env:
       GH_USERNAME: ${{ github.actor }}
       GH_ACCESS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # Optional: enables Antigravity sign-in. Builds without them still work.
-      ANTIGRAVITY_CLIENT_ID: ${{ secrets.ANTIGRAVITY_CLIENT_ID }}
-      ANTIGRAVITY_CLIENT_SECRET: ${{ secrets.ANTIGRAVITY_CLIENT_SECRET }}
+      # Optional: enables Antigravity sign-in. Only release tags get it; other builds still work.
+      ANTIGRAVITY_CLIENT_ID: ${{ github.ref_type == 'tag' && secrets.ANTIGRAVITY_CLIENT_ID || '' }}
+      ANTIGRAVITY_CLIENT_SECRET: ${{ github.ref_type == 'tag' && secrets.ANTIGRAVITY_CLIENT_SECRET || '' }}
     defaults:
       run:
         working-directory: android
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
 
       # SESL9 ships Java 24 bytecode, which older javac can't read.
       - name: Set up Java 25
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+          # Release tags build without the Gradle cache so a cache written by a PR or branch
+          # run can never feed into a published APK.
+          cache: ${{ github.ref_type != 'tag' && 'gradle' || '' }} # zizmor: ignore[cache-poisoning] off on tags
           cache-dependency-path: |
             android/**/*.gradle*
             android/**/gradle-wrapper.properties
@@ -144,11 +150,11 @@ jobs:
         if: github.ref_type == 'tag'
         shell: bash
         env:
-          ANDROID_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+          ANDROID_SIGNING_PASSWORD: ${{ github.ref_type == 'tag' && secrets.ANDROID_SIGNING_PASSWORD || '' }}
         run: |
           set -euo pipefail
           if [[ -z "$ANDROID_SIGNING_PASSWORD" ]]; then
-            echo "::error::Add the ANDROID_SIGNING_PASSWORD repository Actions secret"
+            echo "::error::Add the ANDROID_SIGNING_PASSWORD secret to the release Environment"
             exit 1
           fi
           mkdir -p .local-signing
@@ -185,7 +191,7 @@ jobs:
           ./build.sh 2>&1 | tee dist/build.log
 
       - name: Upload APKs
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: codex-meter-${{ steps.version.outputs.name }}-ci
           path: android/dist/
@@ -209,12 +215,12 @@ jobs:
         working-directory: android
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.head_ref }}
 
       - name: Set up Java 25
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
@@ -252,10 +258,12 @@ jobs:
       contents: write
     steps:
       - name: Check out release sources
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download verified APKs
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: codex-meter-${{ needs.build.outputs.version }}-ci
           path: release-dist
