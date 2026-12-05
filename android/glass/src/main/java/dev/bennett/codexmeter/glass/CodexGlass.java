@@ -584,7 +584,8 @@ public final class CodexGlass {
                 EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", fade)),
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
                 GlassNavBar(P.of("key", navKey(t), "title", barTitle, "titleVisible", fade,
-                        "trailing", trailing, "onBack", pushed ? back : null)),
+                        "trailing", trailing, "onBack", pushed ? back : null)
+                        .with(navTitleInsets(barTitle, trailingWidth(hasEdit, edit, src.menu()), pushed, t.W))),
                 kitTabs.size() >= 2 ? GlassTabBar(P.of(
                         "key", tabKey.toString(),
                         "tabs", kitTabs,
@@ -1173,6 +1174,33 @@ public final class CodexGlass {
     }
 
     /** About how wide a nav bar button is, in dp: a 44dp icon button, or a label with its padding. */
+    /** About how wide the dashboard bar's buttons are: Edit (or Done's ✓) and the menu's buttons. */
+    static double trailingWidth(boolean hasEdit, boolean edit, List<GlassSource.MenuEntry> menu) {
+        double w = hasEdit ? buttonWidth(edit ? null : "Edit") : 0;
+        if (!(edit && hasEdit)) {
+            for (GlassSource.MenuEntry entry : menu) {
+                if (entry != null) {
+                    w += buttonWidth(null);
+                }
+            }
+        }
+        return w;
+    }
+
+    /**
+     * Where the bar's small title may draw, as UINavigationBar lays it out: centred on the bar while
+     * it fits between the buttons on both sides, otherwise in the space left between Back and the
+     * buttons on the right, ending with … when even that is too narrow. It never runs under the glass.
+     */
+    static P navTitleInsets(String title, double trailingWidth, boolean back, double width) {
+        double lead = back ? 52 : 0;
+        double side = Math.max(lead, trailingWidth);
+        if (navTitleFits(title, trailingWidth, back, width)) {
+            return P.of("titleL", Math.max(side, 8), "titleR", Math.max(side, 8));
+        }
+        return P.of("titleL", lead + 8, "titleR", trailingWidth);
+    }
+
     static double buttonWidth(String label) {
         return (label == null ? 44 : Math.max(44, label.length() * 10.0 + 32)) + 8;
     }
