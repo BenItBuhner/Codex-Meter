@@ -683,6 +683,14 @@ public sealed class SettingsPage : PageBase
             Description = "github.com/BenItBuhner/Codex-Meter",
             Content = new HyperlinkButton { Content = "Open on GitHub", NavigateUri = new Uri("https://github.com/BenItBuhner/Codex-Meter") },
         });
+        foreach (var credit in Credits.All)
+        {
+            var link = new HyperlinkButton { Content = "Open", NavigateUri = new Uri(credit.Url) };
+            AutomationProperties.SetName(link, "Open " + credit.Name);
+            var card = new SettingsCard { Header = credit.Name, Description = credit.Role, Content = link };
+            AutomationProperties.SetAutomationId(card, "Credit_" + credit.Id);
+            about.Items.Add(card);
+        }
         return about;
     }
 }
