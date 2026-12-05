@@ -1,4 +1,5 @@
 using CodexMeter.Core.Formatting;
+using CodexMeter.Core.Models;
 using CodexMeter.Core.Providers;
 using CodexMeter.Core.Services;
 using CodexMeter.Linux.Services;
@@ -126,6 +127,25 @@ public sealed class PageTests(UiHost host)
             await UiHost.Settle();
             Assert.Equal(["Codex", "Claude Code"], Items(Tree.Require(dialog, "LiveAppServiceBox")));
             dialog.ForceClose();
+        }
+        finally { window.Window.Destroy(); }
+    });
+
+    [Fact]
+    public Task AboutCreditsEveryContributor() => host.RunAsync(async () =>
+    {
+        var state = await States.DemoAsync(enabled: ["codex"]);
+        var window = await OpenAsync(host, state, "settings");
+        try
+        {
+            var page = window.CurrentPage!;
+            foreach (var credit in Credits.All)
+            {
+                var row = Assert.IsAssignableFrom<Adw.ActionRow>(Tree.Require(page.Page, "Credit_" + credit.Id));
+                Assert.Equal(credit.Name, row.GetTitle());
+                Assert.Equal(credit.Role, row.GetSubtitle());
+            }
+            Tree.Require(page.Page, "Credit_filip");
         }
         finally { window.Window.Destroy(); }
     });
