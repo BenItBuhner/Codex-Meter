@@ -88,6 +88,9 @@ final class FakeSource implements GlassSource {
     /** six providers on, so the last three go under More */
     boolean moreTabs;
 
+    /** a provider name too long for the bar, to check its small title ends with … */
+    boolean longTitles;
+
     @Override
     public String selectedTab() {
         return selected;
@@ -190,7 +193,7 @@ final class FakeSource implements GlassSource {
             return priorityDashboard();
         }
         GlassModel.Dashboard d = new GlassModel.Dashboard();
-        d.title = "codex".equals(selected) ? "Codex" : "Claude Code";
+        d.title = longTitles ? "Antigravity Enterprise Ultra" : "codex".equals(selected) ? "Codex" : "Claude Code";
         GlassModel.Card five = new GlassModel.Card(GlassModel.Card.Kind.METER);
         five.title = "5-hour";
         five.icon = "clock";
