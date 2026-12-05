@@ -304,6 +304,20 @@ public sealed class SettingsPage : IPage
         source.OnActivated += (_, _) => _ = Browser.OpenAsync(new Uri("https://github.com/BenItBuhner/Codex-Meter"));
         about.Add(source);
 
+        var credits = Group("Credits");
+        foreach (var credit in Credits.All)
+        {
+            var person = Adw.ActionRow.New();
+            person.SetTitle(GLib.Functions.MarkupEscapeText(credit.Name, -1));
+            person.SetSubtitle(GLib.Functions.MarkupEscapeText(credit.Role, -1));
+            person.SetActivatable(true);
+            person.SetName("Credit_" + credit.Id);
+            person.AddSuffix(Gtk.Image.NewFromIconName("adw-external-link-symbolic"));
+            var url = credit.Url;
+            person.OnActivated += (_, _) => _ = Browser.OpenAsync(new Uri(url));
+            credits.Add(person);
+        }
+
         scroller = AccountsPage.FindScroller(preferences) ?? Gtk.ScrolledWindow.New();
         loading = false;
     }

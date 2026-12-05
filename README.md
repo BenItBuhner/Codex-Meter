@@ -110,6 +110,13 @@ xcodebuild -project CodexMeter.xcodeproj -scheme CodexMeter \
 
 Creating a `v*` tag that matches the Gradle `versionName` in `android/app/build.gradle.kts` (for example `v2.6.5`) runs the full CI pipeline and publishes the signed phone APK, signed Wear OS APK, and their SHA-256 checksums to GitHub Releases. CI authenticates and decrypts the persistent PKCS#12 release keystore `android/ci/release-keystore.p12.enc` (alias `codexmeter`) using the `ANDROID_SIGNING_PASSWORD` repository Actions secret, so every release is signed with the same certificate and installs in place over previous releases. Release notes are taken from the root `CHANGELOG.md`.
 
+## Contributors
+
+- [BenIt Buhner](https://github.com/BenItBuhner): app creator
+- [That Josh Guy](https://tjg.gg): app and icon designer, One UI dashboard, widgets and Watch tiles
+- [Robertg761](https://github.com/Robertg761): live usage notifications and the Now Bar
+- [Filip Bukovina](https://github.com/FBukovina): the iPhone and iPad app
+
 ## Platform stability
 
 The ChatGPT usage and reset-credit routes and Samsung's lock-screen metadata are implementation details rather than stable third-party Android SDK contracts. OpenAI or Samsung may change eligibility, routing, response fields, host behavior, or private metadata.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Filip Bukovina is in the credits everywhere.** He built the iPhone and iPad app; About now lists him on Android, Windows and Linux too (it already did on iPhone and Mac), and the README has a Contributors section. Windows and Linux About now list every contributor. Android, Windows, Linux.
+
 ## 2.9.0-alpha.43 — 2026-12-04
 
 ### Fixed
