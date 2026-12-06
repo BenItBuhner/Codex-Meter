@@ -396,7 +396,7 @@ final class FakeSource implements GlassSource {
                 sys.checked = systemTheme;
                 theme.rows.add(sys);
                 GlassModel.Row you = new GlassModel.Row(GlassModel.Row.Kind.SWITCH, "material_you");
-                you.title = "Material You";
+                you.title = "Wallpaper colors";
                 you.summary = "Use the system color palette when available";
                 you.checked = materialYou;
                 theme.rows.add(you);

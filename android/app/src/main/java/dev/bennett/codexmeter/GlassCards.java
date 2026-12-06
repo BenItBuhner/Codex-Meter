@@ -379,6 +379,7 @@ final class GlassCards {
         UsagePace.Assessment pace = UsagePacePreferences.assess(a, provider, snapshot, window, now);
         String estimate = UsageFormat.estimatedRemaining(pace);
         c.fast = pace != null && pace.accelerated;
+        c.still = ReducedMotion.isRequested(a);
         String left = estimate.replace("Est. ", "");
         if (c.fast) {
             c.paceLabel = "Running out early";

@@ -48,6 +48,8 @@ public final class GlassModel {
         public double remaining;
         /** METER: usage is running faster than the window allows. */
         public boolean fast;
+        /** METER: Android asks for reduced motion, so the wave holds still. */
+        public boolean still;
         /** METER: the pace line under the bar, label and value ("At this pace", "lasts 3d 4h"); null for none. */
         public String paceLabel;
         public String pace;

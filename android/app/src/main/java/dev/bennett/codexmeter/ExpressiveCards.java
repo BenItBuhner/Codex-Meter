@@ -271,9 +271,10 @@ final class ExpressiveCards {
         ap.topMargin = Ui.dp(this.ctx, 10);
         body.addView(amount, ap);
 
-        ExpressiveWave bar = new ExpressiveWave(this.ctx,
+        WaveMeterView bar = new WaveMeterView(this.ctx,
                 color(c.fast || empty ? R.attr.colorError : R.attr.colorPrimary),
-                color(c.fast || empty ? R.attr.colorErrorContainer : R.attr.colorSecondaryContainer));
+                color(c.fast || empty ? R.attr.colorErrorContainer : R.attr.colorSecondaryContainer),
+                c.fast);
         ExpressiveMotion.fill(bar, this.motionKey == null ? null : this.motionKey + "/" + c.title, c.remaining);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
         bp.topMargin = Ui.dp(this.ctx, 12);

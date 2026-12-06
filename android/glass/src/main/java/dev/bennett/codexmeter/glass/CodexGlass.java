@@ -19,7 +19,6 @@ import static com.benitbuhner.glasse.kit.Kit.Text;
 import static com.benitbuhner.glasse.kit.KitMore.GlassSheet;
 import static com.benitbuhner.glasse.kit.KitMore.Presence;
 import static com.benitbuhner.glasse.kit.KitControls.ActivityIndicator;
-import static com.benitbuhner.glasse.kit.KitControls.ProgressBar;
 import static com.benitbuhner.glasse.kit.KitControls.TextFieldRow;
 import static com.benitbuhner.glasse.kit.KitPresent.GlassActionSheet;
 import static com.benitbuhner.glasse.kit.KitPopup.GlassPopupMenu;
@@ -61,6 +60,7 @@ import com.benitbuhner.glasse.kit.PopupItem;
 import com.benitbuhner.glasse.kit.R;
 import com.benitbuhner.glasse.kit.Ref;
 import com.benitbuhner.glasse.kit.State;
+import com.benitbuhner.glasse.core.Ticker;
 import com.benitbuhner.glasse.kit.TopTab;
 import com.benitbuhner.glasse.port.Sk;
 import com.benitbuhner.glasse.ui.Env;
@@ -74,6 +74,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import kotlin.Unit;
+import kotlin.jvm.functions.Function0;
 
 /**
  * Codex Meter's Liquid Glass screens, built from Glassé's kit the way Glassé's own demo app builds
@@ -924,7 +925,9 @@ public final class CodexGlass {
                                         "color", t.pal.label), c.value),
                                 Text(P.of("flex", 1, "size", 17, "ls", -0.34, "mb", 5, "color", t.pal.label2),
                                         "left")),
-                        ProgressBar(P.of("mt", 12, "h", 8, "value", v, "color", fill)),
+                        R.h(WaveBar, P.of("v", v, "fill", c.fast ? warn : fill,
+                                "track", c.fast ? (dark ? "#3a2a12" : "#ffe8cc") : t.pal.fill,
+                                "fast", c.fast, "still", c.still)),
                         pace ? Row(P.of("mt", 14, "gap", 8, "align", "center"),
                                 Icon(P.of("name", c.fast ? "bolt" : "waveform", "size", 15,
                                         "color", c.fast ? warn : t.pal.label2)),
@@ -935,6 +938,64 @@ public final class CodexGlass {
                         !pace && c.summary != null ? Text(P.of("size", 13, "lh", 17.55, "lines", 3, "mt", 10,
                                 "color", c.fast ? warn : t.pal.label2), c.summary) : null));
     }
+
+    /**
+     * The meter's fill as One UI draws it: a capsule whose fill's edge ripples (WaveEdge), calm,
+     * or fast and spiky when usage is accelerated. Still when Android asks for reduced motion.
+     */
+    private static final Comp WaveBar = p -> {
+        boolean still = p.b("still");
+        boolean fast = p.b("fast");
+        State<Float> phase = R.useState(0f);
+        R.useEffect(R.deps(still, fast), () -> {
+            if (still) {
+                return () -> U;
+            }
+            Function0<Unit> stop = Ticker.tick(dt -> {
+                phase.set(WaveEdge.phaseAt(System.nanoTime() / 1_000_000L, fast));
+                return true;
+            });
+            return () -> {
+                stop.invoke();
+                return U;
+            };
+        });
+        double v = p.d("v", 0.0);
+        float ph = phase.get();
+        return Draw(P.of("h", WAVE_H, "mt", 12, "v", v, "ph", ph, "fill", p.s("fill"),
+                "track", p.s("track"), "draw", (NodeDraw) (cv, w, h, n, ax, ay) -> {
+                    double r = Math.min(12, h / 2);
+                    cv.drawRRect(Sk.rrect(0, 0, w, h, r), Sk.paint(Sk.color(n.props.s("track"))));
+                    double val = n.props.d("v", 0.0);
+                    if (val <= 0) {
+                        return;
+                    }
+                    float edge = (float) (w * val);
+                    float hh = (float) h;
+                    StringBuilder d = new StringBuilder("M 0 0 L ").append(edge).append(" 0 ");
+                    if (still) {
+                        d.append("L ").append(edge).append(' ').append(hh).append(' ');
+                    } else {
+                        int steps = WaveEdge.steps(fast);
+                        for (int i = 1; i <= steps; i++) {
+                            d.append("L ").append(WaveEdge.x(edge, i, hh, ph, 0f, fast, 1f)).append(' ')
+                                    .append(WaveEdge.y(i, hh, fast)).append(' ');
+                        }
+                    }
+                    d.append("L 0 ").append(hh).append(" Z");
+                    org.jetbrains.skia.Path path = Sk.INSTANCE.svg(d.toString());
+                    if (path == null) {
+                        return;
+                    }
+                    cv.save();
+                    cv.clipRRect(Sk.rrect(0, 0, w, h, r), true);
+                    cv.drawPath(path, Sk.paint(Sk.color(n.props.s("fill"))));
+                    cv.restore();
+                }));
+    };
+
+    /** The wave meter's height: tall enough for One UI's wave to read. */
+    private static final double WAVE_H = 40;
 
     private static String tile(String color) {
         return color != null ? color : ACCENT;

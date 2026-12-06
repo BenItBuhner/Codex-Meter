@@ -228,6 +228,15 @@ final class ExpressiveMotion {
      * last showed under {@code key} (or from empty the first time), so a refresh visibly moves it.
      */
     static void fill(ExpressiveWave bar, String key, double fraction) {
+        fill(bar, bar::setFraction, key, fraction);
+    }
+
+    /** {@link #fill} for the One UI wave meter. */
+    static void fill(WaveMeterView bar, String key, double fraction) {
+        fill(bar, bar::setFraction, key, fraction);
+    }
+
+    private static void fill(View bar, java.util.function.DoubleConsumer set, String key, double fraction) {
         float to = (float) Math.max(0, Math.min(1, fraction));
         Float last = key == null ? null : SHOWN_FRACTIONS.get(key);
         if (key != null) {
@@ -235,16 +244,16 @@ final class ExpressiveMotion {
         }
         float from = last != null ? last : 0f;
         if (ReducedMotion.isRequested(bar.getContext()) || from == to) {
-            bar.setFraction(to);
+            set.accept(to);
             return;
         }
-        bar.setFraction(from);
+        set.accept(from);
         android.animation.ValueAnimator anim = android.animation.ValueAnimator.ofFloat(from, to);
         anim.setStartDelay(120);
         anim.setDuration(SLOW_SPATIAL.duration());
         anim.setInterpolator(SLOW_SPATIAL);
         // the spring may overshoot a little past full or below empty; setFraction clamps it
-        anim.addUpdateListener(a -> bar.setFraction((float) a.getAnimatedValue()));
+        anim.addUpdateListener(a -> set.accept((float) a.getAnimatedValue()));
         anim.start();
     }
 
