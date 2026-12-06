@@ -927,6 +927,22 @@ public final class CodexGlass {
         return meter(c, t, p.s("key"), phase.get());
     };
 
+    /** An iPhone system color in its dark-mode tone, as iOS switches them. */
+    private static String iosAccent(String color, boolean dark) {
+        if (color == null) {
+            return dark ? "#0a84ff" : "#007aff";
+        }
+        if (!dark) {
+            return color;
+        }
+        switch (color) {
+            case "#00c7be": return "#63e6e2";
+            case "#5856d6": return "#5e5ce6";
+            case "#007aff": return "#0a84ff";
+            default: return color;
+        }
+    }
+
     /** A color at a share of its opacity. */
     private static float[] alpha(String hex, double share) {
         float[] rgba = Sk.color(hex).clone();
@@ -936,20 +952,18 @@ public final class CodexGlass {
 
     private static El meter(GlassModel.Card c, KTheme t, String key, float phase) {
         boolean dark = "dark".equals(t.scheme);
-        String fill = c.remaining <= 0.1 ? (dark ? "#ff453a" : "#ff3b30")
-                : c.remaining <= 0.25 ? (dark ? "#ff9f0a" : "#ff9500")
-                : (dark ? "#30d158" : "#34c759");
         String warn = dark ? "#ff9f0a" : "#c93400";
         double v = Math.max(0, Math.min(1, c.remaining));
         boolean pace = c.pace != null && !c.pace.isEmpty();
         boolean fast = c.fast;
-        boolean still = c.still;
-        // As One UI: a soft fill in the meter's color, or the warning color over a warning track.
-        float[] waveFill = fast ? alpha(dark ? "#ff9f0a" : "#ff9500", dark ? 0.42 : 0.36)
-                : alpha(fill, dark ? 0.30 : 0.22);
-        float[] waveTrack = fast ? alpha(dark ? "#ff9f0a" : "#ff9500", dark ? 0.16 : 0.12) : null;
+        // The iPhone app's colors: the card's accent (orange when usage is accelerated) over a
+        // track of that accent at 16%, as the iPhone ring draws it, with the fill strong enough to
+        // read as the meter while the text on it stays legible.
+        String accent = fast ? (dark ? "#ff9f0a" : "#ff9500") : iosAccent(c.color, dark);
+        float[] waveFill = alpha(accent, dark ? 0.62 : 0.55);
+        float[] waveTrack = alpha(accent, 0.16);
         BoxDraw wave = (cv, w, h) -> {
-            if (waveTrack != null) {
+            {
                 cv.drawRect(org.jetbrains.skia.Rect.makeXYWH(0f, 0f, (float) w, (float) h), Sk.paint(waveTrack));
             }
             if (v <= 0) {
@@ -958,9 +972,8 @@ public final class CodexGlass {
             float edge = (float) (w * v);
             float hh = (float) h;
             StringBuilder d = new StringBuilder("M 0 0 L ").append(edge).append(" 0 ");
-            if (still) {
-                d.append("L ").append(edge).append(' ').append(hh).append(' ');
-            } else {
+            {
+                // reduced motion keeps the wave's shape, just without moving it
                 int steps = WaveEdge.steps(fast);
                 for (int i = 1; i <= steps; i++) {
                     d.append("L ").append(WaveEdge.x(edge, i, hh, phase, 0f, fast, 1f)).append(' ')

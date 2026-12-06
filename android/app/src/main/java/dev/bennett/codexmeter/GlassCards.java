@@ -374,7 +374,8 @@ final class GlassCards {
         c.remaining = percent / 100.0;
         boolean daily = window.windowSeconds >= 86_400L;
         c.icon = daily ? "calendar" : "clock";
-        c.color = daily ? "#5856d6" : "#007aff";
+        // The iPhone app's meter accents: mint 5-hour, indigo weekly, blue monthly.
+        c.color = window.windowSeconds >= 2_000_000L ? "#007aff" : daily ? "#5856d6" : "#00c7be";
         c.detail = detail;
         UsagePace.Assessment pace = UsagePacePreferences.assess(a, provider, snapshot, window, now);
         String estimate = UsageFormat.estimatedRemaining(pace);

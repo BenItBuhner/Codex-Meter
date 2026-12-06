@@ -268,36 +268,36 @@ final class ExpressiveCards {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.bottomMargin = Ui.dp(this.ctx, 6);
         amount.addView(left, lp);
+        if (c.paceLabel != null && c.pace != null) {
+            // the pace sits at the end of this row, so every meter card keeps one height
+            TextView paceText = text(c.pace, R.attr.textAppearanceTitleMedium,
+                    c.fast ? R.attr.colorOnErrorContainer : R.attr.colorOnSurface);
+            weight(paceText, 600);
+            paceText.setGravity(Gravity.END);
+            paceText.setContentDescription(c.paceLabel + " " + c.pace);
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, -2, 1f);
+            pl.bottomMargin = Ui.dp(this.ctx, 6);
+            amount.addView(paceText, pl);
+        }
         amount.setContentDescription(c.title + ", " + c.value + " left");
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
         ap.topMargin = Ui.dp(this.ctx, 10);
         body.addView(amount, ap);
 
-        // One UI's wave card behind the meter, in this design's colors: primary container, or the
-        // error color over an error container when usage is accelerated.
+        // One UI's wave card behind the meter, in this design's own tonal colors, solid as One UI
+        // draws it: primary container, or error container over a light error track when usage is
+        // accelerated.
         boolean fast = c.fast;
+        int card = cardColor();
+        int err = color(R.attr.colorError);
         WaveFillDrawable wave = new WaveFillDrawable(this.ctx,
-                fast ? (color(R.attr.colorError) & 0x00ffffff) | 0x4d000000
-                        : (color(R.attr.colorPrimary) & 0x00ffffff) | (this.dark ? 0x3d000000 : 0x2e000000),
-                fast ? color(R.attr.colorErrorContainer) : 0, fast);
+                color(fast ? R.attr.colorErrorContainer : R.attr.colorPrimaryContainer),
+                fast ? androidx.core.graphics.ColorUtils.blendARGB(card, err, this.dark ? 0.16f : 0.10f) : 0,
+                fast);
         body.setBackground(wave);
         ExpressiveMotion.fill(body, wave, this.motionKey == null ? null : this.motionKey + "/" + c.title,
                 c.remaining);
 
-        if (c.paceLabel != null && c.pace != null) {
-            TextView pill = text(c.paceLabel + " · " + c.pace, R.attr.textAppearanceLabelLarge,
-                    c.fast ? R.attr.colorOnErrorContainer : R.attr.colorOnSecondaryContainer);
-            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setCornerRadius(Ui.dp(this.ctx, 16));
-            bg.setColor(color(c.fast ? R.attr.colorErrorContainer : R.attr.colorSecondaryContainer));
-            pill.setBackground(bg);
-            int px = Ui.dp(this.ctx, 12);
-            int py = Ui.dp(this.ctx, 6);
-            pill.setPadding(px, py, px, py);
-            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-2, -2);
-            pp.topMargin = Ui.dp(this.ctx, 14);
-            body.addView(pill, pp);
-        }
         line(body, c.summary, R.attr.textAppearanceBodySmall,
                 R.attr.colorOnSurfaceVariant, 8);
     }

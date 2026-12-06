@@ -57,13 +57,12 @@ final class WaveFillDrawable extends Drawable {
         }
         if (this.fraction > 0f) {
             float edge = w * this.fraction;
-            float phase = WaveEdge.phaseAt(SystemClock.uptimeMillis(), this.warning);
+            // reduced motion keeps the wave's shape, just holds it still
+            float phase = this.moving ? WaveEdge.phaseAt(SystemClock.uptimeMillis(), this.warning) : 0f;
             this.path.reset();
             this.path.moveTo(0, 0);
             this.path.lineTo(edge, 0);
-            if (!this.moving) {
-                this.path.lineTo(edge, h);
-            } else {
+            {
                 int steps = WaveEdge.steps(this.warning);
                 for (int i = 1; i <= steps; i++) {
                     this.path.lineTo(WaveEdge.x(edge, i, h, phase, 0f, this.warning, this.density),
