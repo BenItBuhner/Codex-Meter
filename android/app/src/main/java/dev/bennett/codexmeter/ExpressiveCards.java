@@ -239,8 +239,8 @@ final class ExpressiveCards {
     }
 
     /**
-     * A usage window: its name and reset time on one line, what's left in large type, the wavy
-     * bar, and the pace as a tonal pill (error colors when it runs out early).
+     * A usage window: its name and reset time on one line, what's left in large type over One UI's
+     * wave card, and the pace as a tonal pill (error colors when it runs out early).
      */
     private void meter(LinearLayout body, GlassModel.Card c) {
         LinearLayout top = new LinearLayout(this.ctx);
@@ -271,14 +271,16 @@ final class ExpressiveCards {
         ap.topMargin = Ui.dp(this.ctx, 10);
         body.addView(amount, ap);
 
-        WaveMeterView bar = new WaveMeterView(this.ctx,
-                color(c.fast || empty ? R.attr.colorError : R.attr.colorPrimary),
-                color(c.fast || empty ? R.attr.colorErrorContainer : R.attr.colorSecondaryContainer),
-                c.fast);
-        ExpressiveMotion.fill(bar, this.motionKey == null ? null : this.motionKey + "/" + c.title, c.remaining);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
-        bp.topMargin = Ui.dp(this.ctx, 12);
-        body.addView(bar, bp);
+        // One UI's wave card behind the meter, in this design's colors: primary container, or the
+        // error color over an error container when usage is accelerated.
+        boolean fast = c.fast;
+        WaveFillDrawable wave = new WaveFillDrawable(this.ctx,
+                fast ? (color(R.attr.colorError) & 0x00ffffff) | 0x4d000000
+                        : color(R.attr.colorPrimaryContainer),
+                fast ? color(R.attr.colorErrorContainer) : 0, fast);
+        body.setBackground(wave);
+        ExpressiveMotion.fill(body, wave, this.motionKey == null ? null : this.motionKey + "/" + c.title,
+                c.remaining);
 
         if (c.paceLabel != null && c.pace != null) {
             TextView pill = text(c.paceLabel + " · " + c.pace, R.attr.textAppearanceLabelLarge,

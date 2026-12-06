@@ -40,6 +40,7 @@ import com.benitbuhner.glasse.ui.Haptic;
 import com.benitbuhner.glasse.ui.Host;
 import com.benitbuhner.glasse.ui.RailButton;
 import com.benitbuhner.glasse.ui.TabView;
+import com.benitbuhner.glasse.kit.BoxDraw;
 import com.benitbuhner.glasse.kit.Comp;
 import com.benitbuhner.glasse.core.GlassStyles;
 import com.benitbuhner.glasse.kit.El;
@@ -735,7 +736,7 @@ public final class CodexGlass {
     private static El card(GlassModel.Card c, KTheme t, String key) {
         switch (c.kind) {
             case METER:
-                return meter(c, t, key);
+                return R.h(WaveMeter, P.of("key", key, "card", c, "theme", t));
             case BALANCE:
                 return ListSection(P.of("key", key, "header", c.title, "footer", c.detail),
                         ListRow(P.of("h", balanceHeight(c.summary), "icon", c.icon, "color", tile(c.color),
@@ -899,53 +900,16 @@ public final class CodexGlass {
     }
 
     /**
-     * A usage window: its name and reset time, what's left in large type with a ring gauge, a
-     * capsule bar, and the pace as a row of its own (orange when it runs out early).
+     * A usage window, with One UI's wave card behind it: the card fills from the left to what's
+     * left, and the fill's edge ripples (WaveEdge), calm, or fast and spiky when usage is
+     * accelerated, exactly as One UI's card does, in Liquid Glass's own colors. Still when Android
+     * asks for reduced motion.
      */
-    private static El meter(GlassModel.Card c, KTheme t, String key) {
-        boolean dark = "dark".equals(t.scheme);
-        String fill = c.remaining <= 0.1 ? (dark ? "#ff453a" : "#ff3b30")
-                : c.remaining <= 0.25 ? (dark ? "#ff9f0a" : "#ff9500")
-                : (dark ? "#30d158" : "#34c759");
-        String warn = dark ? "#ff9f0a" : "#c93400";
-        double v = Math.max(0, Math.min(1, c.remaining));
-        boolean pace = c.pace != null && !c.pace.isEmpty();
-        return ListSection(P.of("key", key),
-                ListPad(P.of("padY", 16),
-                        Row(P.of("gap", 10),
-                                Box(P.of("w", 30, "h", 30, "r", 8, "bg", tile(c.color), "align", "center",
-                                        "justify", "center"),
-                                        Icon(P.of("name", c.icon, "size", 19, "color", "#fff"))),
-                                Text(P.of("flex", 1, "size", 17, "weight", 600, "ls", -0.34, "lines", 1,
-                                        "color", t.pal.label), c.title),
-                                c.detail != null ? Text(P.of("size", 15, "ls", -0.2, "lines", 1,
-                                        "color", t.pal.label2), c.detail) : null),
-                        Row(P.of("mt", 12, "align", "end", "gap", 6),
-                                Text(P.of("size", 34, "weight", 700, "ls", -1.19, "lh", 38.08, "tabular", true,
-                                        "color", t.pal.label), c.value),
-                                Text(P.of("flex", 1, "size", 17, "ls", -0.34, "mb", 5, "color", t.pal.label2),
-                                        "left")),
-                        R.h(WaveBar, P.of("v", v, "fill", c.fast ? warn : fill,
-                                "track", c.fast ? (dark ? "#3a2a12" : "#ffe8cc") : t.pal.fill,
-                                "fast", c.fast, "still", c.still)),
-                        pace ? Row(P.of("mt", 14, "gap", 8, "align", "center"),
-                                Icon(P.of("name", c.fast ? "bolt" : "waveform", "size", 15,
-                                        "color", c.fast ? warn : t.pal.label2)),
-                                Text(P.of("flex", 1, "size", 15, "ls", -0.2, "lines", 1,
-                                        "color", c.fast ? warn : t.pal.label2), c.paceLabel),
-                                Text(P.of("size", 15, "weight", 600, "ls", -0.2, "lines", 1, "tabular", true,
-                                        "color", c.fast ? warn : t.pal.label), c.pace)) : null,
-                        !pace && c.summary != null ? Text(P.of("size", 13, "lh", 17.55, "lines", 3, "mt", 10,
-                                "color", c.fast ? warn : t.pal.label2), c.summary) : null));
-    }
-
-    /**
-     * The meter's fill as One UI draws it: a capsule whose fill's edge ripples (WaveEdge), calm,
-     * or fast and spiky when usage is accelerated. Still when Android asks for reduced motion.
-     */
-    private static final Comp WaveBar = p -> {
-        boolean still = p.b("still");
-        boolean fast = p.b("fast");
+    private static final Comp WaveMeter = p -> {
+        GlassModel.Card c = (GlassModel.Card) p.get("card");
+        KTheme t = (KTheme) p.get("theme");
+        boolean still = c.still;
+        boolean fast = c.fast;
         State<Float> phase = R.useState(0f);
         R.useEffect(R.deps(still, fast), () -> {
             if (still) {
@@ -960,42 +924,80 @@ public final class CodexGlass {
                 return U;
             };
         });
-        double v = p.d("v", 0.0);
-        float ph = phase.get();
-        return Draw(P.of("h", WAVE_H, "mt", 12, "v", v, "ph", ph, "fill", p.s("fill"),
-                "track", p.s("track"), "draw", (NodeDraw) (cv, w, h, n, ax, ay) -> {
-                    double r = Math.min(12, h / 2);
-                    cv.drawRRect(Sk.rrect(0, 0, w, h, r), Sk.paint(Sk.color(n.props.s("track"))));
-                    double val = n.props.d("v", 0.0);
-                    if (val <= 0) {
-                        return;
-                    }
-                    float edge = (float) (w * val);
-                    float hh = (float) h;
-                    StringBuilder d = new StringBuilder("M 0 0 L ").append(edge).append(" 0 ");
-                    if (still) {
-                        d.append("L ").append(edge).append(' ').append(hh).append(' ');
-                    } else {
-                        int steps = WaveEdge.steps(fast);
-                        for (int i = 1; i <= steps; i++) {
-                            d.append("L ").append(WaveEdge.x(edge, i, hh, ph, 0f, fast, 1f)).append(' ')
-                                    .append(WaveEdge.y(i, hh, fast)).append(' ');
-                        }
-                    }
-                    d.append("L 0 ").append(hh).append(" Z");
-                    org.jetbrains.skia.Path path = Sk.INSTANCE.svg(d.toString());
-                    if (path == null) {
-                        return;
-                    }
-                    cv.save();
-                    cv.clipRRect(Sk.rrect(0, 0, w, h, r), true);
-                    cv.drawPath(path, Sk.paint(Sk.color(n.props.s("fill"))));
-                    cv.restore();
-                }));
+        return meter(c, t, p.s("key"), phase.get());
     };
 
-    /** The wave meter's height: tall enough for One UI's wave to read. */
-    private static final double WAVE_H = 40;
+    /** A color at a share of its opacity. */
+    private static float[] alpha(String hex, double share) {
+        float[] rgba = Sk.color(hex).clone();
+        rgba[3] = (float) (rgba[3] * share);
+        return rgba;
+    }
+
+    private static El meter(GlassModel.Card c, KTheme t, String key, float phase) {
+        boolean dark = "dark".equals(t.scheme);
+        String fill = c.remaining <= 0.1 ? (dark ? "#ff453a" : "#ff3b30")
+                : c.remaining <= 0.25 ? (dark ? "#ff9f0a" : "#ff9500")
+                : (dark ? "#30d158" : "#34c759");
+        String warn = dark ? "#ff9f0a" : "#c93400";
+        double v = Math.max(0, Math.min(1, c.remaining));
+        boolean pace = c.pace != null && !c.pace.isEmpty();
+        boolean fast = c.fast;
+        boolean still = c.still;
+        // As One UI: a soft fill in the meter's color, or the warning color over a warning track.
+        float[] waveFill = fast ? alpha(dark ? "#ff9f0a" : "#ff9500", dark ? 0.42 : 0.36)
+                : alpha(fill, dark ? 0.30 : 0.22);
+        float[] waveTrack = fast ? alpha(dark ? "#ff9f0a" : "#ff9500", dark ? 0.16 : 0.12) : null;
+        BoxDraw wave = (cv, w, h) -> {
+            if (waveTrack != null) {
+                cv.drawRect(org.jetbrains.skia.Rect.makeXYWH(0f, 0f, (float) w, (float) h), Sk.paint(waveTrack));
+            }
+            if (v <= 0) {
+                return;
+            }
+            float edge = (float) (w * v);
+            float hh = (float) h;
+            StringBuilder d = new StringBuilder("M 0 0 L ").append(edge).append(" 0 ");
+            if (still) {
+                d.append("L ").append(edge).append(' ').append(hh).append(' ');
+            } else {
+                int steps = WaveEdge.steps(fast);
+                for (int i = 1; i <= steps; i++) {
+                    d.append("L ").append(WaveEdge.x(edge, i, hh, phase, 0f, fast, 1f)).append(' ')
+                            .append(WaveEdge.y(i, hh, fast)).append(' ');
+                }
+            }
+            d.append("L 0 ").append(hh).append(" Z");
+            org.jetbrains.skia.Path path = Sk.INSTANCE.svg(d.toString());
+            if (path != null) {
+                cv.drawPath(path, Sk.paint(waveFill));
+            }
+        };
+        return ListSection(P.of("key", key),
+                Box(P.of("padY", 16, "padX", 16, "draw", wave, "v", v, "ph", phase),
+                        Row(P.of("gap", 10),
+                                Box(P.of("w", 30, "h", 30, "r", 8, "bg", tile(c.color), "align", "center",
+                                        "justify", "center"),
+                                        Icon(P.of("name", c.icon, "size", 19, "color", "#fff"))),
+                                Text(P.of("flex", 1, "size", 17, "weight", 600, "ls", -0.34, "lines", 1,
+                                        "color", t.pal.label), c.title),
+                                c.detail != null ? Text(P.of("size", 15, "ls", -0.2, "lines", 1,
+                                        "color", t.pal.label2), c.detail) : null),
+                        Row(P.of("mt", 12, "align", "end", "gap", 6),
+                                Text(P.of("size", 34, "weight", 700, "ls", -1.19, "lh", 38.08, "tabular", true,
+                                        "color", t.pal.label), c.value),
+                                Text(P.of("flex", 1, "size", 17, "ls", -0.34, "mb", 5, "color", t.pal.label2),
+                                        "left")),
+                        pace ? Row(P.of("mt", 14, "gap", 8, "align", "center"),
+                                Icon(P.of("name", c.fast ? "bolt" : "waveform", "size", 15,
+                                        "color", c.fast ? warn : t.pal.label2)),
+                                Text(P.of("flex", 1, "size", 15, "ls", -0.2, "lines", 1,
+                                        "color", c.fast ? warn : t.pal.label2), c.paceLabel),
+                                Text(P.of("size", 15, "weight", 600, "ls", -0.2, "lines", 1, "tabular", true,
+                                        "color", c.fast ? warn : t.pal.label), c.pace)) : null,
+                        !pace && c.summary != null ? Text(P.of("size", 13, "lh", 17.55, "lines", 3, "mt", 10,
+                                "color", c.fast ? warn : t.pal.label2), c.summary) : null));
+    }
 
     private static String tile(String color) {
         return color != null ? color : ACCENT;

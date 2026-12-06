@@ -231,9 +231,9 @@ final class ExpressiveMotion {
         fill(bar, bar::setFraction, key, fraction);
     }
 
-    /** {@link #fill} for the One UI wave meter. */
-    static void fill(WaveMeterView bar, String key, double fraction) {
-        fill(bar, bar::setFraction, key, fraction);
+    /** {@link #fill} for the One UI wave card behind {@code host}. */
+    static void fill(View host, WaveFillDrawable wave, String key, double fraction) {
+        fill(host, wave::setFraction, key, fraction);
     }
 
     private static void fill(View bar, java.util.function.DoubleConsumer set, String key, double fraction) {
