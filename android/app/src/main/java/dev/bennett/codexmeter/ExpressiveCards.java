@@ -247,7 +247,8 @@ final class ExpressiveCards {
     private void meter(LinearLayout body, GlassModel.Card c) {
         LinearLayout top = new LinearLayout(this.ctx);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name = text(c.title, R.attr.textAppearanceTitleMediumEmphasized, R.attr.colorOnSurface);
+        TextView name = text(c.title, R.attr.textAppearanceTitleMediumEmphasized,
+                c.fast ? R.attr.colorOnErrorContainer : R.attr.colorOnPrimaryContainer);
         weight(name, 560);
         top.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
         if (c.detail != null && !c.detail.isEmpty()) {
@@ -260,11 +261,12 @@ final class ExpressiveCards {
         amount.setGravity(Gravity.BOTTOM);
         boolean empty = c.remaining <= 0.001;
         TextView value = text(c.value, R.attr.textAppearanceDisplayMediumEmphasized,
-                empty ? R.attr.colorError : R.attr.colorOnSurface);
+                empty ? R.attr.colorError : c.fast ? R.attr.colorOnErrorContainer : R.attr.colorOnPrimaryContainer);
         weight(value, 600);
         value.setIncludeFontPadding(false);
         amount.addView(value, new LinearLayout.LayoutParams(-2, -2));
-        TextView left = text(" left", R.attr.textAppearanceTitleMedium, R.attr.colorOnSurfaceVariant);
+        TextView left = text(" left", R.attr.textAppearanceTitleMedium,
+                c.fast ? R.attr.colorOnErrorContainer : R.attr.colorOnPrimaryContainer);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.bottomMargin = Ui.dp(this.ctx, 6);
         amount.addView(left, lp);
