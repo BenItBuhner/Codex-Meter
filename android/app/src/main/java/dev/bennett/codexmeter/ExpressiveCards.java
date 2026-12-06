@@ -63,6 +63,8 @@ final class ExpressiveCards {
         LinearLayout body = card.findViewById(R.id.expressive_card_body);
         switch (c.kind) {
             case METER:
+                // the wave fills the whole card, so keep it inside the card's rounded corners
+                card.setClipToOutline(true);
                 meter(body, c);
                 break;
             case HISTORY:
@@ -276,7 +278,7 @@ final class ExpressiveCards {
         boolean fast = c.fast;
         WaveFillDrawable wave = new WaveFillDrawable(this.ctx,
                 fast ? (color(R.attr.colorError) & 0x00ffffff) | 0x4d000000
-                        : color(R.attr.colorPrimaryContainer),
+                        : (color(R.attr.colorPrimary) & 0x00ffffff) | (this.dark ? 0x3d000000 : 0x2e000000),
                 fast ? color(R.attr.colorErrorContainer) : 0, fast);
         body.setBackground(wave);
         ExpressiveMotion.fill(body, wave, this.motionKey == null ? null : this.motionKey + "/" + c.title,
