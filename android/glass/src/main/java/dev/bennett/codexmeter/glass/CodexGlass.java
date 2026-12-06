@@ -1305,11 +1305,19 @@ public final class CodexGlass {
             body.add(searchResults(src, query.trim(), push, t));
         } else {
             for (int s = 0; s < page.sections.size(); s++) {
+                if (page.sections.get(s) == page.pinnedSection) continue;
                 El section = section(page.sections.get(s), id, src, push, t, "s" + s, p.b("editing"));
                 if (section != null) {
                     body.add(section);
                 }
             }
+        }
+        if (page.pinnedSection != null) {
+            El fixed = section(page.pinnedSection, id, src, push, t, "pinned", false);
+            return Box(P.of("flex", 1, "padT", t.T + 64),
+                    Box(P.of("padX", readablePad(t.W)), fixed),
+                    GlassScrollView(P.of("flex", 1, "padX", readablePad(t.W), "tail", 60,
+                            "onScroll", p.get("onScroll")), body.toArray()));
         }
         if (page.onRefresh != null) {
             // Page with pull to refresh: the same scroll view, top and readable width as Page
@@ -1430,6 +1438,28 @@ public final class CodexGlass {
                         "items", items, "width", 280)));
     };
 
+    private static final Comp WidgetPreviewControls = p -> {
+        GlassModel.Row row = p.g("row");
+        State<Boolean> open = R.useState(false);
+        List<PopupItem> sizes = new ArrayList<>();
+        for (int i = 0; i < row.entries.length; i++) {
+            int index = i;
+            sizes.add(new PopupItem(row.entries[i]).checked(i == row.selected)
+                    .onSelect(() -> row.onChoose.on(index)));
+        }
+        return R.frag(
+                Row(P.of("h", 48, "align", "center", "gap", 8, "padX", 8),
+                        GlassButton(P.of("label", row.entries[row.selected], "onPress",
+                                (Runnable) () -> open.set(true))),
+                        Box(P.of("flex", 1)),
+                        GlassButton(P.of("label", row.previewPinned ? "Unpin" : "Pin",
+                                "onPress", row.onPinPreview)),
+                        GlassButton(P.of("label", row.previewExpanded ? "Hide" : "Show",
+                                "onPress", row.onTogglePreview))),
+                GlassPopupMenu(P.of("open", open.get(), "onClose", (Runnable) () -> open.set(false),
+                        "items", sizes, "width", 200)));
+    };
+
     private static El row(GlassModel.Row r, String pageId, GlassSource src, OnStr push, KTheme t) {
         return row(r, pageId, src, push, t, null);
     }
@@ -1505,6 +1535,12 @@ public final class CodexGlass {
                         ? Img(P.of("key", key, "src", GlassImages.of(r.image), "h", r.imageHeight, "fit", "cover"))
                         : ListPad(P.of("key", key, "padY", 16),
                                 Img(P.of("src", GlassImages.of(r.image), "h", r.imageHeight, "fit", "contain")));
+                if (r.onPress != null) {
+                    el = Box(P.of("key", key, "onPress", r.onPress, "accessibilityLabel", r.title), el);
+                }
+                break;
+            case WIDGET_PREVIEW_CONTROLS:
+                el = R.h(WidgetPreviewControls, P.of("key", key, "row", r));
                 break;
             case FIELD: {
                 OnStr typed = text -> {

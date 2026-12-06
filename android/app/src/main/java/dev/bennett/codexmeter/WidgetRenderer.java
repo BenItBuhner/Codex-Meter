@@ -251,13 +251,13 @@ public final class WidgetRenderer {
         return bundle == null ? 0 : bundle.getInt(key, 0);
     }
 
-    private static int currentWidth(Context context, Bundle bundle) {
+    static int currentWidth(Context context, Bundle bundle) {
         int minSize = option(bundle, "appWidgetMinWidth");
         int maxSize = option(bundle, "appWidgetMaxWidth");
         return (context == null || context.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE) ? minSize > 0 ? minSize : maxSize : maxSize > 0 ? maxSize : minSize;
     }
 
-    private static int currentHeight(Context context, Bundle bundle) {
+    static int currentHeight(Context context, Bundle bundle) {
         int minSize = option(bundle, "appWidgetMinHeight");
         int maxSize = option(bundle, "appWidgetMaxHeight");
         return (context == null || context.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE) ? maxSize > 0 ? maxSize : minSize : minSize > 0 ? minSize : maxSize;
