@@ -20,6 +20,7 @@ final class GlassUpdateScreen extends GlassScreens.Screen {
     private double progress = -1;
     private String status;
     private boolean statusError;
+    private boolean notesOpen;
 
     GlassUpdateScreen(GlassScreens screens) {
         super(screens);
@@ -172,10 +173,20 @@ final class GlassUpdateScreen extends GlassScreens.Screen {
             card.fast = statusError;
         }
         page.sections.add(GlassScreens.cards(card));
-        if (!release.notes.isEmpty()) {
-            Card notes = GlassScreens.note(null, GlassScreens.plainNotes(release.notes));
-            notes.detail = "What’s new";
-            page.sections.add(GlassScreens.cards(notes));
+        List<ReleaseNotes.Group> notes = ReleaseNotes.parse(release.notes, ReleaseNotes.PLATFORM);
+        if (!notes.isEmpty()) {
+            Section section = GlassScreens.section(null);
+            Row row = GlassScreens.row(Row.Kind.LINK, "notes", "What’s new", null);
+            row.value = notesOpen ? "Hide" : ReleaseNotes.countLabel(notes);
+            row.onPress = () -> {
+                notesOpen = !notesOpen;
+                changed();
+            };
+            section.rows.add(row);
+            page.sections.add(section);
+            if (notesOpen) {
+                page.sections.add(GlassScreens.cards(GlassScreens.note(null, ReleaseNotes.text(notes))));
+            }
         }
         page.sections.add(historyButton());
         return page;

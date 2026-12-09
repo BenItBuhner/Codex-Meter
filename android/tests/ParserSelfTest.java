@@ -67,7 +67,6 @@ public final class ParserSelfTest {
         testText();
         testUpdateChannel();
         testReleaseChecksums();
-        testReleaseNotesMarkdown();
         testReleaseUpdatePolicy();
         testUpdateCheckFrequency();
         testDiagnosticSanitizer();
@@ -2533,52 +2532,6 @@ public final class ParserSelfTest {
         check(ReleaseIntegrity.expectedSha256(checksums + digest
                         + "  CodexMeter-2.2.0.apk\n", "CodexMeter-2.2.0.apk").isEmpty(),
                 "duplicate APK checksum rejected");
-    }
-
-    private static void testReleaseNotesMarkdown() {
-        String html = ReleaseNotesMarkdown.toHtml("### Fixed\n\n"
-                + "- Improved reset-duration contrast (#23).\n"
-                + "- Restored in-app update discovery (#24).\n\n"
-                + "### Development\n\n"
-                + "- Centralized production GitHub release URLs (#24).\n\n"
-                + "**Full Changelog**: https://github.com/example/Codex-Meter/compare/v2.2.0...v2.3.0 "
-                + "<!-- pragma: allowlist secret -->");
-        check(html.contains("<p><b>Fixed</b></p>"), "markdown heading rendered");
-        check(html.contains("<ul>"), "markdown list opened");
-        check(html.contains("<li>Improved reset-duration contrast (#23).</li>"),
-                "markdown bullet rendered");
-        check(html.contains("<li>Restored in-app update discovery (#24).</li>"),
-                "second markdown bullet rendered");
-        check(html.contains("<p><b>Development</b></p>"), "second markdown heading rendered");
-        check(html.contains("<b>Full Changelog</b>"), "markdown bold rendered");
-        check(html.contains("<a href=\"https://github.com/example/Codex-Meter/compare/v2.2.0...v2.3.0\">"),
-                "markdown autolink rendered");
-        check(!html.contains("pragma"), "html comments stripped from release notes");
-        check(!html.contains("###"), "raw heading markers removed");
-        check(!html.contains("- Improved"), "raw bullet markers removed");
-
-        String linked = ReleaseNotesMarkdown.toHtml("See [the release](https://github.com/example/x).");
-        check(linked.contains("<a href=\"https://github.com/example/x\">the release</a>"),
-                "markdown link rendered");
-        check(ReleaseNotesMarkdown.toHtml("").isEmpty(), "empty notes stay empty");
-        check(ReleaseNotesMarkdown.toHtml("[bad](javascript:alert(1))")
-                        .contains("javascript:alert(1)"),
-                "unsafe markdown links stay plain text");
-        check(!ReleaseNotesMarkdown.toHtml("[bad](javascript:alert(1))").contains("<a "),
-                "unsafe markdown links are not anchored");
-
-        String redactedNotes = "**Full Changelog**: https://github.com/[REDACTED]/Codex-Meter"
-                + "/compare/v2.6.9...v2.6.10";
-        String repaired = ReleaseNotesMarkdown.toHtml(redactedNotes);
-        String expectedHref = GitHubReleaseSource.REPOSITORY_URL
-                + "/compare/v2.6.9...v2.6.10";
-        check(repaired.contains("<a href=\"" + expectedHref + "\">"),
-                "redacted changelog owner rewritten to canonical repository");
-        check(!repaired.contains("[REDACTED]"),
-                "redacted changelog owner placeholder removed from rendered notes");
-        check(ReleaseNotesMarkdown.repairRedactedRepositoryLinks(redactedNotes)
-                        .startsWith("**Full Changelog**: " + GitHubReleaseSource.REPOSITORY_URL),
-                "redacted repository link repair is reusable");
     }
 
     private static void testReleaseUpdatePolicy() {

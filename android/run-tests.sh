@@ -87,7 +87,6 @@ javac -encoding UTF-8 -Xlint:all -Werror -cp "$JSON_JAR" -d "$OUT" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/GitHubReleaseParser.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/UpdateChannel.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ReleaseIntegrity.java" \
-  "$ROOT/app/src/main/java/dev/bennett/codexmeter/ReleaseNotesMarkdown.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ReleaseUpdatePolicy.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/UpdateCheckFrequency.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/DiagnosticSanitizer.java" \
@@ -122,6 +121,8 @@ javac -encoding UTF-8 -Xlint:all -Werror -cp "$JSON_JAR" -d "$OUT" \
   "$ROOT/tests/RefillGuardSelfTest.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ScrubClaim.java" \
   "$ROOT/tests/ScrubClaimSelfTest.java" \
+  "$ROOT/app/src/main/java/dev/bennett/codexmeter/ReleaseNotes.java" \
+  "$ROOT/tests/ReleaseNotesSelfTest.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ProviderStatus.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ProviderStatusSources.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/StatusPollPolicy.java" \
@@ -148,6 +149,7 @@ java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.UsageRefillSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.ProviderEventsSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.RefillGuardSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.ScrubClaimSelfTest
+java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.ReleaseNotesSelfTest
 
 javac -encoding UTF-8 -Xlint:all -Werror -d "$OUT" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/DesignIds.java" \

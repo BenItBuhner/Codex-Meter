@@ -453,9 +453,9 @@ public sealed class SettingsPage : IPage
             if (release is not null)
             {
                 notes.SetTitle($"What's new in {release.Version.Normalized}");
-                var first = string.Join(" ", release.Notes.Split('\n').Select(l => l.Trim().TrimStart('#', '-', '*', ' ').Replace("**", ""))
-                    .Where(l => l.Length > 0).Take(2));
-                notes.SetSubtitle(first.Length > 200 ? first[..200] + "…" : first);
+                var lines = ReleaseNotes.Lines(release.Notes, "Linux");
+                notes.SetSubtitle(ReleaseNotes.CountLabel(lines.Count));
+                notes.SetTooltipText(lines.Count == 0 ? null : ReleaseNotes.Text(lines));
             }
             if (updater.CannotInstallReason is { } reason && updater.Status == UpdateStatus.Available) status.SetSubtitle(updater.StatusText + "\n" + reason);
         };

@@ -6,6 +6,7 @@
 
 - **Cursor is now Grok Build**, as SpaceX renamed it. Sign-ins, history and settings carry over. All platforms.
 - **Liquid Glass moves like iOS 26.4.** Menus open and close at an iPhone's pace, and content blurs progressively under the top and bottom bars as you scroll. Also brings Glassé's latest Duo column touch and hover work. Android.
+- **What's new is one tappable line.** It shows the number of changes and opens to a short list of only the changes for your device. All platforms.
 - **Priority's "Your name" and "Written summary" settings are gone.** They never showed anything. Android.
 - **Filip Bukovina is in the credits everywhere.** He built the iPhone and iPad app; About now lists him on Android, Windows and Linux too (it already did on iPhone and Mac), and the README has a Contributors section. Windows and Linux About now list every contributor. Android, Windows, Linux.
 

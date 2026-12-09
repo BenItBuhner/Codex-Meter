@@ -167,13 +167,9 @@ public final class ReleaseHistoryActivity extends AppCompatActivity {
             card.addView(irreversibleNote, irreversibleParams);
         }
 
-        if (!release.notes.isEmpty()) {
-            TextView notesHeading = Ui.text(this, "What’s new", 13, Ui.secondaryText(dark));
-            notesHeading.setTypeface(Ui.mediumTypeface(this));
-            LinearLayout.LayoutParams notesHeadingParams = new LinearLayout.LayoutParams(-1, -2);
-            notesHeadingParams.setMargins(0, 0, 0, Ui.dp(this, 8));
-            card.addView(notesHeading, notesHeadingParams);
-            card.addView(ReleaseNotesUi.create(this, release.notes, dark));
+        LinearLayout notes = ReleaseNotesUi.disclosure(this, release.notes, dark);
+        if (notes != null) {
+            card.addView(notes);
             LinearLayout.LayoutParams spacer = new LinearLayout.LayoutParams(-1, Ui.dp(this, 14));
             android.widget.Space space = new android.widget.Space(this);
             card.addView(space, spacer);

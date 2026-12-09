@@ -223,15 +223,13 @@ public final class UpdateActivity extends AppCompatActivity {
         }
         content.addView(card);
 
-        if (!release.notes.isEmpty()) {
-            TextView heading = Ui.text(this, "What’s new", 15, Ui.secondaryText(dark));
-            heading.setTypeface(Ui.mediumTypeface(this));
-            LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(-1, -2);
-            headingParams.setMargins(Ui.dp(this, 4), Ui.dp(this, 24), 0, Ui.dp(this, 10));
-            content.addView(heading, headingParams);
+        LinearLayout notes = ReleaseNotesUi.disclosure(this, release.notes, dark);
+        if (notes != null) {
             LinearLayout notesCard = Ui.card(this, dark);
-            notesCard.addView(ReleaseNotesUi.create(this, release.notes, dark));
-            content.addView(notesCard);
+            notesCard.addView(notes);
+            LinearLayout.LayoutParams notesParams = new LinearLayout.LayoutParams(-1, -2);
+            notesParams.setMargins(0, Ui.dp(this, 16), 0, 0);
+            content.addView(notesCard, notesParams);
         }
 
         Button history = Ui.button(this, "Release history", false, dark);
