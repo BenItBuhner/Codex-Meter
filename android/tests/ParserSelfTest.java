@@ -1335,11 +1335,15 @@ public final class ParserSelfTest {
 
     private static void testCelebrationDetection() {
         long firstFetch = 1_000_000L;
-        UsageSnapshot previous = snapshot(2, 1, 3600L, firstFetch);
+        UsageSnapshot previous = snapshot(8, 3, 3600L, firstFetch);
         UsageSnapshot earlyFull = snapshot(0, 0, 7200L, firstFetch + 1000L);
         int both = CelebrationDetector.detectUnexpectedRefills(previous, earlyFull);
         check(both == (CelebrationDetector.FIVE_HOUR | CelebrationDetector.WEEKLY),
-                "98% and 99% remaining refills both celebrate");
+                "92% and 97% remaining refills both celebrate");
+        UsageSnapshot barelyTouched = snapshot(2, 1, 3600L, firstFetch);
+        check(CelebrationDetector.detectUnexpectedRefills(barelyTouched, earlyFull) == 0,
+                "a point or two of wobble back to 0% is not a refill");
+        check(!RefillGuard.suspect(barelyTouched, earlyFull), "and it is saved without a hold");
 
         UsageSnapshot fullyUsed = snapshot(100, 50, 3600L, firstFetch);
         UsageSnapshot weeklyOnlyFull = snapshot(0, 0, 7200L, firstFetch + 2000L);

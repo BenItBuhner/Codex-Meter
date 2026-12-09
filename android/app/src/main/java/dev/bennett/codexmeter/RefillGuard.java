@@ -15,11 +15,22 @@ final class RefillGuard {
     private RefillGuard() {}
 
     /** How long after a suspect reading the provider is asked again. */
-    static final long CONFIRM_DELAY_MS = 45_000L;
+    static final long CONFIRM_DELAY_MS = 120_000L;
     /** A second reading this long after the first that still shows the refill confirms it. */
-    static final long MIN_CONFIRM_GAP_MS = 30_000L;
+    static final long MIN_CONFIRM_GAP_MS = 90_000L;
     /** A hold this old no longer confirms anything: the next suspect reading starts a new one. */
     static final long HOLD_EXPIRES_MS = 30L * 60L * 1000L;
+    /**
+     * A limit with less than this used that reads 0% again was never really touched: providers
+     * such as Antigravity wobble by a point or two. That is neither a refill to announce nor one to hold.
+     */
+    static final int MIN_REFILL_USED_PERCENT = 3;
+
+    /** True when a limit with real usage reads as untouched again. */
+    static boolean refilled(UsageWindow before, UsageWindow after) {
+        return before != null && after != null
+                && before.usedPercent >= MIN_REFILL_USED_PERCENT && after.usedPercent == 0;
+    }
 
     /**
      * True when {@code current} shows a limit refilled well before the reset time {@code previous}
@@ -44,7 +55,7 @@ final class RefillGuard {
 
     static boolean suspect(UsageSnapshot previous, UsageWindow before, UsageWindow after, long observedAt) {
         if (before == null || after == null) return false;
-        boolean refilled = before.usedPercent > 0 && after.usedPercent == 0;
+        boolean refilled = refilled(before, after);
         boolean back = before.windowSeconds > 0L && before.remainingPercent() <= 0 && after.remainingPercent() > 0;
         if (!refilled && !back) return false;
         long expected = CelebrationDetector.expectedResetMillis(previous, before);

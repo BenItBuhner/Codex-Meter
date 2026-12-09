@@ -105,7 +105,7 @@ nonisolated public enum CelebrationDetector {
         observedAt: Date
     ) -> Bool {
         guard let oldWindow, let newWindow else { return false }
-        guard oldWindow.usedPercent > 0, newWindow.usedPercent == 0 else { return false }
+        guard RefillGuard.refilled(before: oldWindow, after: newWindow) else { return false }
         guard let expectedReset = expectedResetDate(snapshot: previous, window: oldWindow) else {
             return false
         }

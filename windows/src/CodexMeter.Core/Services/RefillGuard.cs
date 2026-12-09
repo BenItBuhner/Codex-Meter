@@ -16,11 +16,20 @@ public static class RefillGuard
     /// <summary>A reset this close to its scheduled time is the scheduled reset, a little early.</summary>
     public static readonly TimeSpan OnTimeTolerance = TimeSpan.FromMinutes(5);
     /// <summary>How long after a held reading the provider is asked again.</summary>
-    public static readonly TimeSpan ConfirmDelay = TimeSpan.FromSeconds(45);
+    public static readonly TimeSpan ConfirmDelay = TimeSpan.FromSeconds(120);
     /// <summary>A second suspect reading this long after the first confirms the refill.</summary>
-    public static readonly TimeSpan MinConfirmGap = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan MinConfirmGap = TimeSpan.FromSeconds(90);
     /// <summary>A hold this old confirms nothing; the next suspect reading starts a new one.</summary>
     public static readonly TimeSpan HoldExpires = TimeSpan.FromMinutes(30);
+    /// <summary>
+    /// A limit with less than this used that reads 0% again was never really touched: providers such
+    /// as Antigravity wobble by a point or two. Neither a refill to announce nor one to hold.
+    /// </summary>
+    public const int MinRefillUsedPercent = 3;
+
+    /// <summary>True when a limit with real usage reads as untouched again.</summary>
+    public static bool Refilled(UsageWindow before, UsageWindow after) =>
+        before.UsedPercent >= MinRefillUsedPercent && after.UsedPercent == 0;
 
     /// <summary>What to do with a fresh reading, and the hold to keep for the next one.</summary>
     public readonly record struct Verdict(bool Hold, DateTimeOffset? HeldSince);
@@ -60,7 +69,7 @@ public static class RefillGuard
     public static bool Suspect(UsageSnapshot previous, UsageWindow? before, UsageWindow? after, DateTimeOffset observedAt)
     {
         if (before is null || after is null) return false;
-        var refilled = before.UsedPercent > 0 && after.UsedPercent == 0;
+        var refilled = Refilled(before, after);
         var back = before.WindowSeconds > 0 && before.RemainingPercent <= 0 && after.RemainingPercent > 0;
         if (!refilled && !back) return false;
         if (before.EffectiveResetDate(previous.FetchedAt) is not { } due) return back;

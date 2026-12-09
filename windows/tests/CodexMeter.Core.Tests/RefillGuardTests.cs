@@ -46,6 +46,15 @@ public class RefillGuardTests
     }
 
     [Fact]
+    public void WobbleOnAnUntouchedLimitIsNotARefill()
+    {
+        var before = Snapshot(FiveHour(2, Now.AddHours(3)), Now.AddMinutes(-5));
+        var after = Snapshot(FiveHour(0, Now.AddHours(5)), Now);
+        Assert.False(RefillGuard.Suspect(before, after));
+        Assert.True(RefillGuard.Suspect(Snapshot(FiveHour(3, Now.AddHours(3)), Now.AddMinutes(-5)), after));
+    }
+
+    [Fact]
     public void FlukeThatRevertsIsSavedWithNoAlert()
     {
         var before = Snapshot(FiveHour(60, Now.AddHours(3)), Now.AddMinutes(-5));
