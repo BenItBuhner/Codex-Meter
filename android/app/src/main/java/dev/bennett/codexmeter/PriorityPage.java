@@ -202,12 +202,7 @@ final class PriorityPage {
         if (PriorityPrefs.isViewEnabled(a)) {
             addModels(page, ModelDiscoveryStore.cardItems(a));
         }
-        List<PriorityView.Item> items = a.priorityItems();
-        for (PriorityView.Item item : items) {
-            if (item.kind == PriorityView.Kind.DOWNTIME || item.kind == PriorityView.Kind.PERFORMANCE_WARNING) {
-                page.alerts.add(item);
-            }
-        }
+        page.alerts.addAll(a.priorityItems());
         page.filter(a);
         return page;
     }

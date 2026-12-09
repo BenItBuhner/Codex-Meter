@@ -985,7 +985,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                             }
                         });
                     }
-                    refreshPrioritySummary(app);
                 });
             } catch (java.util.concurrent.RejectedExecutionException ignored) {
                 return;
@@ -1012,42 +1011,9 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 status = null;
             }
             facts.add(new PriorityView.ProviderFacts(p.displayName, status,
-                    ModelSpeedStore.slowdowns(this, p, now),
-                    ProviderPreferences.loadSnapshot(this, p)));
+                    ModelSpeedStore.slowdowns(this, p, now)));
         }
-        String pace = UsagePacePreferences.isEnabled(this)
-                ? UsagePacePreferences.getSensitivity(this) : UsagePace.OFF;
-        return PriorityView.build(facts, now, pace);
-    }
-
-    /** Asks for the optional written summary when it is on and due; never blocks the dashboard. */
-    private void refreshPrioritySummary(Context app) {
-        if (!PriorityPrefs.isViewEnabled(app) || !PrioritySummary.isEnabled(app)) {
-            return;
-        }
-        java.util.concurrent.atomic.AtomicReference<List<PriorityView.Item>> items =
-                new java.util.concurrent.atomic.AtomicReference<>();
-        java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(1);
-        runOnUiThread(() -> {
-            items.set(priorityItems());
-            ready.countDown();
-        });
-        try {
-            if (!ready.await(5, java.util.concurrent.TimeUnit.SECONDS) || items.get() == null
-                    || !PriorityView.needsAttention(items.get())) {
-                return;
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return;
-        }
-        if (PrioritySummary.refreshIfDue(app, items.get())) {
-            runOnUiThread(() -> {
-                if (!isFinishing() && !isDestroyed()) {
-                    rebuild();
-                }
-            });
-        }
+        return PriorityView.build(facts);
     }
 
     /**

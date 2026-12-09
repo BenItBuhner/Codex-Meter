@@ -113,7 +113,6 @@ javac -encoding UTF-8 -Xlint:all -Werror -cp "$JSON_JAR" -d "$OUT" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ModelDiscovery.java" \
   "$ROOT/tests/ModelDiscoverySelfTest.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/PriorityView.java" \
-  "$ROOT/app/src/main/java/dev/bennett/codexmeter/PrioritySummaryRules.java" \
   "$ROOT/tests/PriorityViewSelfTest.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/PriorityNote.java" \
   "$ROOT/tests/PriorityNoteSelfTest.java" \
