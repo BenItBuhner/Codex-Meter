@@ -41,9 +41,7 @@ import dev.oneuiproject.oneui.widget.CardItemView;
 import dev.oneuiproject.oneui.widget.RoundedLinearLayout;
 import dev.oneuiproject.oneui.widget.Separator;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class Ui {
-    /** The page header: large title, back button. Classic and One UI 9 pages implement it. */
     public interface Header {
         void setTitle(CharSequence title);
 
@@ -52,7 +50,6 @@ public final class Ui {
         void setBack(boolean back);
     }
 
-    /** Classic header: oneui-design's One UI 8 ToolbarLayout. */
     private static final class ClassicHeader implements Header {
         private final ToolbarLayout toolbar;
 
@@ -79,7 +76,6 @@ public final class Ui {
     public static final class Page {
         public final Header header;
         public final LinearLayout content;
-        /** Set only on One UI 9 pages. */
         public final OneUi9Page oneUi9;
 
         private Page(Header header, LinearLayout content, OneUi9Page oneUi9) {
@@ -134,11 +130,6 @@ public final class Ui {
         return installPage(activity, title, back, R.layout.activity_oneui_dashboard);
     }
 
-    /**
-     * Same page shell with a different classic layout, e.g. the dashboard with provider tabs.
-     * The One UI 9 design always uses its own shell ({@link OneUi9Page}); the dashboard adds its
-     * floating tab bar itself.
-     */
     public static Page installPage(AppCompatActivity activity, String title, boolean back,
             int layout) {
         if (OneUi9Page.isOn(activity)) {
@@ -155,7 +146,6 @@ public final class Ui {
         return new Page(new ClassicHeader(toolbar), content, null);
     }
 
-    /** Settings pages: a page shell around the preference fragment container. */
     public static Header installSettingsPage(AppCompatActivity activity, String title) {
         if (OneUi9Page.isOn(activity)) {
             return OneUi9Page.install(activity, R.layout.oneui9_body_settings, title, true, true);
@@ -169,7 +159,6 @@ public final class Ui {
     public static void configureReachToolbar(ToolbarLayout toolbar, String title, boolean back) {
         toolbar.setTitle(title);
         toolbar.setShowNavigationButtonAsBack(back);
-        // Force SESL to recalculate its responsive app-bar height after XML inflation.
         toolbar.setExpandable(false);
         toolbar.setExpandable(true);
         toolbar.setExpanded(true, false);
@@ -179,7 +168,6 @@ public final class Ui {
         startSecondaryActivity(activity, new Intent(activity, activityClass));
     }
 
-    /** Opens a secondary page, as a pop-over on large One UI devices. */
     public static void startSecondaryActivity(Activity activity, Intent intent) {
         boolean largeOneUiDevice = Build.MANUFACTURER != null
                 && "samsung".equalsIgnoreCase(Build.MANUFACTURER)
@@ -221,10 +209,6 @@ public final class Ui {
         return page;
     }
 
-    /**
-     * One UI 9 widget settings: a fixed header and SESL9's floating Cancel / Save bar
-     * ({@code FloatingBottomLayout} + {@code DividerButtonLayout}) over the scrolling settings.
-     */
     private static ConfigPage installOneUi9ConfigPage(AppCompatActivity activity, String title) {
         OneUi9Page shell = OneUi9Page.install(activity, R.layout.oneui9_body_widget_config,
                 title, true, false);
@@ -253,7 +237,6 @@ public final class Ui {
                 shell.body.findViewById(R.id.widget_settings_scroll);
         actions.enableScrollTransition(false, true);
         actions.setNestedScrollView(scroll);
-        // The bar floats above the navigation bar, and the last settings row stays clear of it.
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(actions, (view, insets) -> {
             int bottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
                     .bottom;
@@ -334,7 +317,6 @@ public final class Ui {
         return dark ? Color.rgb(55, 58, 64) : Color.rgb(228, 228, 228);
     }
 
-    /** Official One UI Primary (#0381FE) / dark-mode accent (#5CA9FF). */
     public static int oneUiAccent(boolean dark) {
         return dark ? Color.rgb(92, 169, 255) : Color.rgb(3, 129, 254);
     }
@@ -342,7 +324,6 @@ public final class Ui {
     public static int accent(Context context, boolean dark) {
         int oneUi = oneUiAccent(dark);
         if (AppPreferences.isMaterialYouEnabled(context)) {
-            // Material You system accents; fall back to One UI blues when unavailable.
             return systemColor(context, dark ? "system_accent1_200" : "system_accent1_600", oneUi);
         }
         return oneUi;
@@ -355,10 +336,6 @@ public final class Ui {
         return Color.HSVToColor(hsv);
     }
 
-    /**
-     * One UI 8 / SESL functional orange. Samsung uses this informative color for
-     * attention and notification states, with the same fill in light and dark themes.
-     */
     public static int warning(boolean dark) {
         return Color.rgb(230, 91, 23);
     }
@@ -602,15 +579,10 @@ public final class Ui {
         return progressBar;
     }
 
-    /** One UI circular indeterminate spinner, centered below the rounded content corners. */
     public static SeslProgressBar indeterminateLoading(Context context) {
         return indeterminateLoading(context, "Loading");
     }
 
-    /**
-     * One UI circular indeterminate spinner with an accessibility label.
-     * Keeps the page free of clipped loading text while still announcing status to TalkBack.
-     */
     public static SeslProgressBar indeterminateLoading(Context context, String description) {
         SeslProgressBar loading = new SeslProgressBar(context);
         loading.setIndeterminate(true);
@@ -622,7 +594,6 @@ public final class Ui {
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);
         params.gravity = Gravity.CENTER_HORIZONTAL;
-        // Keep clear of ToolbarLayout's rounded top corners so the spinner is not clipped.
         params.topMargin = dp(context, 48.0f);
         loading.setLayoutParams(params);
         return loading;
@@ -631,13 +602,13 @@ public final class Ui {
     public static Spinner spinner(final Context context, String[] items, final boolean dark) {
         final boolean oneUi = isOneUi(context);
         Spinner spinner = new AppCompatSpinner(context, 1);
-        spinner.setAdapter((SpinnerAdapter) new ArrayAdapter<String>(context, android.R.layout.simple_spinner_item, items) { // from class: dev.bennett.codexmeter.Ui.1
-            @Override // android.widget.ArrayAdapter, android.widget.Adapter
+        spinner.setAdapter((SpinnerAdapter) new ArrayAdapter<String>(context, android.R.layout.simple_spinner_item, items) {
+            @Override
             public View getView(int i, View view, ViewGroup viewGroup) {
                 return style((TextView) super.getView(i, view, viewGroup), false);
             }
 
-            @Override // android.widget.ArrayAdapter, android.widget.BaseAdapter, android.widget.SpinnerAdapter
+            @Override
             public View getDropDownView(int i, View view, ViewGroup viewGroup) {
                 return style((TextView) super.getDropDownView(i, view, viewGroup), true);
             }
@@ -708,7 +679,6 @@ public final class Ui {
         return checkBox;
     }
 
-    /** An Intent passed as an extra, or null. The typed getter is Android 13+. */
     @SuppressWarnings("deprecation")
     static Intent intentExtra(Intent intent, String key) {
         if (intent == null) return null;
@@ -716,13 +686,10 @@ public final class Ui {
         return intent.getParcelableExtra(key);
     }
 
-    // Android 15 draws apps edge to edge and ignores bar colors; the minSdk 26-34 devices still need them.
     @SuppressWarnings("deprecation")
     public static void configureSystemBars(Activity activity, View view, boolean dark) {
         Window window = activity.getWindow();
         int barColor = background(activity, dark);
-        // Keep the bars tied to the selected app theme. Transparent bars can briefly expose the
-        // previous activity window colour during a light/dark recreation on recent One UI builds.
         window.setStatusBarColor(barColor);
         window.setNavigationBarColor(barColor);
         window.setBackgroundDrawable(new ColorDrawable(barColor));
@@ -740,9 +707,8 @@ public final class Ui {
             final int paddingTop = view.getPaddingTop();
             final int paddingRight = view.getPaddingRight();
             final int paddingBottom = view.getPaddingBottom();
-            view.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { // from class: dev.bennett.codexmeter.Ui.2
-                @Override // android.view.View.OnApplyWindowInsetsListener
-                // Pre-Android 11 system bar icon colors only have the View flags.
+            view.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override
                 @SuppressWarnings("deprecation")
                 public WindowInsets onApplyWindowInsets(View target, WindowInsets windowInsets) {
                     Insets insets = windowInsets.getInsets(WindowInsets.Type.systemBars());

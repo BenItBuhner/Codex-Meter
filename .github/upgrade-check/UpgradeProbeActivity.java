@@ -14,19 +14,6 @@ import java.util.TreeMap;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * Debug-only probe for the upgrade check (.github/workflows/upgrade-check.yml). It is copied into
- * the debug source set of BOTH the old release (v2.8.0) and the current branch, and only calls APIs
- * that exist, with the same meaning, in both.
- *
- * <ul>
- *   <li>{@code --es action seed}: (old build) signs in and saves usage, history, reset credits and
- *       non-default settings through the old app's own storage code.</li>
- *   <li>{@code --es action dump --es out NAME}: writes what the running build reads back, through
- *       its own getters, to files/NAME.json, plus every key of every preferences file.</li>
- *   <li>{@code --es open history|settings}: opens that page, for screenshots.</li>
- * </ul>
- */
 public class UpgradeProbeActivity extends Activity {
     private static final String TAG = "UpgradeProbe";
 
@@ -54,7 +41,6 @@ public class UpgradeProbeActivity extends Activity {
             Log.e(TAG, action + " failed", e);
             result = "failed: " + e;
         }
-        // The check waits for this file instead of guessing how long the work takes.
         if (action != null) {
             try {
                 write(this, "probe-" + action + ".done", result);
@@ -67,14 +53,11 @@ public class UpgradeProbeActivity extends Activity {
 
     private static void seed(Context c) throws Exception {
         long now = System.currentTimeMillis();
-        // The six refreshes end just now, so the windows are current on the screenshots. The
-        // check compares the old build's reading with the new one's, not fixed values.
         long BASE_SECONDS = now / 1000L - 5 * 1800L;
         SecureTokenStore.save(c, new AuthTokens("upgrade-access-token", "upgrade-refresh-token",
                 "", now + 30L * 86_400_000L, "acct-upgrade-1234", "upgrader@example.com"));
         AppPreferences.completeOnboarding(c);
 
-        // Usage, recorded through the same path a refresh takes, at six times 30 minutes apart.
         for (int i = 0; i < 6; i++) {
             long s = BASE_SECONDS + i * 1800L;
             String codex = "{\"plan_type\":\"pro\",\"rate_limit\":{\"allowed\":true,"
@@ -98,7 +81,6 @@ public class UpgradeProbeActivity extends Activity {
         AppPreferences.saveResetCredits(c, ResetCreditsParser.parse(credits,
                 (BASE_SECONDS + 9000L) * 1000L));
 
-        // Settings, each set to something other than its default.
         AppPreferences.setAppTheme(c, "dark");
         AppPreferences.setMaterialYouEnabled(c, false);
         AppPreferences.setRefreshMinutes(c, 30);
@@ -125,7 +107,6 @@ public class UpgradeProbeActivity extends Activity {
         UpdatePreferences.setNotifyUpdatesEnabled(c, false);
         UpdatePreferences.setCheckIntervalHours(c, 12);
         UpdatePreferences.setAutomaticChecks(c, true);
-        // apply() writes are asynchronous; give them a moment before the process is killed.
         Thread.sleep(1500);
     }
 
@@ -212,8 +193,6 @@ public class UpgradeProbeActivity extends Activity {
         settings.put("update_automatic", UpdatePreferences.automaticChecks(c));
         o.put("settings", settings);
 
-        // Every key in every preferences file (values only for non-secret files), so the check
-        // can tell whether the new build dropped anything the old one wrote.
         JSONObject raw = new JSONObject();
         File dir = new File(c.getApplicationInfo().dataDir, "shared_prefs");
         String[] files = dir.list();

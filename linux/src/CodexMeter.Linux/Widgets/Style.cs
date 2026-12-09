@@ -1,6 +1,5 @@
 namespace CodexMeter.Linux.Widgets;
 
-/// <summary>The few styles libadwaita doesn't already provide. Colors come from the theme's named colors.</summary>
 public static class Style
 {
     private const string Css = """
@@ -61,6 +60,6 @@ public static class Style
         provider.LoadFromString(Css);
         var display = Gdk.Display.GetDefault();
         if (display is not null)
-            Gtk.StyleContext.AddProviderForDisplay(display, provider, 600 /* GTK_STYLE_PROVIDER_PRIORITY_APPLICATION */);
+            Gtk.StyleContext.AddProviderForDisplay(display, provider, 600 );
     }
 }

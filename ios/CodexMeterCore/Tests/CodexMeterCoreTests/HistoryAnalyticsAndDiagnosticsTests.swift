@@ -48,7 +48,6 @@ final class HistoryAnalyticsAndDiagnosticsTests: XCTestCase {
         XCTAssertNil(PlanPricing.forPlan("go"))
         XCTAssertNil(PlanPricing.forPlan("enterprise"))
 
-        // The dollar figures are checked against the shared fixture below; here only names and arithmetic.
         let plus = try XCTUnwrap(PlanPricing.forPlan("plus"))
         XCTAssertEqual(plus.monthlyPriceUsd, 20)
         XCTAssertEqual(plus.weeklyValueUsd, plus.monthlyValueUsd / 4)
@@ -76,7 +75,6 @@ final class HistoryAnalyticsAndDiagnosticsTests: XCTestCase {
         XCTAssertEqual(PlanPricing.formatUsd(-3), "$0.00")
     }
 
-    /// The Codex plan values match android/tests/fixtures/plan-pricing.json, which Android and desktop check too.
     func testPlanPricingMatchesSharedFixture() throws {
         let fixture = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

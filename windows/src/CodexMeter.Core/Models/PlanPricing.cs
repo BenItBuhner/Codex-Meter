@@ -2,28 +2,13 @@ using System.Globalization;
 
 namespace CodexMeter.Core.Models;
 
-/// <summary>One sourced figure: a month of the plan's allowance spent on one model at API prices.</summary>
 public sealed record PlanEstimate(string Model, double MonthlyValueUsd, string Source, string SourceUrl, string DataDate);
 
-/// <summary>
-/// Value estimates for subscription allowances, per provider, so the Estimated value card only
-/// ever describes the plan the user is actually on. A port of the Android <c>PlanPricing</c>
-/// (PR #229; sources and alternatives in docs/pricing-sources.md).
-/// </summary>
-/// <remarks>
-/// Every figure is "monthly API value at full use": what a whole month of the plan's allowance
-/// would cost at API list prices if it all went to one model. Where sources disagree, the newest
-/// dated figure wins. A plan with no published or estimated figure keeps its card but shows the
-/// value as unknown (<see cref="Unknown"/>) instead of a guess. Grok Build reports its own figure
-/// (<c>planUsage.limit</c>). Weekly figures divide the month into four windows and the 5-hour
-/// figure is one sixth of a week. Every number is an estimate, not a billing statement.
-/// </remarks>
 public sealed record PlanPricing(string PlanKey, string PlanLabel, double MonthlyPriceUsd, double MonthlyValueUsd,
     string Basis, bool Reported, IReadOnlyList<PlanEstimate> ByModel)
 {
     private const double FiveHourShareOfWeekly = 1d / 6d;
 
-    /// <summary>Value unknown: no published or estimated figure for the plan.</summary>
     public const double Unknown = double.NaN;
 
     public const string BenchLeader = "BenchLeader";
@@ -34,11 +19,9 @@ public sealed record PlanPricing(string PlanKey, string PlanLabel, double Monthl
 
     private static PlanEstimate Bench(string model, double value, string date) => new(model, value, BenchLeader, BenchLeaderUrl, date);
 
-    /// <summary>Holter gives dollars of API usage per $1 of plan; this is that ratio times the price.</summary>
     private static PlanEstimate HolterRatio(string model, double perDollar, double price) =>
         new(model, perDollar * price, Holter, HolterUrl, "2026-10-29");
 
-    /// <summary>A plan priced from sourced estimates; the first one is the headline.</summary>
     private static PlanPricing Estimated(string key, string label, double price, params PlanEstimate[] estimates)
     {
         var head = estimates[0];
@@ -47,14 +30,11 @@ public sealed record PlanPricing(string PlanKey, string PlanLabel, double Monthl
         return new PlanPricing(key, label, price, head.MonthlyValueUsd, basis, false, estimates);
     }
 
-    /// <summary>A plan with no published or estimated figure: the card says so instead of guessing.</summary>
     private static PlanPricing UnknownPlan(string key, string label, double price, string why) =>
         new(key, label, price, Unknown, why + " Not a billing statement.", false, []);
 
-    /// <summary>Whether there is a dollar figure to show; false for plans whose value is unknown.</summary>
     public bool HasValue => !double.IsNaN(MonthlyValueUsd) && MonthlyValueUsd > 0;
 
-    /// <summary>Pricing for the plan a provider's snapshot reports, or null when there is no plan to describe.</summary>
     public static PlanPricing? ForProvider(string? providerId, UsageSnapshot? snapshot)
     {
         if (providerId is null || snapshot is null) return null;
@@ -67,11 +47,6 @@ public sealed record PlanPricing(string PlanKey, string PlanLabel, double Monthl
         };
     }
 
-    /// <summary>
-    /// Codex (ChatGPT) pricing for a raw plan type, or null for plans with no allowance to price.
-    /// OpenAI sells Pro at $100, $200 and $500; "prolite" (the former Pro 5x) is Pro 100 and "pro"
-    /// (the former Pro 20x) is Pro 200.
-    /// </summary>
     public static PlanPricing? ForCodexPlan(string? planType) =>
         planType?.Trim().ToLowerInvariant().Replace("_", "").Replace("-", "").Replace(" ", "") switch
         {
@@ -90,7 +65,6 @@ public sealed record PlanPricing(string PlanKey, string PlanLabel, double Monthl
             _ => null,
         };
 
-    /// <summary>Claude plan badge ("Pro", "Max", "Ultra", or a saved "Max 5x"/"Max 20x").</summary>
     public static PlanPricing? ForClaudePlan(string? planLabel) =>
         planLabel?.Trim().ToLowerInvariant().Replace("claude", "").Replace(" ", "").Replace("_", "").Replace("-", "") switch
         {
@@ -102,17 +76,14 @@ public sealed record PlanPricing(string PlanKey, string PlanLabel, double Monthl
                 Bench("Opus 5.5", 7224, "2026-10-03"),
                 Bench("Sonnet 5.5", 7224, "2026-10-03"),
                 Bench("Haiku 5.5", 5263, "2026-10-03")),
-            // Holter 2026-10-29 (on Max 20x, now Ultra) is newer than BenchLeader's Ultra rows.
             "ultra" or "max20x" => Estimated("claude_ultra", "Claude Ultra", 200,
                 HolterRatio("Opus 5.5", 66, 200),
                 HolterRatio("Sonnet 5.5", 66, 200),
                 HolterRatio("Haiku 5.5", 47, 200),
                 HolterRatio("Fable 5.1", 6.4, 200)),
-            // Free has no allowance worth pricing; Team and Enterprise are priced per seat.
             _ => null,
         };
 
-    /// <summary>Grok Build pricing from the included usage Grok Build reports (weekly pools count four weeks a month).</summary>
     public static PlanPricing? ForGrokBuild(UsageSnapshot? snapshot)
     {
         if (snapshot?.IncludedValueUsd is not > 0 || snapshot.IncludedValueUsd is not { } included) return null;
@@ -122,7 +93,6 @@ public sealed record PlanPricing(string PlanKey, string PlanLabel, double Monthl
             GrokBuildMonthlyPrice(label), weekly ? included * 4 : included, GrokBuildBasis, true, []);
     }
 
-    /// <summary>List prices of Grok Build's individual plans; 0 when unknown (the multiple is then hidden).</summary>
     public static double GrokBuildMonthlyPrice(string? planLabel) => planLabel?.Trim().ToLowerInvariant() switch
     {
         "plus" => 8,
@@ -134,7 +104,6 @@ public sealed record PlanPricing(string PlanKey, string PlanLabel, double Monthl
         _ => 0,
     };
 
-    /// <summary>"2026-11-07" to "Nov 7, 2026".</summary>
     public static string DisplayDate(string iso) =>
         DateTime.TryParseExact(iso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
             ? date.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)
@@ -154,10 +123,8 @@ public sealed record PlanPricing(string PlanKey, string PlanLabel, double Monthl
     public double EstimatedValueUsd(UsageHistoryKind kind, double usedPercent) =>
         WindowValueUsd(kind) * Math.Clamp(usedPercent, 0, 100) / 100;
 
-    /// <summary>"Claude Pro · $20/month", or just the plan when its price is unknown.</summary>
     public string Title => MonthlyPriceUsd > 0 ? $"{PlanLabel} · {FormatUsd(MonthlyPriceUsd)}/month" : PlanLabel;
 
-    /// <summary>Label and value rows for the card, only for the windows this snapshot has.</summary>
     public List<(string Label, string Value)> SummaryRows(UsageSnapshot? snapshot)
     {
         var rows = new List<(string, string)>();
@@ -190,7 +157,6 @@ public sealed record PlanPricing(string PlanKey, string PlanLabel, double Monthl
         return rows;
     }
 
-    /// <summary>Compact USD: $3,500 · $29 · $4.20 · $0.35.</summary>
     public static string FormatUsd(double value)
     {
         var amount = Math.Max(0, value);

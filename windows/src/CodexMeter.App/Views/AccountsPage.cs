@@ -10,18 +10,12 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace CodexMeter.App.Views;
 
-/// <summary>
-/// Providers, like Settings → Providers on the phone apps: every connected or shown service with its
-/// account, the switch for its sidebar page, its place in the order, Sign out, and Add account.
-/// (Accounts and the sidebar's provider list are one page.) Its tag stays "accounts".
-/// </summary>
 public sealed class AccountsPage : PageBase
 {
     private readonly InfoBar status = new() { IsClosable = true, IsOpen = false, Margin = new Thickness(0, 0, 0, 8) };
     private readonly StackPanel connected = new() { Spacing = 4 };
     private bool dirty;
     private int renderTicket;
-    /// <summary>What the list last showed; a refresh that changes none of it leaves the rows alone.</summary>
     private string? rendered;
     private readonly HashSet<string> expanded = [];
     private readonly Dictionary<string, IReadOnlyList<ProviderAccount>> accounts = new();
@@ -71,7 +65,6 @@ public sealed class AccountsPage : PageBase
 
     private void OnChanged(UsageProvider _) => QueueRender();
 
-    /// <summary>Rebuilds once after a burst of changes, not inside the toggle that caused them.</summary>
     private void QueueRender()
     {
         if (dirty) return;
@@ -89,15 +82,11 @@ public sealed class AccountsPage : PageBase
         var loaded = new Dictionary<string, IReadOnlyList<ProviderAccount>>();
         foreach (var signedIn in State.Entries.Where(e => e.SignedIn)) loaded[signedIn.Provider.Id] = await State.AccountsAsync(signedIn.Provider);
         if (ticket != renderTicket) return;
-        // Refreshes land every few seconds while the page is open. Rebuilding then would swap every
-        // row under the pointer and swallow a click that was on its way, so only rebuild when
-        // something the list shows has changed.
         var signature = Signature(loaded);
         if (signature == rendered) return;
         rendered = signature;
         accounts.Clear();
         foreach (var (id, list) in loaded) accounts[id] = list;
-        // Keep open what is open now, however it was opened (a click, the keyboard, UI Automation).
         foreach (var open in connected.Children.OfType<SettingsExpander>())
         {
             var id = AutomationProperties.GetAutomationId(open);
@@ -107,7 +96,6 @@ public sealed class AccountsPage : PageBase
                 else expanded.Remove(id["Account_".Length..]);
             }
         }
-        // Removing the old expanders can raise their Collapsed events: decide from a copy taken now.
         var keepOpen = new HashSet<string>(expanded);
         connected.Children.Clear();
         expanded.Clear();
@@ -118,7 +106,6 @@ public sealed class AccountsPage : PageBase
         foreach (var provider in listed)
         {
             var entry = State[provider];
-            // A connected service expands to its accounts, like the account lists in Windows Settings.
             SettingsCard? card = null;
             SettingsExpander? expander = null;
             if (entry.SignedIn && accounts.TryGetValue(provider.Id, out var list) && list.Count > 0)
@@ -132,7 +119,6 @@ public sealed class AccountsPage : PageBase
                     IsExpanded = keepOpen.Contains(provider.Id),
                 };
                 expander.Expanded += (_, _) => expanded.Add(provider.Id);
-                // A detached expander (the list was just rebuilt) reports Collapsed too: only a shown one counts.
                 expander.Collapsed += (sender, _) => { if (sender is FrameworkElement { IsLoaded: true }) expanded.Remove(provider.Id); };
                 AutomationProperties.SetAutomationId(expander, "Account_" + provider.Id);
                 AddAccountItems(expander, provider, list);
@@ -144,7 +130,6 @@ public sealed class AccountsPage : PageBase
                     Header = provider.DisplayName,
                     HeaderIcon = ProviderIcons.Create(provider.Id, 20),
                 };
-                // Account_ marks a connected (or connecting) service; ProviderRow_ one that isn't.
                 AutomationProperties.SetAutomationId(card, (entry.SignedIn || entry.SigningIn ? "Account_" : "ProviderRow_") + provider.Id);
                 if (entry.SigningIn && !entry.SignedIn)
                 {
@@ -208,10 +193,6 @@ public sealed class AccountsPage : PageBase
         return button;
     }
 
-    /// <summary>
-    /// The accounts inside a service's expander: a radio button for the one shown, Sign out for
-    /// each, and Add account for another sign-in to the same service.
-    /// </summary>
     private void AddAccountItems(SettingsExpander expander, UsageProvider provider, IReadOnlyList<ProviderAccount> list)
     {
         for (var index = 0; index < list.Count; index++)

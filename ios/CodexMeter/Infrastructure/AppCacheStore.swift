@@ -6,7 +6,6 @@ nonisolated public struct AppCacheSnapshot: Codable, Sendable, Equatable {
     public var credits: ResetCreditsSnapshot?
     public var lastError: String?
     public var resetCreditsError: String?
-    /// Claude Code only: the saved usage-limit resets from the last usage response.
     public var claudeSavedResets: ClaudeSavedResets?
     public var updatedAt: Date
 
@@ -27,21 +26,16 @@ nonisolated public struct AppCacheSnapshot: Codable, Sendable, Equatable {
     }
 }
 
-/// Persists the full app-only cache as a single atomically replaced file.
 public actor AppCacheStore {
     public nonisolated static let defaultFileName = "app-cache-v1.json"
     public nonisolated static let shared = AppCacheStore()
-    /// Claude Code usage lives in its own file so the Codex cache (and its file name) stays
-    /// untouched and each provider can be signed out independently.
     public nonisolated static let claudeFileName = "claude-cache-v1.json"
     public nonisolated static let claude = AppCacheStore(fileURL: defaultDirectoryURL()
         .appendingPathComponent(claudeFileName))
-    /// Grok Build usage gets its own file for the same reason.
     public nonisolated static let grokBuildFileName = "cursor-cache-v1.json"
     public nonisolated static let grokBuild = AppCacheStore(fileURL: defaultDirectoryURL()
         .appendingPathComponent(grokBuildFileName))
 
-    /// The Application Support folder the default caches live in.
     public nonisolated static func defaultDirectoryURL() -> URL {
         let fileManager = FileManager.default
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -54,7 +48,6 @@ public actor AppCacheStore {
     private var memorySnapshot: AppCacheSnapshot? {
         didSet { seenGeneration = StoreGeneration.shared.current }
     }
-    /// Account switches move this file; a newer generation means read it again.
     private var seenGeneration = StoreGeneration.shared.current
 
     public init(fileURL: URL? = nil, fileManager: FileManager = .default) {
@@ -129,7 +122,6 @@ public actor AppCacheStore {
         return snapshot
     }
 
-    /// Stores Claude saved resets; `nil` clears them.
     public func updateClaudeSavedResets(_ resets: ClaudeSavedResets?, at date: Date = Date()) async throws {
         var snapshot = (try await load()) ?? AppCacheSnapshot(updatedAt: date)
         snapshot.claudeSavedResets = resets

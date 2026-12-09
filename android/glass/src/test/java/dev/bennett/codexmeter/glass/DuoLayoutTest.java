@@ -16,16 +16,9 @@ import java.util.regex.Pattern;
 import org.junit.After;
 import org.junit.Test;
 
-/**
- * The Duo layout on an unfolded Galaxy Z Fold 8: its 2448 x 1848 inner screen at 420 dpi is about
- * 933 x 704 dp. Back, the toolbar and the tabs stand in Glassé's right-edge column and the page lays
- * out beside it; on a phone, or with the layout off, the bars stay where they were. With
- * {@code -Dcap.out=<dir>} it also saves the dashboard and Settings with the layout on and off.
- */
 public class DuoLayoutTest {
     static final double FOLD8_W = 933;
     static final double FOLD8_H = 704;
-    /** a Galaxy phone (and about a folded Fold 8's cover screen's width) */
     static final double PHONE_W = 412;
     static final double PHONE_H = 915;
     private static final double RAIL = 84;
@@ -57,7 +50,7 @@ public class DuoLayoutTest {
         assertTrue(CodexGlass.wide(FOLD8_W, FOLD8_H));
         assertTrue(CodexGlass.wide(704, 933));
         assertFalse(CodexGlass.wide(393, 852));
-        assertFalse(CodexGlass.wide(852, 393)); // a phone held sideways stays a phone
+        assertFalse(CodexGlass.wide(852, 393));
     }
 
     @Test
@@ -70,26 +63,22 @@ public class DuoLayoutTest {
         assertEquals(0, CodexGlass.railWidth(FOLD8_W, FOLD8_H), 0);
     }
 
-    /** Back starts a short padding under the status bar, with no thumb-reach gap above it. */
     @Test
     public void railButtonsStartUnderTheStatusBar() {
         double top = CodexGlass.railTop(FOLD8_H, 32, 24, 2, 4);
         assertTrue("rail top " + top, top == 32 + CodexGlass.RAIL_PAD);
         double phone = CodexGlass.railTop(PHONE_H, 48, 24, 2, 4);
         assertTrue("phone rail top " + phone, phone == 48 + CodexGlass.RAIL_PAD);
-        // a short window gives the tabs their room first, never going under the status bar
         double shortTop = CodexGlass.railTop(400, 32, 24, 2, 4);
         assertTrue(shortTop >= 44);
         assertTrue(CodexGlass.railTabsFit(400, 32, 24, 2) >= 2);
     }
 
-    /** A tap on another rail tab flies the selection there (frames in between differ), as the bottom bar does. */
     @Test
     public void railSelectionSlides() {
         FakeSource src = new FakeSource();
         Capture c = capture(true, "light", CodexGlass.DASHBOARD, src);
         String before = src.selectedTab();
-        // the rail's tabs: the column at the right edge, the second tab from the top of the tab capsule
         double x = FOLD8_W - RAIL / 2;
         int n = Math.min(src.tabs().size(), CodexGlass.railTabsFit(FOLD8_H, 32, 24, 2));
         double tabsTop = FOLD8_H - 24 - 8 - (n * CodexGlass.RAIL_TAB + 8);
@@ -106,7 +95,6 @@ public class DuoLayoutTest {
     public void fold8DashboardKeepsThePageBesideTheRail() {
         Capture c = capture(true, "light", CodexGlass.DASHBOARD);
         List<double[]> texts = texts(c, CodexGlass.DASHBOARD);
-        // the rail's tabs are drawn by Glassé's RailTabView (no text nodes); every page text stays left of it
         for (double[] t : texts) {
             assertTrue("page text runs under the rail at x " + (t[0] + t[2]), t[0] + t[2] <= FOLD8_W - RAIL + 1);
         }
@@ -116,7 +104,6 @@ public class DuoLayoutTest {
     public void layoutOffKeepsTheBottomTabBar() {
         Capture c = capture(false, "light", CodexGlass.DASHBOARD);
         for (double[] t : texts(c, CodexGlass.DASHBOARD)) {
-            // the tab bar's labels sit along the bottom, none in a right-edge column
             if (t[1] > FOLD8_H - 80) {
                 return;
             }
@@ -175,7 +162,6 @@ public class DuoLayoutTest {
         return c;
     }
 
-    /** Every text on {@code app}'s screen: x, y, width. */
     private static List<double[]> texts(Capture c, String app) {
         KitScreen kit = (KitScreen) c.host.apps.get(app);
         kit.scene.layout();

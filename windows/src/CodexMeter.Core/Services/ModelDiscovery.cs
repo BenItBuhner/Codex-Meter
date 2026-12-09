@@ -4,17 +4,13 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>One model the discovery has seen in OpenRouter's public catalog.</summary>
 public sealed record SeenModel
 {
     public string Id { get; init; } = "";
     public string Name { get; init; } = "";
     public DateTimeOffset FirstSeen { get; init; }
-    /// <summary>Complete catalog responses it has appeared in (counting stops at 2).</summary>
     public int Sightings { get; init; }
-    /// <summary>When it counted as new: seen twice, recently listed, not a variant. Null for baseline or old models.</summary>
     public DateTimeOffset? ConfirmedAt { get; init; }
-    /// <summary>When OpenRouter says it was listed; picks the newest models for speed warnings.</summary>
     public DateTimeOffset? Created { get; init; }
 }
 
@@ -25,21 +21,10 @@ public sealed record ModelDiscoveryState
     public Dictionary<string, SeenModel> Models { get; init; } = [];
 }
 
-/// <summary>
-/// "New models" for the desktop Priority page and notification: a port of the Android
-/// <c>ModelDiscovery</c> limited to OpenRouter's public catalog (no key). A model shows only when
-/// an explicit allowlist ties its maker to a provider the user is signed in to (Codex → OpenAI,
-/// Claude Code → Anthropic, ...), and each row says which one, as changed for the tester report
-/// (PR #227). Tools that offer many makers' models, like Grok Build or Copilot, add none.
-/// Safeguards as on Android: the first complete catalog is a silent baseline, a model must
-/// appear in two complete responses, variants (":free", ":beta") and long-listed models are
-/// recorded but not announced, and a failed or partial fetch changes nothing.
-/// </summary>
 public static class ModelDiscovery
 {
     public const string CatalogUrl = "https://openrouter.ai/api/v1/models";
     public const int MaxCatalogBytes = 12 * 1024 * 1024;
-    /// <summary>A response with fewer models than this is treated as partial and ignored.</summary>
     public const int MinCompleteCatalog = 50;
     public static readonly TimeSpan FetchInterval = TimeSpan.FromHours(12);
     public static readonly TimeSpan RecentlyListed = TimeSpan.FromDays(30);
@@ -47,7 +32,6 @@ public static class ModelDiscovery
 
     public const string CardNote = "Newly listed in a public catalog, not necessarily newly released. Subscription availability not verified.";
 
-    /// <summary>OpenRouter maker slug for a provider the user signs in to; "*" for the whole catalog, null for none.</summary>
     public static string? MakerFor(UsageProvider provider) => provider.Id switch
     {
         "codex" => "openai",
@@ -86,7 +70,6 @@ public static class ModelDiscovery
         }
     }
 
-    /// <summary>Folds one catalog response into the state; returns it and the models confirmed as new by it.</summary>
     public static (ModelDiscoveryState State, List<SeenModel> Confirmed) Observe(ModelDiscoveryState state,
         IReadOnlyList<(string Id, string Name, DateTimeOffset? Created)>? catalog, DateTimeOffset now)
     {
@@ -118,10 +101,8 @@ public static class ModelDiscovery
         return (state with { Baseline = true, LastFetch = now, Models = models }, confirmed);
     }
 
-    /// <summary>":free", ":beta", ":extended" and other suffixed variants of a model already listed.</summary>
     public static bool IsVariant(string id) => id.Contains(':');
 
-    /// <summary>The provider a model is shown for, preferring the maker's own subscription over a whole-catalog one.</summary>
     public static UsageProvider? MatchedBy(string modelId, IEnumerable<UsageProvider> signedIn)
     {
         var slash = modelId.IndexOf('/');
@@ -136,11 +117,9 @@ public static class ModelDiscovery
         return catalog;
     }
 
-    /// <summary>"Anthropic model, for your Claude Code" or "for your OpenRouter".</summary>
     public static string Reason(UsageProvider provider) =>
         MakerFor(provider) == "*" ? "for your " + provider.DisplayName : $"{provider.VendorName} model, for your {provider.DisplayName}";
 
-    /// <summary>Recently confirmed models for the user's providers, newest first, as Priority rows.</summary>
     public static List<PriorityItem> Items(ModelDiscoveryState state, IReadOnlyList<UsageProvider> signedIn, DateTimeOffset now)
     {
         var items = new List<PriorityItem>();
@@ -153,7 +132,6 @@ public static class ModelDiscovery
         return items;
     }
 
-    /// <summary>The note under the list, naming the providers it is shown for.</summary>
     public static string Note(IEnumerable<PriorityItem> items)
     {
         var names = items.Select(i => i.Provider.DisplayName).Distinct().ToList();
@@ -163,7 +141,6 @@ public static class ModelDiscovery
     }
 }
 
-/// <summary>Fetches the catalog at most every 12 hours and keeps the discovery state in models.json.</summary>
 public sealed class ModelDiscoveryStore(string? directory, HttpClient http)
 {
     private ModelDiscoveryState? state;
@@ -196,11 +173,9 @@ public sealed class ModelDiscoveryStore(string? directory, HttpClient http)
         catch (IOException) { }
     }
 
-    /// <summary>Checks the catalog when due; returns models newly confirmed by this check.</summary>
     public async Task<List<SeenModel>> RefreshAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         if (State.LastFetch is { } last && now - last < ModelDiscovery.FetchInterval && now >= last) return [];
-        // Counted as an attempt even if it fails, so a dead network isn't retried every minute.
         Set(State with { LastFetch = now });
         try
         {

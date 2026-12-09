@@ -11,16 +11,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.json.JSONObject;
 
-/**
- * Small HTTPS client for the providers added through {@link ProviderClients}. Every request is
- * logged by operation name only: URLs go through {@link DiagnosticSanitizer#safeUrl}, and
- * bodies and headers are never logged because they carry tokens and device codes.
- */
 public final class ProviderHttp {
     private ProviderHttp() {
     }
 
-    /** A finished request. Bodies are never null. */
     public static final class Response {
         public final int status;
         public final String body;
@@ -34,7 +28,6 @@ public final class ProviderHttp {
             return status >= 200 && status < 300;
         }
 
-        /** The body as JSON, or an empty object when it isn't JSON. */
         public JSONObject json() {
             try {
                 return new JSONObject(body);
@@ -44,7 +37,6 @@ public final class ProviderHttp {
         }
     }
 
-    /** Builder for one request; headers keep insertion order. */
     public static final class Request {
         final String url;
         String method = "GET";
@@ -85,7 +77,6 @@ public final class ProviderHttp {
             return this;
         }
 
-        /** A raw POST body with its own content type (for AWS JSON-protocol calls). */
         public Request body(String raw, String type) {
             this.method = "POST";
             this.body = raw == null ? "" : raw;
@@ -107,7 +98,6 @@ public final class ProviderHttp {
         return new Request(url).method("POST");
     }
 
-    /** Ordered form fields: {@code fields("a", "1", "b", "2")}. */
     public static Map<String, String> fields(String... pairs) {
         Map<String, String> map = new LinkedHashMap<>();
         for (int i = 0; i + 1 < pairs.length; i += 2) {
@@ -181,7 +171,6 @@ public final class ProviderHttp {
         return out.toString();
     }
 
-    /** Query string from ordered pairs, for authorize URLs. */
     public static String query(String... pairs) {
         return formEncode(fields(pairs)).replace("+", "%20");
     }

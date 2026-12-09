@@ -14,8 +14,6 @@ public static class Program
             Console.WriteLine(LaunchOptions.Usage);
             return 0;
         }
-        // A crash leaves a line in codexmeter.log (and the opt-in diagnostic log) naming what threw,
-        // and a forgotten task's failure is logged instead of passing silently.
         AppDomain.CurrentDomain.UnhandledException += (_, e) => AppLog.Write("Unhandled: " + e.ExceptionObject);
         TaskScheduler.UnobservedTaskException += (_, e) =>
         {
@@ -27,20 +25,15 @@ public static class Program
     }
 }
 
-/// <summary>Command-line switches. <c>--demo</c> shows sample data; <c>--screenshots DIR</c> captures every page and exits.</summary>
 public sealed record LaunchOptions(bool Demo, string? ScreenshotDirectory, bool StartHidden, string? Theme, string? Page,
     bool SignedOutDemo, bool Help = false)
 {
-    /// <summary><c>--update-feed http://127.0.0.1:PORT/releases</c>: a loopback release feed for testing the updater.</summary>
     public string? UpdateFeed { get; init; }
 
-    /// <summary><c>--installed-version X</c> (only with <c>--update-feed</c>): pretend to be another version.</summary>
     public string? InstalledVersionOverride { get; init; }
 
-    /// <summary><c>--perf-budget FILE</c>: demo mode, then write the start-up time and memory to FILE and quit (CI budgets).</summary>
     public string? PerfBudgetFile { get; init; }
 
-    /// <summary><c>--demo-accounts</c>: demo mode where Codex and Claude Code each have a second account.</summary>
     public bool DemoAccounts { get; init; }
 
     public const string Usage = """

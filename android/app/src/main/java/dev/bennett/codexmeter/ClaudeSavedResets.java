@@ -12,29 +12,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/**
- * Claude Code's saved usage-limit resets ("cedar_ember" in the CLI). Claude Code reads them from
- * {@code GET /api/oauth/usage?cedar_ember=1}, whose body gains a {@code cedar_ember} block:
- * <pre>
- * "cedar_ember": {
- *   "eligible": true, "at_limit": false,
- *   "grants": [{"id":"g_1","label":"Limit reset","resets_total":1,"resets_left":1,
- *               "starts_at":"...","ends_at":"2026-11-01T00:00:00Z","clears":["five_hour"],
- *               "paused":false,"usable_now":false,"use_requires_limit":true,
- *               "type":"session","unavailable_reason":"needs_limit"}],
- *   "next_grant_id": "g_1", "cooldown_until": null
- * }
- * </pre>
- * One is spent with {@code POST /api/organizations/{org}/reset_rate_limits}. A reset normally
- * only works at a usage limit ({@code use_requires_limit}); the server then answers
- * {@code not_limited} and nothing is used. Anthropic does not document any of this, so parsing
- * is defensive and an absent or malformed block simply means "no saved resets".
- *
- * <p>Some resets only cover one model's limit (claude.ai lists them as "Fable reset"). How the
- * server marks those is not documented either, so {@link #scopeOf} looks in every place it could
- * be: a {@code scope} or {@code model} field shaped like the usage rows', a model-only
- * {@code clears} list, an unknown {@code type}, or a label such as "Fable reset".
- */
 public final class ClaudeSavedResets {
     public static final String PROGRAM = "cedar_ember";
     private static final Pattern GRANT_ID = Pattern.compile("^[a-z0-9_-]{1,40}$");
@@ -61,22 +38,18 @@ public final class ClaudeSavedResets {
         this.fetchedAtMillis = Math.max(0L, fetchedAtMillis);
     }
 
-    /** One saved-reset grant. A grant can hold several resets. */
     public static final class Grant {
         public final String id;
         public final String label;
         public final int resetsTotal;
         public final int resetsLeft;
         public final long endsAtMillis;
-        /** Limits this grant refills: "five_hour", "seven_day", ... */
         public final List<String> clears;
         public final boolean paused;
         public final boolean usableNow;
         public final boolean useRequiresLimit;
-        /** "session", "weekly", "full", or empty. */
         public final String type;
         public final String unavailableReason;
-        /** The one model this reset covers ("Fable"), or empty when it covers every model. */
         public final String scope;
 
         public Grant(String id, String label, int resetsTotal, int resetsLeft, long endsAtMillis,
@@ -104,7 +77,6 @@ public final class ClaudeSavedResets {
             this.scope = safe(scope).trim();
         }
 
-        /** True for a reset that only covers one model's limit. */
         public boolean modelOnly() {
             return !scope.isEmpty();
         }
@@ -117,7 +89,6 @@ public final class ClaudeSavedResets {
             return clears.contains("five_hour") || "session".equals(type) || "full".equals(type);
         }
 
-        /** Whether it refills the all-models weekly limit; a model-only reset does not. */
         public boolean clearsWeekly() {
             for (String limit : clears) {
                 if (limit.equals("seven_day") || (!modelOnly() && limit.startsWith("seven_day"))) {
@@ -127,7 +98,6 @@ public final class ClaudeSavedResets {
             return "weekly".equals(type) || "full".equals(type);
         }
 
-        /** "5-hour limit", "weekly limit", "5-hour and weekly limits", or "Fable limit". */
         public String clearsLabel() {
             if (modelOnly()) return scope + " limit";
             boolean session = clearsFiveHour();
@@ -138,10 +108,6 @@ public final class ClaudeSavedResets {
             return "usage limit";
         }
 
-        /**
-         * What using it does, in a sentence: "Refills only your Fable limit. Your 5-hour and
-         * weekly limits stay as they are."
-         */
         public String refillsText() {
             if (modelOnly()) {
                 return "Refills only your " + scope + " limit. Your 5-hour and weekly limits stay as they are.";
@@ -154,7 +120,6 @@ public final class ClaudeSavedResets {
             return "Refills a usage limit you've hit.";
         }
 
-        /** Why it can't be used right now, in words, or empty when the server says it can. */
         public String heldText() {
             if (usableNow) return "";
             switch (unavailableReason) {
@@ -174,10 +139,6 @@ public final class ClaudeSavedResets {
             }
         }
 
-        /**
-         * The dashboard's name for it, matching claude.ai ("Full reset", "Session reset", and
-         * "Fable reset" for one that only covers that model).
-         */
         public String title() {
             if (modelOnly()) return scope + " reset";
             switch (type) {
@@ -225,10 +186,6 @@ public final class ClaudeSavedResets {
             "free", "bonus", "all", "all models", "oauth apps", "overage", "five hour",
             "seven day");
 
-    /**
-     * The model a grant row is limited to ("Fable"), or empty when it covers every model. See the
-     * class comment for where it looks.
-     */
     static String scopeOf(JSONObject row, String type, String label, List<String> clears) {
         Object scope = row == null ? null : row.opt("scope");
         String name = modelName(scope);
@@ -250,7 +207,6 @@ public final class ClaudeSavedResets {
     private static final Pattern LABEL_SCOPE =
             Pattern.compile("(?i)^([\\p{L}][\\p{L}\\p{N}.-]{1,23})(?:[ -]only)? reset$");
 
-    /** A model named by a {@code {"model":{"display_name":"Fable"}}} object or a plain string. */
     private static String modelName(Object value) {
         if (value instanceof String) return named((String) value);
         if (!(value instanceof JSONObject)) return "";
@@ -267,7 +223,6 @@ public final class ClaudeSavedResets {
         return "";
     }
 
-    /** The one model every entry of {@code clears} names, when none is an all-models limit. */
     static String scopeFromClears(List<String> clears) {
         String found = "";
         if (clears == null) return "";
@@ -280,7 +235,6 @@ public final class ClaudeSavedResets {
         return found;
     }
 
-    /** "fable_5" as "Fable 5"; empty for words that do not name a model. */
     private static String named(String raw) {
         String words = safe(raw).replace('_', ' ').replace('-', ' ').trim().replaceAll("\\s+", " ");
         if (words.length() > 24 || GENERIC_NAMES.contains(words.toLowerCase(Locale.ROOT))) return "";
@@ -292,10 +246,6 @@ public final class ClaudeSavedResets {
         return out.toString();
     }
 
-    /**
-     * Reads the {@code cedar_ember} block out of a usage response body. Returns null when the
-     * block is missing or unreadable.
-     */
     public static ClaudeSavedResets fromUsageBody(String body, long fetchedAtMillis) {
         try {
             JSONObject root = new JSONObject(body == null ? "" : body);
@@ -338,7 +288,6 @@ public final class ClaudeSavedResets {
                 fetchedAtMillis);
     }
 
-    /** Resets that can still be spent, across all grants. */
     public int availableCount(long nowMillis) {
         int count = 0;
         for (Grant grant : grants) {
@@ -351,10 +300,6 @@ public final class ClaudeSavedResets {
         return availableCount(nowMillis) > 0;
     }
 
-    /**
-     * The same inventory as Codex reset credits, one entry per remaining reset, so the shared
-     * Reset credits card and screen render Claude resets unchanged.
-     */
     public ResetCreditsSnapshot toResetCreditsSnapshot(long nowMillis) {
         List<RateLimitResetCredit> credits = new ArrayList<>();
         for (Grant grant : grants) {
@@ -369,10 +314,6 @@ public final class ClaudeSavedResets {
         return new ResetCreditsSnapshot(credits.size(), credits, fetchedAtMillis);
     }
 
-    /**
-     * What is saved, by kind: "3 Fable resets", "1 Full reset", or "2 Fable resets and 1 Full
-     * reset". Empty when nothing is left.
-     */
     public String inventoryLabel(long nowMillis) {
         java.util.LinkedHashMap<String, Integer> counts = new java.util.LinkedHashMap<>();
         for (Grant grant : grants) {
@@ -383,13 +324,11 @@ public final class ClaudeSavedResets {
         return countsLabel(counts);
     }
 
-    /** "3 Fable resets available", or "No resets available". */
     public String availableTitle(long nowMillis) {
         String inventory = inventoryLabel(nowMillis);
         return inventory.isEmpty() ? "No resets available" : inventory + " available";
     }
 
-    /** {"Fable reset": 3, "Full reset": 1} as "3 Fable resets and 1 Full reset". */
     static String countsLabel(java.util.Map<String, Integer> counts) {
         List<String> parts = new ArrayList<>();
         for (java.util.Map.Entry<String, Integer> entry : counts.entrySet()) {
@@ -404,7 +343,6 @@ public final class ClaudeSavedResets {
         return out.toString();
     }
 
-    /** Earliest expiry among grants that still hold resets, or 0 when none expire. */
     public long nextExpiryMillis(long nowMillis) {
         long next = 0L;
         for (Grant grant : grants) {
@@ -414,7 +352,6 @@ public final class ClaudeSavedResets {
         return next;
     }
 
-    /** The grant the server wants spent next, else the one that expires first. */
     public Grant nextGrant(long nowMillis) {
         Grant best = null;
         for (Grant grant : grants) {
@@ -425,7 +362,6 @@ public final class ClaudeSavedResets {
         return best;
     }
 
-    /** The grant a claim would spend right now, or null when none can be used yet. */
     public Grant usableGrant(long nowMillis) {
         if (!eligible || cooldownUntilMillis > nowMillis) return null;
         Grant next = nextGrant(nowMillis);
@@ -438,10 +374,6 @@ public final class ClaudeSavedResets {
         return best;
     }
 
-    /**
-     * A usable grant that refills the given window ("5-hour", "weekly"; "monthly" counts as the
-     * long window), else null. The server's next grant wins, then the earliest to expire.
-     */
     public Grant usableGrantFor(String windowLabel, long nowMillis) {
         if (!eligible || cooldownUntilMillis > nowMillis) return null;
         boolean fiveHour = "5-hour".equals(windowLabel);
@@ -455,7 +387,6 @@ public final class ClaudeSavedResets {
         return best;
     }
 
-    /** Why the next reset can't be used right now, in words; empty when it can. */
     public String unavailableMessage(long nowMillis) {
         if (usableGrant(nowMillis) != null) return "";
         if (cooldownUntilMillis > nowMillis) return "Available again after a short cooldown";
@@ -465,26 +396,16 @@ public final class ClaudeSavedResets {
         return held.isEmpty() ? "Works once you hit a usage limit" : held;
     }
 
-    /**
-     * One kind of saved reset the person can pick on the reset screen: all the grants of the same
-     * kind ("Full reset", "Fable reset") put together, with how many are left, when the first of
-     * them expires, what using one refills, and the grant a claim would spend.
-     */
     public static final class Choice {
         public final String key;
         public final String title;
-        /** "Refills only your Fable limit. ..." */
         public final String refills;
-        /** "Fable limit", "5-hour and weekly limits". */
         public final String clearsLabel;
         public final boolean modelOnly;
         public final int count;
-        /** Earliest expiry among its grants, 0 when none expire. */
         public final long nextExpiryMillis;
-        /** The grant a claim spends: the server's next one, else the soonest to expire that can be used. */
         public final String grantId;
         public final boolean usableNow;
-        /** Why it can't be used right now; empty when it can. */
         public final String held;
 
         Choice(String key, String title, String refills, String clearsLabel, boolean modelOnly, int count,
@@ -501,7 +422,6 @@ public final class ClaudeSavedResets {
             this.held = held;
         }
 
-        /** "Fable reset" for one, "3 Full resets" for more. */
         public String countedTitle() {
             return count == 1 ? title : count + " " + title + "s";
         }
@@ -511,10 +431,6 @@ public final class ClaudeSavedResets {
         return grant.title() + "|" + grant.scope + "|" + grant.clearsFiveHour() + "|" + grant.clearsWeekly();
     }
 
-    /**
-     * The kinds of reset that can still be spent, in the order claude.ai lists them: the one the
-     * server would spend next first, then by soonest expiry.
-     */
     public List<Choice> choices(long nowMillis) {
         java.util.LinkedHashMap<String, List<Grant>> groups = new java.util.LinkedHashMap<>();
         List<Grant> live = new ArrayList<>();
@@ -560,7 +476,6 @@ public final class ClaudeSavedResets {
         return out;
     }
 
-    /** The choice the reset screen starts on: the one a plain "use a reset" would spend. */
     public static Choice defaultChoice(List<Choice> choices) {
         if (choices == null || choices.isEmpty()) return null;
         for (Choice c : choices) {
@@ -569,7 +484,6 @@ public final class ClaudeSavedResets {
         return choices.get(0);
     }
 
-    /** The choice with {@code key}, else {@link #defaultChoice}. */
     public static Choice choice(List<Choice> choices, String key) {
         if (choices != null && key != null) {
             for (Choice c : choices) {
@@ -583,7 +497,6 @@ public final class ClaudeSavedResets {
         return grant.endsAtMillis > 0L ? grant.endsAtMillis : Long.MAX_VALUE;
     }
 
-    /** A copy with one reset taken off {@code grantId}, so the card updates straight away. */
     public ClaudeSavedResets afterUse(String grantId) {
         List<Grant> updated = new ArrayList<>();
         for (Grant grant : grants) {
@@ -630,7 +543,6 @@ public final class ClaudeSavedResets {
                 json.optLong("cooldown_until_millis", 0L), json.optLong("fetched_at", 0L));
     }
 
-    /** Request body for {@code POST /api/organizations/{org}/reset_rate_limits}. */
     public static JSONObject claimBody(String grantId, String requestId) throws JSONException {
         if (!GRANT_ID.matcher(safe(grantId)).matches()
                 || !REQUEST_ID.matcher(safe(requestId)).matches()) {
@@ -643,7 +555,6 @@ public final class ClaudeSavedResets {
         return body;
     }
 
-    /** Outcome of a claim. {@code result} mirrors the server's word, plus local failures. */
     public static final class ClaimResult {
         public static final String RESET = "reset";
         public static final String ALREADY_USED = "already_used";
@@ -695,12 +606,10 @@ public final class ClaudeSavedResets {
             return RESET.equals(result);
         }
 
-        /** Network or server trouble that is worth retrying later. */
         public boolean retryable() {
             return ERROR.equals(result) || RATE_LIMITED.equals(result);
         }
 
-        /** Same wording as {@link ResetConsumeResult#userMessage()} for Codex. */
         public String userMessage() {
             switch (result) {
                 case RESET:
@@ -758,7 +667,6 @@ public final class ClaudeSavedResets {
         return value == null ? "" : value;
     }
 
-    /** True when the granted scopes are known and lack the Claude Code sign-in scope. */
     public static boolean needsClaudeCodeSignIn(String grantedScope) {
         if (grantedScope == null || grantedScope.trim().isEmpty()) return false;
         for (String scope : grantedScope.trim().split("\\s+")) {
@@ -767,10 +675,6 @@ public final class ClaudeSavedResets {
         return true;
     }
 
-    /**
-     * Plain report of what Anthropic's usage route said about saved resets, for the "Check with
-     * Anthropic" screen. Shows the raw {@code cedar_ember} block so it can be copied.
-     */
     public static String describeCheck(int status, String body, String grantedScope,
             long nowMillis) {
         StringBuilder out = new StringBuilder();

@@ -7,11 +7,6 @@ using CodexMeter.Linux.Views;
 
 namespace CodexMeter.Linux.Tests;
 
-/// <summary>
-/// The sidebar, Providers, Settings and Priority pages as GTK builds them, including the rules that
-/// came back as bugs before: lists show only signed-in services, signing out takes the service off
-/// every surface, and a used-up limit shows on Priority.
-/// </summary>
 [Collection(UiCollection.Name)]
 public sealed class PageTests(UiHost host)
 {
@@ -46,7 +41,6 @@ public sealed class PageTests(UiHost host)
             state.Move(UsageProvider.ClaudeCode, -2);
             await UiHost.Settle();
             Assert.Equal(["priority", "claude_code", "cursor", "codex"], NavTags(window).Take(4));
-            // Turning Priority off drops its row.
             state.Settings.Update(s => s with { ShowPriority = false });
             await UiHost.Settle();
             Assert.DoesNotContain("priority", NavTags(window));
@@ -75,7 +69,6 @@ public sealed class PageTests(UiHost host)
             Assert.Null(Tree.Named(page.Page, "SignOut_cursor"));
             Assert.DoesNotContain("cursor", NavTags(window));
             Assert.DoesNotContain(UsageProvider.GrokBuild, state.EnabledProviders);
-            // The others stay connected.
             Tree.Require(page.Page, "Account_codex");
             Tree.Require(page.Page, "SignOut_claude_code");
         }
@@ -103,7 +96,6 @@ public sealed class PageTests(UiHost host)
     [Fact]
     public Task SettingsListsOnlySignedInServices() => host.RunAsync(async () =>
     {
-        // Codex and Claude Code connected; Grok Build and every added service signed out.
         var signedOut = UsageProvider.All.Select(p => p.Id).Where(id => id is not ("codex" or "claude_code"));
         var state = await States.DemoAsync(signedOut, enabled: ["codex", "claude_code", "cursor"]);
         var window = await OpenAsync(host, state, "settings");
@@ -113,7 +105,6 @@ public sealed class PageTests(UiHost host)
             Assert.Equal(["Automatic", "Codex", "Claude Code"], Items(Tree.Require(page.Page, "LiveProviderBox")));
             Tree.Require(page.Page, "ResetsRow_codex");
             Tree.Require(page.Page, "ResetsRow_claude_code");
-            // "While using AI apps" lists only apps of connected services.
             var apps = Tree.All(Tree.Require(page.Page, "LiveAppsGroup")).Select(w => w.GetName()).Where(n => n.StartsWith("LiveApp_", StringComparison.Ordinal)).ToList();
             Assert.NotEmpty(apps);
             var shown = AppMappings.Shown(AppMappings.Resolve(state.Settings.Current), state.SignedIn).ToList();
@@ -121,7 +112,6 @@ public sealed class PageTests(UiHost host)
             Assert.Equal(shown.Select(r => "LiveApp_" + r.Key), apps);
             Assert.DoesNotContain(AppMappings.Resolve(state.Settings.Current), r => r.Provider == UsageProvider.GrokBuild && apps.Contains("LiveApp_" + r.Key));
 
-            // The Add/Edit app picker offers the same connected services.
             var settings = Assert.IsType<SettingsPage>(page);
             var dialog = settings.EditLiveApp(null);
             await UiHost.Settle();

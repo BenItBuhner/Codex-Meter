@@ -9,7 +9,6 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import java.io.File;
 
-/** Rebinds widget components and RemoteViews after APK replacement or restore. */
 public final class WidgetUpgradeRepair {
     private static final int JOB_ID = 73500;
     private static final String PREFS = "codex_meter_migrations_v1";
@@ -88,7 +87,6 @@ public final class WidgetUpgradeRepair {
         }
     }
 
-    // getLongVersionCode() is Android 9+; older versions only have versionCode.
     @SuppressWarnings("deprecation")
     private static long versionCode(Context context) {
         try {

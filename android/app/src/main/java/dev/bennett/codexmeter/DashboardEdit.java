@@ -5,17 +5,10 @@ import dev.bennett.codexmeter.glass.GlassModel;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A dashboard tab's Edit mode, the same in Liquid Glass and Material 3 Expressive: the selected
- * tab's sections (Priority's) or cards (a provider's), each with a switch to show or hide it, in
- * the order the tab shows them, with a mover to change that order. Changes save and redraw the
- * page at once, so Done only goes back to it.
- */
 final class DashboardEdit {
     private DashboardEdit() {
     }
 
-    /** The selected tab's list, or null when it has nothing to edit (signed out everywhere). */
     static GlassModel.Section sections(MainActivity main) {
         return main.onPriorityTab() ? prioritySections(main) : providerSections(main, main.glassProvider());
     }

@@ -1,53 +1,33 @@
 import Foundation
 
-/// What the Add account picker and the sign-in screen need to know about each provider: how it
-/// signs in, what it meters, and whether its usage route is confirmed. Mirrors Android's
-/// `ProviderCatalog`, with two iOS differences noted on `iOSSignIn`.
 public enum ProviderCatalog {
-    /// How a provider's account gets connected on a phone.
     public enum SignIn: Sendable, Equatable {
-        /// Codex, Claude Code and Grok Build: their own sign-in screens.
         case browser
-        /// Browser sign-in that returns to a local port (Android only).
         case loopback
-        /// The app shows a code, the user approves it on the provider's site, the app polls.
         case deviceCode
-        /// The provider's site shows a token or code that the user pastes back.
         case codePaste
-        /// The user creates a key on the provider's site and pastes it.
         case apiKey
-        /// Nothing to sign in to: the sign-in screen just turns the provider on.
         case noAccount
     }
 
     public struct Entry: Sendable, Equatable {
         public let provider: UsageProvider
         public let signIn: SignIn
-        /// What the dashboard shows, e.g. "5-hour and weekly limits".
         public let meters: String
-        /// How sign-in works, e.g. "GitHub sign-in".
         public let signInSummary: String
-        /// Where the user creates a key; also offered as an alternative for device flows.
         public let keyURL: String
-        /// Whether the provider also accepts a pasted API key on the sign-in screen.
         public let acceptsAPIKey: Bool
-        /// The sign-in flow is known, but it isn't yet confirmed that its token is accepted by
-        /// the usage route. The picker and sign-in screen say so. No current provider sets it:
-        /// every route has been checked against public docs or open-source clients.
         public let inferred: Bool
 
-        /// One line for picker rows: "5-hour and weekly limits · GitHub sign-in".
         public var pickerSummary: String {
             "\(meters) · \(signInSummary)"
         }
 
-        /// Whether this provider connects through the shared sign-in screen.
         public var usesSignInScreen: Bool {
             signIn != .browser
         }
     }
 
-    /// Recommended order: the picker lists providers this way.
     private static let entries: [Entry] = [
         Entry(provider: .codex, signIn: .browser, meters: "5-hour and weekly limits, reset credits",
               signInSummary: "ChatGPT sign-in", keyURL: "", acceptsAPIKey: false, inferred: false),
@@ -75,7 +55,6 @@ public enum ProviderCatalog {
               signInSummary: "Cline sign-in", keyURL: "", acceptsAPIKey: false, inferred: false),
         Entry(provider: .opencodeGo, signIn: .deviceCode, meters: "5-hour, weekly and monthly limits",
               signInSummary: "OpenCode sign-in", keyURL: "https://opencode.ai/auth", acceptsAPIKey: true, inferred: false),
-        // Right under OpenCode Go so the two OpenCode choices sit together.
         Entry(provider: .opencodeFree, signIn: .noAccount, meters: "Daily free limit reset",
               signInSummary: "No sign-in", keyURL: "", acceptsAPIKey: false, inferred: false),
         Entry(provider: .minimax, signIn: .deviceCode, meters: "Coding plan prompts per window",
@@ -111,9 +90,6 @@ public enum ProviderCatalog {
                      acceptsAPIKey: false, inferred: false)
     }
 
-    /// The catalog entry as the iPhone app uses it. iOS can't keep a local callback server
-    /// alive while the browser is open, so OpenRouter signs in with a pasted key instead, and
-    /// Antigravity (whose Google sign-in only accepts a local callback) isn't offered.
     public static func iOSEntry(for provider: UsageProvider) -> Entry {
         let base = entry(for: provider)
         guard base.signIn == .loopback, base.acceptsAPIKey else { return base }
@@ -122,14 +98,10 @@ public enum ProviderCatalog {
                      inferred: base.inferred)
     }
 
-    /// Whether the iPhone app can connect `provider`.
     public static func isAvailableOnIOS(_ provider: UsageProvider) -> Bool {
         iOSEntry(for: provider).signIn != .loopback
     }
 
-    /// The catalog entry as this app uses it. The Mac can keep a local callback server running
-    /// while the browser is open, so it signs in to OpenRouter and Antigravity the way Android
-    /// and Windows do; the iPhone and iPad use `iOSEntry`.
     public static func platformEntry(for provider: UsageProvider) -> Entry {
         #if os(macOS)
         entry(for: provider)
@@ -138,8 +110,6 @@ public enum ProviderCatalog {
         #endif
     }
 
-    /// Whether this app can connect `provider`. Antigravity also needs its Google client,
-    /// supplied at build time like on Android.
     public static func isAvailableHere(_ provider: UsageProvider) -> Bool {
         #if os(macOS)
         provider != .antigravity || AntigravityOAuth.isConfigured
@@ -148,43 +118,30 @@ public enum ProviderCatalog {
         #endif
     }
 
-    /// A dashboard meter's title. Grok Build's weekly and monthly meters are its included usage,
-    /// so every platform names them "Included usage · Weekly" and "Included usage · Monthly".
     public static func meterTitle(_ provider: UsageProvider, _ cadence: String) -> String {
         provider == .grokBuild ? "Included usage · \(cadence)" : cadence
     }
 
-    /// Every provider in recommended order.
     public static var recommendedOrder: [UsageProvider] {
         let listed = entries.map(\.provider)
         return listed + UsageProvider.allCases.filter { !listed.contains($0) }
     }
 
-    /// Providers checked end to end against a real account. Add account lists them first as a
-    /// plain list and puts every other provider under an "Untested" header. This is the one list
-    /// to change on iOS and macOS; Android reads `ProviderCatalog.TESTED` and Windows and Linux
-    /// read `UsageProvider.Tested`, and each platform's tests pin the same set.
     public static let tested: Set<UsageProvider> = [
         .codex, .claudeCode, .grokBuild, .grok, .antigravity, .opencodeFree,
     ]
 
-    /// The header over the providers nobody has checked against a real account yet.
     public static let untestedHeader = "Untested"
-    /// The line under that group.
     public static let untestedFooter = "These haven't been checked against a real account yet, so their numbers may be off."
 
-    /// Whether `provider` has been checked end to end against a real account.
     public static func isTested(_ provider: UsageProvider) -> Bool {
         tested.contains(provider)
     }
 
-    /// `providers` split into the tested ones and the rest, each in the same order.
     public static func splitByTesting(_ providers: [UsageProvider]) -> (tested: [UsageProvider], untested: [UsageProvider]) {
         (providers.filter(isTested), providers.filter { !isTested($0) })
     }
 
-    /// Providers the Add account picker offers on iOS: everything not already connected, in
-    /// recommended order, narrowed by `query` (matched against name, company and sign-in).
     public static func pickerProviders(connected: some Collection<UsageProvider>, query: String) -> [UsageProvider] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return recommendedOrder.filter { provider in
@@ -204,12 +161,9 @@ public enum ProviderCatalog {
 }
 
 public extension UsageProvider {
-    /// Codex, Claude Code and Grok Build have their own sign-in screens and dashboards; the rest
-    /// share one generic sign-in screen and dashboard.
     var isBuiltIn: Bool {
         self == .codex || self == .claudeCode || self == .grokBuild
     }
 
-    /// Codex, Claude Code and Grok Build, in tab order.
     static let builtIns: [UsageProvider] = [.codex, .claudeCode, .grokBuild]
 }

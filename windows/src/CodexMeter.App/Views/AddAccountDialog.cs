@@ -7,13 +7,8 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace CodexMeter.App.Views;
 
-/// <summary>
-/// Accounts → Add account: every provider not yet connected, searchable by name, company, what it
-/// meters or how it signs in, like the phone apps' picker. Picking one starts its sign-in.
-/// </summary>
 public static class AddAccountDialog
 {
-    /// <summary>Shows the picker; returns the chosen provider, or null.</summary>
     public static async Task<UsageProvider?> PickAsync(XamlRoot root, Action<ContentDialog>? opened = null)
     {
         var state = App.Current!.State;
@@ -56,7 +51,6 @@ public static class AddAccountDialog
             list.Items.Clear();
             var providers = UsageProvider.PickerProviders(connected, search.Text).Where(state.Supports).ToList();
             foreach (var provider in providers.Where(p => p.IsTested)) list.Items.Add(Row(provider));
-            // Providers nobody has checked against a real account yet sit under their own header.
             var untested = providers.Where(p => !p.IsTested).ToList();
             if (untested.Count > 0)
             {
@@ -98,7 +92,6 @@ public static class AddAccountDialog
         return chosen;
     }
 
-    /// <summary>The "Untested" header and its explanation, as one list item that can't be clicked.</summary>
     private static ListViewItem GroupHeader()
     {
         var header = new StackPanel { Spacing = 2, Margin = new Thickness(0, 14, 0, 4) };

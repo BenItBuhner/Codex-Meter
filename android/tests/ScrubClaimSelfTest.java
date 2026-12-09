@@ -1,6 +1,5 @@
 package dev.bennett.codexmeter;
 
-/** Chart scrub: sideways or held touches read the chart, vertical ones are left to the page. */
 public final class ScrubClaimSelfTest {
     private static final float SLOP = 8f;
 

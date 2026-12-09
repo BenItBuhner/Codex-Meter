@@ -9,20 +9,10 @@ import java.util.UUID;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * The sign-in and usage routes for every provider added through the Add account picker.
- * Codex, Claude Code and Grok Build keep their own classes and are not here.
- *
- * <p>Client ids, endpoints and headers are the ones each provider's own CLI or editor sends.
- * Synthetic and v0 document their usage routes, Chutes publishes its API source, and the rest
- * match the providers' own open-source clients (Cline, the Windsurf editor plugins, OpenCode)
- * or open-source trackers (CodexBar, OpenClaw) that read them with the same kind of token.
- */
 public final class ProviderClients {
     private ProviderClients() {
     }
 
-    /** The client for {@code provider}, or null for Codex, Claude Code and Grok Build. */
     public static ProviderClient get(UsageProvider provider) {
         switch (provider) {
             case COPILOT:
@@ -74,9 +64,6 @@ public final class ProviderClients {
         }
     }
 
-    // ================================================================ shared flows
-
-    /** RFC 8628 device flow with form-encoded requests (GitHub, Kimi, xAI, WorkOS). */
     abstract static class StandardDevice extends ProviderClient {
         final String deviceUrl;
         final String tokenUrl;
@@ -152,7 +139,6 @@ public final class ProviderClients {
         }
     }
 
-    /** Fills a missing expiry from the access token's JWT {@code exp} claim. */
     static AuthTokens withJwtExpiry(AuthTokens tokens) {
         if (tokens.expiresAtMillis > 0) return tokens;
         long exp = GrokBuildApi.expiresAtMillis(tokens.accessToken);
@@ -160,8 +146,6 @@ public final class ProviderClients {
         return new AuthTokens(tokens.accessToken, tokens.refreshToken, tokens.idToken, exp,
                 tokens.accountId, email);
     }
-
-    // ================================================================ GitHub Copilot
 
     static final class Copilot extends StandardDevice {
         Copilot() {
@@ -183,7 +167,6 @@ public final class ProviderClients {
                     login = email.contains("@") ? email : user.json().optString("login", "");
                 }
             } catch (Exception ignored) {
-                // The account name is a nicety; usage still works.
             }
             return new AuthTokens(tokens.accessToken, tokens.accessToken, "", 0L, "", login);
         }
@@ -209,8 +192,6 @@ public final class ProviderClients {
         }
     }
 
-    // ================================================================ Kimi Code
-
     static final class Kimi extends StandardDevice {
         Kimi() {
             super(UsageProvider.KIMI, "https://auth.kimi.com/api/oauth/device_authorization",
@@ -227,7 +208,6 @@ public final class ProviderClients {
                     try {
                         session.extra.put("device_id", deviceId);
                     } catch (Exception ignored) {
-                        // JSONObject.put only throws for non-finite numbers.
                     }
                 }
             }
@@ -247,8 +227,6 @@ public final class ProviderClients {
             return nonEmpty(ProviderUsageParsers.kimi(response.body, now()));
         }
     }
-
-    // ================================================================ WorkOS (Factory, Cline)
 
     static final String WORKOS_DEVICE = "https://api.workos.com/user_management/authorize/device";
     static final String WORKOS_TOKEN = "https://api.workos.com/user_management/authenticate";
@@ -295,7 +273,6 @@ public final class ProviderClients {
                     if (!email.isEmpty()) ProviderPreferences.setEmail(context, provider, email);
                 }
             } catch (Exception ignored) {
-                // Plan and email are optional.
             }
             ProviderHttp.Response limits = ProviderHttp.send(context, "factory_usage",
                     factory(ProviderHttp.get("https://api.factory.ai/api/billing/limits"),
@@ -316,7 +293,6 @@ public final class ProviderClients {
                     "client_01K3A541FN8TA3EPPHTD2325AR", null);
         }
 
-        /** Cline swaps the WorkOS session for its own tokens. */
         @Override
         public AuthTokens finishDevice(Context context, Session session, DeviceAuth.Tokens tokens)
                 throws Exception {
@@ -326,7 +302,6 @@ public final class ProviderClients {
             ProviderHttp.Response response = ProviderHttp.send(context, "cline_register",
                     ProviderHttp.post("https://api.cline.bot/api/v1/auth/register").json(body));
             if (!response.ok()) {
-                // Fall back to the WorkOS token; the usage call retries it with Cline's prefix.
                 return withJwtExpiry(tokens.toAuthTokens(now(), "workos"));
             }
             return withJwtExpiry(DeviceAuth.parseTokens(response.body).toAuthTokens(now(), ""));
@@ -351,7 +326,6 @@ public final class ProviderClients {
 
         @Override
         public UsageSnapshot fetch(Context context, AuthTokens tokens) throws Exception {
-            // Cline's own clients send the session as "workos:<token>"; a pasted key goes as is.
             String url = "https://api.cline.bot/api/v1/users/me/plan/usage-limits";
             String bearer = isApiKey(tokens) || tokens.accessToken.startsWith("workos:")
                     ? tokens.accessToken : "workos:" + tokens.accessToken;
@@ -360,8 +334,6 @@ public final class ProviderClients {
             return nonEmpty(ProviderUsageParsers.cline(response.body, now()));
         }
     }
-
-    // ================================================================ Grok
 
     static final class Grok extends StandardDevice {
         Grok() {
@@ -392,10 +364,7 @@ public final class ProviderClients {
         }
     }
 
-    // ================================================================ Antigravity
-
     static final class Antigravity extends ProviderClient {
-        // Supplied at build time (ANTIGRAVITY_CLIENT_ID / ANTIGRAVITY_CLIENT_SECRET).
         static final String CLIENT_ID = BuildConfig.ANTIGRAVITY_CLIENT_ID;
         static final String CLIENT_SECRET = BuildConfig.ANTIGRAVITY_CLIENT_SECRET;
 
@@ -405,7 +374,6 @@ public final class ProviderClients {
         static final String TOKEN_URL = "https://oauth2.googleapis.com/token";
         static final String PROD = "https://cloudcode-pa.googleapis.com";
         static final String DAILY = "https://daily-cloudcode-pa.googleapis.com";
-        // Cloud Code leaves the Gemini group out of the quota summary for older Hub versions.
         static final String USER_AGENT = "antigravity/hub/2.24.0 linux/arm64";
 
         Antigravity() {
@@ -454,7 +422,6 @@ public final class ProviderClients {
                                 .bearer(tokens.accessToken));
                 if (info.ok()) email = info.json().optString("email", "");
             } catch (Exception ignored) {
-                // Optional.
             }
             AuthTokens stored = tokens.toAuthTokens(now(), "");
             return new AuthTokens(stored.accessToken, stored.refreshToken, stored.idToken,
@@ -490,9 +457,6 @@ public final class ProviderClients {
 
         @Override
         public UsageSnapshot fetch(Context context, AuthTokens tokens) throws Exception {
-            // Same order as CodexBar: plan and project from loadCodeAssist, then the quota
-            // summary from the daily host (prod answers with stale Gemini numbers), then the
-            // older per-model quota calls.
             JSONObject metadata = new JSONObject().put("ideType", "ANTIGRAVITY")
                     .put("platform", "PLATFORM_UNSPECIFIED").put("pluginType", "GEMINI");
             ProviderHttp.Response assist = send(context, "antigravity_plan",
@@ -519,15 +483,12 @@ public final class ProviderClients {
                             project = ProviderUsageParsers.antigravityProject(onboard.body);
                         }
                     } catch (Exception ignored) {
-                        // Quota calls still answer without a project.
                     }
                 }
             }
             JSONObject body = project.isEmpty() ? new JSONObject()
                     : new JSONObject().put("project", project);
             Exception last = null;
-            // The daily host has the live numbers. Its catalog fills in Gemini when the summary
-            // leaves it out. Prod is a fallback only, since it reports Gemini as unused.
             String[] calls = {DAILY + "/v1internal:retrieveUserQuotaSummary",
                     DAILY + "/v1internal:fetchAvailableModels",
                     PROD + "/v1internal:retrieveUserQuotaSummary",
@@ -566,13 +527,10 @@ public final class ProviderClients {
 
         private static ProviderHttp.Response send(Context context, String what, String url,
                 AuthTokens tokens, JSONObject body) throws Exception {
-            // Cloud Code only serves quota to the Antigravity Hub client family.
             return ProviderHttp.send(context, what, ProviderHttp.post(url)
                     .bearer(tokens.accessToken).header("User-Agent", USER_AGENT).json(body));
         }
     }
-
-    // ================================================================ Devin and Windsurf
 
     static final class Codeium extends ProviderClient {
         final String ideName;
@@ -636,8 +594,6 @@ public final class ProviderClients {
             return nonEmpty(ProviderUsageParsers.codeium(response.body, now()));
         }
     }
-
-    // ================================================================ Augment
 
     static final class Augment extends ProviderClient {
         static final String CLIENT_ID = "auggie-cli-json-paste";
@@ -715,12 +671,6 @@ public final class ProviderClients {
         }
     }
 
-    // ================================================================ OpenCode Free
-
-    /**
-     * No account and no network call: see {@link OpenCodeFree} for why only the daily reset is
-     * shown. "Connecting" saves a placeholder so the provider counts as set up everywhere else.
-     */
     static final class OpenCodeFreeClient extends ProviderClient {
         static final String PLACEHOLDER = "opencode-free";
 
@@ -738,8 +688,6 @@ public final class ProviderClients {
             return OpenCodeFree.snapshot(now());
         }
     }
-
-    // ================================================================ OpenCode Go
 
     static final class OpenCodeGo extends ProviderClient {
         static final String BASE = "https://opencode.ai/console/auth/device/";
@@ -760,7 +708,6 @@ public final class ProviderClients {
                 throw new Exception(OAuthClient.readError(response.body,
                         "OpenCode could not start sign-in (HTTP " + response.status + ")."));
             }
-            // OpenCode answers with site-relative pages ("/console/device").
             session.device = new DeviceAuth.DeviceCode(parsed.deviceCode, parsed.userCode,
                     DeviceAuth.absolute("https://opencode.ai", parsed.verificationUri),
                     DeviceAuth.absolute("https://opencode.ai", parsed.verificationUriComplete),
@@ -811,8 +758,6 @@ public final class ProviderClients {
         }
     }
 
-    // ================================================================ MiniMax
-
     static final class MiniMax extends ProviderClient {
         static final String CLIENT_ID = "78257093-7e40-4613-99e0-527b14b39113";
         static final String ACCOUNT = "https://account.minimax.io/oauth2/";
@@ -834,8 +779,6 @@ public final class ProviderClients {
                             "state", session.state)));
             DeviceAuth.DeviceCode parsed = DeviceAuth.parseDeviceCode(response.body);
             JSONObject body = response.json();
-            // MiniMax polls with the user code itself, gives the interval in milliseconds and
-            // the expiry as an epoch-milliseconds time ("expired_in").
             long intervalMillis = body.optLong("interval", 2000L);
             long expiresAt = ProviderUsageParsers.epochSeconds(body.opt("expired_in"));
             long expiresIn = expiresAt > now() / 1000L ? expiresAt - now() / 1000L
@@ -901,8 +844,6 @@ public final class ProviderClients {
         }
     }
 
-    // ================================================================ Z.ai
-
     static final class Zai extends ProviderClient {
         Zai() {
             super(UsageProvider.ZAI);
@@ -930,8 +871,6 @@ public final class ProviderClients {
             return nonEmpty(ProviderUsageParsers.zai(response.body, now()));
         }
     }
-
-    // ================================================================ Kiro (AWS Builder ID)
 
     static final class Kiro extends ProviderClient {
         static final String OIDC = "https://oidc.us-east-1.amazonaws.com/";
@@ -985,7 +924,6 @@ public final class ProviderClients {
         @Override
         public AuthTokens finishDevice(Context context, Session session, DeviceAuth.Tokens tokens)
                 throws Exception {
-            // The refresh needs the registered client, so it rides along in the id-token slot.
             JSONObject client = new JSONObject()
                     .put("clientId", session.extra.optString("clientId"))
                     .put("clientSecret", session.extra.optString("clientSecret"));
@@ -1020,7 +958,6 @@ public final class ProviderClients {
 
         @Override
         public UsageSnapshot fetch(Context context, AuthTokens tokens) throws Exception {
-            // The AWS JSON protocol call kiro-cli makes; Builder ID accounts send no profile.
             ProviderHttp.Response response = check(ProviderHttp.send(context, "kiro_usage",
                     ProviderHttp.post("https://codewhisperer.us-east-1.amazonaws.com/")
                             .bearer(tokens.accessToken)
@@ -1029,8 +966,6 @@ public final class ProviderClients {
             return nonEmpty(ProviderUsageParsers.kiro(response.body, now()));
         }
     }
-
-    // ================================================================ Amp
 
     static final class Amp extends ProviderClient {
         Amp() {
@@ -1047,8 +982,6 @@ public final class ProviderClients {
             return nonEmpty(ProviderUsageParsers.amp(response.body, now()));
         }
     }
-
-    // ================================================================ OpenRouter
 
     static final class OpenRouter extends ProviderClient {
         OpenRouter() {
@@ -1092,13 +1025,10 @@ public final class ProviderClients {
                                 .bearer(tokens.accessToken));
                 if (response.ok()) credits = response.body;
             } catch (Exception ignored) {
-                // Only management keys can read credits; the key limit still shows.
             }
             return nonEmpty(ProviderUsageParsers.openrouter(key.body, credits, now()));
         }
     }
-
-    // ================================================================ Kilo
 
     static final class Kilo extends ProviderClient {
         static final String BASE = "https://api.kilo.ai/api/device-auth/codes";
@@ -1134,8 +1064,6 @@ public final class ProviderClients {
 
         @Override
         public UsageSnapshot fetch(Context context, AuthTokens tokens) throws Exception {
-            // The web app's tRPC batch has the balance and Kilo Pass; the older profile
-            // balance route stays as a fallback.
             try {
                 ProviderHttp.Response batch = ProviderHttp.send(context, "kilo_usage",
                         ProviderHttp.get("https://app.kilo.ai/api/trpc/user.getCreditBlocks,"
@@ -1152,7 +1080,6 @@ public final class ProviderClients {
             } catch (Unauthorized unauthorized) {
                 throw unauthorized;
             } catch (Exception ignored) {
-                // Try the profile balance.
             }
             ProviderHttp.Response response = check(ProviderHttp.send(context, "kilo_balance",
                     ProviderHttp.get("https://api.kilo.ai/api/profile/balance")
@@ -1160,8 +1087,6 @@ public final class ProviderClients {
             return nonEmpty(ProviderUsageParsers.kilo(response.body, now()));
         }
     }
-
-    // ================================================================ Codebuff
 
     static final class Codebuff extends ProviderClient {
         static final String BASE = "https://www.codebuff.com/api/";
@@ -1204,7 +1129,6 @@ public final class ProviderClients {
                 return new DeviceAuth.Poll(DeviceAuth.PollState.DONE, new DeviceAuth.Tokens(
                         token, token, "", 0L, user.optString("email", "")), "");
             }
-            // Codebuff answers 401 until the browser approves the login.
             return new DeviceAuth.Poll(DeviceAuth.PollState.PENDING, null, "");
         }
 
@@ -1231,13 +1155,10 @@ public final class ProviderClients {
                             now());
                 }
             } catch (Exception ignored) {
-                // The weekly limit and tier are optional.
             }
             return nonEmpty(usage);
         }
     }
-
-    // ================================================================ key-only providers
 
     static final class Synthetic extends ProviderClient {
         Synthetic() {
@@ -1322,7 +1243,6 @@ public final class ProviderClients {
                     .put("variables", new JSONObject().put("requestContext", new JSONObject()
                             .put("clientContext", new JSONObject()).put("osContext", os)))
                     .put("query", QUERY);
-            // Warp's edge rejects requests whose User-Agent isn't the app's ("Warp/…").
             ProviderHttp.Response response = check(ProviderHttp.send(context, "warp_usage",
                     ProviderHttp.post("https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo")
                             .bearer(tokens.accessToken)
@@ -1338,13 +1258,6 @@ public final class ProviderClients {
         }
     }
 
-    // ================================================================ Devin
-
-    /**
-     * Devin's own usage page reads {@code app.devin.ai/api/<org>/billing/quota/usage} with the
-     * browser session's bearer token and the organization in {@code x-cog-org-id}. There is no
-     * device or API-key route for it, so the user pastes that request from a computer.
-     */
     static final class Devin extends ProviderClient {
         Devin() {
             super(UsageProvider.DEVIN);

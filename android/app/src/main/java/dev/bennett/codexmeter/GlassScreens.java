@@ -23,17 +23,9 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * The Liquid Glass pages beyond Settings: Dashboard tabs, Lock screen widgets, About, Edit
- * dashboard, usage history, reset credits, updates, release history and widget settings. Each
- * page does what its One UI activity does, with the same preferences and APIs, and shows it with
- * Glassé's list rows, cards, switches and buttons. Pages are opened by the intents that would
- * open those activities ({@link #pageFor}).
- */
 final class GlassScreens {
     static final String PREFIX = "x:";
 
-    /** One page: builds its model from the app's state each time it is drawn. */
     abstract static class Screen {
         final GlassScreens screens;
 
@@ -43,15 +35,12 @@ final class GlassScreens {
 
         abstract GlassModel.Page page();
 
-        /** The page came on screen; {@code intent} is what opened it, when an intent did. */
         void opened(Intent intent) {
         }
 
-        /** The page came to the top of the stack (opened, or uncovered by back). */
         void shown() {
         }
 
-        /** The activity came back to the front while this page was showing. */
         void resumed() {
         }
 
@@ -64,21 +53,13 @@ final class GlassScreens {
         }
     }
 
-    /**
-     * What a page needs from whatever shows it: Liquid Glass ({@link GlassApp}) or Material 3
-     * Expressive ({@link ExpressivePages}), so both designs run the same page code.
-     */
     interface Host {
-        /** Draw again from the app's current state. */
         void changed();
 
-        /** Open page {@code id} on top ({@code intent} is what would open its activity, when known). */
         void openPage(String id, Intent intent);
 
-        /** Start {@code intent}, as a page of this design when it opens one. */
         void start(Intent intent);
 
-        /** Close the page on top (one that finished its job, like a saved widget). */
         void pop();
 
         void post(Runnable action);
@@ -98,7 +79,6 @@ final class GlassScreens {
         executor.shutdownNow();
     }
 
-    /** The glass page for an intent that opens one of the ported activities, or null. */
     static String pageFor(Intent intent) {
         if (intent == null || intent.getComponent() == null) {
             return null;
@@ -144,7 +124,6 @@ final class GlassScreens {
         return null;
     }
 
-    /** The intent that opens page {@code id}'s activity: the reverse of {@link #pageFor}. */
     static Intent intentFor(Context context, String id) {
         if (id == null || !id.startsWith(PREFIX)) {
             return null;
@@ -262,29 +241,21 @@ final class GlassScreens {
         }
     }
 
-    /** A page whose activity builds it (Add account, sign-in, first-run setup): its model comes from that activity. */
     private abstract static class Hosted extends Screen {
         Hosted(GlassScreens screens) {
             super(screens);
         }
     }
 
-    /** About › Credits: who helped build the app beyond its creator and designer. */
     static final String ABOUT_ROBERT = "Robertg761";
     static final String ABOUT_ROBERT_ROLE = "Live usage notifications and the Now Bar";
     static final String ABOUT_FILIP = "Filip Bukovina";
     static final String ABOUT_FILIP_ROLE = "iPhone and iPad app";
     static final String ABOUT_FILIP_URL = "https://github.com/FBukovina";
-    /** About › Dependencies: the libraries the app is built on. */
     static final String URL_GLASSE = "https://github.com/BenItBuhner/Glasse";
     static final String URL_ONE_UI = "https://github.com/tribalfs/oneui-design";
     static final String URL_MATERIAL = "https://github.com/material-components/material-components-android";
 
-    /**
-     * Settings › Providers › Add account in Liquid Glass: a page of the Settings stack, so it pushes
-     * in and swipes back like Providers itself. Picking a provider opens sign-in; once that provider
-     * connects, the page closes back to Providers.
-     */
     static final class AddAccount extends Screen {
         private String query = "";
         private UsageProvider picked;
@@ -323,7 +294,6 @@ final class GlassScreens {
         }
     }
 
-    /** Registers a screen made by its own activity (widget settings), under {@code id}. */
     void put(String id, Screen screen) {
         cache.put(id, screen);
     }
@@ -335,8 +305,6 @@ final class GlassScreens {
             return 0;
         }
     }
-
-    // ------------------------------------------------------------------ helpers
 
     static Row row(Row.Kind kind, String key, String title, String summary) {
         Row r = new Row(kind, key);
@@ -360,7 +328,6 @@ final class GlassScreens {
         return c;
     }
 
-    /** A card section: cards in place of rows. */
     static Section cards(Card... cards) {
         Section s = new Section(null);
         Collections.addAll(s.cards, cards);
@@ -396,9 +363,6 @@ final class GlassScreens {
         }
     }
 
-    // ------------------------------------------------------------------ Dashboard tabs
-
-    /** Which providers get a tab, and in what order (ProvidersActivity). */
     static final class Tabs extends Screen {
         private List<UsageProvider> items;
 
@@ -470,9 +434,6 @@ final class GlassScreens {
         }
     }
 
-    // ------------------------------------------------------------------ One provider
-
-    /** Settings › Providers › a provider: its account, its tab, its cards and saved resets, and Sign out. */
     static final class Provider extends Screen {
         private final UsageProvider provider;
 
@@ -488,7 +449,6 @@ final class GlassScreens {
             boolean signedIn = ProviderAccounts.isSignedIn(c, provider);
             Section account = section(signedIn ? "Accounts" : "Account");
             if (signedIn) {
-                // Every account, a check on the one the dashboard shows; tap another to show it.
                 List<ProviderAccountSlots.Account> accounts =
                         AccountSwitcher.cached(c, provider, this::changed);
                 for (ProviderAccountSlots.Account a : accounts) {
@@ -555,7 +515,6 @@ final class GlassScreens {
             return page;
         }
 
-        /** Shows another account (off the main thread: it waits for a running refresh). */
         private void switchAccount(ProviderAccountSlots.Account account) {
             if (account.active) return;
             Context app = activity().getApplicationContext();
@@ -593,7 +552,6 @@ final class GlassScreens {
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Sign out", (dialog, which) -> {
                         Context app = c.getApplicationContext();
-                        // Off the main thread: bringing the next account in waits for a running refresh.
                         MainActivity.housekeeping(() -> {
                             ProviderAccountSlots.signOutActive(app, provider);
                             screens.app.post(() -> {
@@ -609,8 +567,6 @@ final class GlassScreens {
                     .show();
         }
     }
-
-    // ------------------------------------------------------------------ Lock screen widgets
 
     static final class LockWidgets extends Screen {
         LockWidgets(GlassScreens screens) {
@@ -647,8 +603,6 @@ final class GlassScreens {
             return page;
         }
     }
-
-    // ------------------------------------------------------------------ About
 
     static final class About extends Screen {
         private static final int DIAGNOSTIC_TAPS = 7;
@@ -705,7 +659,6 @@ final class GlassScreens {
             credits.rows.add(person("filip", ABOUT_FILIP, ABOUT_FILIP_ROLE, filip, ABOUT_FILIP_URL));
             page.sections.add(credits);
 
-            // The libraries the app is built on; the services it reads usage from are its providers.
             Section dependencies = section("Dependencies");
             Row glasse = row(Row.Kind.LINK, "glasse", "Glassé", "The Liquid Glass you're looking at.");
             glasse.icon = "sparkles";
@@ -752,9 +705,6 @@ final class GlassScreens {
         }
     }
 
-    // ------------------------------------------------------------------ Edit dashboard
-
-    /** Which cards a provider's dashboard shows, and in what order (DashboardReorderActivity). */
     static final class Reorder extends Screen {
         private final UsageProvider provider;
         private final List<String[]> items = new ArrayList<>();
@@ -819,10 +769,6 @@ final class GlassScreens {
             items.addAll(cards(c, provider));
         }
 
-        /**
-         * The cards {@code provider}'s dashboard can show, in the saved order: {key, title, summary}
-         * each. Edit dashboard lists them, and the dashboard's filter menu switches them.
-         */
         static List<String[]> cards(Context c, UsageProvider provider) {
             List<String[]> items = new ArrayList<>();
             if (provider != UsageProvider.CODEX) {
@@ -905,8 +851,6 @@ final class GlassScreens {
             return "Additional limit";
         }
     }
-
-    // ------------------------------------------------------------------ Release history
 
     static final class Releases extends Screen {
         private List<GitHubRelease> releases;

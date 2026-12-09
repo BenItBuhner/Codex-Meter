@@ -4,11 +4,6 @@ import Observation
 import WatchConnectivity
 import WidgetKit
 
-/// The watch's copy of the iPhone's provider list, kept in sync over WatchConnectivity.
-///
-/// The iPhone stays the only place that signs in and talks to providers; the watch receives
-/// a sanitized summary (no tokens or emails) as the application context, saves it in the
-/// shared App Group so complications can read it, and asks the iPhone to refresh on demand.
 @MainActor
 @Observable
 final class WatchModel: NSObject {
@@ -18,9 +13,6 @@ final class WatchModel: NSObject {
     private(set) var isPhoneReachable = false
     private(set) var refreshError: String?
 
-    /// `-watch-demo` fills the watch with sample providers (screenshots, App Review, trying
-    /// the app without an iPhone). `-watch-provider <id>` opens on that provider and
-    /// `-watch-complications` opens the complication gallery.
     let isDemo: Bool
     let startsInGallery: Bool
     private let launchProvider: String?
@@ -60,7 +52,6 @@ final class WatchModel: NSObject {
         session.activate()
     }
 
-    /// Makes `id` the provider this watch shows and its complications follow.
     func follow(_ id: String) {
         guard id != followed?.id else { return }
         store.watchChoice = id
@@ -68,7 +59,6 @@ final class WatchModel: NSObject {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    /// Asks the iPhone to refresh every provider; the new data arrives as a context update.
     func requestRefresh() {
         guard !isDemo else { return }
         let session = WCSession.default

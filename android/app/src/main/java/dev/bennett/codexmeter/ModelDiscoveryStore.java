@@ -7,11 +7,6 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Checks the public model catalogs for newly listed models (see {@link ModelDiscovery}) on its own
- * clock, separate from the model speed refresh and from usage refreshes. Requests carry no key,
- * account data or prompt: stored credentials are never sent to any catalog.
- */
 public final class ModelDiscoveryStore {
     private static final String PREFS = "model_discovery";
     private static final String KEY_STATE = "state";
@@ -19,9 +14,7 @@ public final class ModelDiscoveryStore {
     private static final String KEY_ATTEMPT = "last_attempt";
     private static final String KEY_FAILURES = "failures";
     private static final String KEY_NOTIFY = "notify_new_models";
-    /** Catalogs are anonymous, so every baseline is the public one. */
     static final String ACCOUNT = "public";
-    /** OpenRouter's catalog fits in one page today; this only bounds a runaway "next" chain. */
     private static final int MAX_PAGES = 10;
     private static final AtomicBoolean IN_FLIGHT = new AtomicBoolean(false);
     private static final Object LOCK = new Object();
@@ -32,7 +25,6 @@ public final class ModelDiscoveryStore {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** Signed-in providers that the explicit allowlist maps to a catalog. */
     static List<UsageProvider> connected(Context context) {
         List<UsageProvider> out = new ArrayList<>();
         for (UsageProvider p : UsageProvider.values()) {
@@ -43,14 +35,9 @@ public final class ModelDiscoveryStore {
         return out;
     }
 
-    /** The last state parsed for reading, and the stored text it came from. */
     private static String readRaw;
     private static ModelDiscovery.State readState;
 
-    /**
-     * The saved state for read-only use, parsed again only when it changes. The dashboard reads it
-     * on every rebuild, so parsing the whole catalog each time made scrolling and refreshes slow.
-     */
     private static ModelDiscovery.State peek(Context context) {
         synchronized (LOCK) {
             String raw = prefs(context).getString(KEY_STATE, null);
@@ -74,7 +61,6 @@ public final class ModelDiscoveryStore {
         }
     }
 
-    /** The Priority view's "New models" entries; empty when nothing relevant is new. */
     public static List<ModelDiscovery.Entry> cardItems(Context context) {
         List<ModelDiscovery.Scope> allow = ModelDiscovery.allowlist(connected(context));
         if (allow.isEmpty()) {
@@ -91,7 +77,6 @@ public final class ModelDiscoveryStore {
         }
     }
 
-    /** The "New models" notification switch: off unless people turn it on. */
     public static boolean notifyEnabled(Context context) {
         return prefs(context).getBoolean(KEY_NOTIFY, false);
     }
@@ -100,7 +85,6 @@ public final class ModelDiscoveryStore {
         synchronized (LOCK) {
             ModelDiscovery.State state = load(context);
             if (on) {
-                // No backlog: whatever is already known stays quiet.
                 ModelDiscovery.markAllNotified(state);
                 save(context, state);
             }
@@ -108,11 +92,6 @@ public final class ModelDiscoveryStore {
         }
     }
 
-    /**
-     * Checks the catalogs when due; blocking, call off the main thread. {@code appOpen} is true
-     * when the app was just opened or resumed (then 30 minutes after a success is enough).
-     * Only one check runs at a time. Returns true when the card's content may have changed.
-     */
     public static boolean refreshIfDue(Context context, boolean appOpen) {
         List<UsageProvider> connected = connected(context);
         List<ModelDiscovery.Scope> allow = ModelDiscovery.allowlist(connected);
@@ -144,14 +123,12 @@ public final class ModelDiscoveryStore {
             }
             List<ModelDiscovery.Entry> digest = new ArrayList<>();
             synchronized (LOCK) {
-                // Keep dismissals and notification marks made while the fetch ran.
                 ModelDiscovery.State latest = load(context);
                 state.dismissed.addAll(latest.dismissed);
                 state.notified.addAll(latest.notified);
                 if (notifyEnabled(context)) {
                     digest = ModelDiscovery.takeDigest(state, allow, now);
                 } else {
-                    // Off: nothing queues up to be replayed when it's turned on later.
                     ModelDiscovery.markAllNotified(state);
                 }
                 save(context, state);
@@ -170,7 +147,6 @@ public final class ModelDiscoveryStore {
         }
     }
 
-    /** Reads every page of one catalog; true only for a complete response. */
     private static boolean fetch(Context context, ModelDiscovery.Source source,
             List<ModelDiscovery.Model> out) {
         String url = source.url;
@@ -183,7 +159,6 @@ public final class ModelDiscoveryStore {
                     return false;
                 }
                 if (source == ModelDiscovery.Source.OPENROUTER && page == 0) {
-                    // The speed picker reads the same catalog; refresh its cache for free.
                     ModelSpeedStore.cacheChoices(context, body, System.currentTimeMillis());
                 }
                 out.addAll(parsed.models);
@@ -196,7 +171,6 @@ public final class ModelDiscoveryStore {
             if (url != null) {
                 return false;
             }
-            // A total the pages don't reach means the response was cut short.
             return !out.isEmpty() && (total < 0 || out.size() >= total * 95 / 100);
         } catch (Exception e) {
             DiagnosticLog.warn(context, "models", "catalog_failed", "source", source.id,
@@ -205,7 +179,6 @@ public final class ModelDiscoveryStore {
         }
     }
 
-    /** Debug and design-gallery only: puts a ready-made record in place. */
     static void seedForDemo(Context context, ModelDiscovery.State state) {
         synchronized (LOCK) {
             save(context, state);

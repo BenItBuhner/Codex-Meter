@@ -3,11 +3,6 @@ using CodexMeter.Linux.Services;
 
 namespace CodexMeter.Linux.Views;
 
-/// <summary>
-/// The "What's new" page after a big update (<see cref="WhatsNew"/>), filling the window as a GNOME
-/// status page: the app icon large over the title, the new features in a boxed list with their
-/// symbolic icons, and a suggested Continue pill at the bottom.
-/// </summary>
 public sealed class WhatsNewView
 {
     public WhatsNewView(Action onDone)
@@ -59,15 +54,10 @@ public sealed class WhatsNewView
         Continue = next;
     }
 
-    /// <summary>The whole page: a title bar with the window buttons, the status page and the button bar.</summary>
     public Adw.ToolbarView View { get; }
 
     public Gtk.Button Continue { get; }
 
-    /// <summary>
-    /// Symbolic icons for each feature, all from the set GTK 4 itself ships, so they show even where
-    /// the Adwaita icon theme is missing or partial.
-    /// </summary>
     public static string IconName(string id) => id switch
     {
         "providers" => "view-grid-symbolic",

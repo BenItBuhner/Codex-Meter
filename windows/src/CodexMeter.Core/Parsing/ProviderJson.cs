@@ -4,17 +4,11 @@ using System.Text.Json.Nodes;
 
 namespace CodexMeter.Core.Parsing;
 
-/// <summary>
-/// Lookups over <see cref="JsonObject"/> that mirror Android's <c>org.json</c> <c>opt*</c> methods,
-/// which the added providers' readers were written against. <see cref="JsonObject"/> keeps keys in
-/// the order the server sent them, so "first match wins" picks the same windows as Android and iOS.
-/// </summary>
 public static class ProviderJson
 {
     private static readonly JsonNodeOptions NodeOptions = new() { PropertyNameCaseInsensitive = false };
     private static readonly JsonDocumentOptions DocumentOptions = new() { AllowTrailingCommas = true, MaxDepth = 256 };
 
-    /// <summary>The root object of <paramref name="text"/>, or an empty object when it isn't one.</summary>
     public static JsonObject Object(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return new JsonObject();
@@ -43,7 +37,6 @@ public static class ProviderJson
 
     public static bool IsNull(JsonNode? node) => node is null || (node is JsonValue v && v.GetValueKind() == JsonValueKind.Null);
 
-    /// <summary>Text form, as <c>String.valueOf</c> prints an <c>org.json</c> value.</summary>
     public static string Text(JsonNode? node)
     {
         if (node is null) return "null";
@@ -61,14 +54,12 @@ public static class ProviderJson
         return node.ToJsonString();
     }
 
-    /// <summary><c>optString(key, fallback)</c>: any non-null value as text.</summary>
     public static string String(JsonObject? o, string key, string fallback = "")
     {
         var node = Get(o, key);
         return IsNull(node) ? fallback : Text(node);
     }
 
-    /// <summary><c>optBoolean(key, fallback)</c>: a JSON bool or the strings "true" / "false".</summary>
     public static bool Bool(JsonObject? o, string key, bool fallback)
     {
         if (Get(o, key) is not JsonValue value) return fallback;
@@ -85,7 +76,6 @@ public static class ProviderJson
         }
     }
 
-    /// <summary><c>optLong</c>: a number or numeric string, truncated.</summary>
     public static long Int(JsonObject? o, string key, long fallback)
     {
         var number = Number(Get(o, key));
@@ -95,7 +85,6 @@ public static class ProviderJson
         return (long)number;
     }
 
-    /// <summary>A JSON number or numeric string, or NaN.</summary>
     public static double Number(JsonNode? node)
     {
         if (node is not JsonValue value) return double.NaN;
@@ -111,7 +100,6 @@ public static class ProviderJson
         }
     }
 
-    /// <summary>The <c>exp</c> claim of a JWT access token, or null.</summary>
     public static DateTimeOffset? JwtExpiry(string? token)
     {
         var payload = Json.JwtPayload(token);
@@ -119,7 +107,6 @@ public static class ProviderJson
         return double.IsNaN(exp) || exp <= 0 ? null : DateTimeOffset.FromUnixTimeSeconds((long)exp);
     }
 
-    /// <summary>An email claim from a JWT, or empty.</summary>
     public static string JwtEmail(string? token)
     {
         var payload = Json.JwtPayload(token);

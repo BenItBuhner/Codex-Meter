@@ -11,7 +11,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.RobolectricTestRunner;
 
-/** The update notification stays quiet only while the screen in front shows the update. */
 @RunWith(RobolectricTestRunner.class)
 public final class UpdateOnScreenTest {
     private final Activity first = ActivityController.of(new Activity()).setup().get();
@@ -33,7 +32,7 @@ public final class UpdateOnScreenTest {
         AtomicBoolean onPriority = new AtomicBoolean(true);
         UpdateNotificationManager.screenResumed(first, onPriority::get);
         assertTrue(UpdateNotificationManager.updateOnScreen());
-        onPriority.set(false); // switched to a provider tab
+        onPriority.set(false);
         assertFalse(UpdateNotificationManager.updateOnScreen());
     }
 

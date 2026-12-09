@@ -17,10 +17,6 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.shadows.ShadowNotificationManager;
 
-/**
- * Low-allowance alerts reached Codex only. Every provider's saved usage now goes through the
- * same level and limit choice, on that provider's own windows.
- */
 @RunWith(RobolectricTestRunner.class)
 public final class LowAllowanceAlertsTest {
     private Application app;

@@ -6,11 +6,6 @@ import java.util.LinkedHashMap;
 import org.junit.Assert;
 import org.junit.Test;
 
-/**
- * Priority's dismiss model is one model: New models rows dismiss exactly like Recent activity rows
- * (a swipe left), instead of the old "Dismiss" row that cleared the whole card. Screenshots with
- * {@code -Dcap.out=<dir>}.
- */
 public class DismissModelTest {
     private static final double W = 393;
     private static final double H = 852;
@@ -28,7 +23,6 @@ public class DismissModelTest {
         if (out != null) {
             c.shot(out + "/priority-new-models.png");
         }
-        // find the first New models row by swiping down the page until one goes
         for (double y = 140; y < H - 120 && src.dismissedModels.isEmpty(); y += 22) {
             c.host.down(W - 40, y);
             for (int i = 1; i <= 20; i++) {
@@ -56,7 +50,6 @@ public class DismissModelTest {
         if (out != null) {
             c.shot(out + "/dashboard-history-chart.png");
         }
-        // drag across the chart: the dashboard card scrubs like the history page's chart
         for (double y = 160; y < 560 && src.scrubbed.isEmpty(); y += 20) {
             c.host.down(60, y);
             for (int i = 1; i <= 10; i++) {

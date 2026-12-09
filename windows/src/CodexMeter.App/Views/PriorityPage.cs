@@ -9,11 +9,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace CodexMeter.App.Views;
 
-/// <summary>
-/// Priority, like the Android tab: only what needs you, across every signed-in service. Limits to
-/// watch, used-up limits with their reset times, what's coming up, and new models from the makers
-/// you use, each shown only when it has something.
-/// </summary>
 public sealed class PriorityPage : PageBase
 {
     private readonly StackPanel content = new() { Spacing = 4 };
@@ -52,10 +47,6 @@ public sealed class PriorityPage : PageBase
         if (State.Updater is { } updater) updater.Changed -= RenderUpdate;
     }
 
-    /// <summary>
-    /// The update card, as on Android: only here on Priority, at the top, while an update is out.
-    /// Review update opens Settings → Updates (channel, release notes, download and install).
-    /// </summary>
     private void RenderUpdate()
     {
         update.Children.Clear();

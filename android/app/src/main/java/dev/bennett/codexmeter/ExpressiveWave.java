@@ -6,15 +6,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.View;
 
-/**
- * Material 3 Expressive's wavy linear progress indicator, drawn directly: a wavy active indicator,
- * a gap, a flat track and a stop dot at the end. The wave flattens near empty and full, as in the
- * spec, and travels slowly unless Android asks for reduced motion.
- *
- * <p>Material Components' own wavy bar shipped in the fork the app uses, but its wave never showed
- * on the dashboard, so the meters draw it here with the same proportions (4dp stroke, 3dp
- * amplitude, 40dp wavelength, 4dp gap).
- */
 final class ExpressiveWave extends View {
     private final Paint active = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -68,7 +59,6 @@ final class ExpressiveWave extends View {
             return;
         }
         float end = left + width * this.fraction;
-        // Flat at the very ends, full wave in between.
         float amp = this.fraction < 0.04f || this.fraction > 0.97f ? 0f
                 : this.amplitude * Math.min(1f, Math.min(this.fraction, 1f - this.fraction) / 0.1f);
         if (this.fraction > 0f) {
@@ -92,7 +82,6 @@ final class ExpressiveWave extends View {
         float trackStart = this.fraction > 0f ? end + this.gap + this.stroke : left;
         if (this.fraction < 1f && trackStart < right) {
             canvas.drawLine(trackStart, cy, right, cy, this.track);
-            // The stop indicator: a dot in the active color where the track ends.
             this.active.setStyle(Paint.Style.FILL);
             canvas.drawCircle(right, cy, half, this.active);
             this.active.setStyle(Paint.Style.STROKE);
@@ -100,7 +89,6 @@ final class ExpressiveWave extends View {
         if (this.moving && amp > 0f && isShown()) {
             long now = android.os.SystemClock.uptimeMillis();
             if (this.lastFrame > 0) {
-                // One wavelength every 2.5 seconds, toward the end of the bar.
                 this.phase -= (float) (2 * Math.PI * (now - this.lastFrame) / 2500.0);
                 this.phase %= (float) (2 * Math.PI);
             }

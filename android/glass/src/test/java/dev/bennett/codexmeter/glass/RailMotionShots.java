@@ -6,11 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 
-/**
- * Frames of the Duo layout's rail tabs moving, at 60 Hz, on a Galaxy Z Fold 8's inner screen:
- * a tap on another tab, a drag down across every tab and back, and a pull past the top end.
- * Only with {@code -Dcap.motion=<dir>} (frames f0000.png on; ffmpeg makes them a video).
- */
 public class RailMotionShots {
     @Test
     public void railMotion() {
@@ -30,15 +25,12 @@ public class RailMotionShots {
         double top = h - 24 - 8 - (n * CodexGlass.RAIL_TAB + 8) + 4;
         double x = w - 42;
         StringBuilder s = new StringBuilder("open " + CodexGlass.DASHBOARD + "\nrec\nwait 20\n");
-        // a tap on the third tab: the lens flies there and lands
         s.append("tap ").append(x).append(' ').append(top + CodexGlass.RAIL_TAB * 2.5).append("\nwait 50\n");
-        // touch the selected tab, drag down over the last one, back up to the first, let go
         s.append("down ").append(x).append(' ').append(top + CodexGlass.RAIL_TAB * 2.5).append('\n');
         s.append("wait 10\n");
         s.append("move ").append(x).append(' ').append(top + CodexGlass.RAIL_TAB * (n - 0.5)).append(" 30\n");
         s.append("move ").append(x).append(' ').append(top + CodexGlass.RAIL_TAB * 0.5).append(" 60\n");
         s.append("wait 10\nup\nwait 50\n");
-        // a pull past the top end rubber-bands, then settles on the first tab
         s.append("down ").append(x).append(' ').append(top + CodexGlass.RAIL_TAB * 0.5).append('\n');
         s.append("move ").append(x).append(' ').append(top - 80).append(" 20\n");
         s.append("wait 10\nup\nwait 50\n");

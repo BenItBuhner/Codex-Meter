@@ -7,15 +7,9 @@ import java.util.Map;
 import org.junit.Assert;
 import org.junit.Test;
 
-/**
- * The Priority tab's Recent activity list: rows sit in one grouped card with hairlines between
- * them, a swipe left dismisses a row, and touch and hold opens a menu with Dismiss. Screenshots
- * with {@code -Dcap.out=<dir>}.
- */
 public class PriorityShotsTest {
     private static final double W = 393;
     private static final double H = 852;
-    /** The first Recent activity row's centre on this phone size, under the large title. */
     private static final double FIRST_ROW_Y = 231;
 
     @Test
@@ -31,7 +25,6 @@ public class PriorityShotsTest {
         if (out != null) {
             c.shot(out + "/priority-" + scheme + ".png");
         }
-        // swipe the first row left, all the way
         double y = FIRST_ROW_Y;
         c.host.down(W - 40, y);
         for (int i = 1; i <= 20; i++) {
@@ -47,7 +40,6 @@ public class PriorityShotsTest {
             c.shot(out + "/priority-swiped-" + scheme + ".png");
         }
         Assert.assertTrue("a full swipe dismisses the row: " + src.dismissed, src.dismissed.contains(0));
-        // touch and hold the row now in its place: the menu opens, and Dismiss is in it
         c.host.down(W / 2, y);
         c.run(900);
         c.host.up(W / 2, y);

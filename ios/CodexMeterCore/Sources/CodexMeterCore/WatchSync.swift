@@ -1,11 +1,5 @@
 import Foundation
 
-/// One meter as the Apple Watch shows it: a usage window plus labels that fit a complication.
-///
-/// Mirrors Android's `WatchMeters`: Codex reports a 5-hour and a weekly window, but other
-/// providers report a daily window, only a monthly one, or named limits. Watch surfaces have
-/// room for one or two meters, so they are ordered short window, weekly, monthly, then each
-/// additional limit. For Codex that is exactly the 5-hour and weekly pair.
 public struct WatchMeter: Codable, Sendable, Equatable, Identifiable {
     public enum Kind: String, Codable, Sendable {
         case short
@@ -16,9 +10,7 @@ public struct WatchMeter: Codable, Sendable, Equatable, Identifiable {
 
     public let id: String
     public let kind: Kind
-    /// "5h", "Day", "Week", "Month" or a clipped limit name.
     public let shortLabel: String
-    /// "5-hour", "Daily", "Weekly", "Monthly" or the limit name.
     public let label: String
     public let window: UsageWindow
 
@@ -32,15 +24,12 @@ public struct WatchMeter: Codable, Sendable, Equatable, Identifiable {
 
     public var remainingPercent: Int { window.remainingPercent }
 
-    /// Whether the meter is calendar-scale (weekly, monthly, or a multi-day limit).
     public var isLongCadence: Bool {
         kind == .weekly || kind == .monthly || window.windowSeconds >= 2 * 86_400
     }
 
     static let maxLabelLength = 12
 
-    /// Every meter in `snapshot`, in watch order. Windows are kept even when their reset has
-    /// passed; `WatchProviderSummary.currentMeters(at:)` drops those at display time.
     public static func meters(for snapshot: UsageSnapshot?) -> [WatchMeter] {
         guard let snapshot else { return [] }
         var meters: [WatchMeter] = []
@@ -91,12 +80,10 @@ public struct WatchMeter: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// One provider tab as the watch sees it. Tokens and account emails never leave the iPhone.
 public struct WatchProviderSummary: Codable, Sendable, Equatable, Identifiable {
     public let id: String
     public let name: String
     public let signedIn: Bool
-    /// Plan badge such as "Pro", or empty.
     public let plan: String
     public let fetchedAt: Date?
     public let meters: [WatchMeter]
@@ -124,7 +111,6 @@ public struct WatchProviderSummary: Codable, Sendable, Equatable, Identifiable {
         self.lastError = String(lastError.prefix(160))
     }
 
-    /// Builds a summary from a provider's cached usage on the iPhone.
     public init(
         id: String,
         name: String,
@@ -144,7 +130,6 @@ public struct WatchProviderSummary: Codable, Sendable, Equatable, Identifiable {
         )
     }
 
-    /// Meters whose window has not reset since the iPhone fetched them.
     public func currentMeters(at date: Date) -> [WatchMeter] {
         meters.filter { meter in
             guard let reset = meter.window.effectiveResetDate(relativeTo: fetchedAt ?? date) else {
@@ -161,7 +146,6 @@ public struct WatchProviderSummary: Codable, Sendable, Equatable, Identifiable {
         return meters.count > 1 ? meters[1] : nil
     }
 
-    /// The meter that resets soonest, with its reset date.
     public func nextReset(after date: Date) -> (meter: WatchMeter, date: Date)? {
         currentMeters(at: date)
             .compactMap { meter in
@@ -171,21 +155,18 @@ public struct WatchProviderSummary: Codable, Sendable, Equatable, Identifiable {
             .min { $0.1 < $1.1 }
     }
 
-    /// The tighter of the first two meters, 0–1, for a ranged complication.
     public func constrainedFraction(at date: Date) -> Double {
         let meters = currentMeters(at: date).prefix(2)
         guard let lowest = meters.map(\.remainingPercent).min() else { return 0 }
         return Double(lowest) / 100
     }
 
-    /// "5h 62% · Week 41%" for inline complications and accessibility.
     public func pairText(at date: Date) -> String {
         let meters = currentMeters(at: date).prefix(2)
         guard !meters.isEmpty else { return signedIn ? "No usage yet" : "Sign in on iPhone" }
         return meters.map { "\($0.shortLabel) \($0.remainingPercent)%" }.joined(separator: " · ")
     }
 
-    /// Whether the cached usage is older than `interval`.
     public func isStale(at date: Date, after interval: TimeInterval = 2 * 60 * 60) -> Bool {
         guard let fetchedAt else { return false }
         return date.timeIntervalSince(fetchedAt) > interval
@@ -198,16 +179,10 @@ public struct WatchProviderSummary: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// Everything the iPhone sends the watch: every provider tab, in tab order, plus the tab
-/// selected on the iPhone. Sent as the WatchConnectivity application context, so the watch
-/// always holds the latest copy even when it was out of range.
 public struct WatchSyncPayload: Codable, Sendable, Equatable {
     public static let currentVersion = 1
-    /// Key in the WatchConnectivity application context.
     public static let contextKey = "codex-meter.watch-payload"
-    /// Message the watch sends to ask the iPhone for a refresh.
     public static let refreshMessageKey = "codex-meter.refresh"
-    /// Upper bound on providers sent, matching the iPhone's maximum tab count.
     public static let maxProviders = 24
 
     public let version: Int
@@ -229,8 +204,6 @@ public struct WatchSyncPayload: Codable, Sendable, Equatable {
         return providers.first { $0.id == id }
     }
 
-    /// The provider the watch follows: its own choice while the iPhone still sends it, then
-    /// the iPhone's selected tab, then the first signed-in provider, then the first one.
     public func resolve(watchChoice: String?) -> WatchProviderSummary? {
         provider(id: watchChoice)
             ?? provider(id: phoneSelectedID)
@@ -252,8 +225,6 @@ public struct WatchSyncPayload: Codable, Sendable, Equatable {
     }
 }
 
-/// The watch's copy of the latest payload and its own provider choice, in an App Group so the
-/// watch app and its complications read the same data.
 public struct WatchPayloadStore: @unchecked Sendable {
     public static let appGroupIdentifier = "group.com.bukovinafilip.CodexMeter"
     private static let payloadKey = "codex-meter.watch-payload-v1"
@@ -272,7 +243,6 @@ public struct WatchPayloadStore: @unchecked Sendable {
         return try? WatchSyncPayload.decode(data)
     }
 
-    /// Saves `payload` unless a newer one is already stored. Returns whether it was saved.
     @discardableResult
     public func save(_ payload: WatchSyncPayload) -> Bool {
         if let current = load(), current.sentAt > payload.sentAt { return false }
@@ -286,14 +256,12 @@ public struct WatchPayloadStore: @unchecked Sendable {
         nonmutating set { defaults.set(newValue, forKey: Self.choiceKey) }
     }
 
-    /// The provider the watch shows and its complications follow.
     public func followed() -> WatchProviderSummary? {
         load()?.resolve(watchChoice: watchChoice)
     }
 }
 
 extension WatchSyncPayload {
-    /// Sample data for the watch's demo mode, previews and screenshots. Not real accounts.
     public static func demo(now: Date = Date()) -> WatchSyncPayload {
         func window(_ used: Int, _ seconds: Int64, resetIn minutes: Double) -> UsageWindow {
             UsageWindow(usedPercent: used, windowSeconds: seconds,

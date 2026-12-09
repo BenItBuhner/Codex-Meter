@@ -27,26 +27,9 @@ import androidx.annotation.RequiresApi;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * One UI 9.5's glass touches, drawn on top of the One UI 9 shell ({@link OneUi9Page}).
- *
- * <p>The leaked One UI 9.5 builds keep One UI 9's layout, cards, switches and behavior. What
- * changes is the floating chrome: the tab bar becomes a clearer piece of glass that bends the
- * content behind it at its edges (refraction), with a bright rim and a soft drop shadow, and the
- * header buttons get the same shiny rim. This class recreates that look in our own code:
- *
- * <ul>
- *   <li>{@link Lens}: draws what is behind a floating bar, lightly blurred, through an AGSL lens
- *       that pulls the content outward near the rim with a slight color split (Android 13+).
- *       Android 12 gets the blur without the bend; older phones keep SESL's own bar.</li>
- *   <li>{@link Rim}: the specular edge. A thin highlight that is brightest along the top, a
- *       fainter one along the bottom, and an inner sheen across the top third.</li>
- * </ul>
- */
 final class OneUi95Glass {
     private OneUi95Glass() {}
 
-    /** Whether the page uses the One UI 9.5 look (the One UI 9 shell with these glass touches). */
     static boolean isOn(Context context) {
         return AppPreferences.isOneUi95Design(context);
     }
@@ -56,20 +39,10 @@ final class OneUi95Glass {
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    /**
-     * Whether {@link #dressBar} replaces the tab bar's background with a {@link Lens} (Android 12+
-     * in One UI 9.5). The bar is then inflated without Samsung's own view blur: on Samsung phones
-     * that blur fills the bar's whole view, clipped only by its outline.
-     */
     static boolean drawsBarGlass(Context context) {
         return Build.VERSION.SDK_INT >= 31 && isOn(context);
     }
 
-    /**
-     * Puts the glass behind a floating bar on the page. On Android 12+ the bar's own SESL
-     * background is dropped and a {@link Lens} draws the glass; older phones keep SESL's bar and
-     * only get the rim.
-     */
     static View dressBar(OneUi9Page page, View bar) {
         Context context = page.activity;
         if (Build.VERSION.SDK_INT < 31) {
@@ -85,8 +58,6 @@ final class OneUi95Glass {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         bar.setBackground(null);
         bar.setBackgroundTintList(null);
-        // The lens casts the shadow. The bar keeps an invisible pill outline that it clips to, so
-        // nothing it draws (a pressed tab, or a platform blur) can spill past the glass.
         bar.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
@@ -96,34 +67,24 @@ final class OneUi95Glass {
             }
         });
         bar.setClipToOutline(true);
-        // Keep the bar drawn above its lens, which has its own elevation for the drop shadow.
         bar.setElevation(lens.getElevation() + Ui.dp(context, 1f));
         return lens;
     }
 
-    /** Redraws a lens from {@link #dressBar} after the content under it moved. */
     static void refresh(View lens) {
         if (lens != null && Build.VERSION.SDK_INT >= 31) {
             ((Lens) lens).refresh();
         }
     }
 
-    /**
-     * Gives SESL9's floating header button pills the One UI 9.5 rim. SESL creates and moves those
-     * pills itself (its projection background views), so this looks them up after each layout and
-     * adds a rim overlay once to each new one.
-     */
     static void dressHeaderPills(ViewGroup floating) {
         floating.getViewTreeObserver().addOnGlobalLayoutListener(() -> dressPillsIn(floating));
     }
 
-    // BlurSupportable is SESL-internal, but only its type is checked, against the pinned SESL9.
     @SuppressLint("RestrictedApi")
     private static void dressPillsIn(ViewGroup group) {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
-            // SESL's pill backgrounds are its only blur-capable plain views in the toolbar. Matched
-            // by type, not class name, so R8's renaming in release builds can't break it.
             if (child instanceof androidx.appcompat.oneui.common.BlurSupportable
                     && !(child instanceof ViewGroup)) {
                 dressPill(child);
@@ -138,18 +99,11 @@ final class OneUi95Glass {
             return;
         }
         Rim rim = new Rim(pill.getContext());
-        // SESL resizes its pills by setting their edges directly, without a layout pass, so the
-        // rim takes the pill's size whenever it draws instead of from layout callbacks.
         rim.followSizeOf(pill);
         pill.setTag(R.id.oneui95_rim, rim);
         pill.getOverlay().add(rim);
     }
 
-    /**
-     * The specular rim of a pill-shaped piece of glass: brightest along the top edge, fainter at
-     * the bottom, with an inner sheen across the top. Its corner radius is half its height unless
-     * set.
-     */
     static final class Rim extends Drawable {
         private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -168,11 +122,9 @@ final class OneUi95Glass {
             edge.setStrokeWidth(stroke);
             hairline.setStyle(Paint.Style.STROKE);
             hairline.setStrokeWidth(Math.max(1f, stroke * 0.5f));
-            // Defines the edge on light pages, where a white rim alone would vanish.
             hairline.setColor(dark ? 0x33000000 : 0x14000000);
         }
 
-        /** Draws over all of {@code view}, whatever size it has when the rim draws. */
         void followSizeOf(View view) {
             sizeSource = view;
         }
@@ -229,7 +181,6 @@ final class OneUi95Glass {
             sheen.setColorFilter(filter);
         }
 
-        // Still abstract on Drawable, though deprecated.
         @Override
         @SuppressWarnings("deprecation")
         public int getOpacity() {
@@ -237,12 +188,6 @@ final class OneUi95Glass {
         }
     }
 
-    /**
-     * AGSL lens, which also cuts the glass to its shape: inside a rounded rectangle of half size
-     * {@code halfSize} (centered in the capture,
-     * which reaches {@code pad} past it on every side), content near the rim is sampled further out
-     * along the edge normal, so it looks bent into the glass, with red and blue split slightly.
-     */
     static final String LENS_SHADER = ""
             + "uniform shader content;\n"
             + "uniform float2 size;\n"
@@ -277,13 +222,8 @@ final class OneUi95Glass {
             + "  return half4(red, mid.g, blue, mid.a) * cover;\n"
             + "}\n";
 
-    /**
-     * Draws the page content behind {@code target} as One UI 9.5 glass. It fills the page (so it
-     * can paint the shadow and the lens wherever the bar is) but only draws inside the bar's
-     * rounded shape, and it never takes touches.
-     */
     @RequiresApi(31)
-    @SuppressLint("ViewConstructor") // built in code only, never inflated
+    @SuppressLint("ViewConstructor")
     static final class Lens extends View {
         private final View target;
         private final List<View> sources = new ArrayList<>();
@@ -307,7 +247,6 @@ final class OneUi95Glass {
             this.target = target;
             this.baseColor = baseColor;
             boolean dark = isDark(context);
-            // Clearer than One UI 9's tinted bar, but enough body to keep the labels readable.
             this.shader = Build.VERSION.SDK_INT >= 33 ? lensShader() : null;
             this.tint = shader != null ? (dark ? 0x8C1E1E21 : 0x99FAFAFC)
                     : (dark ? 0xB31E1E21 : 0xB3FAFAFC);
@@ -334,7 +273,6 @@ final class OneUi95Glass {
             target.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> refresh());
         }
 
-        /** The lens shader, or null if this phone's GPU driver can't build it (frosted glass then). */
         @RequiresApi(33)
         private static Object lensShader() {
             try {
@@ -348,7 +286,6 @@ final class OneUi95Glass {
             sources.add(source);
         }
 
-        /** Redraws the glass, e.g. after the content under it moved. */
         void refresh() {
             setVisibility(target.getVisibility() == VISIBLE ? VISIBLE : GONE);
             invalidateOutline();
@@ -374,8 +311,6 @@ final class OneUi95Glass {
             shape.set(area);
             clip.reset();
             clip.addRoundRect(shape, radius, radius, Path.Direction.CW);
-            // Drawn unclipped: the lens shader cuts the shape itself. A clip here would let the GPU
-            // render only the shape, and the lens samples the margin around it.
             if (canvas.isHardwareAccelerated()) {
                 drawBackdrop(canvas, radius);
             }
@@ -387,7 +322,6 @@ final class OneUi95Glass {
             rim.draw(canvas);
         }
 
-        /** Records the content behind the bar (plus a margin the lens samples from) and draws it. */
         private void drawBackdrop(Canvas canvas, float radius) {
             int w = area.width() + pad * 2;
             int h = area.height() + pad * 2;

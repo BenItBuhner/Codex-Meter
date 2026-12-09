@@ -9,19 +9,10 @@ namespace CodexMeter.App.Controls;
 
 public enum MeterLevel { Normal, Caution, Critical }
 
-/// <summary>
-/// Builds the dashboard's cards from Windows 11 parts: the card recipe from the WinUI gallery
-/// (layer fill, hairline stroke, 8px corners), native progress bars that turn amber (paused) and
-/// red (error) as an allowance runs low, and theme brushes so light and dark both stay correct.
-/// </summary>
 public static class Cards
 {
     public static Style Style(string key) => (Style)Application.Current.Resources[key];
 
-    /// <summary>
-    /// A theme brush for the theme the app is showing. A plain resource lookup in code returns the
-    /// brush for Windows' theme, which is wrong when Settings picks the other one.
-    /// </summary>
     public static Brush Brush(string key)
     {
         var resources = Application.Current.Resources;
@@ -50,7 +41,6 @@ public static class Cards
     public static MeterLevel Level(int remainingPercent) =>
         remainingPercent <= 15 ? MeterLevel.Critical : remainingPercent <= 35 ? MeterLevel.Caution : MeterLevel.Normal;
 
-    /// <summary>A card. Wide cards take a whole row in <see cref="CardPanel"/>.</summary>
     public static Border Card(UIElement child, string? automationId = null, bool wide = false)
     {
         var border = new Border { Style = Style("CardBorderStyle"), Child = child };
@@ -72,7 +62,6 @@ public static class Cards
         return block;
     }
 
-    /// <summary>Glyph and title row used at the top of every card.</summary>
     public static StackPanel Header(string glyph, string title)
     {
         var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
@@ -87,7 +76,6 @@ public static class Cards
         return header;
     }
 
-    /// <summary>The native determinate progress bar, amber when low and red when nearly out.</summary>
     public static ProgressBar Bar(double percent, MeterLevel level)
     {
         var bar = new ProgressBar
@@ -106,9 +94,6 @@ public static class Cards
     public sealed record MeterOptions(UsageDisplayMode Display, ResetDisplayMode Reset, bool Use24Hour, bool ShowPace,
         PaceSensitivity Sensitivity = PaceSensitivity.Balanced);
 
-    /// <summary>
-    /// A usage window: title, the big number, a progress bar, the other half, reset time and pace.
-    /// </summary>
     public static Border Meter(string title, string glyph, UsageWindow window, DateTimeOffset fetchedAt, MeterOptions options,
         bool limitReached = false, string? automationId = null, DateTimeOffset? usageStart = null)
     {
@@ -153,7 +138,6 @@ public static class Cards
         return card;
     }
 
-    /// <summary>A short status line with an optional leading glyph.</summary>
     public static StackPanel Status(string text, string style, string? glyph, string? glyphBrush)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
@@ -170,11 +154,10 @@ public static class Cards
         return row;
     }
 
-    /// <summary>Segoe Fluent Icons glyph for a window length.</summary>
     public static string Glyph(long windowSeconds) => windowSeconds switch
     {
-        <= 28_800 => "",   // Stopwatch
-        <= 864_000 => "",  // Calendar
-        _ => "",           // CalendarWeek
+        <= 28_800 => "",
+        <= 864_000 => "",
+        _ => "",
     };
 }

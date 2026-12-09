@@ -7,26 +7,18 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class UsageSnapshot {
     public final boolean allowed;
     public final List<UsageLimit> additionalLimits;
     public final long fetchedAtMillis;
     public final UsageWindow fiveHour;
     public final boolean limitReached;
-    /** Monthly Codex window (~30 days); reported instead of 5-hour/weekly on the Free tier. */
     public final UsageWindow monthly;
     public final String planType;
     public final int resetCreditsAvailable;
-    /** Workspace spend-control monthly credit limit; null for accounts without one. */
     public final SpendControl spendControl;
     public final UsageCredits usageCredits;
     public final UsageWindow weekly;
-    /**
-     * Included usage per plan cycle, in dollars at API prices, when the provider reports it
-     * (Grok Build's {@code planUsage.limit}); NaN otherwise. Value estimates use it in place of a
-     * researched plan figure, since it is the provider's own number.
-     */
     public final double includedValueUsd;
 
     public UsageSnapshot(String planType, boolean allowed, boolean limitReached, UsageWindow fiveHour, UsageWindow weekly, long fetchedAtMillis) {
@@ -81,21 +73,18 @@ public final class UsageSnapshot {
         this.fetchedAtMillis = fetchedAtMillis;
     }
 
-    /** The same snapshot with a different plan badge. */
     public UsageSnapshot withPlanType(String plan) {
         return new UsageSnapshot(plan, allowed, limitReached, fiveHour, weekly, monthly,
                 additionalLimits, usageCredits, spendControl, resetCreditsAvailable,
                 fetchedAtMillis, includedValueUsd);
     }
 
-    /** The same snapshot with the plan's included usage value per cycle, in dollars. */
     public UsageSnapshot withIncludedValueUsd(double dollars) {
         return new UsageSnapshot(planType, allowed, limitReached, fiveHour, weekly, monthly,
                 additionalLimits, usageCredits, spendControl, resetCreditsAvailable,
                 fetchedAtMillis, dollars);
     }
 
-    /** The same snapshot with a count of banked resets (-1 when unknown). */
     public UsageSnapshot withResetCredits(int count) {
         if (count == resetCreditsAvailable) return this;
         return new UsageSnapshot(planType, allowed, limitReached, fiveHour, weekly, monthly,
@@ -103,7 +92,6 @@ public final class UsageSnapshot {
                 includedValueUsd);
     }
 
-    /** The same snapshot keeping only the first {@code count} named limits. */
     public UsageSnapshot withFirstLimits(int count) {
         int keep = Math.max(0, Math.min(count, additionalLimits.size()));
         if (keep == additionalLimits.size()) return this;
@@ -112,21 +100,14 @@ public final class UsageSnapshot {
                 fetchedAtMillis, includedValueUsd);
     }
 
-    /** Whether the provider reported its own included usage value. */
     public boolean hasIncludedValue() {
         return !Double.isNaN(includedValueUsd);
     }
 
-    /**
-     * The longer-cadence Codex window: weekly when present, otherwise the monthly window that
-     * free-tier accounts report. Surfaces that used to hardcode "weekly" adapt through this so a
-     * subscription change (for example Pro 200 expiring to Free) swaps windows automatically.
-     */
     public UsageWindow longWindow() {
         return this.weekly != null ? this.weekly : this.monthly;
     }
 
-    /** Whether {@link #longWindow()} is the monthly window rather than the weekly one. */
     public boolean longWindowIsMonthly() {
         return this.weekly == null && this.monthly != null;
     }

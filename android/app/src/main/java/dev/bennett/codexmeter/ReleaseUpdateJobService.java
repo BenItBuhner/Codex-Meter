@@ -6,7 +6,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-/** Executes persisted release checks without keeping an Activity alive. */
 public final class ReleaseUpdateJobService extends JobService {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile Future<?> active;

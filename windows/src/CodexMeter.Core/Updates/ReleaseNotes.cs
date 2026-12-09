@@ -2,11 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace CodexMeter.Core.Updates;
 
-/// <summary>
-/// A release's notes as the app shows them: one short line per change, only the changes that apply
-/// to this platform. The changelog writes each change as <c>- **Title.** Detail. Android, Windows.</c>;
-/// the trailing platform list is read and dropped. The same rules as Android's ReleaseNotes.
-/// </summary>
 public static partial class ReleaseNotes
 {
     [GeneratedRegex(@"^(?:[-*+]|\d+[.)])\s+(.*)$")]
@@ -33,7 +28,6 @@ public static partial class ReleaseNotes
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
 
-    /// <summary>The changes in <paramref name="markdown"/> that apply to <paramref name="platform"/>, one line each.</summary>
     public static IReadOnlyList<string> Lines(string? markdown, string platform)
     {
         var lines = new List<string>();
@@ -57,10 +51,8 @@ public static partial class ReleaseNotes
         return lines;
     }
 
-    /// <summary>"1 change" or "6 changes"; empty when there are none.</summary>
     public static string CountLabel(int count) => count == 0 ? "" : count == 1 ? "1 change" : $"{count} changes";
 
-    /// <summary>A bullet per change.</summary>
     public static string Text(IEnumerable<string> lines) => string.Join("\n", lines.Select(line => "• " + line));
 
     private static void Add(List<string> lines, string? markdown, string platform)

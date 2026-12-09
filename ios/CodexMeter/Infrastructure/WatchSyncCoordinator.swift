@@ -2,12 +2,6 @@ import CodexMeterCore
 import Foundation
 import WatchConnectivity
 
-/// Sends every provider tab to the Apple Watch app and answers its refresh requests.
-///
-/// The payload is a sanitized summary built in CodexMeterCore (`WatchSyncPayload`): provider
-/// ids, names, plan badges, usage windows and the last error. Tokens and account emails never
-/// leave the iPhone. It goes out as the WatchConnectivity application context, so the watch
-/// gets the latest copy whenever it next connects, even if it was out of range.
 @MainActor
 final class WatchSyncCoordinator: NSObject {
     static let shared = WatchSyncCoordinator()
@@ -17,7 +11,6 @@ final class WatchSyncCoordinator: NSObject {
     private var refreshHandler: (@MainActor () async -> Void)?
     private var isStarted = false
 
-    /// Activates the session once. `refresh` runs when the watch asks for fresh usage.
     func start(refresh: @escaping @MainActor () async -> Void) {
         refreshHandler = refresh
         guard !isStarted, WCSession.isSupported() else { return }
@@ -66,7 +59,6 @@ extension WatchSyncCoordinator: WCSessionDelegate {
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
 
     nonisolated func sessionDidDeactivate(_ session: WCSession) {
-        // A different watch was paired; start a session for it.
         session.activate()
     }
 

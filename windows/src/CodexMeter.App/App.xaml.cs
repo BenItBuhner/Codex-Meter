@@ -30,7 +30,6 @@ public partial class App : Application
                 Exit();
             }
         };
-        // Work that nothing awaits still leaves a line in the log when it fails.
         TaskScheduler.UnobservedTaskException += (_, e) =>
         {
             Log("Unobserved task: " + e.Exception);
@@ -42,7 +41,6 @@ public partial class App : Application
 
     public AppState State { get; private set; } = null!;
 
-    /// <summary>Kept static so <c>Main</c> can read it after the application object is gone.</summary>
     public static int ExitCode { get; private set; }
 
     public MainWindow? Window => window;
@@ -89,7 +87,6 @@ public partial class App : Application
 
             if (options.PerfBudgetFile is { } perfFile)
             {
-                // Low-priority work runs after the dispatcher's layout and render passes, so after the first frame.
                 window.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low,
                     () => _ = ReportPerfBudgetAsync(perfFile, PerfBudget.MillisecondsSinceProcessStart()));
             }
@@ -109,11 +106,6 @@ public partial class App : Application
         }
     }
 
-    /// <summary>
-    /// The in-app updater. The version is the one the release build was stamped with
-    /// (v2.9.0-alpha.27 -> 2.9.0-alpha.27). <c>--update-feed</c> points it at a loopback test feed
-    /// (CI uses it to show the whole flow); demo mode otherwise never checks on its own.
-    /// </summary>
     private void CreateUpdater()
     {
         try
@@ -138,7 +130,6 @@ public partial class App : Application
         if (State.Updater is { Status: UpdateStatus.Available } updater) _ = updater.DownloadAndInstallAsync();
     }
 
-    /// <summary>Services connected in demo mode; the rest show as available to add.</summary>
     private static readonly string[] DemoConnected = ["codex", "claude_code", "cursor", "copilot", "kimi", "zai"];
 
     private async Task<AppState> CreateStateAsync()
@@ -161,16 +152,13 @@ public partial class App : Application
             {
                 CloseToTray = false,
                 OnboardingDone = !options.SignedOutDemo,
-                // Demo mode opens on the dashboards; the screenshots open What's new themselves.
                 WhatsNewSeen = WhatsNew.Release,
                 EnabledProviders = connected.Count > 0 ? connected : s.EnabledProviders,
                 ProviderOrder = connected.Concat(s.ProviderOrder).Distinct().ToList(),
             });
-            // A few weeks of sample demoHistory so the chart and its highlights have something to show.
             var now = DateTimeOffset.UtcNow;
             foreach (var provider in hub.Providers.Where(p => connected.Contains(p.Id)))
                 await demoHistory.SetAsync(provider.Id, DemoData.History(provider, now));
-            // --demo-accounts: Codex and Claude Code each have a second (work) account to switch to.
             if (options.DemoAccounts && !options.SignedOutDemo)
             {
                 foreach (var provider in hub.Providers.Where(p => p == Core.Providers.UsageProvider.Codex || p == Core.Providers.UsageProvider.ClaudeCode))
@@ -180,7 +168,6 @@ public partial class App : Application
                     await context.Accounts.SwitchAsync(provider, AccountSlots.KeyOf(DemoData.Account(provider, now)));
                 }
             }
-            // Demo mode saves nothing: the diagnostic log switch works but keeps no file.
             return new AppState(hub, settings, demoHistory) { Diagnostics = new DiagnosticLog(null) };
         }
 
@@ -200,7 +187,6 @@ public partial class App : Application
                 diagnostics.Write(category, message);
             },
         };
-        // Status feeds and OpenRouter speed figures are public: their own client, no account headers.
         var publicHttp = ProviderHttp.CreateClient();
         return new AppState(ProviderHub.Live(live), new SettingsStore(Path.Combine(data, "settings.json")), history)
         {
@@ -223,12 +209,10 @@ public partial class App : Application
         if (theme is { } value) State.Settings.Update(s => s with { Theme = value });
     }
 
-    /// <summary>A second launch (Start menu, taskbar) redirected here: bring the window back.</summary>
     public void ShowMainWindowFromRedirect() => window?.DispatcherQueue.TryEnqueue(ShowMainWindow);
 
     public void ShowMainWindow() => window?.ShowAndActivate();
 
-    /// <summary>The tray menu and flyout: bring the window back, on a service's page or Settings when given.</summary>
     private void OpenFromTray(string? page)
     {
         ShowMainWindow();
@@ -263,7 +247,6 @@ public partial class App : Application
         Exit();
     }
 
-    /// <summary>The opt-in diagnostic log; app messages go there too while it is on.</summary>
     private static DiagnosticLog? Diagnostics;
 
     internal static void Log(string message)

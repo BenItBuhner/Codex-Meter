@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import dev.bennett.codexmeter.wear.PhoneWearSync;
 
-/** User controls for usage-life estimates and accelerated-consumption warnings. */
 public final class UsagePacePreferences {
     private static final String KEY_ENABLED = "usage_pace_enabled";
     private static final String KEY_SENSITIVITY = "usage_pace_sensitivity";
@@ -37,7 +36,6 @@ public final class UsagePacePreferences {
         PhoneWearSync.pushSettings(context);
     }
 
-    /** Estimates may still show when this is false; only accelerated warnings are suppressed. */
     public static boolean areWarningsEnabled(Context context) {
         return isEnabled(context) && UsagePace.warningsEnabled(getSensitivity(context));
     }
@@ -47,10 +45,6 @@ public final class UsagePacePreferences {
         return assess(context, UsageProvider.CODEX, snapshot, window, nowMillis);
     }
 
-    /**
-     * Pace from the provider's own burn history. Limits without history (for example per-model
-     * caps) fall back to the five-hour/weekly/monthly history matching their window length.
-     */
     public static UsagePace.Assessment assess(Context context, UsageProvider provider,
             UsageSnapshot snapshot, UsageWindow window, long nowMillis) {
         if (!isEnabled(context) || snapshot == null) {
@@ -60,7 +54,6 @@ public final class UsagePacePreferences {
                 : window == snapshot.monthly ? UsageHistory.MONTHLY : UsageHistory.FIVE_HOUR;
         if (provider != UsageProvider.CODEX && window != snapshot.fiveHour
                 && window != snapshot.weekly && window != snapshot.monthly) {
-            // Extra meters (a Fable-only allocation, extra usage) have no history of their own yet.
             return UsagePace.assess(window, snapshot.fetchedAtMillis, nowMillis,
                     getSensitivity(context));
         }

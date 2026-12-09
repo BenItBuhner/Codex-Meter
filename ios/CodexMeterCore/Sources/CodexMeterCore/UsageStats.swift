@@ -1,12 +1,8 @@
 import Foundation
 
-/// Pure aggregation over locally recorded usage samples: per-window statistics,
-/// cross-window typical pace, and time interpolation for chart scrubbing.
 public enum UsageStats {
-    /// Consecutive samples closer than this are too jittery for a burn-rate reading.
     private static let minimumRateSpacing: TimeInterval = 60
 
-    /// Statistics for one reset window's recorded samples.
     public struct WindowStats: Sendable, Equatable {
         public let windowStart: Date
         public let resetAt: Date
@@ -15,22 +11,17 @@ public enum UsageStats {
         public let firstPercent: Int
         public let finalPercent: Int
         public let sampleCount: Int
-        /// Average burn in percent per hour across the observed sample span.
         public let averageBurnPercentPerHour: Double
-        /// Steepest observed burn in percent per hour between adjacent samples.
         public let peakBurnPercentPerHour: Double
         public let exhausted: Bool
         public let complete: Bool
     }
 
-    /// Builds statistics for one window's samples, or `nil` when samples are unusable.
     public static func windowStats(samples: [UsageSample], complete: Bool) -> WindowStats? {
         guard let first = samples.first, let last = samples.last else { return nil }
         let windowStart = last.resetAt.addingTimeInterval(-TimeInterval(last.windowSeconds))
         var averageRate = 0.0
         let span = last.observedAt.timeIntervalSince(first.observedAt)
-        // Count only increases so a saved reset partway through the window (usage drops to
-        // zero and climbs again) does not cancel out the usage before it.
         let burned = zip(samples, samples.dropFirst())
             .reduce(0) { $0 + max(0, $1.1.usedPercent - $1.0.usedPercent) }
         if span > 0, burned > 0 {
@@ -62,7 +53,6 @@ public enum UsageStats {
         )
     }
 
-    /// Per-window statistics, oldest to newest; the final entry is the current window.
     public static func windowBreakdown(_ history: UsageHistory?, maximumWindows: Int) -> [WindowStats] {
         guard let history else { return [] }
         let windows = history.recentWindows(maximum: maximumWindows)
@@ -71,8 +61,6 @@ public enum UsageStats {
         }
     }
 
-    /// Linearly interpolated used percent at a moment in time, or `nil` when the moment
-    /// falls outside the observed sample span.
     public static func usedPercent(at date: Date, in samples: [UsageSample]) -> Double? {
         guard let first = samples.first, let last = samples.last else { return nil }
         guard date >= first.observedAt, date <= last.observedAt else { return nil }
@@ -94,8 +82,6 @@ public enum UsageStats {
         return Double(last.usedPercent)
     }
 
-    /// Typical used percent at an elapsed fraction of the window (0...1), averaged across
-    /// completed windows. Returns `nil` when no completed window covers that fraction.
     public static func typicalUsedPercent(in history: UsageHistory?, atElapsedFraction fraction: Double) -> Double? {
         guard let history else { return nil }
         let clamped = min(1, max(0, fraction))
@@ -123,7 +109,6 @@ public enum UsageStats {
         return counted == 0 ? nil : total / Double(counted)
     }
 
-    /// Average final used percent across completed windows, or `nil` when none exist.
     public static func averageFinalPercent(_ history: UsageHistory?) -> Double? {
         guard let history else { return nil }
         let windows = history.recentWindows(maximum: .max)
@@ -133,7 +118,6 @@ public enum UsageStats {
         return Double(total) / Double(completed.count)
     }
 
-    /// Steepest burn observed across every recorded window, or 0 when unavailable.
     public static func peakBurnPercentPerHour(_ history: UsageHistory?) -> Double {
         windowBreakdown(history, maximumWindows: .max)
             .map(\.peakBurnPercentPerHour)

@@ -18,19 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * The dashboard's provider switcher in the One UI 9 design: SESL9's floating, blurred
- * {@link BottomNavigationView}, floating over the content above the navigation bar.
- *
- * <p>It follows the same rule as the classic tabs ({@link ProviderTabs}): no bar for a single
- * provider, a tab each for up to four, and with five or more the first three plus "More", which
- * lists the rest.
- *
- * <p>Its blur is Samsung's per-view background blur, which samples what is behind the bar only
- * when the bar itself redraws. Scrolling the content underneath does not redraw the bar, so the
- * blur would keep showing whatever was there when it last drew. SESL's floating toolbar handles
- * this for its own pills by invalidating them on scroll; the bar does the same here.
- */
 final class OneUi9ProviderBar implements ProviderBar {
     private static final int MORE_ID = 1000;
 
@@ -39,12 +26,9 @@ final class OneUi9ProviderBar implements ProviderBar {
     private final Consumer<UsageProvider> onSelected;
     private final Runnable onPriority;
     private final int gap;
-    /** One UI 9.5's refracting glass behind the bar, or null (One UI 9, or before Android 12). */
     private final View lens;
-    /** The bar's entries in order; {@code null} is the Priority tab. */
     private List<UsageProvider> providers = new ArrayList<>();
     private UsageProvider selected;
-    /** Nothing selected yet (so a first select always applies, even of the Priority tab). */
     private boolean selectedSet;
     private boolean syncing;
 
@@ -79,11 +63,6 @@ final class OneUi9ProviderBar implements ProviderBar {
         keepBlurCurrent();
     }
 
-    /**
-     * Redraws the bar whenever the content under it moves, so its blur samples the new content.
-     * Scrolls of any view on the page count, and so do layout passes (cards refreshing or
-     * resizing) and the large title collapsing, which moves the body without scrolling it.
-     */
     private void keepBlurCurrent() {
         ViewTreeObserver.OnScrollChangedListener onScroll = this::refreshBlur;
         ViewTreeObserver.OnGlobalLayoutListener onLayout = this::refreshBlur;
@@ -119,10 +98,6 @@ final class OneUi9ProviderBar implements ProviderBar {
         OneUi95Glass.refresh(lens);
     }
 
-    /**
-     * Shows the Priority tab (when {@code withPriority}) and the {@code enabled} providers in order,
-     * with the Priority tab selected when {@code onPriority}, else {@code current}.
-     */
     @Override
     public void update(List<UsageProvider> enabled, UsageProvider current, boolean withPriority,
             boolean onPriority) {
@@ -138,7 +113,6 @@ final class OneUi9ProviderBar implements ProviderBar {
             int own = ProviderTabs.ownTabs(entries.size());
             for (int i = 0; i < own; i++) {
                 UsageProvider provider = entries.get(i);
-                // SESL moves items without SHOW_AS_ACTION_ALWAYS into its own overflow.
                 menu.add(Menu.NONE, i + 1, i, provider == null ? PriorityPage.TITLE : provider.displayName)
                         .setIcon(provider == null ? R.drawable.ic_priority : ProvidersActivity.iconRes(provider))
                         .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
@@ -183,7 +157,6 @@ final class OneUi9ProviderBar implements ProviderBar {
         }
         if (item.getItemId() == MORE_ID) {
             showMore();
-            // The selection follows the provider picked in the list.
             return false;
         }
         int index = item.getItemId() - 1;
@@ -229,7 +202,6 @@ final class OneUi9ProviderBar implements ProviderBar {
         }
     }
 
-    /** One UI bolds the selected tab's label; SESL9 keeps every label the same weight. */
     private void styleLabels() {
         Menu menu = nav.getMenu();
         for (int i = 0; i < menu.size(); i++) {
@@ -257,7 +229,6 @@ final class OneUi9ProviderBar implements ProviderBar {
         }
     }
 
-    /** Leaves room below the last card so it can scroll clear of the floating bar. */
     private void reserveRoom() {
         int reserve = nav.getVisibility() == View.VISIBLE && nav.getHeight() > 0
                 ? nav.getHeight() + gap * 2

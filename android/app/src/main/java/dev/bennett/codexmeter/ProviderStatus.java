@@ -13,36 +13,15 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/**
- * A provider's service status, read from its official status feed and limited to the components
- * that provider depends on (Claude Code, not the Claude API; Grok Bot, not the whole SpaceXSI
- * feed). Pure Java so the self-tests cover it.
- *
- * <p>Rules the app keeps:
- * <ul>
- *   <li>No feed, a failed fetch, or a feed that doesn't list the provider is {@link State#UNKNOWN},
- *       never an outage.</li>
- *   <li>One degraded component never reads as the whole provider being down: the state is the
- *       worst <em>matching</em> component, and the copy names the component.</li>
- *   <li>An incident feed without component states (RSS) can only say "no active incidents
- *       reported", not "operational".</li>
- *   <li>Official incidents are kept apart from the app's own failed requests, which stay in the
- *       provider's last error.</li>
- * </ul>
- */
 public final class ProviderStatus {
 
     public enum State {
-        /** Every matching component reports operational. */
         OPERATIONAL(0),
-        /** An incident-only feed (RSS) has no unresolved incident for the provider's components. */
         NO_ACTIVE_INCIDENTS(0),
-        /** Maintenance in progress on a matching component. */
         MAINTENANCE(1),
         DEGRADED(2),
         PARTIAL_OUTAGE(3),
         MAJOR_OUTAGE(4),
-        /** No feed, no data, or the feed doesn't list this provider. Never shown as an outage. */
         UNKNOWN(-1);
 
         public final int severity;
@@ -67,11 +46,9 @@ public final class ProviderStatus {
         }
     }
 
-    /** One affected component or incident, as the feed names it. */
     public static final class Issue {
         public final String component;
         public final State state;
-        /** Incident title, or "" when the feed only gave a component state. */
         public final String title;
         public final String link;
         public final long startedAtMillis;
@@ -88,7 +65,6 @@ public final class ProviderStatus {
     public final String providerId;
     public final State state;
     public final List<Issue> issues;
-    /** The status page people can open, e.g. https://status.claude.com. */
     public final String pageUrl;
     public final long checkedAtMillis;
 
@@ -106,12 +82,10 @@ public final class ProviderStatus {
         return new ProviderStatus(providerId, State.UNKNOWN, null, pageUrl, now);
     }
 
-    /** True when the dashboard should show a status card (an official problem, not "unknown"). */
     public boolean shouldShowCard() {
         return state.isProblem();
     }
 
-    /** Card title, naming the component so one component never reads as the whole provider. */
     public String headline(String providerName) {
         String where = issues.isEmpty() || issues.get(0).component.isEmpty()
                 ? providerName : issues.get(0).component;
@@ -137,7 +111,6 @@ public final class ProviderStatus {
         }
     }
 
-    /** One line under the headline: the incident title when there is one. */
     public String detail() {
         for (Issue issue : issues) {
             if (!issue.title.isEmpty()) {
@@ -147,14 +120,6 @@ public final class ProviderStatus {
         return state == State.UNKNOWN ? "Couldn't read the official status page." : "";
     }
 
-    // ---- Statuspage-style summary.json (OpenAI, Claude, Grok Build) -------------------------------
-
-    /**
-     * Reads a Statuspage-compatible {@code /api/v2/summary.json}. Only components whose name
-     * contains one of {@code componentNames} (case-insensitive) count. An unresolved incident that
-     * lists a matching component raises the state and supplies the title; incidents that list no
-     * components are ignored, since they can't be tied to this provider.
-     */
     public static ProviderStatus parseSummary(String providerId, String body, List<String> componentNames,
             String pageUrl, long now) {
         JSONObject root;
@@ -233,7 +198,6 @@ public final class ProviderStatus {
                             : componentState(component.optString("status", ""));
                     State use = componentState.severity > state.severity ? componentState : state;
                     if (use.severity < State.MAINTENANCE.severity) {
-                        // "monitoring" with impact none: the component is back; nothing to show.
                         continue;
                     }
                     out.add(new Issue(name, use, incident.optString("name", ""),
@@ -277,8 +241,6 @@ public final class ProviderStatus {
         }
     }
 
-    // ---- SpaceXSI RSS (status.x.ai/feed.xml) --------------------------------------------------
-
     private static final Pattern ITEM = Pattern.compile("<item>(.*?)</item>", Pattern.DOTALL);
     private static final Pattern TITLE = Pattern.compile("<title>(.*?)</title>", Pattern.DOTALL);
     private static final Pattern LINK = Pattern.compile("<link>(.*?)</link>", Pattern.DOTALL);
@@ -286,12 +248,6 @@ public final class ProviderStatus {
     private static final Pattern CATEGORY = Pattern.compile("<category>(.*?)</category>", Pattern.DOTALL);
     private static final Pattern BRACKET = Pattern.compile("^\\s*\\[([^\\]]+)\\]\\s*(.*)$", Pattern.DOTALL);
 
-    /**
-     * Reads the SpaceXSI incident feed. Each item's title starts with the component in brackets
-     * ("[Grok Bot] …") and carries a severity category (outage, disruption, info) and a status
-     * category (resolved when over). Unresolved items for a matching component are the issues; with
-     * none the state is {@link State#NO_ACTIVE_INCIDENTS}, because the feed lists incidents only.
-     */
     public static ProviderStatus parseRss(String providerId, String body, List<String> componentNames,
             String pageUrl, long now) {
         if (body == null || !body.contains("<rss")) {
@@ -347,8 +303,6 @@ public final class ProviderStatus {
         return new ProviderStatus(providerId, worst, mergeByComponent(issues), pageUrl, now);
     }
 
-    // ---- Persistence --------------------------------------------------------------------------
-
     public JSONObject toJson() {
         JSONObject json = new JSONObject();
         try {
@@ -368,7 +322,6 @@ public final class ProviderStatus {
             }
             json.put("issues", list);
         } catch (JSONException ignored) {
-            // put() only throws for non-finite numbers.
         }
         return json;
     }
@@ -391,8 +344,6 @@ public final class ProviderStatus {
         return new ProviderStatus(json.optString("provider", ""), State.fromId(json.optString("state")),
                 issues, json.optString("page", ""), json.optLong("checked_at", 0L));
     }
-
-    // ---- Helpers ------------------------------------------------------------------------------
 
     static boolean matches(String name, List<String> wanted) {
         if (name == null || wanted == null) {
@@ -420,7 +371,6 @@ public final class ProviderStatus {
         Collections.sort(issues, (a, b) -> b.state.severity - a.state.severity);
     }
 
-    /** Keeps the worst issue per component, so one incident on one component reads once. */
     private static List<Issue> mergeByComponent(List<Issue> sorted) {
         List<Issue> out = new ArrayList<>();
         for (Issue issue : sorted) {

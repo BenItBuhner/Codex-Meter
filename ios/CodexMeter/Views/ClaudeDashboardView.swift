@@ -1,8 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// The Claude Code tab: sign-in when signed out, otherwise the same meter cards the Codex
-/// dashboard uses for the 5-hour, weekly, and model-specific limits.
 struct ClaudeDashboardView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -76,7 +74,6 @@ struct ClaudeDashboardView: View {
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                 }
-                // The account button sits at the far right, like Android's dashboards.
                 if claude.phase != .signedOut {
                     AccountMenu(provider: .claudeCode)
                 }
@@ -125,7 +122,6 @@ private struct ClaudeStatusStrip: View {
             }
 
             if usage.fiveHour == nil, usage.weekly != nil {
-                // Verified Ultra accounts have no 5-hour limit since October 2026.
                 Label(ClaudeUsageParser.noSessionLimitNote, systemImage: "infinity")
                     .font(.caption)
                     .foregroundStyle(.secondary)

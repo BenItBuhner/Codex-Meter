@@ -4,7 +4,6 @@ using CodexMeter.Core.Updates;
 
 namespace CodexMeter.Core.Tests;
 
-/// <summary>The fixtures android/tests/PayloadBudgetSelfTest reads, read by the desktop core too.</summary>
 public class FixtureParityTests
 {
     private static string Android(string name) =>

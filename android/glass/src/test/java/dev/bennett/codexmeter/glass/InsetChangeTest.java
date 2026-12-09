@@ -11,12 +11,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.Test;
 
-/** The nav bar follows the status bar inset, and its small title keeps clear of the buttons. */
 public class InsetChangeTest {
-    /** A foldable window whose status bar inset arrives after the first frame. */
     @Test
     public void navButtonsMoveBelowAStatusBarThatArrivesLate() {
-        // the top bar's glass buttons, Edit and Settings (Duo would put them in the right-edge column)
         CodexGlass.setDuoMode(CodexGlass.DUO_OFF);
         FakeSource src = new FakeSource();
         Map<String, ScreenMaker> makers = new LinkedHashMap<>();

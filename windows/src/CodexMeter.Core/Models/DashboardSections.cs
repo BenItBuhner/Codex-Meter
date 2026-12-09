@@ -1,9 +1,5 @@
 namespace CodexMeter.Core.Models;
 
-/// <summary>
-/// Stable keys and merge rules for movable dashboard cards (Edit dashboard). A port of the
-/// iOS and Android <c>DashboardSections</c>, so the same keys mean the same cards everywhere.
-/// </summary>
 public static class DashboardSections
 {
     public const string FiveHour = "five_hour";
@@ -13,12 +9,10 @@ public static class DashboardSections
     public const string SpendControl = "spend_control";
     public const string UsageHistory = "usage_history";
     public const string ResetCredits = "reset_credits";
-    /// <summary>Estimated value of the plan's allowance (only for plans with a figure: Codex, Claude, Grok Build).</summary>
     public const string ValueEstimate = "value_estimate";
 
     private const string LimitPrefix = "limit:";
 
-    /// <summary>A stable key for an additional limit, preferring the API id over display names.</summary>
     public static string LimitKey(UsageLimit limit)
     {
         var identity = new[] { limit.Id, limit.Name, limit.MeteredFeature, "additional" }.First(s => !string.IsNullOrWhiteSpace(s));
@@ -27,10 +21,6 @@ public static class DashboardSections
 
     public static bool IsLimitKey(string key) => key.StartsWith(LimitPrefix, StringComparison.Ordinal);
 
-    /// <summary>
-    /// Every card <paramref name="snapshot"/> can show, in default order: the windows, the monthly
-    /// credit limit, additional limits, then credits, history and resets.
-    /// </summary>
     public static List<string> Available(UsageSnapshot? snapshot, bool hasResetCredits, bool includeHistory = true, string? providerId = null)
     {
         var result = new List<string>();
@@ -53,10 +43,6 @@ public static class DashboardSections
         return result;
     }
 
-    /// <summary>
-    /// Applies a saved order to the available keys. Unavailable saved keys drop out; new keys go
-    /// after their nearest preceding key in the natural order instead of at the end.
-    /// </summary>
     public static List<string> ResolveOrder(IEnumerable<string>? saved, IEnumerable<string> available)
     {
         var availableKeys = available.Distinct().ToList();
@@ -76,7 +62,6 @@ public static class DashboardSections
         return result;
     }
 
-    /// <summary>The cards to show, in the user's order, without hidden ones.</summary>
     public static List<string> Visible(UsageSnapshot? snapshot, bool hasResetCredits, IEnumerable<string>? savedOrder,
         IEnumerable<string>? hidden, bool includeHistory = true, string? providerId = null)
     {
@@ -84,10 +69,6 @@ public static class DashboardSections
         return ResolveOrder(savedOrder, Available(snapshot, hasResetCredits, includeHistory, providerId)).Where(k => !hiddenKeys.Contains(k)).ToList();
     }
 
-    /// <summary>
-    /// A limit with one window is one card, so its Edit row names the window as the card does
-    /// ("Claude and GPT models · Weekly").
-    /// </summary>
     private static string LimitLabel(UsageLimit limit)
     {
         if (limit.Primary is not { } window || limit.Secondary is not null) return limit.DisplayName;
@@ -95,7 +76,6 @@ public static class DashboardSections
         return limit.DisplayName.Contains(cadence, StringComparison.OrdinalIgnoreCase) ? limit.DisplayName : $"{limit.DisplayName} · {cadence}";
     }
 
-    /// <summary>Edit dashboard's name for a card.</summary>
     public static string Label(string key, UsageSnapshot? snapshot)
     {
         if (IsLimitKey(key))
@@ -115,10 +95,6 @@ public static class DashboardSections
     }
 }
 
-/// <summary>
-/// Optional highlights under the usage history chart. Visibility is saved as the keys the user
-/// switched away from their default, so a later default change never overrides a choice.
-/// </summary>
 public static class HistorySections
 {
     public const string Guide = "guide";

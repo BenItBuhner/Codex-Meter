@@ -16,25 +16,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/**
- * Notices models that newly appear in public model catalogs, for the Priority view's "New models"
- * card and the optional "New models" notification. Pure Java so the self-tests cover it.
- *
- * <p>Every catalog is public and fetched without a key. A model shows only when an explicit
- * allowlist ties it to a connected provider that makes it, or to a catalog people subscribe to
- * (see {@link #scopesFor}); there is no fuzzy matching.
- * "New" means newly listed in a catalog, not newly released, and never that the user's own
- * subscription can use it, so every label says so.
- *
- * <p>Safeguards: the first complete catalog from a source is a silent baseline; a model must be
- * seen in two complete responses before it counts; alias renames, batch or free variants and
- * long-existing models are recorded but not announced; failed or partial fetches change nothing,
- * and models missing from a response are never treated as retired.
- */
 public final class ModelDiscovery {
     private ModelDiscovery() {}
 
-    /** A public catalog. */
     public enum Source {
         OPENROUTER("openrouter", "OpenRouter", "https://openrouter.ai/api/v1/models"),
         OPENCODE_GO("opencode_go", "OpenCode Go", "https://opencode.ai/zen/go/v1/models"),
@@ -61,18 +45,14 @@ public final class ModelDiscovery {
             return null;
         }
 
-        /** "New on OpenRouter", "New in OpenCode Go". */
         public String newOn() {
             return this == OPENCODE_GO ? "New in " + label : "New on " + label;
         }
     }
 
-    /** One allowlist entry: a whole catalog, or one author's models in it ("openai/…"). */
     public static final class Scope {
         public final Source source;
-        /** OpenRouter author slug, or null for the whole catalog. */
         public final String author;
-        /** The connected provider this scope comes from; null in tests. Not part of equality. */
         public final UsageProvider provider;
 
         Scope(Source source, String author) {
@@ -85,10 +65,6 @@ public final class ModelDiscovery {
             this.provider = provider;
         }
 
-        /**
-         * Why a model in this scope is shown, named after the provider the user connected:
-         * "Anthropic model, for your Claude Code" or "for your OpenCode Go".
-         */
         public String reason() {
             if (provider == null) {
                 return null;
@@ -113,16 +89,6 @@ public final class ModelDiscovery {
         }
     }
 
-    /**
-     * The explicit mapping from a connected provider to the catalog models it makes relevant: a
-     * model maker's own subscription covers that maker's models (OpenRouter author slugs), and a
-     * catalog people subscribe to (OpenRouter, OpenCode Go, Kilo, Chutes, Synthetic) covers its
-     * own listings. Coding tools that resell other makers' models (Grok Build, Copilot, Windsurf,
-     * Kiro and the rest) cover nothing: being able to pick Gemini in Grok Build doesn't make Google a
-     * provider people use, and a Claude Code and Grok Build user was told about Gemini launches.
-     * Antigravity is Google's own, so it covers Google. Nothing is matched by name, and a
-     * provider missing here unlocks nothing.
-     */
     public static List<Scope> scopesFor(UsageProvider provider) {
         if (provider == null) {
             return Collections.emptyList();
@@ -157,7 +123,6 @@ public final class ModelDiscovery {
         }
     }
 
-    /** The union of the connected providers' scopes; empty means nothing is fetched or shown. */
     public static List<Scope> allowlist(Collection<UsageProvider> connected) {
         Set<Scope> out = new java.util.LinkedHashSet<>();
         if (connected != null) {
@@ -172,7 +137,6 @@ public final class ModelDiscovery {
         return matching(allow, source, modelId) != null;
     }
 
-    /** The first scope that covers a model, preferring a maker's own subscription. */
     static Scope matching(List<Scope> allow, Source source, String modelId) {
         Scope catalog = null;
         for (Scope s : allow) {
@@ -196,17 +160,11 @@ public final class ModelDiscovery {
         return out;
     }
 
-    // ---- Parsing ---------------------------------------------------------------------------------
-
-    /** One listed model. */
     public static final class Model {
         public final String id;
         public final String name;
-        /** The catalog's stable identity behind the id (OpenRouter canonical_slug and similar). */
         public final String canonical;
-        /** Seconds since the epoch, or 0 when the catalog doesn't say. */
         public final long created;
-        /** Explicit lifecycle metadata ("preview", "beta"), or "" when the catalog has none. */
         public final String stage;
 
         public Model(String id, String name, String canonical, long created, String stage) {
@@ -218,12 +176,9 @@ public final class ModelDiscovery {
         }
     }
 
-    /** One response page. Null {@link #models} means it wasn't a catalog at all. */
     public static final class Page {
         public final List<Model> models;
-        /** OpenRouter's next-page link, or null on the last page. */
         public final String next;
-        /** The catalog's own total, or -1 when it doesn't give one. */
         public final int total;
 
         Page(List<Model> models, String next, int total) {
@@ -279,10 +234,6 @@ public final class ModelDiscovery {
         }
     }
 
-    /**
-     * The next page's absolute URL, only when it stays on the catalog's own host over HTTPS;
-     * anything else ends paging (the response then counts as partial if the total isn't reached).
-     */
     public static String nextUrl(Source source, String next) {
         if (next == null || next.isEmpty()) {
             return null;
@@ -303,11 +254,6 @@ public final class ModelDiscovery {
         return "";
     }
 
-    /**
-     * Router aliases ("~openai/…"), routing variants ("…:free", "…:nitro") and batch variants are
-     * the same model under another name, so they never count as launches. Synthetic's own ids use
-     * colons as part of the name, so the variant rule only applies to OpenRouter-style catalogs.
-     */
     public static boolean isVariant(Source source, String id) {
         String lower = id.toLowerCase(Locale.ROOT);
         if (lower.startsWith("~") || lower.contains("batch") || lower.endsWith("-latest")
@@ -317,9 +263,6 @@ public final class ModelDiscovery {
         return (source == Source.OPENROUTER || source == Source.KILO) && lower.indexOf(':') >= 0;
     }
 
-    // ---- State -----------------------------------------------------------------------------------
-
-    /** How a model entered the record. Only {@link #NEW} is ever shown. */
     public enum Kind { BASELINE, PENDING, NEW, RENAME, VARIANT, OLD }
 
     public static final class Entry {
@@ -334,9 +277,7 @@ public final class ModelDiscovery {
         public int sightings;
         public long confirmedAt;
         public Kind kind;
-        /** Why it is on the card (see {@link Scope#reason}); set by cardItems, not saved. */
         public String reason;
-        /** The connected provider it is shown for; set by cardItems, not saved. */
         public UsageProvider matchedBy;
 
         Entry(Source source, String id) {
@@ -348,31 +289,21 @@ public final class ModelDiscovery {
             return source.id + "|" + id;
         }
 
-        /**
-         * "New on OpenRouter: GPT-6 — OpenAI model, for your Codex": the row says why it
-         * matched, so a launch never reads as the provider filter letting anything through.
-         */
         public String label() {
             return source.newOn() + ": " + name + (stage.isEmpty() ? "" : " (" + stage + ")")
                     + " — " + (reason == null ? "subscription availability not verified" : reason);
         }
     }
 
-    /** The card's footnote: listing isn't release, and nothing says the plan includes it. */
     public static final String CARD_NOTE = "Newly listed in a public catalog, not necessarily newly "
             + "released. Subscription availability not verified.";
 
-    /**
-     * The footnote with the providers the card is shown for: "Shown for Claude Code, the
-     * provider you use. Coding tools like Grok Build or Copilot add no makers. ...".
-     */
     public static String cardNote(List<Entry> items) {
         String shownFor = shownFor(items);
         return shownFor.isEmpty() ? CARD_NOTE : "Shown for " + shownFor + ". Tools that offer "
                 + "many makers' models, like Grok Build or Copilot, add none. " + CARD_NOTE;
     }
 
-    /** "Claude Code" or "Codex and Claude Code": the connected providers that matched. */
     static String shownFor(List<Entry> items) {
         Set<String> names = new java.util.LinkedHashSet<>();
         for (Entry e : items) {
@@ -390,22 +321,15 @@ public final class ModelDiscovery {
         return String.join(", ", list.subList(0, list.size() - 1)) + " and " + list.get(list.size() - 1);
     }
 
-    /** Announced launches stay on the card for a week unless dismissed. */
     public static final long CARD_DAYS_MS = TimeUnit.DAYS.toMillis(7);
-    /** A model the catalog says existed this long before we first saw it isn't a launch. */
     static final long OLD_MODEL_MS = TimeUnit.DAYS.toMillis(14);
-    /** Records of models gone this long from complete responses are forgotten. */
     static final long FORGET_MS = TimeUnit.DAYS.toMillis(30);
 
     public static final class State {
-        /** Baseline per source and account ("openrouter|public") → when it was seeded. */
         public final Map<String, Long> baselines = new HashMap<>();
-        /** Last complete response per source. */
         public final Map<String, Long> lastComplete = new HashMap<>();
         public final Map<String, Entry> entries = new LinkedHashMap<>();
-        /** Card surface: entry keys people dismissed. */
         public final Set<String> dismissed = new HashSet<>();
-        /** Notification surface: entry keys already notified (or skipped as backlog). */
         public final Set<String> notified = new HashSet<>();
 
         public static String baselineKey(Source source, String account) {
@@ -491,11 +415,6 @@ public final class ModelDiscovery {
         }
     }
 
-    /**
-     * Records one fetch. A partial or failed response ({@code complete} false) changes nothing:
-     * the catalog is just stale. The first complete response for a source and account seeds the
-     * baseline silently. Returns the models confirmed as new by this response.
-     */
     public static List<Entry> observe(State state, Source source, String account, List<Model> models,
             boolean complete, long now) {
         List<Entry> confirmed = new ArrayList<>();
@@ -531,7 +450,6 @@ public final class ModelDiscovery {
                 }
                 state.entries.put(key, e);
             }
-            // Pricing, names and other edits update the record but are never launches.
             e.name = m.name;
             e.stage = m.stage;
             e.created = m.created;
@@ -550,7 +468,6 @@ public final class ModelDiscovery {
             state.baselines.put(baseline, now);
         }
         state.lastComplete.put(source.id, now);
-        // Forget records long gone from complete responses; this is bookkeeping, not a retirement.
         java.util.Iterator<Entry> it = state.entries.values().iterator();
         while (it.hasNext()) {
             Entry e = it.next();
@@ -563,7 +480,6 @@ public final class ModelDiscovery {
         return confirmed;
     }
 
-    /** The card's models: announced, relevant now, recent and not dismissed. Newest first. */
     public static List<Entry> cardItems(State state, List<Scope> allow, long now) {
         List<Entry> out = new ArrayList<>();
         for (Entry e : state.entries.values()) {
@@ -585,10 +501,6 @@ public final class ModelDiscovery {
         }
     }
 
-    /**
-     * Turning notifications on marks everything already announced as handled, so no backlog is
-     * replayed; only models confirmed afterwards can notify.
-     */
     public static void markAllNotified(State state) {
         for (Entry e : state.entries.values()) {
             if (e.kind == Kind.NEW) {
@@ -597,7 +509,6 @@ public final class ModelDiscovery {
         }
     }
 
-    /** Relevant announced models not yet notified; marks them notified (one digest per batch). */
     public static List<Entry> takeDigest(State state, List<Scope> allow, long now) {
         List<Entry> out = new ArrayList<>();
         for (Entry e : cardItems(state, allow, now)) {
@@ -605,12 +516,10 @@ public final class ModelDiscovery {
                 out.add(e);
             }
         }
-        // Irrelevant ones are marked too, so connecting a provider later doesn't replay them.
         markAllNotified(state);
         return out;
     }
 
-    /** One grouped notification line: "GPT-6 on OpenRouter, and 2 more". */
     public static String digestText(List<Entry> items) {
         if (items.isEmpty()) {
             return "";
@@ -632,16 +541,8 @@ public final class ModelDiscovery {
         return b.toString();
     }
 
-    // ---- Cadence ---------------------------------------------------------------------------------
-
-    /** Opening or resuming the app checks at most this often. */
     public static final long MIN_GAP_MS = TimeUnit.MINUTES.toMillis(30);
 
-    /**
-     * How long to wait between catalog checks: about 30 minutes while the app is used a lot,
-     * about 60 otherwise, about 120 overnight (1 to 6 a.m.) when it isn't, and much longer after
-     * days without opening the app. Independent of usage-refresh jobs, however often they run.
-     */
     public static long intervalMs(double engagement, int localHour, long sinceOpenMs) {
         if (sinceOpenMs > TimeUnit.DAYS.toMillis(7)) {
             return TimeUnit.HOURS.toMillis(24);
@@ -656,7 +557,6 @@ public final class ModelDiscovery {
         return engaged ? MIN_GAP_MS : TimeUnit.MINUTES.toMillis(60);
     }
 
-    /** Failed checks back off from 15 minutes to 2 hours, never faster than the normal gap. */
     public static boolean isDue(long now, long lastSuccess, long lastAttempt, int failures,
             long intervalMs, boolean appOpen) {
         long gap = appOpen ? MIN_GAP_MS : Math.max(MIN_GAP_MS, intervalMs);

@@ -4,11 +4,6 @@ using System.Text.RegularExpressions;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>
-/// Privacy filters for diagnostic logs, a port of the Android <c>DiagnosticSanitizer</c>: bearer
-/// and basic credentials, JWTs, email addresses, secret-looking assignments
-/// (<c>access_token=…</c>, <c>client_secret: …</c>) and secret query parameters are replaced.
-/// </summary>
 public static class DiagnosticSanitizer
 {
     private const string Redacted = "[REDACTED]";
@@ -22,7 +17,6 @@ public static class DiagnosticSanitizer
     private static readonly Regex SensitiveQuery = new(
         @"([?&](?:code|state|token|access_token|refresh_token|id_token|code_verifier|client_secret|password|session|key)=)[^&#\s]+",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    /// <summary>Long opaque keys (sk-…, ghp_…, 40+ character tokens) that aren't in an assignment.</summary>
     private static readonly Regex LongSecret = new(@"\b(?:sk|pk|ghp|gho|ghu|xai|sess)[-_][A-Za-z0-9_-]{16,}\b|\b[A-Za-z0-9_-]{40,}\b", RegexOptions.CultureInvariant);
 
     public static string Redact(string? value)
@@ -36,7 +30,6 @@ public static class DiagnosticSanitizer
         return LongSecret.Replace(result, Redacted);
     }
 
-    /// <summary>A URL as scheme, host, port and path only: no query, fragment or user info.</summary>
     public static string SafeUrl(string? value)
     {
         if (string.IsNullOrEmpty(value)) return "";
@@ -46,12 +39,6 @@ public static class DiagnosticSanitizer
     }
 }
 
-/// <summary>
-/// Opt-in, privacy-filtered, rotating JSONL diagnostics kept only in the app's own folder, as on
-/// Android (Privacy &amp; data → Diagnostic logs). Off by default; nothing is ever sent anywhere.
-/// Every message goes through <see cref="DiagnosticSanitizer"/>, the current file rotates at 1 MB
-/// with two older files kept, and Export writes one plain file the user chooses where to save.
-/// </summary>
 public sealed class DiagnosticLog(string? directory)
 {
     public const long MaxFileBytes = 1024 * 1024;
@@ -77,7 +64,6 @@ public sealed class DiagnosticLog(string? directory)
         if (File.Exists(current)) yield return current;
     }
 
-    /// <summary>Total size of the saved logs.</summary>
     public long Bytes
     {
         get
@@ -92,7 +78,6 @@ public sealed class DiagnosticLog(string? directory)
 
     public bool HasLogs => Bytes > 0;
 
-    /// <summary>Appends one event when logging is on. Never throws.</summary>
     public void Write(string category, string message, string level = "info")
     {
         if (!Enabled || Folder is not { } folder) return;
@@ -131,7 +116,6 @@ public sealed class DiagnosticLog(string? directory)
         File.Move(Path.Combine(folder, CurrentFile), Path.Combine(folder, "events.1.jsonl"), overwrite: true);
     }
 
-    /// <summary>Every saved event, oldest first, with a header naming the app, as one file's text.</summary>
     public string Export(string appDescription)
     {
         var text = new StringBuilder();
@@ -149,7 +133,6 @@ public sealed class DiagnosticLog(string? directory)
         return text.ToString();
     }
 
-    /// <summary>Deletes every saved log file.</summary>
     public void Clear()
     {
         lock (gate)
@@ -163,7 +146,6 @@ public sealed class DiagnosticLog(string? directory)
         }
     }
 
-    /// <summary>"No logs saved", "12 KB saved", "1.4 MB saved".</summary>
     public static string SizeLabel(long bytes) =>
         bytes <= 0 ? "No logs saved"
         : bytes < 1024 * 1024 ? $"{Math.Max(1, (bytes + 512) / 1024)} KB saved"

@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import org.jetbrains.skia.Image;
 
-/** Pictures the app hands over as PNG bytes, decoded once for Glassé's image element. */
 final class GlassImages {
     private GlassImages() {}
 

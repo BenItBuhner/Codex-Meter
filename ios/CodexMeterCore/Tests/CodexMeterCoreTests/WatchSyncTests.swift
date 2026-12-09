@@ -110,7 +110,6 @@ final class WatchSyncTests: XCTestCase {
         XCTAssertEqual(store.followed()?.name, "Claude Code")
     }
 
-    /// End to end: what the iPhone sends is what the watch face reads out after the transfer.
     func testAPhoneReadingReachesTheWatchFace() throws {
         let suite = "watch-sync-tests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

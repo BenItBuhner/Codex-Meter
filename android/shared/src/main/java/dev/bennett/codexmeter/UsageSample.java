@@ -3,7 +3,6 @@ package dev.bennett.codexmeter;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** One locally-observed allowance value. No account data or credentials are stored. */
 public final class UsageSample {
     public final long observedAtMillis;
     public final int usedPercent;

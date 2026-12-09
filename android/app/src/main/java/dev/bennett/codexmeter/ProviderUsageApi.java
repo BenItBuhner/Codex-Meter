@@ -3,24 +3,15 @@ package dev.bennett.codexmeter;
 import android.content.Context;
 import android.os.SystemClock;
 
-/**
- * Usage refresh for every provider served by {@link ProviderClients}: load the stored
- * credential, renew it when it is about to expire, fetch, cache, and record history. Mirrors
- * {@link GrokBuildUsageApi} so the dashboard, background job and widgets treat them the same.
- */
 public final class ProviderUsageApi {
-    /** Opening a tab only re-fetches when the cached data is older than this. */
     public static final long STALE_AFTER_MILLIS = 5L * 60L * 1000L;
-    /** Background spacing; none of these meters moves faster than this matters. */
     public static final long BACKGROUND_INTERVAL_MILLIS = 15L * 60L * 1000L;
-    /** Renew tokens that expire within this margin. */
     private static final long REFRESH_MARGIN_MILLIS = 5L * 60L * 1000L;
     static final Object LOCK = new Object();
 
     private ProviderUsageApi() {
     }
 
-    /** Whether {@code provider} refreshes through this class. */
     public static boolean handles(UsageProvider provider) {
         return ProviderClients.get(provider) != null;
     }
@@ -31,7 +22,6 @@ public final class ProviderUsageApi {
                 || System.currentTimeMillis() - snapshot.fetchedAtMillis > STALE_AFTER_MILLIS;
     }
 
-    /** Called from the shared refresh job. Never throws, so other providers always refresh. */
     public static void refreshAllInBackgroundIfDue(Context context, boolean userRequested) {
         for (UsageProvider provider : UsageProvider.values()) {
             if (!handles(provider)) continue;
@@ -88,7 +78,6 @@ public final class ProviderUsageApi {
                 }
                 UsageSnapshot saved = ProviderPreferences.loadSnapshot(context, provider);
                 if (RefillHold.shouldHold(context, provider, saved, snapshot)) {
-                    // Looks refilled early: keep the last reading until a second one agrees.
                     return saved;
                 }
                 if (!ProviderPreferences.saveSnapshot(context, provider, snapshot)) {

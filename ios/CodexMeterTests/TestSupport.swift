@@ -155,8 +155,6 @@ actor MemoryTokenStore: TokenStoring {
 func makeStubbedSession() -> URLSession {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.protocolClasses = [CodexMeterURLProtocol.self]
-    // Stubs answer at once, so these only matter when the runner stalls: right after a cold
-    // simulator boot the first stubbed request took over 2 s to start and failed (Nov 30).
     configuration.timeoutIntervalForRequest = 20
     configuration.timeoutIntervalForResource = 30
     return URLSession(configuration: configuration)

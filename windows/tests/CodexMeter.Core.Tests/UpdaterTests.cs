@@ -54,7 +54,6 @@ public class ReleaseFeedTests
             ["published_at"] = published ?? "2026-11-13T10:00:00Z",
             ["body"] = "Notes for " + v,
             ["assets"] = assets,
-            // Fields the updater doesn't read, like the ones that made the Android listing huge.
             ["author"] = new { login = "someone", avatar_url = "https://example.invalid/a.png" },
             ["reactions"] = new { total_count = 3 },
         };
@@ -74,7 +73,7 @@ public class ReleaseFeedTests
     {
         var json = JsonSerializer.Serialize(new[]
         {
-            Release("v2.9.0-alpha.28", true, desktop: false), // Android finished; desktop builds not attached yet
+            Release("v2.9.0-alpha.28", true, desktop: false),
             Release("v2.9.0-alpha.27", true),
             Release("v2.9.0-alpha.26", true, draft: true),
             Release("v2.8.0", false, desktop: false),
@@ -150,7 +149,7 @@ public class UpdateChannelTests
         Assert.True(UpdateCheckFrequency.IsDue(null, 24, now));
         Assert.False(UpdateCheckFrequency.IsDue(now.AddHours(-5), 6, now));
         Assert.True(UpdateCheckFrequency.IsDue(now.AddHours(-6), 6, now));
-        Assert.True(UpdateCheckFrequency.IsDue(now.AddHours(2), 24, now)); // clock moved back
+        Assert.True(UpdateCheckFrequency.IsDue(now.AddHours(2), 24, now));
         Assert.Equal("Every 12 hours", UpdateCheckFrequency.Label(12));
     }
 
@@ -163,12 +162,10 @@ public class UpdateChannelTests
         Assert.Equal(new string('b', 64), ReleaseIntegrity.ExpectedSha256(file, "CodexMeter-2.9.0-windows-x64.zip"));
         Assert.Equal("", ReleaseIntegrity.ExpectedSha256(file, "missing.exe"));
         Assert.Equal("", ReleaseIntegrity.ExpectedSha256(file, "../CodexMeter-2.9.0-Setup-x64.exe"));
-        // Listed twice: never trusted.
         Assert.Equal("", ReleaseIntegrity.ExpectedSha256(file + $"{new string('c', 64)}  CodexMeter-2.9.0-Setup-x64.exe\n", "CodexMeter-2.9.0-Setup-x64.exe"));
     }
 }
 
-/// <summary>Serves canned GitHub responses by URL.</summary>
 internal sealed class FakeGitHub : HttpMessageHandler
 {
     public readonly Dictionary<string, Func<HttpResponseMessage>> Routes = [];
@@ -208,7 +205,6 @@ public class UpdateClientTests
     public async Task AlphaFallsBackToAShorterListingWhenTheFullOneIsTooBig()
     {
         var github = new FakeGitHub();
-        // A listing over the cap, like the one that broke the Android updater.
         github.Routes[$"{Api}?per_page={UpdateClient.RecentCount}"] = () => new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent("[" + new string(' ', UpdateClient.MaxListingBytes + 10) + "]"),
@@ -253,13 +249,11 @@ public class UpdateClientTests
             Assert.Equal(digest, good.Sha256);
             Assert.Equal(payload, await File.ReadAllBytesAsync(good.Path));
 
-            // A verified copy already on disk is used again: only the checksum file is asked for.
             github.Requests.Clear();
             var reused = await client.DownloadAsync(release, ReleaseFeedTests.WinX64, dir);
             Assert.Equal(digest, reused.Sha256);
             Assert.Equal([release.Checksums.Url], github.Requests);
 
-            // A damaged copy is downloaded again.
             await File.WriteAllBytesAsync(good.Path, new byte[payload.Length]);
             github.Requests.Clear();
             var fresh = await client.DownloadAsync(release, ReleaseFeedTests.WinX64, dir);
@@ -294,14 +288,13 @@ public class UpdateClientTests
         var prefs = new UpdatePreferences();
         var updater = new DesktopUpdater(new UpdateClient("test", github), new Installer(Path.GetTempPath()), "2.9.0-alpha.27", () => prefs, f => prefs = f(prefs))
         {
-            IsShowingUpdate = () => true, // on Priority, or in Settings → Updates
+            IsShowingUpdate = () => true,
         };
         var found = new List<string>();
         updater.UpdateFound += r => found.Add(r.Version.Normalized);
         await updater.CheckAsync(manual: false);
         Assert.Equal(UpdateStatus.Available, updater.Status);
         Assert.Empty(found);
-        // Seen on screen, so it is not announced later either.
         Assert.Equal("2.9.0-alpha.28", prefs.LastNotified);
         updater.IsShowingUpdate = () => false;
         await updater.CheckAsync(manual: false);
@@ -329,8 +322,8 @@ public class UpdateClientTests
         Assert.Equal(["2.9.0-alpha.28"], found);
         await updater.CheckAsync(manual: false);
         Assert.Single(found);
-        await updater.TickAsync(now.AddMinutes(1)); // not due
-        Assert.Equal(4, github.Requests.Count); // two small requests per check, none when not due
+        await updater.TickAsync(now.AddMinutes(1));
+        Assert.Equal(4, github.Requests.Count);
 
         var release = updater.Available!;
         github.Bytes(release.Download!.Url, payload);

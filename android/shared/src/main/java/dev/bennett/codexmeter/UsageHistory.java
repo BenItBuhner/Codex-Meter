@@ -8,7 +8,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Bounded, local-only usage samples used by charts and trend-aware estimates. */
 public final class UsageHistory {
     public static final String FIVE_HOUR = "five_hour";
     public static final String WEEKLY = "weekly";
@@ -19,11 +18,6 @@ public final class UsageHistory {
 
     public final String kind;
     public final List<UsageSample> samples;
-    /**
-     * Set by {@link #withLiveWindow}: the window the provider reports right now. Without it the
-     * newest recorded window counts as the current one, which is wrong once that window has
-     * reset (or gone idle) and nothing has been recorded for the next one yet.
-     */
     private final boolean liveKnown;
     private final long liveResetAtMillis;
     private final long liveWindowSeconds;
@@ -42,12 +36,6 @@ public final class UsageHistory {
         this.liveWindowSeconds = liveWindowSeconds;
     }
 
-    /**
-     * The same samples, read against the window the provider reports now. Only samples from
-     * that window are "current"; every other recorded window is a completed one. A window with
-     * no future reset time (Claude's idle 5-hour session, or one whose reset has passed) has no
-     * current samples at all, so charts can't draw a finished window on the live axis.
-     */
     public UsageHistory withLiveWindow(UsageWindow window, long observedAtMillis) {
         long resetAt = window == null ? 0L : window.effectiveResetAtMillis(observedAtMillis);
         if (resetAt <= observedAtMillis) resetAt = 0L;
@@ -55,7 +43,6 @@ public final class UsageHistory {
                 window == null ? 0L : window.windowSeconds);
     }
 
-    /** Whether the live window has a usable time axis (a reset still ahead). */
     public boolean hasLiveAxis() {
         return !liveKnown || liveResetAtMillis > 0L;
     }
@@ -96,7 +83,6 @@ public final class UsageHistory {
         return new UsageHistory(kind, updated);
     }
 
-    /** Samples belonging to the latest reset window, ordered oldest to newest. */
     public List<UsageSample> currentWindowSamples() {
         if (samples.isEmpty()) return Collections.emptyList();
         UsageSample latest = samples.get(samples.size() - 1);
@@ -107,14 +93,6 @@ public final class UsageHistory {
         return Collections.unmodifiableList(result);
     }
 
-    /**
-     * When usage was reset partway through the latest window without moving its reset time, or 0
-     * when it was not. Claude Code saved resets work this way: usage drops back to zero but the
-     * weekly deadline stays put, so the full-window average would count the time before the reset
-     * against usage that started after it. The reset is placed halfway between the last sample
-     * before the drop and the first sample after it, or at that first sample when it still reads
-     * zero.
-     */
     public long inWindowResetAtMillis() {
         List<UsageSample> current = currentWindowSamples();
         for (int i = current.size() - 1; i > 0; i--) {
@@ -129,7 +107,6 @@ public final class UsageHistory {
         return 0L;
     }
 
-    /** Latest-window samples taken after the most recent in-window reset, oldest to newest. */
     public List<UsageSample> samplesSinceInWindowReset() {
         List<UsageSample> current = currentWindowSamples();
         for (int i = current.size() - 1; i > 0; i--) {
@@ -141,20 +118,11 @@ public final class UsageHistory {
         return current;
     }
 
-    /**
-     * Usage only falls inside a window when it is reset. A small dip is treated as rounding noise
-     * unless it lands on zero.
-     */
     private static boolean isResetDrop(UsageSample before, UsageSample after) {
         if (after.usedPercent >= before.usedPercent) return false;
         return after.usedPercent <= 0 || before.usedPercent - after.usedPercent >= 3;
     }
 
-    /**
-     * Most recent reset windows, oldest to newest, for normalized historical overlays. The last
-     * entry is the current window; after {@link #withLiveWindow} it may be empty, when nothing
-     * has been recorded for the live window yet.
-     */
     public List<List<UsageSample>> recentWindows(int maximum) {
         if (samples.isEmpty() || maximum <= 0) return Collections.emptyList();
         if (liveKnown) return recentWindowsAroundLive(maximum);
@@ -212,10 +180,6 @@ public final class UsageHistory {
         return boundaries;
     }
 
-    /**
-     * Returns a recent observed burn rate in percent per millisecond. Samples must span enough
-     * time and percentage points to avoid magnifying refresh jitter.
-     */
     public double observedBurnRate() {
         List<UsageSample> current = samplesSinceInWindowReset();
         if (current.size() < 2) return 0d;

@@ -2,14 +2,8 @@ using System.Globalization;
 
 namespace CodexMeter.Linux.Widgets;
 
-/// <summary>One absolute drawing step: move, line, cubic curve or close.</summary>
 public readonly record struct PathStep(char Kind, double X1 = 0, double Y1 = 0, double X2 = 0, double Y2 = 0, double X = 0, double Y = 0);
 
-/// <summary>
-/// Parses SVG / XAML path markup (the provider marks in ProviderIcons.g.cs) into absolute moves,
-/// lines and cubic curves that Cairo can draw. Quadratic curves and elliptical arcs are converted
-/// to cubics. A leading <c>F0</c> / <c>F1</c> picks the fill rule (even-odd / nonzero).
-/// </summary>
 public static class PathData
 {
     public sealed record Parsed(bool EvenOdd, IReadOnlyList<PathStep> Steps);
@@ -44,7 +38,6 @@ public static class PathData
                     x = ox + Next(); y = oy + Next();
                     startX = x; startY = y;
                     steps.Add(new PathStep('M', X: x, Y: y));
-                    // Extra pairs after a move are implicit lines.
                     command = relative ? 'l' : 'L';
                     break;
                 case 'L':
@@ -125,7 +118,6 @@ public static class PathData
     private static PathStep Quadratic(double x0, double y0, double qx, double qy, double x, double y) =>
         new('C', x0 + 2.0 / 3 * (qx - x0), y0 + 2.0 / 3 * (qy - y0), x + 2.0 / 3 * (qx - x), y + 2.0 / 3 * (qy - y), x, y);
 
-    /// <summary>SVG endpoint arc to cubic Béziers (one per quarter turn or less).</summary>
     internal static IEnumerable<PathStep> Arc(double x0, double y0, double rx, double ry, double rotationDegrees,
         bool largeArc, bool sweep, double x, double y)
     {
@@ -219,7 +211,6 @@ public static class PathData
         }
     }
 
-    /// <summary>Replays parsed steps on a Cairo context.</summary>
     public static void Append(Cairo.Context cr, Parsed path)
     {
         foreach (var step in path.Steps)

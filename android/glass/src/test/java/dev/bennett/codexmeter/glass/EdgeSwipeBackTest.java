@@ -9,13 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 
-/**
- * A back swipe from the screen's left edge on a Settings page. The kit drags the page itself until
- * Android recognises its back gesture, then Android cancels the touch and drives the swipe through
- * predictive back. While the finger dragged, back used to stop counting as the app's, so its
- * predictive-back callback was dropped and Android's back-to-home took over (Settings › Providers
- * peeked at the page under it, then shrank away over black, or the app closed).
- */
 public class EdgeSwipeBackTest {
     private Capture open() {
         FakeSource src = new FakeSource();
@@ -38,9 +31,7 @@ public class EdgeSwipeBackTest {
             c.run(1000.0 / 60);
             assertTrue("back left the app at x=" + x, c.host.backActive());
         }
-        // Android takes the finger for its back gesture: the touch is cancelled...
         c.host.up(90, 420, true);
-        // ...and predictive back drives the same swipe, which the user then takes back
         assertTrue(c.host.backActive());
         c.host.backStart();
         c.host.backProgress(60);
@@ -56,7 +47,6 @@ public class EdgeSwipeBackTest {
     public void cancelledTouchDoesNotCloseThePage() {
         Capture c = open();
         c.host.down(2, 420);
-        // a fast flick that would close Settings if the finger lifted
         for (int x = 20; x <= 220; x += 40) {
             c.host.move(x, 420);
             c.run(4);

@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.Set;
 import org.json.JSONObject;
 
-/** Settings for showing the live monitor while a matched AI app is open. */
 public final class AppSessionPreferences {
     private static final String PREFS = "codex_meter_app_sessions_v1";
     private static final String KEY_ENABLED = "enabled";
@@ -39,7 +38,6 @@ public final class AppSessionPreferences {
         prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply();
     }
 
-    /** Apps the user added: package name to provider id. */
     public static Map<String, String> getAdded(Context context) {
         Map<String, String> added = new LinkedHashMap<>();
         String json = prefs(context).getString(KEY_ADDED, null);
@@ -52,7 +50,6 @@ public final class AppSessionPreferences {
                 added.put(key, object.optString(key, UsageProvider.DEFAULT.id));
             }
         } catch (Exception ignored) {
-            // A damaged value only loses the added apps; the official ones still work.
         }
         return added;
     }
@@ -74,7 +71,6 @@ public final class AppSessionPreferences {
         prefs(context).edit().putString(KEY_ADDED, new JSONObject(added).toString()).apply();
     }
 
-    /** Packages the user switched off, official or added. */
     public static Set<String> getOff(Context context) {
         return new HashSet<>(prefs(context).getStringSet(KEY_OFF, new HashSet<>()));
     }
@@ -90,9 +86,7 @@ public final class AppSessionPreferences {
         return !getOff(context).contains(packageName);
     }
 
-    /** The app-to-provider map the detector uses right now. */
     public static synchronized Map<String, UsageProvider> mapping(Context context) {
-        // Called on every app switch, so only rebuild when the stored values changed.
         SharedPreferences prefs = prefs(context);
         String addedJson = prefs.getString(KEY_ADDED, null);
         Set<String> off = prefs.getStringSet(KEY_OFF, null);
@@ -105,7 +99,6 @@ public final class AppSessionPreferences {
         return cachedMapping;
     }
 
-    /** The app whose monitor the user dismissed; it stays hidden until they leave that app. */
     public static String getDismissed(Context context) {
         return prefs(context).getString(KEY_DISMISSED, null);
     }
@@ -118,7 +111,6 @@ public final class AppSessionPreferences {
         }
     }
 
-    /** Whether the user turned on Codex Meter's app detection in Accessibility settings. */
     public static boolean isDetectionAllowed(Context context) {
         String enabled = Settings.Secure.getString(context.getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);

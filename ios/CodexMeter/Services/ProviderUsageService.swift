@@ -1,13 +1,8 @@
 import CodexMeterCore
 import Foundation
 
-/// Sign-in storage and usage refresh for one provider added through Settings → Providers.
-/// Mirrors Android's `ProviderUsageApi`: each provider keeps its own Keychain item and cache
-/// file, so signing one out never touches another.
 actor ProviderUsageService {
-    /// Opening the tab only re-fetches when the cached data is older than this.
     nonisolated static let staleAfter: TimeInterval = 5 * 60
-    /// Tokens this close to expiry are refreshed before the usage call.
     nonisolated static let refreshMargin: TimeInterval = 5 * 60
 
     nonisolated let provider: UsageProvider
@@ -26,7 +21,6 @@ actor ProviderUsageService {
         "provider-\(provider.rawValue)-cache-v1.json"
     }
 
-    /// Nil for Codex, Claude Code, Grok Build and providers the iPhone app can't connect.
     init?(
         provider: UsageProvider,
         tokenStore: (any TokenStoring)? = nil,
@@ -95,7 +89,6 @@ actor ProviderUsageService {
         guard tokens.isUsable else {
             throw ProviderClientError.message("\(provider.displayName) didn't return a usable sign-in.")
         }
-        // The account slots set a different account aside first.
         try await tokenStore.save(tokens)
         return tokens
     }
@@ -162,7 +155,6 @@ actor ProviderUsageService {
         do {
             return try await refreshTokens(tokens)
         } catch {
-            // A token that has not expired yet still works; only fail once it has.
             if tokens.expiresAt <= now() { throw error }
             return tokens
         }
@@ -181,7 +173,6 @@ actor ProviderUsageService {
 }
 
 extension UsageSnapshot {
-    /// The same snapshot with another plan label.
     func replacingPlan(_ plan: String) -> UsageSnapshot {
         UsageSnapshot(
             planType: plan,

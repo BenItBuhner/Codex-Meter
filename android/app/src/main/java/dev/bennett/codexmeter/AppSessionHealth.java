@@ -9,21 +9,12 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
-/**
- * "Show in AI apps" needs two switches: the one in Codex Meter and Codex Meter's app detection in
- * Android's Accessibility settings. Android or the phone maker can turn the second one off on its
- * own, for example around an app update, and then the live notification silently stops appearing
- * in AI apps. After an update or a reboot, and whenever Codex Meter opens, this checks the two
- * agree; if detection is off while the feature is on, one notification says so and opens the
- * setting. It goes away once detection is back on.
- */
 final class AppSessionHealth {
     private static final String CHANNEL = "codex_app_detection";
     private static final int NOTIFICATION_ID = 7320;
 
     private AppSessionHealth() {}
 
-    /** Whether the user wants "Show in AI apps" but Android has app detection off. Pure. */
     static boolean detectionLost(boolean featureOn, boolean detectionAllowed) {
         return featureOn && !detectionAllowed;
     }

@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Priority view: alert order and which limits are watched. */
 public final class PriorityViewSelfTest {
     private static final long NOW = 1_794_000_000_000L;
 

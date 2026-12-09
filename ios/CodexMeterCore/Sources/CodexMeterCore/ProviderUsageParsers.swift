@@ -1,14 +1,5 @@
 import Foundation
 
-/// Turns each added provider's usage response into a `UsageSnapshot`. A line-for-line port of
-/// Android's `ProviderUsageParsers`, so both apps read the same windows from the same body.
-/// Synthetic and v0 document their routes; Chutes publishes its API source; the rest follow the
-/// providers' own CLIs and editors and open-source trackers (CodexBar, OpenClaw). Every reader
-/// is defensive: a missing field leaves a window out rather than failing the whole refresh.
-///
-/// Windows land in the snapshot by length: up to a day is the short window (`fiveHour`,
-/// labelled on the dashboard by its real length), about a week is `weekly`, about a month is
-/// `monthly`, and anything else becomes an additional limit.
 public enum ProviderUsageParsers {
     public static let hour: Int64 = 3_600
     public static let day: Int64 = 86_400
@@ -19,7 +10,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Shared building blocks
 
-    /// Collects windows while a response is read, then builds the snapshot.
     final class Builder {
         let now: Date
         var plan = ""
@@ -33,7 +23,6 @@ public enum ProviderUsageParsers {
             self.now = now
         }
 
-        /// Places a window by its length; the first window of each length wins.
         func add(_ name: String, _ window: UsageWindow?) {
             guard let window else { return }
             let seconds = window.windowSeconds
@@ -83,7 +72,6 @@ public enum ProviderUsageParsers {
         }
     }
 
-    /// A window from percent used (0–100), its length, and when it resets (epoch seconds).
     static func makeWindow(_ usedPercent: Double, _ windowSeconds: Int64, _ resetAt: Int64, _ now: Date) -> UsageWindow? {
         guard !usedPercent.isNaN else { return nil }
         let nowSeconds = Int64(now.timeIntervalSince1970)
@@ -96,7 +84,6 @@ public enum ProviderUsageParsers {
         )
     }
 
-    /// Percent used from a limit and either how much is used or how much remains.
     static func percentUsed(_ limit: Double, _ used: Double, _ remaining: Double) -> Double {
         if limit.isNaN || limit <= 0 { return .nan }
         if !used.isNaN { return used * 100 / limit }
@@ -104,8 +91,6 @@ public enum ProviderUsageParsers {
         return .nan
     }
 
-    /// Epoch seconds from a timestamp in any shape these APIs use: seconds, milliseconds,
-    /// microseconds, ISO-8601 instants or offsets, or a bare date. Returns 0 when unreadable.
     public static func epochSeconds(_ value: ProviderJSON?) -> Int64 {
         switch value {
         case let .number(number, _)?:
@@ -130,14 +115,12 @@ public enum ProviderUsageParsers {
         if text.range(of: #"^-?\d+(\.\d+)?$"#, options: .regularExpression) != nil {
             return epochSeconds(Double(text) ?? 0)
         }
-        // Drop fractional seconds of any length; ISO8601DateFormatter is picky about them.
         let trimmed = text.replacingOccurrences(of: #"(T\d{2}:\d{2}:\d{2})\.\d+"#, with: "$1", options: .regularExpression)
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         if let date = formatter.date(from: trimmed) {
             return Int64(date.timeIntervalSince1970)
         }
-        // A time with no zone (Chutes' naive timestamps) is UTC with its time of day.
         if trimmed.range(of: #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$"#, options: .regularExpression) != nil,
            let date = formatter.date(from: trimmed + "Z") {
             return Int64(date.timeIntervalSince1970)
@@ -167,7 +150,6 @@ public enum ProviderUsageParsers {
                     return parsed
                 }
             case let .object(inner)?:
-                // Grok wraps amounts as {"val": "123"}.
                 let value = number(inner, "val", "value", "amount")
                 if !value.isNaN { return value }
             default:
@@ -199,7 +181,6 @@ public enum ProviderUsageParsers {
         ProviderJSON.object(body)
     }
 
-    /// The first nested object along `path`, or nil.
     static func path(_ root: Object?, _ path: String...) -> Object? {
         var current = root
         for key in path {
@@ -239,22 +220,18 @@ public enum ProviderUsageParsers {
         return slug.isEmpty ? "limit" : slug
     }
 
-    /// Length of a window from a start and end in any timestamp shape, or `fallback`.
     static func span(_ start: ProviderJSON?, _ end: ProviderJSON?, _ fallback: Int64) -> Int64 {
         let from = epochSeconds(start)
         let to = epochSeconds(end)
         return from > 0 && to > from ? to - from : fallback
     }
 
-    /// A field named a ratio (`used_ratio`, `usedRatio`) is always a fraction of the limit,
-    /// so 1.2 is 120% (over the limit), never 1.2%.
     static func ratioPercent(_ ratio: Double) -> Double {
         ratio * 100
     }
 
     // MARK: GitHub Copilot
 
-    /// `api.github.com/copilot_internal/user`. Premium requests are the monthly window.
     public static func copilot(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let out = Builder(now: now)
@@ -273,15 +250,12 @@ public enum ProviderUsageParsers {
                 out.extra(copilotName(key), copilotQuota(quotas.object(key), reset, now))
             }
         }
-        // Token-based billing (Copilot Business since 2026) and unlimited seats have no metered
-        // window; show the plan as unlimited instead of failing the refresh.
         var unlimited = root.bool("token_based_billing", default: false)
         if let quotas = root.object("quota_snapshots"), !unlimited {
             unlimited = ["premium_interactions", "chat"].contains {
                 quotas.object($0)?.bool("unlimited", default: false) == true
             }
         }
-        // Free accounts report counts instead of snapshots.
         if let monthly = root.object("monthly_quotas"), let left = root.object("limited_user_quotas") {
             for key in ["chat", "completions"] {
                 guard let window = makeWindow(
@@ -302,7 +276,6 @@ public enum ProviderUsageParsers {
         guard let quota, !quota.bool("unlimited", default: false) else { return nil }
         let entitlement = number(quota, "entitlement")
         let remaining = number(quota, "remaining")
-        // Placeholder rows for features the plan doesn't include.
         if entitlement == 0, remaining == 0 { return nil }
         let percentRemaining = number(quota, "percent_remaining")
         let used = !percentRemaining.isNaN ? 100 - percentRemaining
@@ -334,7 +307,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Kimi Code
 
-    /// `api.kimi.com/coding/v1/usages`: 5-hour and weekly limits, as the Kimi CLI shows.
     public static func kimi(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let out = Builder(now: now)
@@ -355,7 +327,6 @@ public enum ProviderUsageParsers {
             kimiRatio(out, usages.object("limit_7d"), Self.week)
             kimiRatio(out, usages.object("limit_month_total"), Self.month)
         }
-        // The top-level "usage" block is the weekly quota the Kimi CLI's /usage shows first.
         if let usage = root.object("usage"), out.weekly == nil {
             let used = percentUsed(number(usage, "limit"), number(usage, "used"), number(usage, "remaining"))
             out.weekly = makeWindow(used, Self.week, epochSeconds(first(usage, "resetTime", "reset_time", "resetAt")), now)
@@ -409,7 +380,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Factory (Droid)
 
-    /// `api.factory.ai/api/billing/limits`: standard and core token limits.
     public static func factory(_ body: String, plan: String?, now: Date) -> UsageSnapshot {
         let root = object(body)
         let out = Builder(now: now)
@@ -443,7 +413,6 @@ public enum ProviderUsageParsers {
             let remaining = number(entry, "secondsRemaining")
             if !remaining.isNaN { reset = nowSeconds + Int64(remaining) }
         }
-        // A window that already ended has reset; Factory keeps the old percent until next use.
         if reset > 0, reset <= nowSeconds { used = 0 }
         let window = makeWindow(used, seconds, reset, now)
         if prefix.isEmpty {
@@ -453,7 +422,6 @@ public enum ProviderUsageParsers {
         }
     }
 
-    /// Older `app.factory.ai/api/organization/subscription/usage` token allowance.
     private static func factorySubscription(_ out: Builder, _ root: Object, _ now: Date) {
         guard let usage = root.object("usage") else { return }
         let seconds = span(usage["startDate"], usage["endDate"], Self.month)
@@ -472,7 +440,6 @@ public enum ProviderUsageParsers {
         }
     }
 
-    /// Plan name from `app.factory.ai/api/app/auth/me`.
     public static func factoryPlan(_ body: String) -> String {
         let root = object(body)
         let subscription = path(root, "organization", "subscription")
@@ -491,7 +458,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Grok (xAI)
 
-    /// `cli-chat-proxy.grok.com/v1/billing?format=credits`: credits for the billing period.
     public static func grok(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let config = root.object("config") ?? root
@@ -503,10 +469,8 @@ public enum ProviderUsageParsers {
         let end = period != nil ? first(period, "end", "endTime") : first(config, "billingPeriodEnd")
         let seconds = span(start, end, Self.month)
         let reset = epochSeconds(end)
-        // Both fields are percentage points (CodexBar's GrokCreditsProxyFetcher), so 0.5 is 0.5%.
         var percent = number(config, "creditUsagePercent", "usagePercent")
         if percent.isNaN {
-            // Pay-as-you-go accounts report spend against their on-demand cap instead.
             let cap = number(config, "onDemandCap")
             let used = number(config, "onDemandUsed")
             if !cap.isNaN, cap > 0, !used.isNaN { percent = used / cap * 100 }
@@ -538,11 +502,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Antigravity (Google)
 
-    /// Antigravity usage from any of Cloud Code's three quota replies: `retrieveUserQuotaSummary`
-    /// (`groups[].buckets[]` with `remaining`), `fetchAvailableModels` (`models.<id>.quotaInfo`) or
-    /// `retrieveUserQuota` (`buckets[]` per model). Gemini is the main pair of windows; Claude and
-    /// GPT become one additional limit. A bucket with no fraction, or a disabled one, is unknown.
-    /// Mirrors Android.
     public static func antigravity(_ body: String, plan: String?, now: Date) -> UsageSnapshot {
         var root = object(body)
         if let wrapped = root.object("response") ?? root.object("summary"), wrapped.has("groups") { root = wrapped }
@@ -578,7 +537,6 @@ public enum ProviderUsageParsers {
                 }
             }
         } else {
-            // Per-model quotas: each family shows its most used model.
             var rows: [(name: String, fraction: Double, reset: ProviderJSON?)] = []
             if let models = root.object("models") {
                 for id in models.keys {
@@ -607,7 +565,6 @@ public enum ProviderUsageParsers {
                 thirdShort = makeWindow((1 - third.fraction) * 100, 5 * Self.hour, epochSeconds(third.reset), now)
             }
         }
-        // Claude and GPT get a card per window, so 5-hour and weekly can be picked separately.
         for (id, window) in [(antigravityThirdWeekly, thirdWeekly), (antigravityThirdShort, thirdShort)] {
             guard let window else { continue }
             let reached = window.usedPercent >= 100
@@ -626,9 +583,6 @@ public enum ProviderUsageParsers {
     public static let antigravityThirdShort = "third_party"
     public static let antigravityThirdWeekly = "third_party_weekly"
 
-    /// Fills in Gemini's windows when the quota summary left them out: Cloud Code's daily host drops the
-    /// Gemini group for clients it considers outdated, while its per-model catalog still carries Gemini's
-    /// live numbers. The summary's own limits are kept.
     public static func antigravityMerge(_ summary: UsageSnapshot?, _ models: UsageSnapshot) -> UsageSnapshot {
         guard let summary else { return models }
         if summary.fiveHour != nil || summary.weekly != nil || (models.fiveHour == nil && models.weekly == nil) {
@@ -651,11 +605,9 @@ public enum ProviderUsageParsers {
         )
     }
 
-    /// "gemini", "third" (Claude, GPT and other partner models) or "" for anything else.
     private static func antigravityFamily(_ name: String) -> String {
         let value = name.lowercased()
         if value.contains("claude") || value.contains("gpt") || value.hasPrefix("3p") || value.contains("third") { return "third" }
-        // A versioned family such as "Gemini 4 Argon" is a separate quota with its own name.
         return value.contains("gemini") && !value.contains("argon") ? "gemini" : ""
     }
 
@@ -664,7 +616,6 @@ public enum ProviderUsageParsers {
         return value.contains("week") || value.contains("7d") || value.contains("7-day")
     }
 
-    /// `remaining` is `{remainingFraction}` or a oneof `{case, value}`.
     private static func antigravityFraction(_ bucket: Object) -> Double {
         let direct = number(bucket, "remainingFraction", "remaining_fraction")
         if !direct.isNaN { return direct }
@@ -674,7 +625,6 @@ public enum ProviderUsageParsers {
         return string(remaining, "case") == "remainingFraction" ? number(remaining, "value") : .nan
     }
 
-    /// True when the account's OAuth client can't read consumer quota (sign in again).
     public static func antigravityClientRejected(_ body: String) -> Bool {
         let root = object(body)
         if root.has("currentTier") || !antigravityProject(body).isEmpty { return false }
@@ -684,16 +634,13 @@ public enum ProviderUsageParsers {
         }
     }
 
-    /// Google Cloud project the account's Code Assist quota is billed to, when given.
     public static func antigravityProject(_ body: String) -> String {
         var root = object(body)
-        // onboardUser wraps its answer in "response".
         if !root.has("cloudaicompanionProject"), let inner = root.object("response") { root = inner }
         if let project = root.object("cloudaicompanionProject") { return string(project, "id", "projectId", "name") }
         return string(root, "cloudaicompanionProject")
     }
 
-    /// The tier to onboard an account that has no Code Assist project yet.
     public static func antigravityOnboardTier(_ body: String) -> String {
         let root = object(body)
         var tiers: [Object] = []
@@ -706,7 +653,6 @@ public enum ProviderUsageParsers {
         return paid.isEmpty ? string(root.object("currentTier"), "id") : paid
     }
 
-    /// Plan from `v1internal:loadCodeAssist`.
     public static func antigravityPlan(_ body: String) -> String {
         let root = object(body)
         let paid = root.object("paidTier")
@@ -721,7 +667,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Devin and Windsurf
 
-    /// Codeium `GetUserStatus`: daily and weekly quota for Devin and Windsurf plans.
     public static func codeium(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let status = root.object("userStatus") ?? root
@@ -736,7 +681,6 @@ public enum ProviderUsageParsers {
         out.weekly = codeiumWindow(plan, "weeklyQuotaRemainingPercent", "weeklyQuotaResetAtUnix", Self.week, now)
         let micros = number(plan, "overageBalanceMicros")
         if !micros.isNaN, micros > 0 { out.credits = balance(micros / 1_000_000) }
-        // Older plans meter prompt credits per month instead.
         if out.weekly == nil, out.extras.isEmpty {
             let available = number(plan, "availablePromptCredits")
             let used = number(plan, "usedPromptCredits")
@@ -750,7 +694,6 @@ public enum ProviderUsageParsers {
     private static func codeiumWindow(_ plan: Object, _ percentKey: String, _ resetKey: String, _ seconds: Int64, _ now: Date) -> UsageWindow? {
         var remaining = number(plan, percentKey)
         let reset = epochSeconds(plan[resetKey])
-        // proto3 omits zero values: a reset time with no percent means nothing is left.
         if remaining.isNaN, reset > 0 { remaining = 0 }
         guard !remaining.isNaN else { return nil }
         return makeWindow(100 - remaining, seconds, reset, now)
@@ -758,7 +701,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Augment
 
-    /// `<tenant>/get-billing-summary`: credits included per billing cycle.
     public static func augment(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let out = Builder(now: now)
@@ -781,7 +723,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Cline
 
-    /// `api.cline.bot/api/v1/users/me/plan/usage-limits`.
     public static func cline(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let data = root.object("data") ?? root
@@ -813,7 +754,6 @@ public enum ProviderUsageParsers {
                               "renewAt", "renew_at", "resetTime", "reset_time", "windowEnd", "endTime",
                               "end_time", "nextResetTime"]
 
-    /// `opencode.ai/zen/go/v1/usage`: rolling, weekly and monthly percentages.
     public static func opencodeGo(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let usage = root.object("usage") ?? root
@@ -823,7 +763,6 @@ public enum ProviderUsageParsers {
         let lengths: [Int64] = [5 * Self.hour, Self.week, Self.month]
         for (index, keys) in windows.enumerated() {
             guard let entry = keys.lazy.compactMap({ usage.object($0) }).first else { continue }
-            // The API's percentages are 0–100 (CodexBar reads this route as percent), so 1 is 1%.
             let percent = number(entry, percentKeys)
             let reset = resetFrom(entry, now)
             out.add(durationName(lengths[index]) + " limit", makeWindow(percent, lengths[index], reset, now))
@@ -840,15 +779,12 @@ public enum ProviderUsageParsers {
 
     // MARK: MiniMax
 
-    /// `api.minimax.io/v1/token_plan/remains`: prompts left in the current interval for each
-    /// coding-plan model. MiniMax names the remaining count `usage_count`.
     public static func minimax(_ body: String, now: Date) -> UsageSnapshot {
         var root = object(body)
         let out = Builder(now: now)
         if let base = root.object("base_resp"), base.int("status_code", default: 0) != 0 {
             return out.build()
         }
-        // The token plan API wraps its answer in "data"; the coding plan one doesn't.
         if let data = root.object("data"), !root.has("model_remains") { root = data }
         out.plan = minimaxPlan(root)
         guard let models = root.array("model_remains") else { return out.build() }
@@ -892,7 +828,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Z.ai
 
-    /// `api.z.ai/api/monitor/usage/quota/limit`: token windows plus the web-tool quota.
     public static func zai(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let data = root.object("data") ?? root
@@ -917,7 +852,6 @@ public enum ProviderUsageParsers {
         return out.build()
     }
 
-    /// Z.ai's unit codes: 1 day, 3 hour, 5 minute, 6 week.
     static func zaiWindowSeconds(unit: Int64, number: Int64) -> Int64 {
         let base: Int64
         switch unit {
@@ -932,7 +866,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Kiro
 
-    /// CodeWhisperer `GetUsageLimits`: monthly credits, plus any other metered resource.
     public static func kiro(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let out = Builder(now: now)
@@ -940,7 +873,6 @@ public enum ProviderUsageParsers {
             .replacingOccurrences(of: #"(?i)^kiro\s+"#, with: "", options: .regularExpression)
         let list = root.array("usageBreakdownList") ?? root.array("limits")
         let fallbackReset = epochSeconds(first(root, "nextDateReset", "resetDate"))
-        // Kiro's credits (resourceType CREDIT) are the plan's main meter; list them first.
         var entries = (list ?? []).compactMap(\.objectValue)
         if let credit = entries.firstIndex(where: { string($0, "resourceType").uppercased() == "CREDIT" }) {
             entries.insert(entries.remove(at: credit), at: 0)
@@ -969,7 +901,6 @@ public enum ProviderUsageParsers {
 
     // MARK: OpenRouter
 
-    /// `/api/v1/key` (spend limit) plus `/api/v1/credits` (balance).
     public static func openrouter(keyBody: String, creditsBody: String, now: Date) -> UsageSnapshot {
         let key = object(keyBody)
         let data = key.object("data") ?? key
@@ -998,7 +929,6 @@ public enum ProviderUsageParsers {
         return out.build()
     }
 
-    /// OpenRouter limits reset at midnight UTC (daily), Monday (weekly) or the 1st (monthly).
     static func nextPeriodStart(_ seconds: Int64, _ now: Date) -> Int64 {
         guard seconds > 0 else { return 0 }
         var calendar = Calendar(identifier: .gregorian)
@@ -1008,7 +938,6 @@ public enum ProviderUsageParsers {
         if seconds == Self.day {
             next = calendar.date(byAdding: .day, value: 1, to: today)
         } else if seconds == Self.week {
-            // ISO weekday: Monday 1 … Sunday 7; Calendar's weekday is Sunday 1 … Saturday 7.
             let weekday = calendar.component(.weekday, from: today)
             let iso = weekday == 1 ? 7 : weekday - 1
             next = calendar.date(byAdding: .day, value: 8 - iso, to: today)
@@ -1046,10 +975,6 @@ public enum ProviderUsageParsers {
         options: [.caseInsensitive]
     )
 
-    /// `ampcode.com/api/internal?userDisplayBalanceInfo`: Amp returns the text the CLI's
-    /// `amp usage` prints. Amp Free is a daily allowance that resets at 8 PM New York time
-    /// (older replies give dollars, newer ones a percentage); paid tiers report agent dollars
-    /// and orb hours for the billing period; individual credits are a dollar balance.
     public static func amp(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         var text = root.object("result").map { string($0, "displayText", "text") } ?? ""
@@ -1097,7 +1022,6 @@ public enum ProviderUsageParsers {
         return out.build()
     }
 
-    /// Amp Free refills at 8 PM in New York.
     static func ampFreeReset(_ now: Date) -> Int64 {
         var calendar = Calendar(identifier: .gregorian)
         guard let newYork = TimeZone(identifier: "America/New_York") else { return 0 }
@@ -1119,8 +1043,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Balance-only providers
 
-    /// Kilo's tRPC batch, as the web app and CodexBar read it: `user.getCreditBlocks` gives the
-    /// credit balance, `kiloPass.getState` the Kilo Pass month (base plus bonus credits).
     public static func kiloTrpc(_ body: String, now: Date) -> UsageSnapshot {
         let out = Builder(now: now)
         let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1158,7 +1080,6 @@ public enum ProviderUsageParsers {
         return out.build()
     }
 
-    /// True when a Kilo tRPC entry is an auth error.
     public static func kiloUnauthorized(_ body: String) -> Bool {
         let text = body.lowercased()
         return text.contains("\"unauthorized\"") || text.contains("\"forbidden\"")
@@ -1173,7 +1094,6 @@ public enum ProviderUsageParsers {
         return result.object("json")
     }
 
-    /// Kilo `/api/profile/balance`: a dollar balance.
     public static func kilo(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let data = root.object("data") ?? root
@@ -1187,7 +1107,6 @@ public enum ProviderUsageParsers {
         return out.build()
     }
 
-    /// Codebuff `/api/v1/usage`: credits used against the cycle quota.
     public static func codebuff(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let out = Builder(now: now)
@@ -1203,7 +1122,6 @@ public enum ProviderUsageParsers {
         return out.build()
     }
 
-    /// Codebuff `/api/user/subscription`: the weekly rate limit and tier, added to the usage.
     public static func codebuffSubscription(_ usage: UsageSnapshot, _ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let subscription = root.object("subscription")
@@ -1227,14 +1145,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Synthetic
 
-    /// `api.synthetic.new/v2/quotas` (documented at dev.synthetic.new/docs/synthetic/quotas).
-    /// Current plans meter weekly credits in `planWeeklyLimit`, whose `percentRemaining` is in
-    /// percentage points and regenerates continuously, so `nextRegenAt` is when the next slice
-    /// comes back. Older plans report `rollingFiveHourLimit` and `weeklyTokenLimit` as
-    /// fractions, and the retired `subscription` request counter is read only when nothing
-    /// else is there. The search tool has its own hourly allowance. Which unit a percentage is
-    /// in follows from the object it sits in, never from its size: a fraction of 1.2 is over the
-    /// limit, and 0.5 points is half a percent.
     public static func synthetic(_ body: String, now: Date) -> UsageSnapshot {
         var root = object(body)
         if root.isEmpty, case let .array(values)? = ProviderJSON.parse(body.trimmingCharacters(in: .whitespacesAndNewlines)) {
@@ -1277,8 +1187,6 @@ public enum ProviderUsageParsers {
         return at > 0 ? at : resetFrom(quota, now)
     }
 
-    /// Percent used of one quota object. Percent fields win over counts; `points` says the
-    /// percentages are 0–100, otherwise they are fractions of 1 (over 1 when over the limit).
     static func quotaUsed(_ quota: Object, points: Bool) -> Double {
         var used = number(quota, "percentUsed", "usedPercent", "usagePercent", "used_percent")
         let left = number(quota, quotaLeftPercentKeys)
@@ -1297,10 +1205,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Chutes
 
-    /// `api.chutes.ai/users/me/subscription_usage`, from Chutes' own API source
-    /// (`api/user/router.py`): a rolling 4-hour cap and a monthly cap, both in dollars of
-    /// pay-as-you-go value, or `{"subscription": false}` without a plan. Custom plans only
-    /// enforce the 4-hour cap and report `monthly.uncapped`.
     public static func chutes(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let out = Builder(now: now)
@@ -1324,10 +1228,6 @@ public enum ProviderUsageParsers {
 
     // MARK: v0
 
-    /// The v0 Platform API (`v0.app/docs/api/v1`): `/v1/user/billing` gives the credit balance
-    /// for the billing cycle (token billing) or a legacy allowance, `/v1/user/plan` names the
-    /// plan, and `/v1/rate-limits` gives the request limit plus, for free accounts, the daily
-    /// message limit.
     public static func v0(billing billingBody: String, plan planBody: String, rateLimits rateBody: String, now: Date) -> UsageSnapshot {
         let billing = object(billingBody)
         let plan = object(planBody)
@@ -1369,8 +1269,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Warp
 
-    /// Warp's `GetRequestLimitInfo` GraphQL query: monthly credits (Warp still names them
-    /// requests) and add-on credit grants for the user and their workspaces.
     public static func warp(_ body: String, now: Date) -> UsageSnapshot {
         let out = Builder(now: now)
         guard let user = path(object(body), "data", "user", "user") else { return out.build() }
@@ -1401,7 +1299,6 @@ public enum ProviderUsageParsers {
         return out.build()
     }
 
-    /// The first GraphQL error message in a Warp reply, or "".
     public static func warpError(_ body: String) -> String {
         guard let first = object(body).array("errors")?.first?.objectValue else { return "" }
         return first.string("message")
@@ -1409,8 +1306,6 @@ public enum ProviderUsageParsers {
 
     // MARK: Devin
 
-    /// `app.devin.ai/api/<org>/billing/quota/usage`: daily and weekly quota percentages used,
-    /// their reset times, and the extra-usage balance.
     public static func devin(_ body: String, now: Date) -> UsageSnapshot {
         let root = object(body)
         let out = Builder(now: now)
@@ -1430,7 +1325,6 @@ public enum ProviderUsageParsers {
         return out.build()
     }
 
-    /// "5-hour", "Weekly", "Daily", "Monthly" or "N-day" for a window length.
     public static func durationName(_ seconds: Int64) -> String {
         if seconds <= 0 { return "Usage" }
         if seconds == Self.week { return "Weekly" }

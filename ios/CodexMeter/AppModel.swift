@@ -51,8 +51,6 @@ extension UsagePaceSensitivity {
 }
 
 extension UsagePaceAssessment {
-    /// Android's meter-card phrasing: "Est. 1h 20m", or "Est. depleted" once the projection
-    /// has passed; nil when no estimate is available.
     func estimateLabel(now: Date = .now) -> String? {
         guard isAvailable, let estimatedExhaustionAt else { return nil }
         let remaining = estimatedExhaustionAt.timeIntervalSince(now)
@@ -60,7 +58,6 @@ extension UsagePaceAssessment {
         return "Est. \(Self.compactDuration(remaining))"
     }
 
-    /// Spoken form of `estimateLabel(now:)` for VoiceOver.
     func estimateAccessibilityValue(now: Date = .now) -> String? {
         guard isAvailable, let estimatedExhaustionAt else { return nil }
         let remaining = estimatedExhaustionAt.timeIntervalSince(now)
@@ -103,24 +100,14 @@ final class AppModel {
     private static let enabledProvidersDefaultsKey = "codex-meter.enabled-providers-v1"
     private static let providerOrderDefaultsKey = "codex-meter.provider-order-v1"
     private static let onboardingCompleteDefaultsKey = "codex-meter.onboarding-complete-v1"
-    /// The release whose What's new page was last shown (`WhatsNew.release`).
     private static let whatsNewSeenDefaultsKey = "codex-meter.whats-new-seen"
     private static let priorityTabDefaultsKey = "codex-meter.priority-tab-selected-v1"
 
-    /// Claude Code tab state. Independent of the Codex session below.
     let claude: ClaudeUsageModel
-    /// Grok Build tab state. Independent of the Codex and Claude sessions.
     let grokBuild: GrokBuildUsageModel
-    /// Tab and sign-in state for every provider added through Settings → Providers → Add account
-    /// (Copilot, Kimi, Z.ai and the rest), keyed by provider. Each is independent.
     let addedProviders: [UsageProvider: ProviderUsageModel]
-    /// The dashboard tab. Codex stays the default; the choice is remembered.
     var selectedProvider: UsageProvider = .defaultProvider
-    /// Providers shown as dashboard tabs (Settings → Providers), in tab order. Chosen during
-    /// first-run setup; an upgrade that never chose keeps Codex plus providers already signed
-    /// in. With only one on, the tab bar is hidden.
     private(set) var enabledProviders: [UsageProvider] = [.codex]
-    /// Every provider in the tab order chosen in Settings → Providers.
     private(set) var providerOrder: [UsageProvider] = UsageProvider.allCases
     var mode: AppMode = .signedOut
     var usage: UsageSnapshot?
@@ -139,45 +126,29 @@ final class AppModel {
     var notificationPermissionState: NotificationPermissionState = .notDetermined
     var isUsingCachedData = false
     var isRefreshing = false
-    /// When a reading that showed an early refill was first held (`RefillGuard`), or nil.
     @ObservationIgnored private var refillHeldSince: Date?
-    /// After a reset is spent, its refill is expected and shows at once.
     @ObservationIgnored private var skipRefillHoldUntil: Date?
     @ObservationIgnored private var refillRecheck: Task<Void, Never>?
-    /// Priority's Recent activity: surprise refills and saved resets, every provider, one day.
     var providerEvents: [ProviderEvents.Event] = []
-    /// The official status feeds' latest readings, for Priority's Outages and slowdowns.
     var providerStatuses: [UsageProvider: ProviderStatus] = [:]
-    /// Rows dismissed in demo mode or UI tests, which keep nothing on disk.
     var dismissedDemoKeys: Set<String> = []
     var isAuthenticating = false
     var isRedeemingReset = false
     var isShowingSettings = false
     var isShowingReset = false
     var isShowingSignIn = false
-    /// Settings → Providers → Add account.
     var isAddingAccount = false
-    /// Another account of an already connected provider is being added (its sign-in sheet is up).
     var addingAccountFor: UsageProvider?
-    /// The account menu's Manage Accounts: the provider's settings page in a sheet.
     var managingAccountsFor: UsageProvider?
-    /// Bumped whenever any provider's accounts change, so account menus and lists reload.
     var accountsRevision = 0
-    /// Demo mode's accounts per provider ("personal", plus "work" once added) and which one shows.
     var demoAccounts: [UsageProvider: [String]] = [:]
     var demoActiveAccount: [UsageProvider: String] = [:]
     @ObservationIgnored var accountsObserver: (any NSObjectProtocol)?
-    /// First-run setup, shown once on a fresh install.
     var isShowingOnboarding = false
-    /// The full-screen What's new page, once per big release (`WhatsNew`).
     var isShowingWhatsNew = false
     var diagnosticsUnlocked = false
-    /// The Priority tab is showing instead of a provider dashboard (Settings › Appearance ›
-    /// Priority tab). Remembered, like the selected provider.
     var isPriorityTabSelected = false
-    /// New models seen in OpenRouter's public catalog, for the Priority tab.
     var modelDiscoveryState = ModelDiscoveryState()
-    /// Followed models running much slower than usual, for the Priority tab.
     var modelSlowdowns: [PriorityItem] = []
 
     private let liveService: LiveCodexService
@@ -196,8 +167,6 @@ final class AppModel {
 #endif
     private var signInTask: Task<Void, Never>?
     let isPreview: Bool
-    /// True once a provider list was saved (setup or Settings → Providers), or a UI test set
-    /// one; until then the tabs follow `UsageProvider.migrationDefault(signedIn:)`.
     private var hasProviderChoice: Bool
 
     @ObservationIgnored
@@ -230,8 +199,6 @@ final class AppModel {
         self.addedProviders = addedProviders
         let savedProviders = defaults.stringArray(forKey: Self.enabledProvidersDefaultsKey) ?? []
         var hasProviderChoice = !savedProviders.isEmpty
-        // Sign-in state isn't known yet; `resolveProviderSetup()` adds signed-in providers to
-        // the migration default once the sessions load.
         var enabledProviders = UsageProvider.enabled(from: savedProviders)
         var providerOrder = UsageProvider.order(
             from: defaults.stringArray(forKey: Self.providerOrderDefaultsKey)
@@ -241,13 +208,10 @@ final class AppModel {
         if arguments.contains("-ui-testing-reset-settings") {
             defaults.removeObject(forKey: Self.enabledProvidersDefaultsKey)
             defaults.removeObject(forKey: Self.providerOrderDefaultsKey)
-            // The three built-in tabs, in memory only, so the UI tests can walk them.
             enabledProviders = UsageProvider.builtIns
             providerOrder = UsageProvider.allCases
             hasProviderChoice = true
         }
-        // In memory only, so a test that narrows or reorders the tabs never leaks into the next
-        // one. The listed providers are turned on, in the listed order.
         if let index = arguments.firstIndex(of: "-ui-testing-providers"), index + 1 < arguments.count {
             let ids = arguments[index + 1].split(separator: ",").map(String.init)
             enabledProviders = UsageProvider.enabled(from: ids)
@@ -553,7 +517,6 @@ final class AppModel {
                 guard !Task.isCancelled else { return }
                 mode = .live
                 defaults.set(AppMode.live.rawValue, forKey: Self.modeDefaultsKey)
-                // The account slots set any other account aside; show only what this one has.
                 usage = nil
                 credits = nil
                 accountPlan = ""
@@ -770,8 +733,6 @@ final class AppModel {
         }
         Task { await refreshModelInsights() }
         if selectedProvider == .claudeCode {
-            // Claude is never refreshed in the background; foregrounding the visible tab
-            // re-checks only when its data is older than five minutes.
             await claude.tabOpened()
         } else if selectedProvider == .grokBuild {
             await grokBuild.tabOpened()
@@ -806,10 +767,6 @@ final class AppModel {
         }
     }
 
-    /// Pace for a window under the usage-estimate settings. Pass the window's history `kind` for
-    /// the Codex 5-hour, weekly, and monthly meters so local samples refine the projection;
-    /// additional model limits have no history and use the window alone. Windows from another
-    /// provider's snapshot pass that snapshot's `observedAt` instead of the Codex fetch time.
     func usagePace(
         for window: UsageWindow?,
         kind: UsageHistoryKind? = nil,
@@ -829,8 +786,6 @@ final class AppModel {
 
     // MARK: Provider accounts and first-run setup
 
-    /// Codex's account was swapped (another switched in, or the shown one signed out and the next
-    /// took its place, or a sign-in set the previous one aside): load what storage now holds.
     func reloadCodexAccount() async {
         guard mode != .demo else { return }
         usage = nil
@@ -850,7 +805,6 @@ final class AppModel {
         }
     }
 
-    /// A real (not demo) session exists for `provider`.
     func isSignedIn(_ provider: UsageProvider) -> Bool {
         switch provider {
         case .codex: mode == .live
@@ -878,8 +832,6 @@ final class AppModel {
         }
     }
 
-    /// Signs out of one provider; the others keep their sessions. An added provider's tab goes
-    /// away with its account (unless it is the last tab), as on Android.
     func signOut(provider: UsageProvider) async {
         switch provider {
         case .codex:
@@ -893,8 +845,6 @@ final class AppModel {
         }
     }
 
-    /// Account row summary, as on Android: "<email> · <plan>", or "API key" / "Signed in" in
-    /// place of a missing email.
     func accountSummary(for provider: UsageProvider) -> String {
         let email = accountEmail(for: provider)
         let plan = accountPlan(for: provider)
@@ -903,12 +853,10 @@ final class AppModel {
         return plan.isEmpty ? identity : "\(identity) · \(plan)"
     }
 
-    /// Providers with a real session, in tab order.
     var connectedProviders: [UsageProvider] {
         providerOrder.filter { isSignedIn($0) }
     }
 
-    /// A new account was connected: give it a tab and show it.
     func providerConnected(_ provider: UsageProvider) {
         setProvider(provider, enabled: true)
         select(provider: provider)
@@ -918,8 +866,6 @@ final class AppModel {
         Set(UsageProvider.allCases.filter { isSignedIn($0) })
     }
 
-    /// After the sessions load: give an upgrade that never chose providers its migration
-    /// default, then decide whether this is a fresh install that needs first-run setup.
     private func resolveProviderSetup() async {
         await claude.loadIfNeeded()
         await grokBuild.loadIfNeeded()
@@ -946,7 +892,6 @@ final class AppModel {
             isShowingWhatsNew = true
             return
         }
-        // Other UI-testing launches go straight to the dashboard they set up.
         if arguments.contains(where: { $0.hasPrefix("-ui-testing") }) {
             return
         }
@@ -960,16 +905,13 @@ final class AppModel {
             return
         }
         if !completed {
-            // Installs from before setup existed never see it.
             defaults.set(true, forKey: Self.onboardingCompleteDefaultsKey)
         }
-        // Anyone who used the app before this release gets its What's new page once.
         if WhatsNew.shouldShow(seen: defaults.string(forKey: Self.whatsNewSeenDefaultsKey), setUp: true) {
             isShowingWhatsNew = true
         }
     }
 
-    /// Saves the providers picked during setup as the dashboard tabs.
     func chooseProviders(_ chosen: [UsageProvider]) {
         guard !chosen.isEmpty else { return }
         let updated = UsageProvider.inOrder(chosen, order: providerOrder)
@@ -984,14 +926,11 @@ final class AppModel {
 
     func finishOnboarding() {
         defaults.set(true, forKey: Self.onboardingCompleteDefaultsKey)
-        // A new install has just seen what the app does; What's new is for upgrades.
         defaults.set(WhatsNew.release, forKey: Self.whatsNewSeenDefaultsKey)
         isShowingOnboarding = false
         DiagnosticLog.info("process", "onboarding_finished")
     }
 
-    /// Closes What's new and keeps it from opening on its own again for this release.
-    /// Continue, or the sheet swiped away. Safe to call twice (Continue, then the sheet's dismiss).
     func finishWhatsNew() {
         isShowingWhatsNew = false
         guard defaults.string(forKey: Self.whatsNewSeenDefaultsKey) != WhatsNew.release else { return }
@@ -999,7 +938,6 @@ final class AppModel {
         DiagnosticLog.info("process", "whats_new_finished")
     }
 
-    /// "Explore demo" from setup: Codex, Claude Code and Grok Build get tabs with local demo data.
     func finishOnboardingWithDemo() async {
         if !hasProviderChoice {
             chooseProviders(UsageProvider.builtIns)
@@ -1008,8 +946,6 @@ final class AppModel {
         await enterDemo()
     }
 
-    /// Turns a provider's tab on or off. The last provider can't be turned off, and turning off
-    /// the selected tab moves to the first provider still on.
     func setProvider(_ provider: UsageProvider, enabled on: Bool) {
         let updated = UsageProvider.inOrder(
             UsageProvider.enabled(enabledProviders, setting: provider, on: on),
@@ -1026,16 +962,12 @@ final class AppModel {
         select(provider: UsageProvider.visibleSelection(selectedProvider, enabled: updated))
     }
 
-    /// Moves providers in Settings → Providers; the dashboard tabs follow the new order.
     func moveProviders(fromOffsets source: IndexSet, toOffset destination: Int) {
         var order = providerOrder
         order.move(fromOffsets: source, toOffset: destination)
         setProviderOrder(order)
     }
 
-    /// Moves rows of a list that shows only some providers (Settings → Providers lists tabs
-    /// that are on and connected accounts); providers it doesn't show keep their relative order
-    /// after the shown ones.
     func moveProviders(_ shown: [UsageProvider], fromOffsets source: IndexSet, toOffset destination: Int) {
         var moved = shown
         moved.move(fromOffsets: source, toOffset: destination)
@@ -1052,7 +984,6 @@ final class AppModel {
         ])
     }
 
-    /// Selects and remembers a dashboard tab. Safe to call again for the current tab.
     func select(provider: UsageProvider) {
         setPriorityTabSelected(false)
         if selectedProvider != provider {
@@ -1063,7 +994,6 @@ final class AppModel {
         DiagnosticLog.info("process", "provider_selected", details: ["provider": provider.rawValue])
     }
 
-    /// The Codex demo also shows demo Claude and Grok Build data, unless a real session exists there.
     private func enterProviderDemosIfSignedOut() async {
         await claude.loadIfNeeded()
         if claude.phase == .signedOut {
@@ -1073,7 +1003,6 @@ final class AppModel {
         if grokBuild.phase == .signedOut {
             grokBuild.enterDemo()
         }
-        // Added providers only show demo data when their tab is on.
         for provider in enabledProviders {
             guard let added = addedProviders[provider] else { continue }
             await added.loadIfNeeded()
@@ -1099,7 +1028,6 @@ final class AppModel {
             )
             refillHeldSince = verdict.heldSince
             if verdict.hold {
-                // Looks refilled early: keep the last reading, and ask again shortly.
                 DiagnosticLog.info("refresh", "refill_held")
                 scheduleRefillRecheck()
                 scheduleBackgroundRefresh()
@@ -1136,7 +1064,6 @@ final class AppModel {
         await syncLiveActivity()
     }
 
-    /// The second look at a held refill: it confirms the refill or drops the odd reading.
     private func scheduleRefillRecheck() {
         guard refillRecheck == nil else { return }
         refillRecheck = Task { [weak self] in
@@ -1153,9 +1080,6 @@ final class AppModel {
     private static let lowUsageWindowTokenKey = "codexMeter.autoUse.lowUsageWindowToken"
     private static let lowUsageFailedTokenKey = "codexMeter.autoUse.lowUsageFailedToken"
 
-    /// Uses an unused credit once it is inside the chosen lead time before expiry. Each credit is
-    /// handled once: any answer from OpenAI is final, and only network errors retry (silently
-    /// after the first notice).
     private func autoApplyExpiringCreditsIfNeeded() async {
         guard settings.creditExpiryAutoApplyEnabled, mode != .signedOut, !isRedeemingReset else {
             return
@@ -1208,15 +1132,12 @@ final class AppModel {
         }
     }
 
-    /// Spends one credit when the watched window reaches the chosen remaining level, at most once
-    /// per usage window. Runs on the snapshot a refresh just returned.
     private func autoUseCreditOnLowUsageIfNeeded() async {
         guard settings.lowUsageAutoUseEnabled, mode != .signedOut, !isRedeemingReset else {
             return
         }
         let decision = LowUsageAutoUse.evaluate(
             snapshot: usage,
-            // Settings no longer offer a choice: running-low use watches both limits.
             metric: .both,
             threshold: settings.lowUsageAutoUseThreshold,
             availableCredits: credits?.availableCount ?? usage?.resetCreditsAvailable,
@@ -1267,7 +1188,6 @@ final class AppModel {
         }
     }
 
-    /// The next time an expiring credit becomes due, so background refresh can aim for it.
     private func nextAutoUseDate(after date: Date) -> Date? {
         guard settings.creditExpiryAutoApplyEnabled, let credits else { return nil }
         return CreditExpiryAutoApply.plan(
@@ -1279,7 +1199,6 @@ final class AppModel {
         .min()
     }
 
-    /// Keeps tokens for credits that expired less than a day ago.
     private static func prunedTokens(_ tokens: Set<String>) -> [String] {
         let cutoff = Date().addingTimeInterval(-86_400).timeIntervalSince1970
         return tokens.filter { token in
@@ -1425,7 +1344,6 @@ final class AppModel {
 }
 
 extension AppModel {
-    /// Shows or leaves the Priority tab, and remembers the choice for the next launch.
     func setPriorityTabSelected(_ selected: Bool) {
         let selected = selected && settings.showPriority
         if isPriorityTabSelected != selected {

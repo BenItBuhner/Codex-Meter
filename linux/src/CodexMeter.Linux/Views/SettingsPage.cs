@@ -8,11 +8,6 @@ using CodexMeter.Linux.Services;
 
 namespace CodexMeter.Linux.Views;
 
-/// <summary>
-/// Settings as libadwaita preference groups, with the same options and names as the Windows app
-/// and the phone apps: Usage (Providers, Dashboard, Reset credits), Alerts &amp; live usage
-/// (Notifications, Live usage), App (Appearance, Updates, Privacy &amp; data) and About.
-/// </summary>
 public sealed class SettingsPage : IPage
 {
     private static readonly LowUsageAutoUseMetric[] AlertFor = [LowUsageAutoUseMetric.Both, LowUsageAutoUseMetric.FiveHour, LowUsageAutoUseMetric.Weekly];
@@ -42,7 +37,6 @@ public sealed class SettingsPage : IPage
         loading = true;
         var s = state.Settings.Current;
 
-        // Usage: providers and their accounts, each dashboard, reset credits.
         Heading("Usage");
         providersGroup = Group("Providers");
         providersRow = Adw.ActionRow.New();
@@ -110,8 +104,6 @@ public sealed class SettingsPage : IPage
         recorded.AddSuffix(clear);
         dashboard.Add(recorded);
 
-        // Reset credits: one section per connected service that has them. Auto-use watches both
-        // the 5-hour and weekly limits, so there is no picker for which one.
         var leads = CreditExpiryAutoApply.LeadMinuteOptions;
         var thresholds = LowUsageAutoUse.ThresholdOptions;
         string[] leadLabels = [.. leads.Select(CreditExpiryAutoApply.LeadLabel)];
@@ -189,7 +181,6 @@ public sealed class SettingsPage : IPage
             claude.Add(check);
         }
 
-        // Alerts & live usage
         Heading("Alerts & live usage");
         var alerts = Group("Notifications");
         var lowAlert = Expander("Low allowance", "When a limit drops to this much or runs out.",
@@ -251,7 +242,6 @@ public sealed class SettingsPage : IPage
                 catch (Exception error) { AppLog.Write("Autostart change failed: " + error.Message); window.ShowToast("Couldn't change the login item: " + error.Message); }
             }, "StartupSwitch"));
 
-        // While using AI apps: the app list, as on Android.
         appsGroup.SetTitle("AI apps");
         appsGroup.SetDescription("While one of these is in front, the tray shows its service. Apps are matched by process name or window class; on Wayland, apps running through XWayland are seen.");
         preferences.Add(appsGroup);
@@ -265,7 +255,6 @@ public sealed class SettingsPage : IPage
         appsGroup.SetSensitive(s.LiveFollowApps);
         BuildLiveApps();
 
-        // App
         Heading("App");
         var appearance = Group("Appearance");
         appearance.Add(Combo("Style", "Follow the system, or always use light or dark.",
@@ -273,7 +262,6 @@ public sealed class SettingsPage : IPage
         if (state.Updater is { } updater) BuildUpdates(updater, window, s.Updates);
         BuildPrivacy(window);
 
-        // About
         Heading("About");
         var about = Group("");
         var aboutRow = Adw.ActionRow.New();
@@ -336,7 +324,6 @@ public sealed class SettingsPage : IPage
     private Action? renderUpdates;
     private Adw.ActionRow? updatesRow;
 
-    /// <summary>Scrolls to Updates (from Priority's update card or the notification): the page follows focus.</summary>
     public void ShowUpdates()
     {
         if (updatesRow is not { } row) return;
@@ -347,11 +334,6 @@ public sealed class SettingsPage : IPage
         });
     }
 
-    /// <summary>
-    /// Settings → Updates, as on Android: channel, automatic checks, notifications and Check for
-    /// updates. An AppImage replaces itself; a .deb installs through the system's package tools.
-    /// Every download is checked against the release's SHA256SUMS-linux file first.
-    /// </summary>
     private void BuildUpdates(DesktopUpdater updater, MainWindow window, UpdatePreferences prefs)
     {
         void Save(Func<UpdatePreferences, UpdatePreferences> change) => state.Settings.Update(x => x with { Updates = change(x.Updates) });
@@ -474,7 +456,6 @@ public sealed class SettingsPage : IPage
         return $"Version {version} ({arch})";
     }
 
-    /// <summary>A top-level heading above a run of groups.</summary>
     private void Heading(string title)
     {
         var group = Adw.PreferencesGroup.New();
@@ -487,7 +468,6 @@ public sealed class SettingsPage : IPage
         preferences.Add(group);
     }
 
-    /// <summary>"Your resets" with what the service has right now.</summary>
     private Adw.ActionRow ResetsRow(UsageProvider provider)
     {
         var entry = state[provider];
@@ -499,10 +479,6 @@ public sealed class SettingsPage : IPage
         return row;
     }
 
-    /// <summary>
-    /// Privacy &amp; data: export and import settings (never sign-ins), opt-in diagnostic logs kept
-    /// only on this computer, and where everything is stored.
-    /// </summary>
     private void BuildPrivacy(MainWindow window)
     {
         var group = Group("Privacy & data");
@@ -623,14 +599,12 @@ public sealed class SettingsPage : IPage
     private Adw.PreferencesGroup Group(string title, string? description = null)
     {
         var group = Adw.PreferencesGroup.New();
-        // Group titles and descriptions are Pango markup.
         group.SetTitle(GLib.Functions.MarkupEscapeText(title, -1));
         if (description is not null) group.SetDescription(GLib.Functions.MarkupEscapeText(description, -1));
         preferences.Add(group);
         return group;
     }
 
-    /// <summary>The running-low rule's wait for one limit: "Don't wait", "15 minutes" … "3 days".</summary>
     private Adw.ComboRow WaitCombo(string title, bool weekly, int minutes, Action<int> changed, string name)
     {
         var options = weekly ? LowUsageAutoUse.WeeklyWaitOptions : LowUsageAutoUse.FiveHourWaitOptions;
@@ -665,7 +639,6 @@ public sealed class SettingsPage : IPage
         return row;
     }
 
-    /// <summary>An expander whose switch turns the feature on; its options sit inside.</summary>
     private Adw.ExpanderRow Expander(string title, string subtitle, bool active, Action<bool> changed, string name)
     {
         var row = Adw.ExpanderRow.New();
@@ -776,10 +749,8 @@ public sealed class SettingsPage : IPage
         return text;
     }
 
-    /// <summary>Add an app, or edit <paramref name="rule"/>: its name and the service it shows.</summary>
     internal Adw.AlertDialog EditLiveApp(AppRule? rule, string? presetName = null, UsageProvider? presetProvider = null)
     {
-        // Only services you're signed in to, plus the one this app already shows.
         var signedIn = state.SignedIn;
         var providers = UsageProvider.All
             .Where(p => (p.IsAvailable && signedIn.Contains(p)) || p == rule?.Provider || p == presetProvider).ToList();

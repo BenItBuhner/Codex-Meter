@@ -10,7 +10,6 @@ import java.util.UUID;
 import org.json.JSONObject;
 import javax.net.ssl.HttpsURLConnection;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class ResetCreditApi {
     private static final long DETAIL_FRESH_MS = 300000;
 

@@ -3,9 +3,6 @@ import CodexMeterCore
 import Foundation
 import Network
 
-/// A one-shot HTTP server on 127.0.0.1 for browser sign-ins that return to a local port
-/// (OpenRouter, Antigravity). It answers the first `/callback` request, then stops. Only the
-/// Mac app uses it; iOS suspends the app while the browser is in front.
 nonisolated final class LoopbackServer: @unchecked Sendable {
     enum Failure: LocalizedError {
         case couldNotStart
@@ -34,7 +31,6 @@ nonisolated final class LoopbackServer: @unchecked Sendable {
         self.listener = listener
     }
 
-    /// Binds a free port on the loopback interface only.
     static func start() async throws -> LoopbackServer {
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: .any)
@@ -68,7 +64,6 @@ nonisolated final class LoopbackServer: @unchecked Sendable {
         self.port = port
     }
 
-    /// The callback's query parameters, once the browser comes back.
     func waitForCallback(timeout: Duration = .seconds(300)) async throws -> [String: String] {
         let timer = Task { [weak self] in
             try await Task.sleep(for: timeout)
@@ -109,7 +104,6 @@ nonisolated final class LoopbackServer: @unchecked Sendable {
         lock.unlock()
         waiting?.resume(with: outcome)
         listener.cancel()
-        // Let the success page reach the browser before the socket closes.
         queue.asyncAfter(deadline: .now() + 1) {
             open.forEach { $0.cancel() }
         }
@@ -139,7 +133,6 @@ nonisolated final class LoopbackServer: @unchecked Sendable {
 
     private func respond(to head: String, on connection: NWConnection) {
         guard let parameters = LoopbackCallback.parameters(requestHead: head) else {
-            // A favicon or a stray request: answer it and keep waiting for the callback.
             let notFound = Data("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8)
             connection.send(content: notFound, completion: .contentProcessed { _ in connection.cancel() })
             return
@@ -151,7 +144,6 @@ nonisolated final class LoopbackServer: @unchecked Sendable {
     }
 }
 
-/// Resumes a continuation only once, from whichever listener state arrives first.
 private nonisolated final class OnceBox: @unchecked Sendable {
     private let lock = NSLock()
     private var claimed = false

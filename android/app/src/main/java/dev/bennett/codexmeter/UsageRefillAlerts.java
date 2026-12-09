@@ -13,14 +13,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
-/**
- * The "usage is back" notification: when any signed-in provider's 5-hour, weekly or monthly limit
- * hits 0%, the app waits for it to reset and then says so, once. It is always on and has no
- * setting; it only needs Android's notification permission.
- *
- * <p>It fires at the reset time the provider gave (an alarm, then a refresh), or sooner when a
- * refresh shows the limit has some left again. The rules live in {@link UsageRefill}.
- */
 final class UsageRefillAlerts {
     private UsageRefillAlerts() {}
 
@@ -35,10 +27,8 @@ final class UsageRefillAlerts {
     private static final int ID_BASE = 75100;
     static final int PERMISSION_REQUEST = 8604;
 
-    /** The limits this alert follows, in the order of {@link UsageSnapshot}'s fields. */
     private static final String[] WINDOWS = {"five_hour", "weekly", "monthly"};
 
-    /** Call after a provider's usage is saved. Safe on any thread. */
     static void onUsageSaved(Context context, UsageProvider provider, UsageSnapshot snapshot) {
         if (context == null || provider == null || snapshot == null) return;
         Context app = app(context);
@@ -64,7 +54,6 @@ final class UsageRefillAlerts {
         }
     }
 
-    /** The alarm at a used-up limit's reset time. */
     public static final class Receiver extends BroadcastReceiver {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -87,10 +76,6 @@ final class UsageRefillAlerts {
         }
     }
 
-    /**
-     * True when this alert covers the Codex reset the optional reset alarm is about to announce,
-     * so the person gets one notification, not two.
-     */
     static boolean coversCodex(Context context, String metric, long resetAt) {
         int index = "weekly".equals(metric) ? 1 : "monthly".equals(metric) ? 2 : 0;
         String key = key(UsageProvider.CODEX, index);
@@ -99,7 +84,6 @@ final class UsageRefillAlerts {
                 || UsageRefill.alarmStillDue(s.getLong(key + ".announced", 0L), resetAt);
     }
 
-    /** Sets the alarms again after a reboot or an update; a reset that passed meanwhile fires now. */
     static void rescheduleAll(Context context) {
         if (context == null) return;
         Context app = app(context);
@@ -113,7 +97,6 @@ final class UsageRefillAlerts {
         }
     }
 
-    /** Forgets a provider's used-up limits, for sign-out. */
     static void clear(Context context, UsageProvider provider) {
         if (context == null || provider == null) return;
         Context app = app(context);
@@ -124,10 +107,6 @@ final class UsageRefillAlerts {
         }
     }
 
-    /**
-     * Asks for Android's notification permission once, the first time a limit is used up while
-     * the app is open, so the alert can reach the person when it resets.
-     */
     static void askForPermissionIfNeeded(Activity activity) {
         if (activity == null || Build.VERSION.SDK_INT < 33) return;
         if (activity.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
@@ -148,7 +127,6 @@ final class UsageRefillAlerts {
         return false;
     }
 
-    /** Posts the alert; used by the design gallery's debug scene too. */
     static boolean post(Context context, UsageProvider provider, int index, String label, int left) {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return false;
@@ -197,7 +175,7 @@ final class UsageRefillAlerts {
         if (alarms == null) return;
         PendingIntent pi = pending(app, provider, index, resetAt);
         if (resetAt <= 0L) {
-            alarms.cancel(pi); // unknown reset time: a refresh that shows some left announces it
+            alarms.cancel(pi);
             return;
         }
         long at = resetAt + DELIVERY_GRACE_MS;
@@ -225,7 +203,6 @@ final class UsageRefillAlerts {
         return index == 0 ? s.fiveHour : index == 1 ? s.weekly : s.monthly;
     }
 
-    /** "5-hour", "Weekly" or "Monthly", named the way the dashboard names them. */
     private static String label(UsageProvider provider, UsageSnapshot s, int index) {
         if (index == 0) {
             return provider == UsageProvider.CODEX || s.fiveHour == null ? "5-hour"

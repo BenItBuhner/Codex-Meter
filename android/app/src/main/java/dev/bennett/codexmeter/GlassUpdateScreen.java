@@ -11,7 +11,6 @@ import dev.bennett.codexmeter.glass.GlassModel.Row;
 import dev.bennett.codexmeter.glass.GlassModel.Section;
 import java.util.List;
 
-/** App update in Liquid Glass (UpdateActivity): the verified download and installer hand-off. */
 final class GlassUpdateScreen extends GlassScreens.Screen {
     private GitHubRelease release;
     private String requested;
@@ -45,7 +44,6 @@ final class GlassUpdateScreen extends GlassScreens.Screen {
         }
     }
 
-    /** The activity came back (from the install permission screen, say). */
     @Override
     void resumed() {
         if (flow.returnedWithPermission(canInstall())) {
@@ -62,7 +60,7 @@ final class GlassUpdateScreen extends GlassScreens.Screen {
 
     private void check() {
         if (!flow.check()) {
-            return; // already checking or installing
+            return;
         }
         checkError = null;
         changed();
@@ -114,7 +112,6 @@ final class GlassUpdateScreen extends GlassScreens.Screen {
         Context c = activity();
         GlassModel.Page page = new GlassModel.Page(GlassScreens.PREFIX + "update", "App update");
         boolean checking = flow.phase() == UpdateFlow.Phase.CHECKING;
-        // pull down to check again; not while a download or install is running
         page.onRefresh = flow.phase() != UpdateFlow.Phase.INSTALLING ? this::check : null;
         page.refreshing = checking;
         if (checking && release == null) {
@@ -247,8 +244,6 @@ final class GlassUpdateScreen extends GlassScreens.Screen {
         setStatus(app.getString(R.string.update_downloading), false);
         screens.executor.execute(() -> {
             try {
-                // The download reports every 8 KB read. Redrawing the whole glass app for each one
-                // queued thousands of frames and froze it; draw at most one step per percent.
                 int[] shown = {-1};
                 UpdateInstaller.PreparedUpdate prepared = UpdateInstaller.prepare(app, target,
                         (downloaded, total) -> {

@@ -4,9 +4,6 @@ public enum UsageParser {
     private static let fiveHours: Int64 = 18_000
     private static let week: Int64 = 604_800
     private static let month: Int64 = 2_592_000
-    /// Free-tier accounts report a single ~30-day Codex window; accept 10–45 days so calendar
-    /// months and drifting billing periods still classify while staying clear of the weekly
-    /// window's 9-day ceiling.
     private static let monthRange: ClosedRange<Int64> = 864_000 ... 3_888_000
 
     public static func parse(_ string: String, fetchedAt: Date = Date()) throws -> UsageSnapshot {
@@ -99,8 +96,6 @@ public enum UsageParser {
             excluding: [fiveHour?.id, weekly?.id].compactMap { $0 }
         )
 
-        // Go and similar plans sometimes report a single window just outside the
-        // standard 5-hour / weekly / 10–45-day buckets. Keep that window visible.
         if fiveHour == nil, weekly == nil, monthly == nil,
            let leftover = longest(in: primaryCandidates, excluding: []) {
             if leftover.window.windowSeconds >= monthRange.lowerBound {
@@ -191,9 +186,6 @@ public enum UsageParser {
         )
     }
 
-    /// `spend_control.individual_limit`. Amounts arrive as strings (`"25000"`) and percentages as
-    /// numbers, but the reverse also appears, so every field goes through the tolerant helpers.
-    /// Returns `nil` when nothing usable is present so the card stays hidden.
     private static func parseSpendControlLimit(_ object: JSONSupport.Object?) -> SpendControlLimit? {
         guard let object else {
             return nil
@@ -230,7 +222,6 @@ public enum UsageParser {
         )
     }
 
-    /// A credit amount as text, accepting JSON strings and numbers but not booleans or null.
     private static func amount(_ value: Any?) -> String? {
         if let text = value as? String {
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)

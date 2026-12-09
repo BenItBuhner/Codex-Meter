@@ -6,11 +6,6 @@ using CodexMeter.Linux.Services;
 
 namespace CodexMeter.Linux.Views;
 
-/// <summary>
-/// Providers, like Settings → Providers on the phone apps: every connected or shown service with its
-/// account, the switch for its sidebar page, its place in the order, Sign Out, and Add Account.
-/// (Accounts and the sidebar's provider list are one page.) Its tag stays "accounts".
-/// </summary>
 public sealed class AccountsPage : IPage
 {
     private readonly AppState state;
@@ -24,7 +19,6 @@ public sealed class AccountsPage : IPage
     private readonly HashSet<string> expanded = [];
     private readonly Action<UsageProvider> onAccountsChanged;
     private int renderTicket;
-    /// <summary>What the list last showed; a refresh that changes none of it leaves the rows alone.</summary>
     private string? rendered;
 
     public AccountsPage(AppState state, MainWindow window)
@@ -59,7 +53,6 @@ public sealed class AccountsPage : IPage
         state.AccountsChanged -= onAccountsChanged;
     }
 
-    /// <summary>Rebuilds once after a burst of changes, not inside the switch that caused them.</summary>
     private void QueueRender()
     {
         if (dirty) return;
@@ -80,7 +73,6 @@ public sealed class AccountsPage : IPage
         return null;
     }
 
-    /// <summary>Every signed-in provider's accounts, loaded before the page is built.</summary>
     private readonly Dictionary<string, IReadOnlyList<ProviderAccount>> accounts = new();
 
     private async void Render()
@@ -89,8 +81,6 @@ public sealed class AccountsPage : IPage
         var loaded = new Dictionary<string, IReadOnlyList<ProviderAccount>>();
         foreach (var entry in state.Entries.Where(e => e.SignedIn)) loaded[entry.Provider.Id] = await state.AccountsAsync(entry.Provider);
         if (ticket != renderTicket) return;
-        // Refreshes land every few seconds while the page is open; rebuilding then would swap the
-        // rows under the pointer and swallow a click, so only rebuild when what's listed changed.
         var signature = Signature(loaded);
         if (signature == rendered) return;
         rendered = signature;
@@ -122,7 +112,6 @@ public sealed class AccountsPage : IPage
         {
             var provider = listed[index];
             var entry = state[provider];
-            // A connected provider expands to its accounts; the others are plain rows.
             Adw.PreferencesRow row;
             Adw.ExpanderRow? expander = null;
             Adw.ActionRow? plain = null;
@@ -137,7 +126,6 @@ public sealed class AccountsPage : IPage
                 row = plain;
             }
             row.SetTitle(provider.DisplayName);
-            // Account_ marks a connected (or connecting) service; ProviderRow_ one that isn't.
             row.SetName((entry.SignedIn || entry.SigningIn ? "Account_" : "ProviderRow_") + provider.Id);
             var mark = ProviderIcons.Create(provider.Id, 20);
             mark.SetMarginEnd(4);
@@ -189,12 +177,10 @@ public sealed class AccountsPage : IPage
             toggle.SetTooltipText("Show " + provider.DisplayName);
             toggle.OnStateSet += (_, args) =>
             {
-                // The page rebuilds through ProvidersChanged; defer so the switch finishes its own update.
                 var on = args.State;
                 GLib.Functions.IdleAdd(GLib.Constants.PRIORITY_DEFAULT_IDLE, () => { state.SetEnabled(provider, on); return false; });
                 return false;
             };
-            // An expander row packs suffixes from the end, so they go in backwards to read up, down, switch.
             if (expander is not null)
             {
                 expander.AddSuffix(toggle);
@@ -225,13 +211,8 @@ public sealed class AccountsPage : IPage
         groups.Add(privacy);
     }
 
-    /// <summary>
-    /// The accounts inside a provider's row: a radio button for the one shown, Sign Out for each,
-    /// and Add Account for another sign-in to the same provider.
-    /// </summary>
     private void AddAccountRows(Adw.ExpanderRow expander, UsageProvider provider, IReadOnlyList<ProviderAccount> list)
     {
-        // Grouped check buttons draw as radio buttons, even when the provider has one account.
         var group = Gtk.CheckButton.New();
         for (var index = 0; index < list.Count; index++)
         {
@@ -261,7 +242,6 @@ public sealed class AccountsPage : IPage
             row.AddSuffix(signOut);
             expander.AddRow(row);
         }
-        // libadwaita 1.5 (Ubuntu 24.04) has no AdwButtonRow: an activatable row with the add icon.
         var add = Adw.ActionRow.New();
         add.SetTitle("Add Account");
         add.AddPrefix(Gtk.Image.NewFromIconName("list-add-symbolic"));
@@ -274,7 +254,6 @@ public sealed class AccountsPage : IPage
         expander.AddRow(add);
     }
 
-    /// <summary>Asks before signing out. Public so the screenshot run can show it.</summary>
     public Adw.AlertDialog ConfirmSignOut(UsageProvider provider, ProviderAccount? account = null)
     {
         var others = accounts.TryGetValue(provider.Id, out var list) ? list.Count - 1 : 0;

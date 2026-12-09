@@ -16,10 +16,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 
-/**
- * First-run setup in Material 3 Expressive: drawn by {@link ExpressivePages} rather than One UI's
- * page, with the same steps and the same saved choices.
- */
 @RunWith(RobolectricTestRunner.class)
 public final class OnboardingExpressiveTest {
     private Context app;
@@ -72,7 +68,6 @@ public final class OnboardingExpressiveTest {
         assertNotNull(activity.findViewById(R.id.dashboard_scroll));
     }
 
-    /** Built without the Robolectric class, whose annotations fail this build's -Xlint -Werror. */
     private ActivityController<OnboardingActivity> start() {
         return ActivityController.of(new OnboardingActivity(),
                 new Intent(app, OnboardingActivity.class)).setup();

@@ -5,16 +5,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Stable keys and ordering rules for the movable dashboard sections: the built-in 5-hour,
- * weekly, and monthly windows, the workspace monthly credit limit, every automatically detected
- * additional limit (for example GPT-5.3-Codex-Spark), the usage-credit balance, and the local
- * usage-history charts. The saved
- * order is a comma-separated key list; unknown saved keys are dropped and newly detected
- * sections slot into their default position, so accounts gaining or losing model-specific
- * limits never lose their arrangement. A separate comma-separated hidden-key list tracks the
- * sections a user switched off from the edit screen.
- */
 public final class DashboardSections {
     public static final String FIVE_HOUR = "five_hour";
     public static final String WEEKLY = "weekly";
@@ -28,7 +18,6 @@ public final class DashboardSections {
     private DashboardSections() {
     }
 
-    /** Stable key for an additional limit, preferring the API id over display names. */
     public static String limitKey(UsageLimit limit) {
         String identity = limit.id;
         if (identity.isEmpty()) {
@@ -47,10 +36,6 @@ public final class DashboardSections {
         return key != null && key.startsWith(LIMIT_PREFIX);
     }
 
-    /**
-     * Default order: 5-hour, weekly, monthly, monthly credit limit, detected additional limits,
-     * usage credits, history, reset credits.
-     */
     public static List<String> defaultOrder(List<UsageLimit> additionalLimits) {
         List<String> order = new ArrayList<>();
         order.add(FIVE_HOUR);
@@ -70,12 +55,6 @@ public final class DashboardSections {
         return order;
     }
 
-    /**
-     * Sections a provider other than Codex can show, in default order: its 5-hour, weekly, and
-     * monthly windows, its additional limits, then usage history. Without data yet,
-     * {@code emptyDefaults} stands in for the windows so the editor still lists that provider's
-     * usual cards.
-     */
     public static List<String> providerSections(UsageSnapshot snapshot,
             List<String> emptyDefaults) {
         List<String> order = new ArrayList<>();
@@ -95,12 +74,10 @@ public final class DashboardSections {
         return order;
     }
 
-    /** Whether a section key is present in the saved hidden-key CSV. */
     public static boolean isHidden(String hiddenCsv, String key) {
         return key != null && parseCsv(hiddenCsv).contains(key);
     }
 
-    /** Adds or removes a key from the hidden-key CSV, deduplicating existing entries. */
     public static String setHidden(String hiddenCsv, String key, boolean hidden) {
         if (key == null || key.trim().isEmpty()) {
             return serialize(parseCsv(hiddenCsv));
@@ -117,12 +94,6 @@ public final class DashboardSections {
         return serialize(keys);
     }
 
-    /**
-     * Applies a saved order to the currently available section keys. Saved keys that are no
-     * longer available are ignored; available keys missing from the saved order are inserted
-     * right after the nearest preceding available key that survived, so new sections appear in
-     * their natural position instead of being dumped at the end.
-     */
     public static List<String> resolveOrder(String savedCsv, List<String> available) {
         List<String> availableKeys = new ArrayList<>(new LinkedHashSet<>(available));
         List<String> result = new ArrayList<>();

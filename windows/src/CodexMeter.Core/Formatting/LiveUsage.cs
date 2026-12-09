@@ -3,37 +3,28 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Formatting;
 
-/// <summary>Which window the live icon follows. Mirrors Android's "Percentage shown" (NowBarPercentMode).</summary>
 public enum LiveWindowChoice { Auto, FiveHour, Weekly }
 
-/// <summary>How the notification-area icon draws the value.</summary>
 public enum LiveIconStyle { Ring, Number }
 
 public enum LiveLevel { None, Healthy, Low, Critical }
 
-/// <summary>
-/// One provider's live value, as the tray icon, menu bar item and tooltip show it. Like the
-/// Android live notification, a used-up window shows how long until it resets instead of 0%.
-/// </summary>
 public sealed record LiveReading(UsageProvider Provider, UsageWindow? Window, string WindowLabel, DateTimeOffset FetchedAt)
 {
     public int RemainingPercent => Window?.RemainingPercent ?? 0;
 
     public bool Exhausted => Window is { RemainingPercent: 0 };
 
-    /// <summary>Low at 35% left, critical at 15% (the tray's amber and red).</summary>
     public LiveLevel Level => Window is null ? LiveLevel.None
         : RemainingPercent <= 15 ? LiveLevel.Critical
         : RemainingPercent <= 35 ? LiveLevel.Low
         : LiveLevel.Healthy;
 
-    /// <summary>How much of the ring is filled, 0 to 1: what's left, or what's used in "Used" mode.</summary>
     public double Fraction(UsageDisplayMode mode) => Window is null ? 0 : UsageFormat.Value(Window, mode) / 100.0;
 
     public TimeSpan? UntilReset(DateTimeOffset now) =>
         Window?.EffectiveResetDate(FetchedAt) is { } reset && reset > now ? reset - now : null;
 
-    /// <summary>At most three characters for a 16–32px badge: "62", "100", "4h", "2d", or "–".</summary>
     public string IconText(UsageDisplayMode mode, DateTimeOffset now)
     {
         if (Window is null) return "–";
@@ -41,7 +32,6 @@ public sealed record LiveReading(UsageProvider Provider, UsageWindow? Window, st
         return UsageFormat.Value(Window, mode).ToString();
     }
 
-    /// <summary>Menu bar text: "62%", or "2h 14m" until a used-up window resets.</summary>
     public string CompactText(UsageDisplayMode mode, DateTimeOffset now)
     {
         if (Window is null) return "—";
@@ -49,7 +39,6 @@ public sealed record LiveReading(UsageProvider Provider, UsageWindow? Window, st
         return $"{UsageFormat.Value(Window, mode)}%";
     }
 
-    /// <summary>"Codex · 5-hour 62% left", or "Codex · Weekly resets in 2d 4h" once used up.</summary>
     public string Headline(UsageDisplayMode mode, DateTimeOffset now)
     {
         if (Window is null) return $"{Provider.DisplayName} · no data yet";
@@ -63,27 +52,15 @@ public sealed record LiveReading(UsageProvider Provider, UsageWindow? Window, st
     }
 }
 
-/// <summary>
-/// The rules the desktop tray and menu bar share with the Android live notification: which
-/// provider to show (the AI app in front, then your choice, then the first in your sidebar), which
-/// window (the tighter of 5-hour and weekly unless you pick one), and the used-up countdown.
-/// </summary>
 public static class LiveUsage
 {
-    /// <summary>The setting value meaning "pick automatically".</summary>
     public const string AutomaticProvider = "";
 
-    /// <summary>The service of an app by the built-in "While using AI apps" list. See <see cref="AppMatcher"/>.</summary>
     public static UsageProvider? ProviderForApp(string? appName) => AppMatcher.Default.ProviderForApp(appName);
 
-    /// <summary>The service of a running app by the built-in list: process name, then product name, then publisher.</summary>
     public static UsageProvider? ProviderForApp(string? processName, string? productName, string? companyName) =>
         AppMatcher.Default.ProviderForApp(processName, productName, companyName);
 
-    /// <summary>
-    /// The provider to show. <paramref name="candidates"/> are the providers with usage to show,
-    /// in sidebar order. The app in front wins, then the chosen provider, then the first one.
-    /// </summary>
     public static UsageProvider? ChooseProvider(string? chosenId, UsageProvider? frontApp, IReadOnlyList<UsageProvider> candidates)
     {
         if (frontApp is not null && candidates.Contains(frontApp)) return frontApp;
@@ -91,11 +68,6 @@ public static class LiveUsage
         return candidates.FirstOrDefault();
     }
 
-    /// <summary>
-    /// The window to show and its label. Auto takes whichever of 5-hour and weekly (or monthly)
-    /// has less left, preferring 5-hour on a tie; an explicit choice falls back to the other window
-    /// when the service doesn't report it. Services with neither use their first extra limit.
-    /// </summary>
     public static (UsageWindow? Window, string Label) ChooseWindow(UsageSnapshot? usage, LiveWindowChoice choice)
     {
         if (usage is null) return (null, "");
@@ -123,7 +95,6 @@ public static class LiveUsage
         return new LiveReading(provider, window, label, usage?.FetchedAt ?? DateTimeOffset.UtcNow);
     }
 
-    /// <summary>"2d 4h", "3h 12m" or "45m": the Android live notification's countdown.</summary>
     public static string ShortDuration(TimeSpan span)
     {
         var minutes = (long)Math.Ceiling(Math.Max(0, span.TotalMinutes));
@@ -134,10 +105,6 @@ public static class LiveUsage
         return $"{Math.Max(1, minutes)}m";
     }
 
-    /// <summary>
-    /// One unit in at most three characters, for the icon: "45m", "4h" (rounded up, under two days),
-    /// or "3d" (nearest day).
-    /// </summary>
     public static string TinyDuration(TimeSpan span)
     {
         var minutes = (long)Math.Ceiling(Math.Max(0, span.TotalMinutes));

@@ -9,11 +9,9 @@ using CodexMeter.Core.Parsing;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>A failure worth showing to the user as-is.</summary>
 public class ProviderException(string message, bool signedOut = false, Exception? inner = null)
     : Exception(message, inner)
 {
-    /// <summary>True when the saved sign-in no longer works and the user has to sign in again.</summary>
     public bool SignedOut { get; } = signedOut;
 }
 
@@ -22,7 +20,6 @@ public sealed record HttpPayload(int Status, string Body)
     public bool Ok => Status is >= 200 and < 300;
 }
 
-/// <summary>Shared HTTP plumbing: one client, bounded bodies, readable errors.</summary>
 public static class ProviderHttp
 {
     public const string UserAgent = "codex-meter-windows/2.9.0";
@@ -78,10 +75,6 @@ public static class ProviderHttp
             Content = new StringContent(FormEncoding.Encode(body), Encoding.UTF8, "application/x-www-form-urlencoded"),
         };
 
-    /// <summary>
-    /// The server's own message (<c>error_description</c>, <c>error</c>, <c>error.message</c>,
-    /// <c>message</c>, <c>detail</c>), or <paramref name="fallback"/>. HTML from a proxy is never shown.
-    /// </summary>
     public static string ServerMessage(string? body, string fallback)
     {
         var root = Parsing.Json.TryParseObject(body);
@@ -104,7 +97,6 @@ public static class ProviderHttp
     private static string Truncate(string text) => text.Length <= 240 ? text : text[..240];
 }
 
-/// <summary>Where a provider's credentials live.</summary>
 public interface ITokenStore
 {
     Task<AuthTokens?> LoadAsync(string providerId);
@@ -112,21 +104,18 @@ public interface ITokenStore
     Task DeleteAsync(string providerId);
 }
 
-/// <summary>Encrypts token files at rest. On Windows this is DPAPI (current user).</summary>
 public interface IDataProtector
 {
     byte[] Protect(byte[] data);
     byte[] Unprotect(byte[] data);
 }
 
-/// <summary>No encryption; for tests and demo data only.</summary>
 public sealed class PassthroughProtector : IDataProtector
 {
     public byte[] Protect(byte[] data) => data;
     public byte[] Unprotect(byte[] data) => data;
 }
 
-/// <summary>One protected file per provider: <c>tokens-{id}.bin</c>.</summary>
 public sealed class FileTokenStore(string directory, IDataProtector protector) : ITokenStore
 {
     private readonly SemaphoreSlim gate = new(1, 1);
@@ -147,7 +136,6 @@ public sealed class FileTokenStore(string directory, IDataProtector protector) :
             }
             catch (Exception error) when (error is JsonException or CryptographicException)
             {
-                // Unreadable (another user, another machine, corrupted): treat as signed out.
                 return null;
             }
         }
@@ -174,7 +162,6 @@ public sealed class FileTokenStore(string directory, IDataProtector protector) :
     }
 }
 
-/// <summary>In-memory credentials for tests and demo mode.</summary>
 public sealed class MemoryTokenStore : ITokenStore
 {
     private readonly Dictionary<string, AuthTokens> tokens = new();
@@ -194,7 +181,6 @@ public sealed class MemoryTokenStore : ITokenStore
     }
 }
 
-/// <summary>What the dashboard shows before the network answers.</summary>
 public sealed record ProviderCacheEntry
 {
     public UsageSnapshot? Usage { get; init; }
@@ -202,12 +188,10 @@ public sealed record ProviderCacheEntry
     public string? LastError { get; init; }
     public DateTimeOffset? LastErrorAt { get; init; }
     public string? CreditsError { get; init; }
-    /// <summary>Claude Code saved resets as Anthropic reported them; <see cref="Credits"/> holds the same resets as credits.</summary>
     public ClaudeSavedResets? SavedResets { get; init; }
     public DateTimeOffset UpdatedAt { get; init; }
 }
 
-/// <summary>JSON cache per provider in the app's data folder (<c>cache-{id}.json</c>).</summary>
 public sealed class ProviderCacheStore(string? directory)
 {
     private readonly Dictionary<string, ProviderCacheEntry> memory = new();
@@ -226,7 +210,6 @@ public sealed class ProviderCacheStore(string? directory)
             try
             {
                 var entry = JsonSerializer.Deserialize<ProviderCacheEntry>(await File.ReadAllBytesAsync(path).ConfigureAwait(false), Storage.Options);
-                // Claude badges saved before Anthropic's October 2026 rename read "Max 5x"/"Max 20x".
                 if (entry?.Usage is { } usage && providerId == "claude_code")
                 {
                     var renamed = ClaudeUsageParser.CurrentPlanName(usage.PlanType);
@@ -279,7 +262,6 @@ public static class Storage
         WriteIndented = false,
     };
 
-    /// <summary>Writes to a temp file then replaces, so a crash never leaves half a file.</summary>
     public static async Task WriteAtomicAsync(string path, byte[] bytes)
     {
         var temp = path + ".tmp";

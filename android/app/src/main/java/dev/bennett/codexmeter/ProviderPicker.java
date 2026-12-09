@@ -19,13 +19,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/**
- * The provider list shared by Settings → Accounts → Add account and the setup screen: a search
- * field over every provider not yet connected, in recommended order, with the tested providers
- * first and the rest in a second card under "Untested". Each row shows the
- * provider's mark, what it meters and how it signs in, and flags experimental providers.
- * Single-select mode reports a tap; multi-select mode shows checkboxes.
- */
 public final class ProviderPicker {
     public interface Listener {
         void onPicked(UsageProvider provider);
@@ -44,10 +37,6 @@ public final class ProviderPicker {
     private final TextView untestedFooter;
     private final TextView empty;
 
-    /**
-     * @param hidden providers to leave out (already connected)
-     * @param selected multi-select state, updated in place; null for single select
-     */
     public ProviderPicker(Context context, boolean dark, Collection<UsageProvider> hidden,
             List<UsageProvider> selected, Listener listener) {
         this.context = context;
@@ -62,8 +51,6 @@ public final class ProviderPicker {
         Ui.addSpacer(this.root, 16);
         this.list = Ui.seslRowCard(context, dark);
         this.root.addView(this.list);
-        // Providers nobody has checked against a real account sit in their own card below,
-        // under an "Untested" header (above the card, like every grouped list).
         this.untestedHeader = Ui.separator(context, ProviderCatalog.UNTESTED_HEADER);
         this.root.addView(this.untestedHeader);
         this.untestedList = Ui.seslRowCard(context, dark);

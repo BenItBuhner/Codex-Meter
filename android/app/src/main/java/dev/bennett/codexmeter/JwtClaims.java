@@ -5,7 +5,6 @@ import java.util.Base64;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** The account id and email inside an OpenAI token's JWT payload. Unverified: display only. */
 public final class JwtClaims {
     public final String accountId;
     public final String email;
@@ -15,7 +14,6 @@ public final class JwtClaims {
         this.email = email == null ? "" : email;
     }
 
-    /** Claims from the id token, with anything it lacks taken from the access token. */
     public static JwtClaims fromTokens(String idToken, String accessToken) {
         JwtClaims primary = parse(idToken);
         JwtClaims fallback = parse(accessToken);
@@ -47,7 +45,6 @@ public final class JwtClaims {
         }
     }
 
-    /** Base64url without padding, padded back to a multiple of four. */
     private static String pad(String base64) {
         StringBuilder padded = new StringBuilder(base64);
         while (padded.length() % 4 != 0) padded.append('=');

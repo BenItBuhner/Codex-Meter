@@ -6,32 +6,6 @@ import java.util.List;
 import java.util.Locale;
 import org.json.JSONObject;
 
-/**
- * Maps Grok Build's {@code DashboardService/GetCurrentPeriodUsage} response onto the shared
- * {@link UsageSnapshot}, so every dashboard card works unchanged.
- *
- * <p>Observed response shape (Connect JSON, so zero-valued fields are omitted and 64-bit numbers
- * may arrive as strings; money is in cents, percents are already 0–100):
- * <pre>
- * {
- *   "billingCycleStart": "1791676800000", "billingCycleEnd": "1794355200000",
- *   "planUsage": {"totalSpend": 500, "includedSpend": 400, "limit": 2000,
- *                 "totalPercentUsed": 25, "autoPercentUsed": 10, "apiPercentUsed": 15},
- *   "spendLimitUsage": {"individualLimit": 1000, "individualUsed": 300,
- *                       "pooledLimit": "20000", "pooledUsed": 5000, "limitType": "team"},
- *   "enabled": true
- * }
- * </pre>
- * Grok Build sells two kinds of plan, and both answer with this shape:
- * <ul>
- *   <li>Current plans have one included pool for Grok Build models that refreshes weekly. It
- *       becomes the weekly window, and spend past it is "Additional usage".
- *   <li>Legacy plans (Pro, Pro+, Ultra, Teams Standard) keep a monthly cycle with two pools,
- *       "Grok Build models" and "Other models". The included total becomes the monthly window,
- *       each pool a named limit, and spend past it is "On-demand".
- * </ul>
- * The cycle length tells them apart: Grok Build reports the weekly refresh as the cycle.
- */
 public final class GrokBuildUsageParser {
     public static final long DEFAULT_CYCLE_SECONDS = 30L * 24L * 60L * 60L;
     static final String LIMIT_ID_PREFIX = "cursor_";
@@ -65,8 +39,6 @@ public final class GrokBuildUsageParser {
             if (!Double.isNaN(percent)) {
                 plan = new UsageWindow(roundPercent(percent), cycleSeconds, 0L, resetSeconds);
             }
-            // Only legacy monthly plans split usage into two pools. Connect JSON drops zero
-            // values, so when one pool is reported the other is shown at 0%.
             if (!weekly && (!Double.isNaN(number(planUsage, "autoPercentUsed"))
                     || !Double.isNaN(number(planUsage, "apiPercentUsed")))) {
                 addPool(limits, planUsage, "autoPercentUsed", "auto", "Grok Build models",
@@ -85,8 +57,6 @@ public final class GrokBuildUsageParser {
         UsageSnapshot snapshot = new UsageSnapshot(planLabel == null ? "" : planLabel,
                 !limitReached, limitReached, null, weekly ? plan : null, weekly ? null : plan,
                 limits, null, -1, fetchedAtMillis);
-        // planUsage.limit is the plan's included usage at API prices, in cents: Grok Build's own
-        // figure for what the subscription covers this cycle.
         return includedCents > 0d ? snapshot.withIncludedValueUsd(includedCents / 100d)
                 : snapshot;
     }
@@ -101,16 +71,10 @@ public final class GrokBuildUsageParser {
                 window.usedPercent >= 100, window, null));
     }
 
-    /** A cycle of up to ten days is the weekly refresh of a current plan. */
     static boolean isWeeklyCycle(long cycleSeconds) {
         return cycleSeconds > 0L && cycleSeconds <= 10L * 24L * 60L * 60L;
     }
 
-    /**
-     * Paid usage past the included plan: "Additional usage" on current plans, "On-demand" on
-     * legacy ones. A personal cap wins over a team pool; no cap means unlimited or disabled,
-     * which has nothing to meter.
-     */
     static UsageLimit onDemand(JSONObject spend, long cycleSeconds, long resetSeconds,
             boolean weekly) {
         if (spend == null) return null;
@@ -131,7 +95,6 @@ public final class GrokBuildUsageParser {
                 used >= limit, window, null);
     }
 
-    /** Accepts epoch millis as a number or numeric string, or an ISO-8601 timestamp. */
     static long epochMillis(Object value) {
         if (value == null || value == JSONObject.NULL) return 0L;
         if (value instanceof Number) return Math.max(0L, ((Number) value).longValue());
@@ -148,7 +111,6 @@ public final class GrokBuildUsageParser {
         }
     }
 
-    /** A number that Connect JSON may encode as a string; NaN when missing or unreadable. */
     static double number(JSONObject object, String key) {
         if (object == null || !object.has(key) || object.isNull(key)) return Double.NaN;
         Object value = object.opt(key);
@@ -161,7 +123,6 @@ public final class GrokBuildUsageParser {
         }
     }
 
-    /** Cents to a short dollar label, e.g. 1250 -> "$12.50", 2000 -> "$20". */
     static String dollars(double cents) {
         double value = cents / 100.0d;
         if (Math.abs(value - Math.rint(value)) < 0.005d) {
@@ -170,13 +131,11 @@ public final class GrokBuildUsageParser {
         return String.format(Locale.US, "$%.2f", value);
     }
 
-    /** Any usage shows at least 1% so a light month never reads as untouched. */
     private static int roundPercent(double percent) {
         if (Double.isNaN(percent) || percent <= 0) return 0;
         return (int) Math.max(1L, Math.round(percent));
     }
 
-    /** Plan badge from {@code auth/full_stripe_profile}. */
     public static String planLabel(String profileBody) {
         if (profileBody == null || profileBody.isEmpty()) return "";
         try {
@@ -198,12 +157,10 @@ public final class GrokBuildUsageParser {
                     return spaced.substring(0, 1).toUpperCase(Locale.ROOT) + spaced.substring(1);
             }
         } catch (Exception ignored) {
-            // The profile only decorates the badge; a schema change must not block usage.
             return "";
         }
     }
 
-    /** Email on the account card when the profile includes one. */
     public static String email(String profileBody) {
         if (profileBody == null || profileBody.isEmpty()) return "";
         try {

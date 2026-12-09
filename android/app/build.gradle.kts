@@ -2,10 +2,6 @@ plugins {
     id("com.android.application")
 }
 
-// Samsung's SESL9 libraries (One UI 9) back the whole app. The Appearance setting picks between
-// the classic look and the One UI 9 chrome at runtime (see DesignChrome); SESL8 and SESL9 share
-// class names, so one APK can only hold one of them. SESL9 is published only on GitHub Packages
-// and vendored in vendor/m2 (ci/vendor-sesl9.sh). It ships Java 24 bytecode, so builds need JDK 25.
 val sesl9 = mapOf(
     "sesl.androidx.appcompat:appcompat" to "1.8.0+1.0.38-sesl9+rev4",
     "sesl.androidx.coordinatorlayout:coordinatorlayout" to "1.3.0+1.0.6-sesl9+rev0",
@@ -50,7 +46,6 @@ android {
             ?: "https://api.github.com/repos/BenItBuhner/Codex-Meter/releases?per_page=30" // pragma: allowlist secret
         buildConfigField("String", "UPDATE_API_URL",
             "\"${updateApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
-        // Antigravity's Google sign-in client comes from the build environment, never the repo.
         fun buildSecret(name: String): String = (providers.gradleProperty(name).orNull
             ?: System.getenv(name) ?: "").replace("\\", "\\\\").replace("\"", "\\\"")
         buildConfigField("String", "ANTIGRAVITY_CLIENT_ID",
@@ -63,7 +58,6 @@ android {
         buildConfig = true
     }
 
-    // SESL8 values for the classic design (see DesignChrome.wrap).
     sourceSets.getByName("main").res.directories.add("src/main/res-classic")
 
     signingConfigs {
@@ -81,14 +75,10 @@ android {
         }
     }
 
-    // One UI 9.5 is internal until it's ready: debug builds offer it, release builds (alphas and
-    // stable) don't. -PoneUi95=true|false overrides both, for example an internal release build.
     val oneUi95 = providers.gradleProperty("oneUi95").orNull
     buildTypes {
         debug {
             buildConfigField("boolean", "ONE_UI_9_5_AVAILABLE", oneUi95 ?: "true")
-            // -PshrinkDebug=true shrinks the debug build (with its demo entry points) by the release
-            // rules, so CI can open every screen on R8 output (ci/shrunk-smoke.sh).
             if (providers.gradleProperty("shrinkDebug").orNull == "true") {
                 isMinifyEnabled = true
                 isShrinkResources = true
@@ -97,13 +87,10 @@ android {
         }
         release {
             buildConfigField("boolean", "ONE_UI_9_5_AVAILABLE", oneUi95 ?: "false")
-            // R8 removes unused code and resources: rules in proguard-rules.pro and the libraries'.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("localRelease")
-            // Phones run arm64. Each ABI carries its own 27 MB copy of Skia (skiko), so the release
-            // APK ships arm64 only; -PreleaseAbis=x86_64 builds one for the x86_64 CI emulator.
             ndk {
                 abiFilters += (providers.gradleProperty("releaseAbis").orNull ?: "arm64-v8a")
                     .split(",").map { it.trim() }.filter { it.isNotEmpty() }
@@ -116,33 +103,24 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // The app is written in English only, so the libraries' translations (SESL, Material, Play
-    // services) would only mix other languages into an English screen.
     androidResources {
         localeFilters += "en"
     }
 
     packaging {
         resources.excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1", "META-INF/LICENSE*")
-        // Skia (skiko) is 28 MB stored and 10 MB compressed. The APK is downloaded from GitHub, not a
-        // store that compresses it in transit, so ship it compressed and let the installer extract it.
         jniLibs.useLegacyPackaging = true
     }
 
     lint {
-        // Known issues live in the baseline, which only shrinks; anything new fails the build.
         baseline = file("lint-baseline.xml")
         warningsAsErrors = true
         checkDependencies = false
-        // Newer versions are Dependabot's to raise; as lint errors they would break CI on any day.
         disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
-        // The release APK is arm64 only on purpose (see buildTypes.release); x86 ChromeOS devices
-        // run it through ChromeOS's ARM translation.
         disable += "ChromeOsAbiSupport"
     }
 
     testOptions {
-        // Robolectric tests run app code (stores, flows) against a real Context on the JVM.
         unitTests.isIncludeAndroidResources = true
     }
 }
@@ -168,8 +146,6 @@ dependencies {
     implementation("io.github.tribalfs:oneui-design:0.9.20+oneui8")
     implementation("io.github.oneuiproject:icons:1.1.0")
     implementation(project(":oneui9compat"))
-    // The Liquid Glass design: Codex Meter's glass screens (:glass) on Glassé's Android host. Glassé
-    // is private, so it is built from a commit and vendored in vendor/m2 (ci/vendor-glasse.sh).
     implementation(project(":glass"))
     implementation("com.github.BenItBuhner.Glasse:glasse-android:32ee06249a")
     sesl9.forEach { (module, pinned) ->

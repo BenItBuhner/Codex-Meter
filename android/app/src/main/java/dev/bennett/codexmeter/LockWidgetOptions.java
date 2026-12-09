@@ -1,12 +1,10 @@
 package dev.bennett.codexmeter;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class LockWidgetOptions {
     public final String metricMode;
     public final boolean showCountdown;
     public final boolean showResetAction;
     public final boolean showResetCredits;
-    /** Ordered CSV of {@link WidgetMeters} keys; empty means migrate from {@link #metricMode}. */
     public final String visibleMeters;
 
     public LockWidgetOptions(String metricMode, boolean showResetCredits, boolean showResetAction, boolean showCountdown) {

@@ -15,11 +15,6 @@ using WinRT.Interop;
 
 namespace CodexMeter.App.Services;
 
-/// <summary>
-/// The compact panel a click on the tray icon opens, like Windows' own quick settings: every
-/// connected service's windows at a glance on acrylic, a refresh button, and a way into the app.
-/// It sits above the notification area and closes as soon as you click elsewhere.
-/// </summary>
 public sealed class TrayFlyout : IDisposable
 {
     private const double Width = 360;
@@ -40,12 +35,10 @@ public sealed class TrayFlyout : IDisposable
         state.ProviderChanged += _ => { if (visible) Build(); };
     }
 
-    /// <summary>The provider the tray icon is showing, marked in the panel.</summary>
     public UsageProvider? LiveProvider { get; set; }
 
     public IntPtr Handle => window is null ? IntPtr.Zero : WindowNative.GetWindowHandle(window);
 
-    /// <summary>Opens the panel, or closes it when it's open (or was closed by this same click).</summary>
     public void Toggle()
     {
         if (visible)
@@ -53,7 +46,6 @@ public sealed class TrayFlyout : IDisposable
             Hide();
             return;
         }
-        // The click that hid the panel by taking focus away shouldn't reopen it.
         if (DateTimeOffset.UtcNow - hiddenAt < TimeSpan.FromMilliseconds(300)) return;
         Show();
     }
@@ -66,14 +58,12 @@ public sealed class TrayFlyout : IDisposable
         GetCursorPos(out var cursor);
         var point = anchor ?? new PointInt32(cursor.X, cursor.Y);
         var area = DisplayArea.GetFromPoint(point, DisplayAreaFallback.Nearest);
-        // Move onto that display first so the DPI read below is the display's.
         w.AppWindow.Move(new PointInt32(area.WorkArea.X, area.WorkArea.Y));
         var scale = GetDpiForWindow(Handle) / 96.0;
         var work = area.WorkArea;
         var width = (int)(Width * scale);
         var height = (int)Math.Min(EstimatedHeight() * scale, work.Height - 24 * scale);
         var margin = (int)(12 * scale);
-        // Against the edge nearest the taskbar: bottom-right for the usual layout.
         var x = point.X >= work.X + work.Width / 2 ? work.X + work.Width - width - margin : work.X + margin;
         var y = point.Y >= work.Y + work.Height / 2 ? work.Y + work.Height - height - margin : work.Y + margin;
         w.AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
@@ -106,9 +96,8 @@ public sealed class TrayFlyout : IDisposable
             presenter.IsAlwaysOnTop = true;
             presenter.SetBorderAndTitleBar(true, false);
         }
-        // Rounded like the system's flyouts.
-        var round = 2; // DWMWCP_ROUND
-        DwmSetWindowAttribute(Handle, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, ref round, sizeof(int));
+        var round = 2;
+        DwmSetWindowAttribute(Handle, 33 , ref round, sizeof(int));
         window.Activated += (_, args) =>
         {
             if (args.WindowActivationState == WindowActivationState.Deactivated) Hide();
@@ -137,7 +126,7 @@ public sealed class TrayFlyout : IDisposable
 
     private double EstimatedHeight()
     {
-        var height = 64.0 + 56; // header and footer
+        var height = 64.0 + 56;
         var shown = Shown;
         if (shown.Count == 0) return height + 80;
         foreach (var entry in shown) height += 44 + 30 * Math.Max(1, WindowsOf(entry.Usage).Count()) + 8;

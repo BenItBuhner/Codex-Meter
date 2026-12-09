@@ -16,10 +16,6 @@ using Windows.Storage.Streams;
 
 namespace CodexMeter.App.Services;
 
-/// <summary>
-/// <c>--screenshots DIR</c>: walks every page in light and dark with demo data, saves a PNG of the
-/// real window (title bar and Mica included) for each, then exits. Used by CI to show the app.
-/// </summary>
 public sealed class ScreenshotRunner(MainWindow window, AppState state, string directory)
 {
     public async Task<int> RunAsync()
@@ -53,7 +49,6 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
                 failures += await CaptureAsync(File(page)) ? 0 : 1;
             }
 
-            // What's new after a big update, over the whole window.
             window.ShowWhatsNew();
             await Task.Delay(1200);
             if (window.WhatsNewPage is null)
@@ -65,27 +60,19 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
             window.CloseWhatsNew();
             await Task.Delay(400);
 
-            // The dashboard's title bar with the pointer over Close, so the caption buttons can be
-            // checked against the bar and the page header (Refresh, Edit dashboard) below them.
             window.Navigate(firstProvider);
             await Task.Delay(1000);
             failures += await CaptureCaptionHoverAsync(File("caption-hover"));
 
-            // The usage history chart and the plan's estimated value, scrolled into view.
             failures += await CaptureScrolledAsync(firstProvider, "HistoryCard", File("history"));
             if (state.EnabledProviders.Any(p => p.Id == "claude_code"))
                 failures += await CaptureScrolledAsync("claude_code", "ValueEstimateCard", File("claude-value"));
 
-            // Settings → While using AI apps, with Grok Bot pointed at Grok Build as a user would, scrolled so
-            // that row and Add an app are in view.
             state.Settings.Update(s => AppMappings.Set(s, "Grok Bot", UsageProvider.GrokBuild));
-            // Only apps for signed-in services are listed, so scroll to Grok Bot (now Grok Build) itself.
             failures += await CaptureScrolledAsync("settings", "LiveApp_grokbot", File("ai-apps"));
-            // Edit dashboard below needs a dashboard in front again.
             window.Navigate(firstProvider);
             await Task.Delay(1000);
 
-            // Dialogs: Add account, Edit dashboard and a device-code sign-in.
             failures += await CaptureDialogAsync(File("add-account"), opened => window.AddAccountAsync(opened));
             failures += await CaptureDialogAsync(File("edit-dashboard"), opened => window.EditDashboardAsync(opened));
             if (state.Entries.FirstOrDefault(e => !e.SignedIn && e.Provider.SignIn == SignInStyle.DeviceCode)?.Provider is { } device
@@ -98,7 +85,6 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
                 await signIn;
             }
 
-            // Settings pages at several window widths, so a column that stops fitting or centring shows up.
             foreach (var width in new[] { 1920, 1600, 1440, 1180, 900, 700 })
             {
                 FitWindow(width, 820);
@@ -110,7 +96,6 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
                     failures += await CaptureAsync(File($"{page}-w{width}")) ? 0 : 1;
                 }
             }
-            // And the same page after the window shrinks under it (wide, then narrower without navigating).
             foreach (var page in new[] { "accounts", "settings" })
             {
                 window.Navigate(page);
@@ -126,7 +111,6 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
                 failures += await CaptureAsync(File($"{page}-grown")) ? 0 : 1;
             }
 
-            // Narrow window: the pane collapses behind the title bar's menu button and cards stack.
             FitWindow(560, 820);
             window.Navigate(firstProvider);
             await Task.Delay(1200);
@@ -138,16 +122,11 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
         return failures == 0 && layoutFailures == 0 ? 0 : 4;
     }
 
-    /// <summary>
-    /// Fails the run when the page's column is wider than its scroller or not centred in it, the way
-    /// Providers was when the window was wider than the column's maximum width.
-    /// </summary>
     private void LogLayout(string label)
     {
         if (window.CurrentScrollViewer is not { Content: Panel { Children: [FrameworkElement body, ..] } } scroller) return;
         var left = body.TransformToVisual(scroller).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
         var right = scroller.ActualWidth - left - body.ActualWidth;
-        // And the column's right edge against the window's, in case the whole page is laid out too wide.
         var root = (FrameworkElement)window.Content;
         var windowRight = root.ActualWidth - body.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(body.ActualWidth, 0)).X;
         App.Log($"Layout {label}: window {root.ActualWidth:0}, scroller {scroller.ActualWidth:0}, viewport {scroller.ViewportWidth:0}, extent {scroller.ExtentWidth:0}, column {body.ActualWidth:0} at {left:0} (right gap {right:0}, to window edge {windowRight:0})");
@@ -170,7 +149,6 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
         return ok ? 0 : 1;
     }
 
-    /// <summary>Opens a page, scrolls an element to the top and captures it; nothing when the page hasn't got one.</summary>
     private async Task<int> CaptureScrolledAsync(string page, string automationId, string file)
     {
         window.Navigate(page);
@@ -239,7 +217,6 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
         {
             App.Log($"Screen capture of {file} failed: {error.Message}");
         }
-        // Fallback when there is no visible desktop (e.g. a locked session): render the XAML tree.
         try
         {
             await RenderXamlAsync(path);
@@ -295,7 +272,6 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
         await stream.AsStreamForRead().CopyToAsync(file);
     }
 
-    /// <summary>The tray flyout, opened above the notification area as a click would.</summary>
     private async Task<int> CaptureFlyoutAsync(string file)
     {
         var flyout = new TrayFlyout(state, _ => { }, () => { }) { LiveProvider = state.EnabledProviders.FirstOrDefault() };
@@ -314,10 +290,6 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
         }
     }
 
-    /// <summary>
-    /// A sheet of the live tray icon: ring and number styles for a healthy, low, critical and used-up
-    /// window, at 16, 24 and 32px on a dark and a light taskbar, then the same sheet at 4x.
-    /// </summary>
     private void SaveTrayIcons()
     {
         var now = DateTimeOffset.UtcNow;

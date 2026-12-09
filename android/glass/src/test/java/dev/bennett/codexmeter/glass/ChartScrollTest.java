@@ -9,10 +9,6 @@ import org.jetbrains.skia.Image;
 import org.junit.Assert;
 import org.junit.Test;
 
-/**
- * The Usage history chart reads out a moment under a finger that moves sideways. A vertical drag
- * that starts on it scrolls the page exactly as one that starts beside it.
- */
 public class ChartScrollTest {
     private static final double W = 393;
     private static final double H = 852;

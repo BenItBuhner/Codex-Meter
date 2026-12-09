@@ -5,7 +5,6 @@ using CodexMeter.Core.Services;
 
 namespace CodexMeter.Linux.Services;
 
-/// <summary>Where Codex Meter keeps its files, following the XDG base directory spec.</summary>
 public static class AppPaths
 {
     public const string AppId = "io.github.benitbuhner.CodexMeter";
@@ -18,13 +17,10 @@ public static class AppPaths
             "codex-meter");
     }
 
-    /// <summary>Credentials and the key fallback: <c>~/.local/share/codex-meter</c>.</summary>
     public static string DataDirectory { get; } = Xdg("XDG_DATA_HOME", ".local/share");
 
-    /// <summary>Settings: <c>~/.config/codex-meter</c>.</summary>
     public static string ConfigDirectory { get; } = Xdg("XDG_CONFIG_HOME", ".config");
 
-    /// <summary>Cached usage and the log: <c>~/.cache/codex-meter</c>.</summary>
     public static string CacheDirectory { get; } = Xdg("XDG_CACHE_HOME", ".cache");
 
     public static string AutostartDirectory
@@ -37,7 +33,6 @@ public static class AppPaths
         }
     }
 
-    /// <summary>Creates a folder only this user can read (0700).</summary>
     public static void EnsurePrivate(string directory)
     {
         Directory.CreateDirectory(directory);
@@ -48,7 +43,6 @@ public static class AppPaths
 
 public static class AppLog
 {
-    /// <summary>The opt-in diagnostic log; messages go there too while it is on.</summary>
     public static DiagnosticLog? Diagnostics { get; set; }
 
     public static void Write(string message)
@@ -67,14 +61,8 @@ public static class AppLog
     }
 }
 
-/// <summary>Where the token encryption key lives.</summary>
 public enum KeyLocation { Keyring, PrivateFile }
 
-/// <summary>
-/// Encrypts token files with AES-256-GCM. The key is a random 256-bit value kept in the desktop's
-/// login keyring (Secret Service: GNOME Keyring, KWallet, KeePassXC…). Without a keyring the key
-/// falls back to a file only this user can read, next to the tokens.
-/// </summary>
 public sealed class AesKeyProtector : IDataProtector
 {
     private static readonly byte[] Magic = "CMK1"u8.ToArray();
@@ -91,7 +79,6 @@ public sealed class AesKeyProtector : IDataProtector
 
     public KeyLocation Location { get; }
 
-    /// <summary>Loads (or creates) the key: the keyring first, then the private file.</summary>
     public static AesKeyProtector Open(string dataDirectory)
     {
         try
@@ -99,7 +86,6 @@ public sealed class AesKeyProtector : IDataProtector
             if (SecretService.Lookup() is { } stored && TryDecode(stored) is { } existing)
                 return new AesKeyProtector(existing, KeyLocation.Keyring);
             var path = Path.Combine(dataDirectory, "token-key");
-            // A key that was already in the private file moves into the keyring once one appears.
             var fresh = ReadKeyFile(path) ?? RandomNumberGenerator.GetBytes(32);
             if (SecretService.Store(Convert.ToBase64String(fresh)))
             {
@@ -167,10 +153,6 @@ public sealed class AesKeyProtector : IDataProtector
     }
 }
 
-/// <summary>
-/// The token key in the Secret Service through libsecret. Uses the non-variadic <c>…v_sync</c>
-/// calls with a GHashTable of attributes, so no varargs cross the P/Invoke boundary.
-/// </summary>
 internal static partial class SecretService
 {
     private const string LibSecret = "libsecret-1.so.0";
@@ -178,8 +160,6 @@ internal static partial class SecretService
     private const string SchemaName = AppPaths.AppId + ".TokenKey";
     private const string Label = "Codex Meter token encryption key";
 
-    // SecretSchema on 64-bit Linux: name (8), flags (4 + 4 padding), 32 attributes of
-    // { name pointer (8), type (4 + 4 padding) }, reserved int (4 + 4), then 7 reserved pointers.
     private const int SchemaSize = 16 + 32 * 16 + 8 + 7 * 8;
     private const int AttributesOffset = 16;
 
@@ -217,9 +197,9 @@ internal static partial class SecretService
         {
             unsafe { new Span<byte>((void*)schema, SchemaSize).Clear(); }
             Marshal.WriteIntPtr(schema, 0, name);
-            Marshal.WriteInt32(schema, 8, 0); // SECRET_SCHEMA_NONE
+            Marshal.WriteInt32(schema, 8, 0);
             Marshal.WriteIntPtr(schema, AttributesOffset, attribute);
-            Marshal.WriteInt32(schema, AttributesOffset + 8, 0); // SECRET_SCHEMA_ATTRIBUTE_STRING
+            Marshal.WriteInt32(schema, AttributesOffset + 8, 0);
             var glib = NativeLibrary.Load(LibGlib);
             table = HashTableNew(NativeLibrary.GetExport(glib, "g_str_hash"), NativeLibrary.GetExport(glib, "g_str_equal"));
             HashTableInsert(table, attribute, value);
@@ -235,7 +215,6 @@ internal static partial class SecretService
         }
     }
 
-    /// <summary>The stored key, or null when there is none or no keyring answers.</summary>
     public static string? Lookup() => WithSchema((schema, table) =>
     {
         var result = LookupV(schema, table, IntPtr.Zero, out var error);
@@ -267,14 +246,12 @@ internal static partial class SecretService
     });
 }
 
-/// <summary>"Start when you log in" through an XDG autostart entry (no root needed).</summary>
 public static class Autostart
 {
     public static string EntryPath => Path.Combine(AppPaths.AutostartDirectory, AppPaths.AppId + ".desktop");
 
     public static bool IsEnabled => File.Exists(EntryPath);
 
-    /// <summary>The command that starts this copy: the AppImage itself when running from one.</summary>
     public static string LaunchCommand
     {
         get
@@ -317,14 +294,12 @@ public static class Autostart
 
 public static class Browser
 {
-    /// <summary>Variables the AppImage sets for its bundled GTK; other programs must not inherit them.</summary>
     private static readonly string[] AppImageVariables =
     [
         "LD_LIBRARY_PATH", "GTK_DATA_PREFIX", "GTK_EXE_PREFIX", "GTK_PATH", "GTK_THEME", "GDK_BACKEND",
         "GSETTINGS_SCHEMA_DIR", "GI_TYPELIB_PATH", "GDK_PIXBUF_MODULE_FILE", "GIO_MODULE_DIR",
     ];
 
-    /// <summary>Opens a web page or folder with the desktop's default handler.</summary>
     public static Task OpenAsync(Uri url)
     {
         var appDir = Environment.GetEnvironmentVariable("CODEX_METER_APPDIR");
@@ -341,7 +316,6 @@ public static class Browser
         return Task.CompletedTask;
     }
 
-    /// <summary>xdg-open with the AppImage's library and GTK variables removed, so the browser uses its own.</summary>
     private static bool OpenOutsideAppImage(Uri url, string? appDir)
     {
         try

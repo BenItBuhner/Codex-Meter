@@ -17,10 +17,8 @@ public class PlanPricingTests
     {
         var snapshot = Snapshot("Pro", new UsageWindow(20, 18000), new UsageWindow(40, 604800));
         var pricing = PlanPricing.ForProvider("claude_code", snapshot)!;
-        // Dollar figures are checked against the shared fixture in FixtureParityTests; this is routing.
         Assert.Equal("Claude Pro · $20/month", pricing.Title);
         Assert.Contains(pricing.SummaryRows(snapshot), row => row.Label.StartsWith("All on ", StringComparison.Ordinal));
-        // The same badge on Codex is ChatGPT Pro 200.
         Assert.Equal("Pro 200", PlanPricing.ForProvider("codex", snapshot)!.PlanLabel);
         Assert.Null(PlanPricing.ForClaudePlan("Team"));
     }
@@ -41,7 +39,7 @@ public class PlanPricingTests
         Assert.Equal(20, snapshot.IncludedValueUsd);
         var pricing = PlanPricing.ForProvider("cursor", snapshot)!;
         Assert.True(pricing.Reported);
-        Assert.Equal(80, pricing.MonthlyValueUsd); // a weekly pool, four weeks a month
+        Assert.Equal(80, pricing.MonthlyValueUsd);
         Assert.Equal(("Included usage", "$20/week"), pricing.SummaryRows(snapshot)[0]);
     }
 
@@ -133,11 +131,11 @@ public class PriorityAndModelsTests
     public void ListsWhatNeedsAttention()
     {
         var codex = new UsageSnapshot("plus", true, false,
-            new UsageWindow(90, 18000, 0, Now.AddHours(1)),          // 10% left: watch
-            new UsageWindow(100, 604800, 0, Now.AddDays(2)),         // used up
+            new UsageWindow(90, 18000, 0, Now.AddHours(1)),
+            new UsageWindow(100, 604800, 0, Now.AddDays(2)),
             null, null, null, null, null, Now);
         var cursor = new UsageSnapshot("Pro", true, false, null, null,
-            new UsageWindow(40, 2592000, 0, Now.AddDays(2)), null, null, null, null, Now); // renews in 2 days
+            new UsageWindow(40, 2592000, 0, Now.AddDays(2)), null, null, null, null, Now);
         var credits = new ResetCreditsSnapshot(1, [new RateLimitResetCredit("c1", "full", "available", Now.AddDays(-20), Now.AddDays(1))], Now);
         var report = PriorityReport.Build([(UsageProvider.Codex, codex, credits), (UsageProvider.GrokBuild, cursor, null)], [], Now);
         Assert.Equal("Codex 5-hour", Assert.Single(report.Watch).Title);
@@ -156,14 +154,13 @@ public class PriorityAndModelsTests
     {
         var state = new ModelDiscoveryState();
         (state, var confirmed) = ModelDiscovery.Observe(state, Catalog(("anthropic/old", Now.AddYears(-1))), Now);
-        Assert.Empty(confirmed); // baseline
+        Assert.Empty(confirmed);
         var catalog = Catalog(("anthropic/claude-fable-6", Now.AddDays(-1)), ("openai/gpt-6", Now.AddDays(-1)),
             ("anthropic/claude-fable-6:free", Now.AddDays(-1)), ("anthropic/claude-relisted", Now.AddYears(-2)));
         (state, confirmed) = ModelDiscovery.Observe(state, catalog, Now.AddHours(12));
-        Assert.Empty(confirmed); // first sighting
+        Assert.Empty(confirmed);
         (state, confirmed) = ModelDiscovery.Observe(state, catalog, Now.AddHours(24));
         Assert.Equal(["anthropic/claude-fable-6", "openai/gpt-6"], confirmed.Select(m => m.Id).Order());
-        // A partial response changes nothing.
         Assert.Same(state, ModelDiscovery.Observe(state, [("x/y", "y", Now)], Now.AddHours(36)).State);
 
         var items = ModelDiscovery.Items(state, [UsageProvider.ClaudeCode, UsageProvider.GrokBuild], Now.AddHours(25));

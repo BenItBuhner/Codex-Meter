@@ -4,12 +4,6 @@ using Xunit;
 
 namespace CodexMeter.App.UITests;
 
-/// <summary>
-/// Several accounts per provider, driven like a person would: the dashboard's account button, its
-/// menu, Add account, switching back, then Providers' account list and Sign out of one account.
-/// With CODEXMETER_WALKTHROUGH set to a folder, it slows down and saves a screenshot per step
-/// (CI records the screen around it for the walk-through video).
-/// </summary>
 public class AccountTests
 {
     private static readonly string? Shots = Environment.GetEnvironmentVariable("CODEXMETER_WALKTHROUGH");
@@ -28,15 +22,10 @@ public class AccountTests
 
     private static void Press(AutomationElement element)
     {
-        // A real click, so the walk-through shows the pointer; Invoke when the element has no clickable point.
         try { element.Click(moveMouse: true); }
         catch (FlaUI.Core.Exceptions.NoClickablePointException) { element.AsButton().Invoke(); }
     }
 
-    /// <summary>
-    /// A menu item: hovers first so the flyout has finished opening, clicks, and invokes it through
-    /// UI Automation if the menu is still open (a click during the open animation can be dropped).
-    /// </summary>
     private static void PressMenuItem(AutomationElement item)
     {
         try { item.Click(moveMouse: true); } catch (FlaUI.Core.Exceptions.NoClickablePointException) { }
@@ -48,14 +37,13 @@ public class AccountTests
             else if (item.Patterns.Toggle.TryGetPattern(out var toggle)) toggle.Toggle();
             else if (item.Patterns.SelectionItem.TryGetPattern(out var select)) select.Select();
         }
-        catch (Exception) { /* The menu closed: the click landed. */ }
+        catch (Exception) {  }
     }
 
     private static void Expand(AutomationElement element)
     {
         if (element.Patterns.ExpandCollapse.TryGetPattern(out var pattern)) pattern.Expand();
         else element.Click();
-        // The rows slide in; a click before they settle lands where a row was a moment ago.
         Thread.Sleep(700);
     }
 
@@ -88,12 +76,10 @@ public class AccountTests
         Shot(app, "providers-expanded");
         Press(app.Find("ShowAccount_claude_code_1"));
         app.WaitUntil(() => app.Find("ShowAccount_claude_code_1").AsRadioButton().IsChecked == true, "The work account's radio button didn't stay chosen.");
-        // The radio checks at once; the switch itself finishes a moment later and the list shows it.
         app.WaitUntil(() => app.TextOf("SignOut_claude_code") == "Sign out of alex@work.example", "The work account never became the shown one.");
-        Thread.Sleep(800); // The new account's refresh lands right after; let the page settle as a person would.
+        Thread.Sleep(800);
         Shot(app, "providers-switched-to-work");
 
-        // Sign out of the shown (work) account: the personal one takes its place and Claude Code stays.
         Press(app.Find("SignOut_claude_code"));
         app.WaitUntil(() => app.TryFind("PrimaryButton", TimeSpan.FromMilliseconds(300)) is not null, "The sign-out dialog never opened.");
         Shot(app, "sign-out-dialog");

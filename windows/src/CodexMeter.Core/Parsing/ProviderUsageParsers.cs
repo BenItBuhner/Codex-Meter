@@ -6,18 +6,6 @@ using CodexMeter.Core.Models;
 
 namespace CodexMeter.Core.Parsing;
 
-/// <summary>
-/// Turns each added provider's usage response into a <see cref="UsageSnapshot"/>. A line-for-line
-/// port of Android's and iOS's <c>ProviderUsageParsers</c>, so every app reads the same windows
-/// from the same body. Synthetic and v0 document their routes; Chutes publishes its API source;
-/// the rest follow the providers' own CLIs and editors and open-source trackers (CodexBar,
-/// OpenClaw). Every reader is defensive: a missing field leaves a window out rather than failing
-/// the whole refresh.
-///
-/// Windows land in the snapshot by length: up to a day is the short window (<c>FiveHour</c>,
-/// labelled on the dashboard by its real length), about a week is <c>Weekly</c>, about a month
-/// is <c>Monthly</c>, and anything else becomes an additional limit.
-/// </summary>
 public static class ProviderUsageParsers
 {
     public const long Hour = 3_600;
@@ -25,9 +13,6 @@ public static class ProviderUsageParsers
     public const long Week = 604_800;
     public const long Month = 2_592_000;
 
-    // ------------------------------------------------------------------ Shared building blocks
-
-    /// <summary>Collects windows while a response is read, then builds the snapshot.</summary>
     internal sealed class Builder(DateTimeOffset now)
     {
         public DateTimeOffset Now { get; } = now;
@@ -38,7 +23,6 @@ public static class ProviderUsageParsers
         public List<UsageLimit> Extras { get; } = [];
         public UsageCredits? Credits;
 
-        /// <summary>Places a window by its length; the first window of each length wins.</summary>
         public void Add(string name, UsageWindow? window)
         {
             if (window is null) return;
@@ -67,7 +51,6 @@ public static class ProviderUsageParsers
         }
     }
 
-    /// <summary>A window from percent used (0–100), its length, and when it resets (epoch seconds).</summary>
     internal static UsageWindow? MakeWindow(double usedPercent, long windowSeconds, long resetAt, DateTimeOffset now)
     {
         if (double.IsNaN(usedPercent)) return null;
@@ -77,7 +60,6 @@ public static class ProviderUsageParsers
             resetAt > 0 ? DateTimeOffset.FromUnixTimeSeconds(resetAt) : null);
     }
 
-    /// <summary>Percent used from a limit and either how much is used or how much remains.</summary>
     internal static double PercentUsed(double limit, double used, double remaining)
     {
         if (double.IsNaN(limit) || limit <= 0) return double.NaN;
@@ -86,10 +68,6 @@ public static class ProviderUsageParsers
         return double.NaN;
     }
 
-    /// <summary>
-    /// Epoch seconds from a timestamp in any shape these APIs use: seconds, milliseconds,
-    /// microseconds, ISO-8601 instants or offsets, or a bare date. Returns 0 when unreadable.
-    /// </summary>
     public static long EpochSeconds(JsonNode? value)
     {
         if (value is not JsonValue v) return 0;
@@ -117,8 +95,6 @@ public static class ProviderUsageParsers
         if (text.Length == 0 || text == "null") return 0;
         if (NumericText.IsMatch(text))
             return EpochSeconds(double.Parse(text, CultureInfo.InvariantCulture));
-        // A time with no zone (Chutes' naive timestamps) is read as UTC with its time of day,
-        // not cut back to midnight.
         if (text.Length > 10 && text.Contains('T')
             && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var instant))
             return instant.ToUnixTimeSeconds();
@@ -141,7 +117,6 @@ public static class ProviderUsageParsers
                     if (!double.IsNaN(parsed)) return parsed;
                     break;
                 case JsonObject inner:
-                    // Grok wraps amounts as {"val": "123"}.
                     var nested = Number(inner, "val", "value", "amount");
                     if (!double.IsNaN(nested)) return nested;
                     break;
@@ -166,7 +141,6 @@ public static class ProviderUsageParsers
     internal static string Str(JsonObject? o, params string[] keys) =>
         First(o, keys) is { } node ? ProviderJson.Text(node).Trim() : "";
 
-    /// <summary>The nested object along <paramref name="path"/>, or null.</summary>
     internal static JsonObject? Path(JsonObject? root, params string[] path)
     {
         var current = root;
@@ -197,7 +171,6 @@ public static class ProviderUsageParsers
         return slug.Length == 0 ? "limit" : slug;
     }
 
-    /// <summary>Length of a window from a start and end in any timestamp shape, or <paramref name="fallback"/>.</summary>
     internal static long Span(JsonNode? start, JsonNode? end, long fallback)
     {
         var from = EpochSeconds(start);
@@ -205,17 +178,10 @@ public static class ProviderUsageParsers
         return from > 0 && to > from ? to - from : fallback;
     }
 
-    /// <summary>
-    /// A field named a ratio (<c>used_ratio</c>, <c>usedRatio</c>) is always a fraction of the
-    /// limit, so 1.2 is 120% (over the limit), never 1.2%.
-    /// </summary>
     internal static double RatioPercent(double ratio) => ratio * 100;
-
-    // ------------------------------------------------------------------ GitHub Copilot
 
     private static readonly string[] CopilotMain = ["premium_interactions", "chat", "completions"];
 
-    /// <summary><c>api.github.com/copilot_internal/user</c>. Premium requests are the monthly window.</summary>
     public static UsageSnapshot Copilot(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -232,12 +198,9 @@ public static class ProviderUsageParsers
             foreach (var key in quotas.Select(p => p.Key).Where(k => !CopilotMain.Contains(k)).ToList())
                 output.Extra(CopilotName(key), CopilotQuota(ProviderJson.Obj(quotas, key), reset, now));
         }
-        // Token-based billing (Copilot Business since 2026) and unlimited seats have no metered
-        // window; show the plan as unlimited instead of failing the refresh.
         var quotaRows = ProviderJson.Obj(root, "quota_snapshots");
         var unlimited = ProviderJson.Bool(root, "token_based_billing", false)
             || new[] { "premium_interactions", "chat" }.Any(k => ProviderJson.Bool(ProviderJson.Obj(quotaRows, k), "unlimited", false));
-        // Free accounts report counts instead of snapshots.
         if (ProviderJson.Obj(root, "monthly_quotas") is { } monthly && ProviderJson.Obj(root, "limited_user_quotas") is { } left)
         {
             foreach (var key in new[] { "chat", "completions" })
@@ -256,7 +219,6 @@ public static class ProviderUsageParsers
         if (quota is null || ProviderJson.Bool(quota, "unlimited", false)) return null;
         var entitlement = Number(quota, "entitlement");
         var remaining = Number(quota, "remaining");
-        // Placeholder rows for features the plan doesn't include.
         if (entitlement == 0 && remaining == 0) return null;
         var percentRemaining = Number(quota, "percent_remaining");
         var used = !double.IsNaN(percentRemaining) ? 100 - percentRemaining : PercentUsed(entitlement, double.NaN, remaining);
@@ -283,9 +245,6 @@ public static class ProviderUsageParsers
         return TitleCase(value);
     }
 
-    // ------------------------------------------------------------------ Kimi Code
-
-    /// <summary><c>api.kimi.com/coding/v1/usages</c>: 5-hour and weekly limits, as the Kimi CLI shows.</summary>
     public static UsageSnapshot Kimi(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -309,7 +268,6 @@ public static class ProviderUsageParsers
             KimiRatio(output, ProviderJson.Obj(usages, "limit_7d"), Week);
             KimiRatio(output, ProviderJson.Obj(usages, "limit_month_total"), Month);
         }
-        // The top-level "usage" block is the weekly quota the Kimi CLI's /usage shows first.
         if (ProviderJson.Obj(root, "usage") is { } usage && output.Weekly is null)
         {
             var used = PercentUsed(Number(usage, "limit"), Number(usage, "used"), Number(usage, "remaining"));
@@ -352,9 +310,6 @@ public static class ProviderUsageParsers
         _ => TitleCase(Regex.Replace(level ?? "", "(?i)^level_", "")),
     };
 
-    // ------------------------------------------------------------------ Factory (Droid)
-
-    /// <summary><c>api.factory.ai/api/billing/limits</c>: standard and core token limits.</summary>
     public static UsageSnapshot Factory(string body, string? plan, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -392,14 +347,12 @@ public static class ProviderUsageParsers
             var remaining = Number(entry, "secondsRemaining");
             if (!double.IsNaN(remaining)) reset = nowSeconds + (long)remaining;
         }
-        // A window that already ended has reset; Factory keeps the old percent until next use.
         if (reset > 0 && reset <= nowSeconds) used = 0;
         var window = MakeWindow(used, seconds, reset, now);
         if (prefix.Length == 0) output.Add(DurationName(seconds) + " limit", window);
         else output.Extra(prefix + DurationName(seconds).ToLowerInvariant() + " limit", window);
     }
 
-    /// <summary>Older <c>app.factory.ai/api/organization/subscription/usage</c> token allowance.</summary>
     private static void FactorySubscription(Builder output, JsonObject root, DateTimeOffset now)
     {
         if (ProviderJson.Obj(root, "usage") is not { } usage) return;
@@ -417,7 +370,6 @@ public static class ProviderUsageParsers
         }
     }
 
-    /// <summary>Plan name from <c>app.factory.ai/api/app/auth/me</c>.</summary>
     public static string FactoryPlan(string body)
     {
         var root = ProviderJson.Object(body);
@@ -436,9 +388,6 @@ public static class ProviderUsageParsers
         return email.Contains('@') ? email : "";
     }
 
-    // ------------------------------------------------------------------ Grok (xAI)
-
-    /// <summary><c>cli-chat-proxy.grok.com/v1/billing?format=credits</c>: credits for the billing period.</summary>
     public static UsageSnapshot Grok(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -450,11 +399,9 @@ public static class ProviderUsageParsers
         var end = period is not null ? First(period, "end", "endTime") : First(config, "billingPeriodEnd");
         var seconds = Span(start, end, Month);
         var reset = EpochSeconds(end);
-        // Both fields are percentage points (CodexBar's GrokCreditsProxyFetcher), so 0.5 is 0.5%.
         var percent = Number(config, "creditUsagePercent", "usagePercent");
         if (double.IsNaN(percent))
         {
-            // Pay-as-you-go accounts report spend against their on-demand cap instead.
             var cap = Number(config, "onDemandCap");
             var spent = Number(config, "onDemandUsed");
             if (!double.IsNaN(cap) && cap > 0 && !double.IsNaN(spent)) percent = spent / cap * 100;
@@ -487,15 +434,6 @@ public static class ProviderUsageParsers
         return TitleCase(Regex.Replace(value, "^SUBSCRIPTION_TIER_", ""));
     }
 
-    // ------------------------------------------------------------------ Antigravity (Google)
-
-    /// <summary>
-    /// Antigravity usage from any of Cloud Code's three quota replies:
-    /// <c>retrieveUserQuotaSummary</c> (<c>groups[].buckets[]</c> with <c>remaining</c>),
-    /// <c>fetchAvailableModels</c> (<c>models.&lt;id&gt;.quotaInfo</c>) or <c>retrieveUserQuota</c>
-    /// (<c>buckets[]</c> per model). Gemini is the main pair of windows; Claude and GPT become one
-    /// additional limit. A bucket with no fraction, or a disabled one, is unknown. Mirrors Android.
-    /// </summary>
     public static UsageSnapshot Antigravity(string body, string? plan, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -537,7 +475,6 @@ public static class ProviderUsageParsers
         }
         else
         {
-            // Per-model quotas: each family shows its most used model.
             var rows = new List<(string Name, double Fraction, JsonNode? Reset)>();
             if (ProviderJson.Obj(root, "models") is { } models)
             {
@@ -560,7 +497,6 @@ public static class ProviderUsageParsers
             if (gemini is { } g) output.ShortWindow = MakeWindow((1 - g.Fraction) * 100, 5 * Hour, EpochSeconds(g.Reset), now);
             if (third is { } t) thirdShort = MakeWindow((1 - t.Fraction) * 100, 5 * Hour, EpochSeconds(t.Reset), now);
         }
-        // Claude and GPT get a card per window, so 5-hour and weekly can be picked separately.
         if (thirdWeekly is not null)
         {
             var reached = thirdWeekly.UsedPercent >= 100;
@@ -577,11 +513,6 @@ public static class ProviderUsageParsers
     public const string AntigravityThirdShort = "third_party";
     public const string AntigravityThirdWeekly = "third_party_weekly";
 
-    /// <summary>
-    /// Fills in Gemini's windows when the quota summary left them out: Cloud Code's daily host drops the Gemini
-    /// group for clients it considers outdated, while its per-model catalog still carries Gemini's live numbers.
-    /// The summary's own limits are kept.
-    /// </summary>
     public static UsageSnapshot AntigravityMerge(UsageSnapshot? summary, UsageSnapshot models)
     {
         if (summary is null) return models;
@@ -591,12 +522,10 @@ public static class ProviderUsageParsers
         return summary with { FiveHour = models.FiveHour, Weekly = models.Weekly, Allowed = !reached, LimitReached = reached };
     }
 
-    /// <summary>"gemini", "third" (Claude, GPT and other partner models) or "" for anything else.</summary>
     private static string AntigravityFamily(string name)
     {
         var value = name.ToLowerInvariant();
         if (value.Contains("claude") || value.Contains("gpt") || value.StartsWith("3p", StringComparison.Ordinal) || value.Contains("third")) return "third";
-        // A versioned family such as "Gemini 4 Argon" is a separate quota with its own name.
         return value.Contains("gemini") && !value.Contains("argon") ? "gemini" : "";
     }
 
@@ -606,7 +535,6 @@ public static class ProviderUsageParsers
         return value.Contains("week") || value.Contains("7d") || value.Contains("7-day");
     }
 
-    /// <summary><c>remaining</c> is <c>{remainingFraction}</c> or a oneof <c>{case, value}</c>.</summary>
     private static double AntigravityFraction(JsonObject bucket)
     {
         var fraction = Number(bucket, "remainingFraction", "remaining_fraction");
@@ -617,7 +545,6 @@ public static class ProviderUsageParsers
         return Str(remaining, "case") == "remainingFraction" ? Number(remaining, "value") : double.NaN;
     }
 
-    /// <summary>True when the account's OAuth client can't read consumer quota (sign in again).</summary>
     public static bool AntigravityClientRejected(string body)
     {
         var root = ProviderJson.Object(body);
@@ -626,18 +553,15 @@ public static class ProviderUsageParsers
             .Any(tier => Str(tier, "reasonCode") == "GOOGLE_TOS_NOT_SUPPORTED_BY_CLIENT");
     }
 
-    /// <summary>Google Cloud project the account's Code Assist quota is billed to, when given.</summary>
     public static string AntigravityProject(string body)
     {
         var root = ProviderJson.Object(body);
-        // onboardUser wraps its answer in "response".
         if (!ProviderJson.Has(root, "cloudaicompanionProject") && ProviderJson.Obj(root, "response") is { } inner) root = inner;
         var project = ProviderJson.Get(root, "cloudaicompanionProject");
         if (ProviderJson.IsNull(project)) return "";
         return project is JsonObject o ? Str(o, "id", "projectId", "name") : ProviderJson.Text(project).Trim();
     }
 
-    /// <summary>The tier to onboard an account that has no Code Assist project yet.</summary>
     public static string AntigravityOnboardTier(string body)
     {
         var root = ProviderJson.Object(body);
@@ -649,7 +573,6 @@ public static class ProviderUsageParsers
         return paid.Length > 0 ? paid : Str(ProviderJson.Obj(root, "currentTier"), "id");
     }
 
-    /// <summary>Plan from <c>v1internal:loadCodeAssist</c>.</summary>
     public static string AntigravityPlan(string body)
     {
         var root = ProviderJson.Object(body);
@@ -663,9 +586,6 @@ public static class ProviderUsageParsers
         return Regex.Replace(name, @"(?i)^google\s+(ai\s+)?", "");
     }
 
-    // ------------------------------------------------------------------ Devin and Windsurf
-
-    /// <summary>Codeium <c>GetUserStatus</c>: daily and weekly quota for Devin and Windsurf plans.</summary>
     public static UsageSnapshot Codeium(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -678,7 +598,6 @@ public static class ProviderUsageParsers
         output.Weekly = CodeiumWindow(plan, "weeklyQuotaRemainingPercent", "weeklyQuotaResetAtUnix", Week, now);
         var micros = Number(plan, "overageBalanceMicros");
         if (!double.IsNaN(micros) && micros > 0) output.Credits = Balance(micros / 1_000_000);
-        // Older plans meter prompt credits per month instead.
         if (output.Weekly is null && output.Extras.Count == 0)
         {
             var available = Number(plan, "availablePromptCredits");
@@ -693,14 +612,10 @@ public static class ProviderUsageParsers
     {
         var remaining = Number(plan, percentKey);
         var reset = EpochSeconds(ProviderJson.Get(plan, resetKey));
-        // proto3 omits zero values: a reset time with no percent means nothing is left.
         if (double.IsNaN(remaining) && reset > 0) remaining = 0;
         return double.IsNaN(remaining) ? null : MakeWindow(100 - remaining, seconds, reset, now);
     }
 
-    // ------------------------------------------------------------------ Augment
-
-    /// <summary><c>&lt;tenant&gt;/get-billing-summary</c>: credits included per billing cycle.</summary>
     public static UsageSnapshot Augment(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -718,9 +633,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    // ------------------------------------------------------------------ Cline
-
-    /// <summary><c>api.cline.bot/api/v1/users/me/plan/usage-limits</c>.</summary>
     public static UsageSnapshot Cline(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -743,8 +655,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    // ------------------------------------------------------------------ OpenCode Go
-
     internal static readonly string[] PercentKeys = ["usagePercent", "usedPercent", "percentUsed", "percent", "usage_percent",
         "used_percent", "percent_used", "utilization"];
     internal static readonly string[] ResetInKeys = ["resetInSec", "resetInSeconds", "reset_in_sec", "reset_in_seconds",
@@ -752,7 +662,6 @@ public static class ProviderUsageParsers
     internal static readonly string[] ResetAtKeys = ["resetAt", "resetsAt", "reset_at", "resets_at", "nextReset", "next_reset",
         "renewAt", "renew_at", "resetTime", "reset_time", "windowEnd", "endTime", "end_time", "nextResetTime"];
 
-    /// <summary><c>opencode.ai/zen/go/v1/usage</c>: rolling, weekly and monthly percentages.</summary>
     public static UsageSnapshot OpencodeGo(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -764,7 +673,6 @@ public static class ProviderUsageParsers
         {
             var entry = windows[index].Select(k => ProviderJson.Obj(usage, k)).FirstOrDefault(o => o is not null);
             if (entry is null) continue;
-            // The API's percentages are 0–100 (CodexBar reads this route as percent), so 1 is 1%.
             var percent = Number(entry, PercentKeys);
             output.Add(DurationName(lengths[index]) + " limit", MakeWindow(percent, lengths[index], ResetFrom(entry, now), now));
         }
@@ -779,12 +687,6 @@ public static class ProviderUsageParsers
         return double.IsNaN(within) || within <= 0 ? 0 : now.ToUnixTimeSeconds() + (long)within;
     }
 
-    // ------------------------------------------------------------------ MiniMax
-
-    /// <summary>
-    /// <c>api.minimax.io/v1/token_plan/remains</c>: prompts left in the current interval for each
-    /// coding-plan model. MiniMax names the remaining count <c>usage_count</c>.
-    /// </summary>
     private static string MiniMaxPlan(JsonObject root)
     {
         var plan = Str(root, "current_subscribe_title", "plan_name", "combo_title", "current_plan_title", "current_plan");
@@ -798,7 +700,6 @@ public static class ProviderUsageParsers
         var root = ProviderJson.Object(body);
         var output = new Builder(now);
         if (ProviderJson.Obj(root, "base_resp") is { } baseResp && ProviderJson.Int(baseResp, "status_code", 0) != 0) return output.Build();
-        // The token plan API wraps its answer in "data"; the coding plan one doesn't.
         if (ProviderJson.Obj(root, "data") is { } data && !ProviderJson.Has(root, "model_remains")) root = data;
         output.Plan = MiniMaxPlan(root);
         if (ProviderJson.Arr(root, "model_remains") is not { } models) return output.Build();
@@ -831,9 +732,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    // ------------------------------------------------------------------ Z.ai
-
-    /// <summary><c>api.z.ai/api/monitor/usage/quota/limit</c>: token windows plus the web-tool quota.</summary>
     public static UsageSnapshot Zai(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -854,16 +752,12 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    /// <summary>Z.ai's unit codes: 1 day, 3 hour, 5 minute, 6 week.</summary>
     internal static long ZaiWindowSeconds(long unit, long number)
     {
         long baseSeconds = unit switch { 1 => Day, 3 => Hour, 5 => 60, 6 => Week, _ => 0 };
         return baseSeconds == 0 ? 0 : baseSeconds * Math.Max(1, number);
     }
 
-    // ------------------------------------------------------------------ Kiro
-
-    /// <summary>CodeWhisperer <c>GetUsageLimits</c>: monthly credits, plus any other metered resource.</summary>
     public static UsageSnapshot Kiro(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -873,7 +767,6 @@ public static class ProviderUsageParsers
         };
         var list = ProviderJson.Arr(root, "usageBreakdownList") ?? ProviderJson.Arr(root, "limits");
         var fallbackReset = EpochSeconds(First(root, "nextDateReset", "resetDate"));
-        // Kiro's credits (resourceType CREDIT) are the plan's main meter; list them first.
         var entries = (list ?? []).OfType<JsonObject>().ToList();
         var credit = entries.FindIndex(e => Str(e, "resourceType").Equals("CREDIT", StringComparison.OrdinalIgnoreCase));
         if (credit > 0)
@@ -902,9 +795,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    // ------------------------------------------------------------------ OpenRouter
-
-    /// <summary><c>/api/v1/key</c> (spend limit) plus <c>/api/v1/credits</c> (balance).</summary>
     public static UsageSnapshot OpenRouter(string keyBody, string creditsBody, DateTimeOffset now)
     {
         var key = ProviderJson.Object(keyBody);
@@ -931,7 +821,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    /// <summary>OpenRouter limits reset at midnight UTC (daily), Monday (weekly) or the 1st (monthly).</summary>
     internal static long NextPeriodStart(long seconds, DateTimeOffset now)
     {
         if (seconds <= 0) return 0;
@@ -947,8 +836,6 @@ public static class ProviderUsageParsers
         return next.ToUnixTimeSeconds();
     }
 
-    // ------------------------------------------------------------------ Amp
-
     private const string AmountPattern = @"([0-9][0-9,]*(?:\.[0-9]+)?)";
     private static readonly Regex AmpFree = new(@"Amp Free:\s*\$\s*" + AmountPattern + @"\s*/\s*\$\s*" + AmountPattern + @"\s*remaining",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -963,12 +850,6 @@ public static class ProviderUsageParsers
     private static readonly Regex AmpCredits = new(@"(?:Individual credits:\s*\$\s*" + AmountPattern + @"\s*remaining|\$\s*" + AmountPattern
         + @"\s*(?:in\s+)?(?:individual\s+)?credits)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>
-    /// <c>ampcode.com/api/internal?userDisplayBalanceInfo</c>: Amp returns the text the CLI's
-    /// <c>amp usage</c> prints. Amp Free is a daily allowance that resets at 8 PM New York time
-    /// (older replies give dollars, newer ones a percentage); paid tiers report agent dollars and
-    /// orb hours for the billing period; individual credits are a dollar balance.
-    /// </summary>
     public static UsageSnapshot Amp(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -1014,7 +895,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    /// <summary>Amp Free refills at 8 PM in New York.</summary>
     internal static long AmpFreeReset(DateTimeOffset now)
     {
         TimeZoneInfo zone;
@@ -1040,13 +920,6 @@ public static class ProviderUsageParsers
     private static double Amount(string text) =>
         double.TryParse(text.Replace(",", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : double.NaN;
 
-    // ------------------------------------------------------------------ Balance-only providers
-
-    /// <summary>Kilo <c>/api/profile/balance</c>: a dollar balance.</summary>
-    /// <summary>
-    /// Kilo's tRPC batch, as the web app and CodexBar read it: <c>user.getCreditBlocks</c> gives the
-    /// credit balance, <c>kiloPass.getState</c> the Kilo Pass month (base plus bonus credits). Mirrors Android.
-    /// </summary>
     public static UsageSnapshot KiloTrpc(string body, DateTimeOffset now)
     {
         var output = new Builder(now);
@@ -1084,7 +957,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    /// <summary>True when a Kilo tRPC entry is an auth error.</summary>
     public static bool KiloUnauthorized(string body)
     {
         var text = body.ToLowerInvariant();
@@ -1114,7 +986,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    /// <summary>Codebuff <c>/api/v1/usage</c>: credits used against the cycle quota.</summary>
     public static UsageSnapshot Codebuff(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -1129,7 +1000,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    /// <summary>Codebuff <c>/api/user/subscription</c>: the weekly rate limit and tier, added to the usage.</summary>
     public static UsageSnapshot CodebuffSubscription(UsageSnapshot usage, string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -1153,18 +1023,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    // ------------------------------------------------------------------ Synthetic
-
-    /// <summary>
-    /// <c>api.synthetic.new/v2/quotas</c> (documented at dev.synthetic.new/docs/synthetic/quotas).
-    /// Current plans meter weekly credits in <c>planWeeklyLimit</c>, whose <c>percentRemaining</c>
-    /// is in percentage points and regenerates continuously, so <c>nextRegenAt</c> is when the
-    /// next slice comes back. Older plans report <c>rollingFiveHourLimit</c> and
-    /// <c>weeklyTokenLimit</c> as fractions, and the retired <c>subscription</c> request counter is
-    /// read only when nothing else is there. The search tool has its own hourly allowance. Which
-    /// unit a percentage is in follows from the object it sits in, never from its size: a
-    /// fraction of 1.2 is over the limit, and 0.5 points is half a percent.
-    /// </summary>
     public static UsageSnapshot Synthetic(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -1203,10 +1061,6 @@ public static class ProviderUsageParsers
         return at > 0 ? at : ResetFrom(quota, now);
     }
 
-    /// <summary>
-    /// Percent used of one quota object. Percent fields win over counts; <paramref name="points"/>
-    /// says the percentages are 0–100, otherwise they are fractions of 1 (over 1 when over the limit).
-    /// </summary>
     internal static double QuotaUsed(JsonObject quota, bool points)
     {
         var used = Number(quota, "percentUsed", "usedPercent", "usagePercent", "used_percent");
@@ -1221,14 +1075,6 @@ public static class ProviderUsageParsers
         return PercentUsed(limit, count, remaining);
     }
 
-    // ------------------------------------------------------------------ Chutes
-
-    /// <summary>
-    /// <c>api.chutes.ai/users/me/subscription_usage</c>, from Chutes' own API source
-    /// (<c>api/user/router.py</c>): a rolling 4-hour cap and a monthly cap, both in dollars of
-    /// pay-as-you-go value, or <c>{"subscription": false}</c> without a plan. Custom plans only
-    /// enforce the 4-hour cap and report <c>monthly.uncapped</c>.
-    /// </summary>
     public static UsageSnapshot Chutes(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -1250,14 +1096,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    // ------------------------------------------------------------------ v0
-
-    /// <summary>
-    /// The v0 Platform API (<c>v0.app/docs/api/v1</c>): <c>/v1/user/billing</c> gives the credit
-    /// balance for the billing cycle (token billing) or a legacy allowance, <c>/v1/user/plan</c>
-    /// names the plan, and <c>/v1/rate-limits</c> gives the request limit plus, for free accounts,
-    /// the daily message limit.
-    /// </summary>
     public static UsageSnapshot V0(string billingBody, string planBody, string rateBody, DateTimeOffset now)
     {
         var billing = ProviderJson.Object(billingBody);
@@ -1299,12 +1137,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    // ------------------------------------------------------------------ Warp
-
-    /// <summary>
-    /// Warp's <c>GetRequestLimitInfo</c> GraphQL query: monthly credits (Warp still names them
-    /// requests) and add-on credit grants for the user and their workspaces.
-    /// </summary>
     public static UsageSnapshot Warp(string body, DateTimeOffset now)
     {
         var output = new Builder(now);
@@ -1339,17 +1171,10 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    /// <summary>The first GraphQL error message in a Warp reply, or "".</summary>
     public static string WarpError(string body) =>
         ProviderJson.Arr(ProviderJson.Object(body), "errors") is { Count: > 0 } errors && errors[0] is JsonObject first
             ? Str(first, "message") : "";
 
-    // ------------------------------------------------------------------ Devin
-
-    /// <summary>
-    /// <c>app.devin.ai/api/&lt;org&gt;/billing/quota/usage</c>: daily and weekly quota percentages
-    /// used, their reset times, and the extra-usage balance.
-    /// </summary>
     public static UsageSnapshot Devin(string body, DateTimeOffset now)
     {
         var root = ProviderJson.Object(body);
@@ -1371,7 +1196,6 @@ public static class ProviderUsageParsers
         return output.Build();
     }
 
-    /// <summary>"5-hour", "Weekly", "Daily", "Monthly" or "N-day" for a window length.</summary>
     public static string DurationName(long seconds)
     {
         if (seconds <= 0) return "Usage";

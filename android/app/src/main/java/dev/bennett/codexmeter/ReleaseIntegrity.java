@@ -6,7 +6,6 @@ import java.io.InputStream;
 import java.security.MessageDigest;
 import java.util.Locale;
 
-/** Checksum parsing and hashing for downloaded release APKs. */
 public final class ReleaseIntegrity {
     private ReleaseIntegrity() {
     }

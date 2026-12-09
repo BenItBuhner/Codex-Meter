@@ -2,23 +2,16 @@ using CodexMeter.Linux.Widgets;
 
 namespace CodexMeter.App.Assets;
 
-/// <summary>
-/// Monochrome provider marks drawn with Cairo in the widget's text color, so they follow light
-/// and dark. The path data is shared with the Windows app (windows/tools/gen_provider_icons.py).
-/// </summary>
 internal static partial class ProviderIcons
 {
-    /// <summary>OpenCode Free shares OpenCode Go's mark.</summary>
     private static string MarkId(string providerId) => providerId == "opencode_free" ? "opencode_go" : providerId;
 
     private static readonly Dictionary<string, PathData.Parsed> Parsed = new();
 
     public static bool Has(string providerId) => Paths.ContainsKey(MarkId(providerId));
 
-    /// <summary>Every mark's raw path data, for tests.</summary>
     internal static IReadOnlyDictionary<string, string> AllData => Paths.ToDictionary(p => p.Key, p => p.Value.Data);
 
-    /// <summary>A fresh widget <paramref name="size"/> pixels square that draws the mark.</summary>
     public static Gtk.Widget Create(string providerId, int size = 16)
     {
         if (!Paths.ContainsKey(MarkId(providerId)))
@@ -42,7 +35,6 @@ internal static partial class ProviderIcons
         return area;
     }
 
-    /// <summary>Fills the mark into the square at (x, y) with the current source.</summary>
     public static void Draw(Cairo.Context cr, string providerId, double x, double y, double size)
     {
         if (!Paths.TryGetValue(MarkId(providerId), out var mark)) return;

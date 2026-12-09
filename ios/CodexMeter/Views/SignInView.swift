@@ -159,7 +159,6 @@ struct SignInView: View {
     }
 }
 
-// The Mac app defines its own SafariView that hands the page to the default browser.
 #if os(iOS)
 struct SafariView: UIViewControllerRepresentable {
     let url: URL

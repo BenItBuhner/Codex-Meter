@@ -2,8 +2,6 @@ import CodexMeterCore
 import Foundation
 import WidgetKit
 
-/// Writes only `SharedWidgetSnapshot`, the deliberately sanitized schema from
-/// CodexMeterCore. This API cannot persist tokens or arbitrary app cache data.
 public actor WidgetSnapshotCache {
     public nonisolated static let appGroupIdentifier = "group.com.bukovinafilip.CodexMeter"
     public nonisolated static let shared = WidgetSnapshotCache()
@@ -91,8 +89,6 @@ public actor WidgetSnapshotCache {
     }
 }
 
-/// Publishes the Claude Code, Grok Build and added providers' usage for widgets set to show them.
-/// Codex publishes from its own services. Only the sanitized widget schema is written.
 @MainActor
 enum ProviderWidgetPublisher {
     private static var caches: [UsageProvider: WidgetSnapshotCache] = [:]

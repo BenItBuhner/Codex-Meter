@@ -1,9 +1,5 @@
 import XCTest
 
-/// Several accounts per provider on the Mac, the way a person would use it, in the offline demo:
-/// Claude Code's account menu in the toolbar, Add account, switching back, then Manage accounts to
-/// switch and sign one out (right-click, as a Mac list does). Run by ci/record-mac-accounts.sh with
-/// the screen recorded; it also passes as an ordinary UI test.
 @MainActor
 final class MacAccountsWalkthroughTests: XCTestCase {
     private var gallery: MacGalleryCapture!

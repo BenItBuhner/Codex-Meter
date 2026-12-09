@@ -6,12 +6,6 @@ import dev.bennett.codexmeter.glass.GlassModel;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The dashboard's account switcher, the same in every design: the provider's accounts (a check on
- * the one showing), Add account, and Manage accounts (the provider's page in Settings). Liquid Glass
- * shows it as a pull-down menu from its bar button; One UI, Classic and Material 3 Expressive as a
- * popup menu from theirs.
- */
 final class AccountSwitcher {
     private AccountSwitcher() {
     }
@@ -31,13 +25,6 @@ final class AccountSwitcher {
     private static final java.util.Set<UsageProvider> LOADING =
             java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    /**
-     * The provider's accounts as last read, for Liquid Glass, which builds its screens on its render
-     * thread: reading them means Keystore decrypts under the token store's lock, which can wait
-     * seconds behind a refresh and stall the frame (and an activity's pause behind it). Reads on the
-     * housekeeping thread instead and calls {@code loaded} on the main thread when the list changed;
-     * until then returns the last list (or an empty one).
-     */
     static List<ProviderAccountSlots.Account> cached(android.content.Context context,
             UsageProvider provider, Runnable loaded) {
         Loaded last = CACHE.get(provider);
@@ -69,7 +56,6 @@ final class AccountSwitcher {
         return out.toString();
     }
 
-    /** The menu's items for Liquid Glass's pull-down menu, from {@link #cached}. */
     static List<GlassModel.MenuItem> glassMenu(MainActivity activity, UsageProvider provider,
             List<ProviderAccountSlots.Account> accounts, Runnable manage) {
         List<GlassModel.MenuItem> items = new ArrayList<>();
@@ -84,11 +70,6 @@ final class AccountSwitcher {
         return items;
     }
 
-    /**
-     * The switcher outside Liquid Glass: a One UI dialog (One UI 9, 9.5 and Classic) with the
-     * accounts as a single-choice list, or a popup menu from the bar's account button in Material 3
-     * Expressive.
-     */
     static void showPopup(MainActivity activity, android.view.View anchor, UsageProvider provider,
             Runnable manage) {
         if (!AppPreferences.isMaterialExpressiveDesign(activity)) {
@@ -106,7 +87,6 @@ final class AccountSwitcher {
             item.setChecked(account.active);
         }
         menu.setGroupCheckable(1, true, true);
-        // a line between the accounts and Add account / Manage accounts
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             menu.setGroupDividerEnabled(true);
         }
@@ -125,7 +105,6 @@ final class AccountSwitcher {
         popup.show();
     }
 
-    /** One UI's own dialog: tap an account to show it; Add account and Manage as buttons. */
     private static void showDialog(MainActivity activity, UsageProvider provider, Runnable manage) {
         List<ProviderAccountSlots.Account> accounts = ProviderAccountSlots.accounts(activity, provider);
         CharSequence[] labels = new CharSequence[accounts.size()];
@@ -146,7 +125,6 @@ final class AccountSwitcher {
                 .show();
     }
 
-    /** Shows another account; the dashboard redraws with its saved numbers, then refreshes them. */
     static void switchTo(MainActivity activity, UsageProvider provider,
             ProviderAccountSlots.Account account) {
         if (account.active) return;
@@ -174,7 +152,6 @@ final class AccountSwitcher {
         });
     }
 
-    /** Signs in to one more account of the provider. */
     static void add(Activity activity, UsageProvider provider) {
         DiagnosticLog.info(activity, "user", "add_provider_account_opened", "provider", provider.id);
         Ui.startSecondaryActivity(activity, SignInActivity.addAccountIntent(activity, provider));

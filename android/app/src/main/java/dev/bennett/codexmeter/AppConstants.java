@@ -2,7 +2,6 @@ package dev.bennett.codexmeter;
 
 import android.os.Build;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class AppConstants {
     public static final String ACTION_OAUTH_READY = "dev.bennett.codexmeter.action.OAUTH_READY";
     public static final String ACTION_OAUTH_RESULT = "dev.bennett.codexmeter.action.OAUTH_RESULT";

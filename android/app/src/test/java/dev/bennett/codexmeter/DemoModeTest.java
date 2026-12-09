@@ -15,11 +15,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
-/**
- * Demo mode's sample usage, and that a provider showing it never reaches the network and loses
- * the sample data when its account is cleared. The Keystore-backed token save that enter() does
- * isn't available on the JVM, so these tests mark the providers directly.
- */
 @RunWith(RobolectricTestRunner.class)
 public final class DemoModeTest {
     private Application app;
@@ -62,7 +57,6 @@ public final class DemoModeTest {
     public void demoRefreshesNeverReachTheNetwork() throws Exception {
         markDemo("codex,claude_code,cursor");
         long before = System.currentTimeMillis();
-        // With no tokens and no network on the JVM, any real request would throw here.
         assertTrue(UsageApi.refreshAndCache(app).fetchedAtMillis >= before);
         assertEquals(71, ClaudeUsageApi.refreshAndCache(app).fiveHour.usedPercent);
         assertEquals(27, GrokBuildUsageApi.refreshAndCache(app).monthly.usedPercent);

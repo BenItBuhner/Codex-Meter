@@ -194,8 +194,6 @@ public final class ParserSelfTest {
         check(sustainable.available && !sustainable.accelerated,
                 "same consumption rate lasts beyond a five-hour reset");
 
-        // 15% used in the first hour of a 5-hour window, same pace: 30% at the 2h mark and
-        // 75% at reset. The chart projects toward that instead of a flat line.
         check(Math.abs(UsagePace.projectedUsedPercent(sustainable, now, 15d, now + hour) - 30d)
                         < 0.5d,
                 "projection climbs at the estimated burn rate");
@@ -258,16 +256,11 @@ public final class ParserSelfTest {
         System.out.println("Usage-pace demo: 15% of a week in one hour projects about 6h 40m.");
     }
 
-    /**
-     * Claude Code saved resets drop usage to zero without moving the weekly reset. The estimate
-     * must restart from the reset instead of averaging post-reset usage over the whole week.
-     */
     private static void testInWindowResetPace(long start) {
         long hour = TimeUnit.HOURS.toMillis(1);
         long weekSeconds = TimeUnit.DAYS.toSeconds(7);
         long weeklyReset = start + TimeUnit.DAYS.toMillis(7);
         UsageHistory weekly = UsageHistory.empty(UsageHistory.WEEKLY);
-        // Steady climb to 70% over the first 66 hours of the week.
         for (int h = 6; h <= 66; h += 6) {
             weekly = weekly.append(new UsageWindow(h * 70 / 66, weekSeconds, 0L,
                     weeklyReset / 1000L), start + h * hour);
@@ -296,14 +289,12 @@ public final class ParserSelfTest {
         check(sinceReset.accelerated, "fast use after a saved reset is flagged as accelerated");
         check(sinceReset.resetAtMillis == weeklyReset, "a saved reset keeps the weekly deadline");
 
-        // A one-point dip is rounding noise, not a reset.
         UsageHistory jitter = UsageHistory.empty(UsageHistory.WEEKLY)
                 .append(new UsageWindow(20, weekSeconds, 0L, weeklyReset / 1000L), start + hour)
                 .append(new UsageWindow(19, weekSeconds, 0L, weeklyReset / 1000L),
                         start + 2 * hour);
         check(jitter.inWindowResetAtMillis() == 0L, "a one-point dip is not a saved reset");
 
-        // A reset that moves the deadline (Codex) starts a new window; nothing extra to detect.
         UsageHistory moved = UsageHistory.empty(UsageHistory.WEEKLY)
                 .append(new UsageWindow(60, weekSeconds, 0L, weeklyReset / 1000L), start + hour)
                 .append(new UsageWindow(2, weekSeconds, 0L,
@@ -311,7 +302,6 @@ public final class ParserSelfTest {
         check(moved.inWindowResetAtMillis() == 0L,
                 "a reset that restarts the week is handled as a new window");
 
-        // History from a different window never shifts the current estimate.
         UsageWindow nextWeek = new UsageWindow(10, weekSeconds, 0L,
                 (weeklyReset + TimeUnit.DAYS.toMillis(7)) / 1000L);
         long nextNow = weeklyReset + TimeUnit.DAYS.toMillis(1);
@@ -425,9 +415,9 @@ public final class ParserSelfTest {
     }
 
     private static void testNowBarAutoStart() {
-        UsageWindow high = new UsageWindow(10, 18000L, 600L, 2000000000L); // 90% remaining
-        UsageWindow mid = new UsageWindow(80, 18000L, 600L, 2000000000L); // 20% remaining
-        UsageWindow low = new UsageWindow(95, 604800L, 600L, 2000000000L); // 5% remaining
+        UsageWindow high = new UsageWindow(10, 18000L, 600L, 2000000000L);
+        UsageWindow mid = new UsageWindow(80, 18000L, 600L, 2000000000L);
+        UsageWindow low = new UsageWindow(95, 604800L, 600L, 2000000000L);
 
         check(!NowBarAutoStart.shouldStart(false, "both", 25, mid, null),
                 "disabled auto-start never fires");
@@ -601,9 +591,9 @@ public final class ParserSelfTest {
 
 
     private static void testNowBarPercentModes() {
-        UsageWindow high = new UsageWindow(10, 18000L, 600L, 2000000000L); // 90% remaining
-        UsageWindow mid = new UsageWindow(80, 18000L, 600L, 2000000000L); // 20% remaining
-        UsageWindow low = new UsageWindow(95, 604800L, 600L, 2000000000L); // 5% remaining
+        UsageWindow high = new UsageWindow(10, 18000L, 600L, 2000000000L);
+        UsageWindow mid = new UsageWindow(80, 18000L, 600L, 2000000000L);
+        UsageWindow low = new UsageWindow(95, 604800L, 600L, 2000000000L);
 
         check(NowBarPercentMode.AUTO.equals(NowBarPercentMode.normalize(null)),
                 "missing percent mode defaults to auto");
@@ -684,10 +674,6 @@ public final class ParserSelfTest {
         check(snapshot.fetchedAtMillis == 1234L, "fetch timestamp");
     }
 
-    /**
-     * Free-tier accounts report a single ~30-day Codex window. It must parse into the monthly
-     * slot, stay displayable, and adapt every long-window surface (widgets, Wear, Now Bar).
-     */
     private static void testMonthlyWindow() throws Exception {
         long now = 2_000_000_000_000L;
         String freeTier = "{\"plan_type\":\"free\",\"rate_limit\":{"
@@ -714,7 +700,6 @@ public final class ParserSelfTest {
                         && restored.monthly.windowSeconds == 2_592_000L,
                 "monthly window survives the cache round trip");
 
-        // Calendar months drift between 28 and 31 days; both bounds classify.
         UsageSnapshot shortMonth = UsageParser.parse(
                 "{\"plan_type\":\"free\",\"rate_limit\":{\"primary_window\":"
                         + "{\"used_percent\":5,\"limit_window_seconds\":2419200}}}", now);
@@ -724,7 +709,6 @@ public final class ParserSelfTest {
                         + "{\"used_percent\":5,\"limit_window_seconds\":2678400}}}", now);
         check(longMonth.monthly != null, "31-day window classifies as monthly");
 
-        // A Pro-style response after resubscribing keeps its slots; monthly stays empty.
         String proTier = "{\"plan_type\":\"pro\",\"rate_limit\":{"
                 + "\"primary_window\":{\"used_percent\":10,\"limit_window_seconds\":18000},"
                 + "\"secondary_window\":{\"used_percent\":72,\"limit_window_seconds\":604800}}}";
@@ -734,7 +718,6 @@ public final class ParserSelfTest {
         check(pro.longWindow() == pro.weekly && !pro.longWindowIsMonthly(),
                 "weekly stays the long window whenever it is reported");
 
-        // Long-window consumers adapt: widgets and Wear surfaces label the monthly window.
         check(WidgetMeters.meterWindow(WidgetMeters.WEEKLY, snapshot) == snapshot.monthly,
                 "weekly widget meter falls back to the monthly window");
         check("Mo".equals(WidgetMeters.shortLabel(WidgetMeters.WEEKLY, snapshot)),
@@ -758,7 +741,6 @@ public final class ParserSelfTest {
         check("Month reset".equals(WearGlanceFormat.nextResetWindowLabel(snapshot, now)),
                 "next-reset label names the monthly window");
 
-        // Refresh cadence and low-usage automation follow the monthly window too.
         check(AdaptiveRefreshPolicy.chooseMinutes(snapshot, 0.0d, 12, 0, now) == 30,
                 "72% remaining monthly quota refreshes at a balanced cadence");
         UsageSnapshot lowMonthly = UsageParser.parse(
@@ -859,17 +841,6 @@ public final class ParserSelfTest {
                 "zero balance for an account without purchased credits is not standalone data");
     }
 
-    /*
-     * Workspace spend controls (#98): {@code spend_control.individual_limit} parses into its own
-     * slot beside the windows and credits, survives the cache and Wear round trips, accepts
-     * string-or-number field types, and stays null for accounts without one so their dashboards
-     * do not change.
-     */
-    /**
-     * The sanitized live payload from #98: amounts as strings with a long fractional {@code used},
-     * {@code remaining_percent} as the only percentage, an epoch-seconds {@code reset_at}, and no
-     * {@code source}, {@code remaining}, {@code used_percent}, or {@code reset_after_seconds}.
-     */
     private static void testSpendControlLivePayload() throws Exception {
         long resetAt = 1_790_812_801L;
         long now = resetAt * 1000L - TimeUnit.DAYS.toMillis(10);
@@ -942,7 +913,6 @@ public final class ParserSelfTest {
                         && SpendControl.pluralQuantity(null) != 1,
                 "fractional, oversized, and missing amounts never take the singular form");
 
-        // Everything else in the response is untouched and stays a separate concept.
         check(snapshot.fiveHour != null && snapshot.fiveHour.usedPercent == 42
                         && snapshot.weekly != null && snapshot.weekly.usedPercent == 5,
                 "rate-limit windows still parse beside the spend control");
@@ -975,7 +945,6 @@ public final class ParserSelfTest {
                         && wear.snapshot.spendControl.usedPercent == 32,
                 "spend control rides along in the Wear Data Layer payload");
 
-        // Absent, null, or empty spend controls leave the slot empty: no card, no change.
         String windowsOnly = "\"rate_limit\":{\"primary_window\":{\"used_percent\":10,"
                 + "\"limit_window_seconds\":18000}}";
         check(UsageParser.parse("{" + windowsOnly + "}", now).spendControl == null,
@@ -1002,7 +971,6 @@ public final class ParserSelfTest {
         check(spendOnly.spendControl != null && spendOnly.hasDisplayableData(),
                 "a spend-control-only response is still recognizable usage data");
 
-        // Field types are not trusted: numbers where strings are documented and vice versa.
         SpendControl typed = UsageParser.parse("{\"spend_control\":{\"reached\":false,"
                 + "\"individual_limit\":{\"limit\":25000,\"used\":8000.0,\"remaining\":17000,"
                 + "\"used_percent\":\"32\",\"remaining_percent\":\"68%\","
@@ -1019,7 +987,6 @@ public final class ParserSelfTest {
                         && new BigDecimal("25000").compareTo(typed.numericLimit()) == 0,
                 "typed variant yields the same amounts");
 
-        // Missing fields are derived from whatever was reported.
         SpendControl amountsOnly = SpendControl.fromJson(new JSONObject(
                 "{\"individual_limit\":{\"limit\":\"25000\",\"used\":\"8000\"}}"));
         check(amountsOnly != null
@@ -1042,7 +1009,6 @@ public final class ParserSelfTest {
                         && !restoredPercentOnly.showsResetCountdown(),
                 "unknown fields stay unknown through the round trip");
 
-        // Reached, overspent, clamped, and garbage payloads.
         SpendControl reached = SpendControl.fromJson(new JSONObject("{\"reached\":true,"
                 + "\"individual_limit\":{\"limit\":\"25000\",\"used\":\"25000\","
                 + "\"remaining\":\"0\",\"used_percent\":100,\"remaining_percent\":0}}"));
@@ -1082,7 +1048,6 @@ public final class ParserSelfTest {
                 + "credits, round-trips, tolerates field types, and hides when absent.");
     }
 
-    /** The Codex fixtures iOS and Windows already run, so all three parsers agree on them. */
     private static String sharedFixture(String name) throws Exception {
         return new String(Files.readAllBytes(Paths.get(
                 System.getProperty("codex.fixtures", "tests/fixtures"))
@@ -1121,7 +1086,6 @@ public final class ParserSelfTest {
         System.out.println("Shared Codex fixtures: Android reads them the same as iOS and Windows.");
     }
 
-    /** Matches iOS testUnrecognizedSingleWindowStillDisplaysForGoStylePlans. */
     private static void testGoStyleSingleWindow() throws Exception {
         UsageSnapshot sixtyDays = UsageParser.parse("{\"plan_type\":\"go\",\"rate_limit\":"
                 + "{\"primary_window\":{\"used_percent\":41,\"limit_window_seconds\":5184000}}}",
@@ -1198,7 +1162,6 @@ public final class ParserSelfTest {
     }
 
     private static void testDashboardSectionOrder() {
-        // Providers other than Codex list only what they report, then usage history.
         check(DashboardSections.providerSections(null, UsageProvider.GROK_BUILD.usualDashboardSections())
                         .equals(Arrays.asList(DashboardSections.WEEKLY,
                                 DashboardSections.USAGE_HISTORY)),
@@ -1287,7 +1250,6 @@ public final class ParserSelfTest {
 
 
 
-    /** A window with no fields, or one with a zero-length duration, is dropped; valid siblings stay. */
     private static void testUnusableWindowsIgnored() throws Exception {
         UsageSnapshot malformed = UsageParser.parse("{\"plan_type\":\"plus\",\"rate_limit\":{"
                 + "\"allowed\":true,\"limit_reached\":false,\"primary_window\":{},"
@@ -1398,7 +1360,6 @@ public final class ParserSelfTest {
 
 
 
-    /** Available credits sort by expiry, and each gets one reminder per valid lead time. */
     private static void testResetCreditExpiry() {
         long now = 1_000_000L;
         RateLimitResetCredit soon = new RateLimitResetCredit("soon", "both", "available",
@@ -1503,7 +1464,6 @@ public final class ParserSelfTest {
     private static void testResetCreditLowUsageAutoUse() {
         long now = 3_000_000_000L;
         long hour = 3600L;
-        // 5-hour at 1% remaining, weekly at 40%, both resetting in an hour.
         UsageSnapshot low = snapshot(99, 60, hour, now);
         ResetCreditLowUsageAutoUse fire = ResetCreditLowUsageAutoUse.evaluate(low,
                 ResetCreditLowUsageAutoUse.METRIC_BOTH, 1, 2, "", now);
@@ -1660,11 +1620,9 @@ public final class ParserSelfTest {
         System.out.println("Claude saved resets: status, cache, claim body, and results parse.");
     }
 
-    /** Issue #214: the wait before a refill is a setting, separate for 5-hour and weekly. */
     private static void testLowUsageRefillWaits(long now) {
         long hour = 3600L;
         String both = ResetCreditLowUsageAutoUse.METRIC_BOTH;
-        // Weekly used up, refilling on its own in exactly 24 hours; 5-hour healthy.
         UsageSnapshot weeklyOut = new UsageSnapshot("pro", true, false,
                 new UsageWindow(30, 18_000L, 2 * hour, 0L),
                 new UsageWindow(100, 604_800L, 24 * hour, 0L), now);
@@ -1683,7 +1641,6 @@ public final class ParserSelfTest {
         check(ResetCreditLowUsageAutoUse.evaluate(weeklyOut, both, 1, 1, "", 240, 15, now)
                         .fires(),
                 "a long 5-hour wait doesn't hold back a low weekly limit");
-        // 5-hour used up, refilling in 90 minutes; weekly healthy.
         UsageSnapshot fiveOut = new UsageSnapshot("pro", true, false,
                 new UsageWindow(100, 18_000L, 90 * 60L, 0L),
                 new UsageWindow(40, 604_800L, 72 * hour, 0L), now);
@@ -1727,7 +1684,6 @@ public final class ParserSelfTest {
         long hour = 3600L;
         UsageSnapshot healthy = snapshot(19, 49, hour, now);
         UsageSnapshot low = snapshot(99, 49, hour, now);
-        // A full reset works any time, like claude.ai's "Reset for free".
         ClaudeSavedResets usableLater = ClaudeSavedResets.fromUsageBody(
                 claudeUsageBody(false, true, "\"2070-06-20T00:00:00Z\"", 1), now);
         ClaudeSavedResets usableSoon = ClaudeSavedResets.fromUsageBody(
@@ -2017,7 +1973,6 @@ public final class ParserSelfTest {
                 WidgetOptions.RESET_BOTH, WidgetOptions.DISPLAY_USED);
         check(WidgetOptions.STYLE_BARS.equals(migrated.layout), "legacy detailed migration");
         check(WidgetOptions.DENSITY_AUTO.equals(migrated.density), "default density");
-        // 72 is equidistant from 56 and 88; prefer the stronger fill (88).
         check(migrated.opacity == 88, "legacy 72% opacity snaps to medium fill");
         WidgetOptions safe = new WidgetOptions("invalid", "invalid", "invalid", "invalid", 13,
                 "invalid", "invalid", true, false, true);
@@ -2261,7 +2216,6 @@ public final class ParserSelfTest {
                 "invalid persisted page resets safely");
     }
 
-    /** The page shown after browser sign-in escapes what it echoes and only returns on its own after success. */
     private static void testOAuthBrowserPage() {
         String success = OAuthBrowserPage.render(
                 "Connected <securely> & ready.", true, "codexmeter://auth/complete");
@@ -2350,7 +2304,6 @@ public final class ParserSelfTest {
         testCompactReleaseListing(json);
     }
 
-    /** GitHub lists every build of every release; the cache keeps only what the updater reads. */
     private static void testCompactReleaseListing(String json) throws Exception {
         String compact = GitHubReleaseParser.compact(json);
         java.util.List<GitHubRelease> original = GitHubReleaseParser.parse(json);
@@ -2368,7 +2321,6 @@ public final class ParserSelfTest {
         }
         check(!compact.contains("v9.0.0"), "compaction drops drafts");
 
-        // Shape of a real release: 17 builds, each asset carrying its uploader profile.
         StringBuilder uploader = new StringBuilder("{");
         for (int field = 0; field < 20; field++) {
             if (field > 0) uploader.append(',');
@@ -2408,7 +2360,6 @@ public final class ParserSelfTest {
                 "compaction drops other builds and uploader profiles");
         check(GitHubReleaseParser.compact(trimmed).equals(trimmed), "compaction is stable");
 
-        // Fallback when the full listing can't be read: newest page plus /releases/latest.
         StringBuilder page = new StringBuilder("[");
         for (int index = 0; index < GitHubReleaseParser.FALLBACK_PAGE_SIZE; index++) {
             if (index > 0) page.append(',');
@@ -2474,9 +2425,6 @@ public final class ParserSelfTest {
                 promotedReleases, "2.7.0-alpha.2", UpdateChannel.ALPHA);
         check(promotedPick != null && "2.7.0".equals(promotedPick.version),
                 "alpha channel follows stable promotions");
-        // The first alpha cut after a shipped stable must be named for the NEXT stable
-        // (2.8.0-alpha.1 after 2.7.0, never 2.7.0-alpha.1): SemVer orders X.Y.Z-alpha.N
-        // below X.Y.Z, so an alpha suffixing the shipped stable is never offered.
         String firstAlpha = "[" + releaseJson("v2.8.0-alpha.1", false, true, true, true)
                 + "," + releaseJson("v2.7.0", false, false, true, true) + "]";
         java.util.List<GitHubRelease> firstAlphaReleases = GitHubReleaseParser.parse(firstAlpha);
@@ -2600,12 +2548,6 @@ public final class ParserSelfTest {
                 encoder.encodeToString(payload.getBytes(StandardCharsets.UTF_8)) + ".x";
     }
 
-    /**
-     * Tester report, 13 Nov: the Claude Code 5-hour chart drew a tall bar at "reset". After a
-     * window ends Claude reports the idle session with no reset time, so the chart axis collapsed
-     * to the epoch and the finished window's 35 samples all landed on the right edge. Read against
-     * the live window, those samples are a completed window and the live one is empty.
-     */
     private static void testHistoryAfterIdleReset() {
         long start = 2_000_000_000_000L;
         long fiveHours = TimeUnit.HOURS.toSeconds(5);
@@ -2632,12 +2574,10 @@ public final class ParserSelfTest {
                 "the window list shows the finished window as complete, not current");
         check(live.observedBurnRate() == 0d, "no burn rate from a finished window");
 
-        // A window whose reset passed but is still reported with its old time reads the same way.
         UsageWindow stale = new UsageWindow(68, fiveHours, 0L, reset / 1000L);
         check(history.withLiveWindow(stale, afterReset).currentWindowSamples().isEmpty(),
                 "a window past its reset has no current samples");
 
-        // A new window: only its own samples are current, the old one is previous.
         long nextReset = afterReset + TimeUnit.HOURS.toMillis(5);
         UsageWindow next = new UsageWindow(3, fiveHours, 0L, nextReset / 1000L);
         UsageHistory resumed = history.append(next, afterReset);
@@ -2645,7 +2585,6 @@ public final class ParserSelfTest {
         check(resumedLive.currentWindowSamples().size() == 1, "new window starts with its own sample");
         check(resumedLive.recentWindows(5).size() == 2, "new window keeps the old one as previous");
 
-        // While the window runs, the live view matches the recorded one.
         UsageWindow running = new UsageWindow(68, fiveHours, 0L, reset / 1000L);
         long during = start + TimeUnit.HOURS.toMillis(4);
         check(history.withLiveWindow(running, during).currentWindowSamples().size() == 35,
@@ -2658,8 +2597,6 @@ public final class ParserSelfTest {
         check(PlanPricing.forPlan("go") == null, "go plan has no researched estimates");
         check(PlanPricing.forPlan("enterprise") == null, "unknown plans have no estimates");
 
-        // The figures themselves are checked against fixtures/plan-pricing.json (PayloadBudgetSelfTest),
-        // which the desktop tests read too; here only the shape and the arithmetic.
         PlanPricing plus = PlanPricing.forPlan("plus");
         check(plus != null && plus.monthlyPriceUsd == 20d, "plus subscription price");
         check(plus.weeklyValueUsd() == plus.monthlyValueUsd / 4d, "plus weekly value is month over four weeks");
@@ -2706,10 +2643,6 @@ public final class ParserSelfTest {
         System.out.println("Plan pricing: plan names, unknown values, weekly and 5-hour shares, formatting verified.");
     }
 
-    /**
-     * Tester report, 10-14 Nov: a Claude Pro user saw "Pro 20x · $200/month" and $583 per
-     * 5 hours, because Claude's "Pro" badge matched the Codex table. Pricing is per provider now.
-     */
     private static void testPlanPricingPerProvider() throws Exception {
         long now = 2_000_000_000_000L;
         long resetFive = (now + TimeUnit.HOURS.toMillis(3)) / 1000L;
@@ -2746,7 +2679,6 @@ public final class ParserSelfTest {
                 claudePro.withPlanType("pro")).planLabel.equals("Pro 200"),
                 "Codex Pro prices as Pro 200");
 
-        // Grok Build reports its own included usage: planUsage.limit, in cents.
         String weeklyBody = "{\"billingCycleStart\":\"" + now + "\",\"billingCycleEnd\":\""
                 + (now + TimeUnit.DAYS.toMillis(7)) + "\",\"planUsage\":{\"includedSpend\":1250,"
                 + "\"limit\":5000,\"totalPercentUsed\":25}}";
@@ -2788,14 +2720,12 @@ public final class ParserSelfTest {
         long windowSeconds = TimeUnit.HOURS.toSeconds(5);
         long firstReset = start + TimeUnit.HOURS.toMillis(5);
         UsageHistory history = UsageHistory.empty(UsageHistory.FIVE_HOUR);
-        // Completed window: 10% -> 40% -> 90% over four hours.
         history = history.append(new UsageWindow(10, windowSeconds, 0L, firstReset / 1000L),
                 start + TimeUnit.HOURS.toMillis(1));
         history = history.append(new UsageWindow(40, windowSeconds, 0L, firstReset / 1000L),
                 start + TimeUnit.HOURS.toMillis(3));
         history = history.append(new UsageWindow(90, windowSeconds, 0L, firstReset / 1000L),
                 start + TimeUnit.HOURS.toMillis(5) - TimeUnit.MINUTES.toMillis(1));
-        // Current window: slow burn.
         long secondReset = firstReset + TimeUnit.HOURS.toMillis(5);
         history = history.append(new UsageWindow(5, windowSeconds, 0L, secondReset / 1000L),
                 firstReset + TimeUnit.HOURS.toMillis(1));
@@ -2818,7 +2748,6 @@ public final class ParserSelfTest {
         check(completed.peakBurnPercentPerHour > completed.averageBurnPercentPerHour,
                 "peak burn exceeds the average for an accelerating window");
 
-        // Interpolation: halfway between the 10% and 40% samples reads 25%.
         List<UsageSample> completedSamples = history.recentWindows(5).get(0);
         double midpoint = UsageStats.usedPercentAt(completedSamples,
                 start + TimeUnit.HOURS.toMillis(2));
@@ -2828,7 +2757,6 @@ public final class ParserSelfTest {
         check(UsageStats.usedPercentAt(completedSamples,
                 start + TimeUnit.HOURS.toMillis(1)) == 10d, "exact sample time reads its value");
 
-        // Typical pace across completed windows at 60% elapsed (three hours in) is 40%.
         double typical = UsageStats.typicalUsedPercentAt(history, 0.6d);
         check(Math.abs(typical - 40d) < 0.01d, "typical pace at an elapsed fraction");
         check(UsageStats.typicalUsedPercentAt(UsageHistory.empty(UsageHistory.FIVE_HOUR), 0.5d)
@@ -2876,7 +2804,6 @@ public final class ParserSelfTest {
                 HistorySections.WINDOW_LIST, true)),
                 "duplicate and blank override entries collapse");
 
-        // Full minimal mode: everything optional switched off leaves just the charts.
         String minimal = "";
         for (String key : HistorySections.all()) {
             minimal = HistorySections.setVisible(minimal, key, false);
@@ -3063,8 +2990,6 @@ public final class ParserSelfTest {
     }
 
     private static void testClaudeUsageParsing() throws Exception {
-        // Legacy-only shape: five_hour / seven_day objects. Per-model and codename keys are
-        // ignored because Claude Code no longer shows them.
         String legacy = "{"
                 + "\"five_hour\":{\"utilization\":6.0,\"resets_at\":\"2026-10-19T18:59:59.943648+00:00\"},"
                 + "\"seven_day\":{\"utilization\":35.4,\"resets_at\":\"2026-10-23T03:00:00Z\"},"
@@ -3097,7 +3022,6 @@ public final class ParserSelfTest {
         check(!snapshot.limitReached && snapshot.allowed,
                 "ignored legacy keys never mark the snapshot limited");
 
-        // Current shape: the server-built limits[] list drives the cards.
         String current = "{"
                 + "\"five_hour\":{\"utilization\":40.0,\"resets_at\":\"2026-10-19T14:59:59+00:00\"},"
                 + "\"seven_day\":{\"utilization\":19.0,\"resets_at\":\"2026-10-23T03:00:00+00:00\"},"
@@ -3177,8 +3101,6 @@ public final class ParserSelfTest {
                         && numericReset.weekly.resetAtEpochSeconds == zoned,
                 "Claude windows keep numeric and zoneless reset times");
 
-        // Anthropic renamed Max 5x to Max and Max 20x to Ultra (October 2026). The tier string
-        // did not change, and the profile now also carries the current name.
         check("Ultra".equals(ClaudeUsageParser.planLabel(
                 "{\"organization\":{\"organization_type\":\"claude_max\","
                         + "\"rate_limit_tier\":\"default_claude_max_20x\"}}")),
@@ -3205,8 +3127,6 @@ public final class ParserSelfTest {
                         && "Pro".equals(ClaudeUsageParser.currentPlanName("Pro")),
                 "saved Claude badges are renamed");
 
-        // No session running: Claude still lists the 5-hour limit, without a number. That is a
-        // 5-hour limit with nothing used, not a plan without one.
         UsageSnapshot idle = ClaudeUsageParser.parse(
                 "{\"five_hour\":{\"utilization\":null,\"resets_at\":null},"
                         + "\"seven_day\":{\"utilization\":10,\"resets_at\":null},"
@@ -3220,7 +3140,6 @@ public final class ParserSelfTest {
                         + "\"percent\":5,\"scope\":null}]}", "Max", 4L);
         check(idleRow.fiveHour != null && idleRow.fiveHour.usedPercent == 0, "an idle session row counts too");
 
-        // Verified Ultra: five_hour is null and limits[] has no session row. Usage must still load.
         UsageSnapshot ultra = ClaudeUsageParser.parse(
                 "{\"five_hour\":null,\"seven_day\":{\"utilization\":47.0,"
                         + "\"resets_at\":\"2026-11-03T17:00:00.036205+00:00\","
@@ -3369,7 +3288,6 @@ public final class ParserSelfTest {
         check(oneSided.monthly.usedPercent == 0 && oneSided.additionalLimits.size() == 2
                         && oneSided.additionalLimits.get(1).primary.usedPercent == 0,
                 "Grok Build omitted zero pool and zero spend still show as 0%");
-        // Current plans: one included pool that refreshes weekly, no pool split.
         UsageSnapshot weeklyPlan = GrokBuildUsageParser.parse(
                 "{\"billingCycleStart\":\"1791676800000\",\"billingCycleEnd\":\"1792281600000\","
                         + "\"planUsage\":{\"totalPercentUsed\":100,\"autoPercentUsed\":100},"
@@ -3407,7 +3325,6 @@ public final class ParserSelfTest {
         check(login.verifier.length() == 43, "Grok Build verifier is 32 bytes base64url");
         check(login.challenge.equals(GrokBuildApi.challengeFor(login.verifier)),
                 "Grok Build challenge is SHA-256 of the verifier");
-        // RFC 7636 appendix B test vector.
         check("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM".equals(
                         GrokBuildApi.challengeFor("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")),
                 "Grok Build S256 challenge matches RFC 7636");

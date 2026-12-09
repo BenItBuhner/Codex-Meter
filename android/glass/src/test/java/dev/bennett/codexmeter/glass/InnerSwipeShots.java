@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 
-/** Debug: a back swipe from About to Settings' first page, every frame. Only with -Dcap.inner=dir. */
 public class InnerSwipeShots {
     private Capture c;
     private String out;
@@ -38,7 +37,6 @@ public class InnerSwipeShots {
         src.navigate(new GlassSource.Nav(false, "x:about"));
         c.run(1500);
         step(4);
-        // a quick flick
         c.host.down(10, h / 2);
         for (int i = 1; i <= 12; i++) { c.host.move(10 + 140.0 * i / 12, h / 2); step(1); }
         c.host.up(150, h / 2);
@@ -46,7 +44,6 @@ public class InnerSwipeShots {
         src.navigate(new GlassSource.Nav(false, "x:about"));
         c.run(1500);
         step(4);
-        // a slow drag past the middle
         c.host.down(10, h / 2);
         for (int i = 1; i <= 40; i++) { c.host.move(10 + 250.0 * i / 40, h / 2); step(1); }
         c.host.up(260, h / 2);

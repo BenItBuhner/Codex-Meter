@@ -1,40 +1,24 @@
 import Foundation
 
-/// Claude Code's saved usage-limit resets ("cedar_ember" in the CLI), ported from Android's
-/// `ClaudeSavedResets`. Claude Code reads them from `GET /api/oauth/usage?cedar_ember=1`, whose
-/// body gains a `cedar_ember` block with `eligible`, `at_limit`, `grants` (each with `id`,
-/// `label`, `resets_total`, `resets_left`, `ends_at`, `clears`, `paused`, `usable_now`,
-/// `use_requires_limit`, `type` and `unavailable_reason`), `next_grant_id` and `cooldown_until`.
-/// One is spent with `POST /api/organizations/{org}/reset_rate_limits`. A reset normally only
-/// works at a usage limit; the server then answers `not_limited` and nothing is used. Anthropic
-/// does not document any of this, so parsing is defensive and an absent or malformed block
-/// simply means "no saved resets".
 public struct ClaudeSavedResets: Codable, Sendable, Equatable {
     public static let program = "cedar_ember"
-    /// The usage route with the saved-reset block, as Claude Code's `/usage` reads it.
     public static let usageURL = URL(string: "https://api.anthropic.com/api/oauth/usage?cedar_ember=1&skip_spend=1")!
-    /// Anthropic only reports saved resets to a Claude Code client.
     public static let cliUserAgent = "claude-cli/2.1.316 (external, cli)"
     public static let cliApp = "cli"
-    /// The scope that marks a Claude Code sign-in; without it no saved resets are reported.
     public static let sessionsScope = "user:sessions:claude_code"
 
-    /// One saved-reset grant. A grant can hold several resets.
     public struct Grant: Codable, Sendable, Equatable {
         public let id: String
         public let label: String
         public let resetsTotal: Int
         public let resetsLeft: Int
         public let endsAt: Date?
-        /// Limits this grant refills: "five_hour", "seven_day", ...
         public let clears: [String]
         public let paused: Bool
         public let usableNow: Bool
         public let useRequiresLimit: Bool
-        /// "session", "weekly", "full", or empty.
         public let type: String
         public let unavailableReason: String
-        /// The one model this reset covers ("Fable"), or empty when it covers every model.
         public let scope: String
 
         public init(id: String, label: String = "", resetsTotal: Int, resetsLeft: Int, endsAt: Date? = nil,
@@ -54,7 +38,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
             self.scope = scope.trimmingCharacters(in: .whitespaces)
         }
 
-        /// True for a reset that only covers one model's limit.
         public var modelOnly: Bool { !scope.isEmpty }
 
         public func hasResets(at now: Date) -> Bool {
@@ -65,13 +48,11 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
             clears.contains("five_hour") || type == "session" || type == "full"
         }
 
-        /// Whether it refills the all-models weekly limit; a model-only reset does not.
         public var clearsWeekly: Bool {
             clears.contains { $0 == "seven_day" || (!modelOnly && $0.hasPrefix("seven_day")) }
                 || type == "weekly" || type == "full"
         }
 
-        /// "5-hour limit", "weekly limit", "5-hour and weekly limits", or "Fable limit".
         public var clearsLabel: String {
             if modelOnly { return "\(scope) limit" }
             switch (clearsFiveHour, clearsWeekly) {
@@ -82,7 +63,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
             }
         }
 
-        /// What using it does, in a sentence.
         public var refillsText: String {
             if modelOnly {
                 return "Refills only your \(scope) limit. Your 5-hour and weekly limits stay as they are."
@@ -95,7 +75,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
             }
         }
 
-        /// Why it can't be used right now, in words, or empty when the server says it can.
         public var heldText: String {
             if usableNow { return "" }
             switch unavailableReason {
@@ -107,7 +86,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
             }
         }
 
-        /// The dashboard's name for it, matching claude.ai.
         public var title: String {
             if modelOnly { return "\(scope) reset" }
             switch type {
@@ -151,8 +129,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         "all", "all models", "oauth apps", "overage", "five hour", "seven day",
     ]
 
-    /// Reads the `cedar_ember` block out of a usage response body; `nil` when it is missing or
-    /// unreadable.
     public static func fromUsageBody(_ data: Data, fetchedAt: Date) -> ClaudeSavedResets? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         return fromBlock(root["cedar_ember"] as? [String: Any], fetchedAt: fetchedAt)
@@ -189,7 +165,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         )
     }
 
-    /// The model a grant row is limited to ("Fable"), or empty when it covers every model.
     static func scopeOf(_ row: [String: Any], type: String, label: String, clears: [String]) -> String {
         var name = modelName(row["scope"])
         if name.isEmpty { name = modelName(row["model"]) }
@@ -227,7 +202,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         return ""
     }
 
-    /// The one model every entry of `clears` names, when none is an all-models limit.
     static func scopeFromClears(_ clears: [String]) -> String {
         var found = ""
         for limit in clears {
@@ -240,7 +214,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         return found
     }
 
-    /// "fable_5" as "Fable 5"; empty for words that do not name a model.
     static func named(_ raw: String) -> String {
         let words = raw.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ")
             .split(separator: " ").joined(separator: " ")
@@ -271,13 +244,10 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
 
     // MARK: Inventory
 
-    /// Resets that can still be spent, across all grants.
     public func availableCount(at now: Date) -> Int {
         grants.filter { $0.hasResets(at: now) }.reduce(0) { $0 + $1.resetsLeft }
     }
 
-    /// The same inventory as Codex reset credits, one entry per remaining reset, so the shared
-    /// reset-credit views and the Priority tab render Claude resets unchanged.
     public func resetCreditsSnapshot(at now: Date) -> ResetCreditsSnapshot {
         var credits: [RateLimitResetCredit] = []
         for grant in grants where grant.hasResets(at: now) {
@@ -292,7 +262,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         return ResetCreditsSnapshot(availableCount: credits.count, credits: credits, fetchedAt: fetchedAt)
     }
 
-    /// "3 Fable resets", "1 Full reset", or "2 Fable resets and 1 Full reset"; empty when none.
     public func inventoryLabel(at now: Date) -> String {
         var order: [String] = []
         var counts: [String: Int] = [:]
@@ -308,13 +277,11 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         return parts.count == 1 ? last : parts.dropLast().joined(separator: ", ") + " and " + last
     }
 
-    /// "3 Fable resets available", or "No resets available".
     public func availableTitle(at now: Date) -> String {
         let inventory = inventoryLabel(at: now)
         return inventory.isEmpty ? "No resets available" : inventory + " available"
     }
 
-    /// Earliest expiry among grants that still hold resets.
     public func nextExpiry(at now: Date) -> Date? {
         grants.filter { $0.hasResets(at: now) }.compactMap(\.endsAt).min()
     }
@@ -323,7 +290,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         grant.endsAt ?? .distantFuture
     }
 
-    /// The grant the server wants spent next, else the one that expires first.
     public func nextGrant(at now: Date) -> Grant? {
         let live = grants.filter { $0.hasResets(at: now) }
         return live.first { $0.id == nextGrantID } ?? live.min { Self.expiryOrder($0) < Self.expiryOrder($1) }
@@ -333,7 +299,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         eligible && (cooldownUntil.map { $0 <= now } ?? true)
     }
 
-    /// The grant a claim would spend right now, or `nil` when none can be used yet.
     public func usableGrant(at now: Date) -> Grant? {
         guard isOpen(at: now) else { return nil }
         if let next = nextGrant(at: now), next.usableNow { return next }
@@ -341,8 +306,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
             .min { Self.expiryOrder($0) < Self.expiryOrder($1) }
     }
 
-    /// A usable grant that refills the given window ("5-hour", "weekly"; "monthly" counts as the
-    /// long window). The server's next grant wins, then the earliest to expire.
     public func usableGrant(for windowLabel: String, at now: Date) -> Grant? {
         guard isOpen(at: now) else { return nil }
         let fiveHour = windowLabel == "5-hour"
@@ -352,7 +315,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         return matching.first { $0.id == nextGrantID } ?? matching.min { Self.expiryOrder($0) < Self.expiryOrder($1) }
     }
 
-    /// Why the next reset can't be used right now, in words; empty when it can.
     public func unavailableMessage(at now: Date) -> String {
         if usableGrant(at: now) != nil { return "" }
         if let cooldownUntil, cooldownUntil > now { return "Available again after a short cooldown" }
@@ -360,7 +322,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         return next.heldText.isEmpty ? "Works once you hit a usage limit" : next.heldText
     }
 
-    /// One kind of saved reset the person can pick: all grants of the same kind put together.
     public struct Choice: Sendable, Equatable, Identifiable {
         public let key: String
         public let title: String
@@ -369,15 +330,12 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         public let modelOnly: Bool
         public let count: Int
         public let nextExpiry: Date?
-        /// The grant a claim spends.
         public let grantID: String
         public let usableNow: Bool
-        /// Why it can't be used right now; empty when it can.
         public let held: String
 
         public var id: String { key }
 
-        /// "Fable reset" for one, "3 Full resets" for more.
         public var countedTitle: String {
             count == 1 ? title : "\(count) \(title)s"
         }
@@ -387,8 +345,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         "\(grant.title)|\(grant.scope)|\(grant.clearsFiveHour)|\(grant.clearsWeekly)"
     }
 
-    /// The kinds of reset that can still be spent: the one the server would spend next first,
-    /// then by soonest expiry.
     public func choices(at now: Date) -> [Choice] {
         let live = grants.filter { $0.hasResets(at: now) }.sorted { Self.expiryOrder($0) < Self.expiryOrder($1) }
         var order: [String] = []
@@ -424,7 +380,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         }
     }
 
-    /// A copy with one reset taken off `grantID`, so the card updates straight away.
     public func afterUse(_ grantID: String) -> ClaudeSavedResets {
         ClaudeSavedResets(eligible: eligible, ineligibleReason: ineligibleReason, atLimit: false,
                           grants: grants.map { $0.id == grantID ? $0.afterUse() : $0 },
@@ -433,7 +388,6 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
 
     // MARK: Claiming
 
-    /// Request body for `POST /api/organizations/{org}/reset_rate_limits`; `nil` for a malformed id.
     public static func claimBody(grantID: String, requestID: String) -> Data? {
         guard isGrantID(grantID), requestID.range(of: "^[A-Za-z0-9_-]{1,64}$", options: .regularExpression) != nil else {
             return nil
@@ -443,22 +397,18 @@ public struct ClaudeSavedResets: Codable, Sendable, Equatable {
         ], options: [.sortedKeys])
     }
 
-    /// `https://api.anthropic.com/api/organizations/{org}/reset_rate_limits`, or `nil` for a
-    /// malformed organization.
     public static func resetURL(organization: String) -> URL? {
         let org = organization.trimmingCharacters(in: .whitespaces)
         guard org.range(of: "^[A-Za-z0-9-]{1,64}$", options: .regularExpression) != nil else { return nil }
         return URL(string: "https://api.anthropic.com/api/organizations/\(org)/reset_rate_limits")
     }
 
-    /// True when the granted scopes are known and lack the Claude Code sign-in scope.
     public static func needsClaudeCodeSignIn(grantedScope: String) -> Bool {
         let scopes = grantedScope.split(whereSeparator: \.isWhitespace).map(String.init)
         return !scopes.isEmpty && !scopes.contains(sessionsScope)
     }
 }
 
-/// Outcome of spending a saved reset. `result` mirrors the server's word, plus local failures.
 public struct ClaudeResetClaimResult: Sendable, Equatable {
     public enum Result: String, Sendable {
         case reset
@@ -499,7 +449,6 @@ public struct ClaudeResetClaimResult: Sendable, Equatable {
 
     public var applied: Bool { result == .reset }
 
-    /// Network or server trouble worth retrying later.
     public var retryable: Bool { result == .error || result == .rateLimited }
 
     public var userMessage: String {
@@ -519,9 +468,6 @@ public struct ClaudeResetClaimResult: Sendable, Equatable {
     }
 }
 
-/// Should a saved Claude Code reset be spent automatically right now? Same rules, lead times
-/// and thresholds as the Codex reset credits (Android `ClaudeResetAutoUse`): before it expires,
-/// and, opt-in, when a window's remaining allowance reaches the threshold, once per window.
 public struct ClaudeResetAutoUse: Sendable, Equatable {
     public enum Outcome: String, Sendable {
         case fireExpiring = "fire_expiring"
@@ -529,20 +475,16 @@ public struct ClaudeResetAutoUse: Sendable, Equatable {
         case wait
         case skipAlreadyTried = "skip_already_tried"
         case skipNoMatchingReset = "skip_no_matching_reset"
-        /// Running low, but that limit refills on its own within the chosen wait.
         case skipRefillsSoon = "skip_refills_soon"
     }
 
-    /// Only a status this fresh may spend a reset.
     public static let maxStatusAge: TimeInterval = 2 * 60
 
     public let outcome: Outcome
     public let grant: ClaudeSavedResets.Grant?
-    /// Remembered after an attempt so the same grant or window is tried once.
     public let attemptKey: String
     public let windowLabel: String
     public let remainingPercent: Int
-    /// For `.skipRefillsSoon`: when that limit refills on its own.
     public let resetAt: Date?
 
     public var fires: Bool { outcome == .fireExpiring || outcome == .fireLowUsage }

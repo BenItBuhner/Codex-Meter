@@ -8,11 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import javax.net.ssl.HttpsURLConnection;
 
-/**
- * Spends Claude Code saved resets with the same call the Claude Code CLI makes:
- * {@code POST api.anthropic.com/api/organizations/{org}/reset_rate_limits} with
- * {@code {"program":"cedar_ember","grant_id":...,"request_id":...}}.
- */
 public final class ClaudeResetApi {
     private static final UsageProvider PROVIDER = UsageProvider.CLAUDE_CODE;
     private static final Object CLAIM_LOCK = new Object();
@@ -22,7 +17,6 @@ public final class ClaudeResetApi {
     private ClaudeResetApi() {
     }
 
-    /** Uses one reset from {@code grantId}, then reloads usage so the dashboard shows it. */
     public static ClaudeSavedResets.ClaimResult use(Context context, String grantId,
             String source) {
         Context app = context.getApplicationContext() == null ? context
@@ -96,10 +90,6 @@ public final class ClaudeResetApi {
         }
     }
 
-    /**
-     * Asks the usage route for saved resets right now and returns a plain report of the answer.
-     * A good answer is also cached, so the dashboard card updates without another request.
-     */
     public static String check(Context context) {
         Context app = context.getApplicationContext() == null ? context
                 : context.getApplicationContext();
@@ -138,7 +128,6 @@ public final class ClaudeResetApi {
         }
     }
 
-    /** The organization from the sign-in, else from the profile route. */
     private static String organization(Context context, AuthTokens tokens) throws Exception {
         if (tokens.accountId != null && !tokens.accountId.isEmpty()) return tokens.accountId;
         String cached = ProviderPreferences.getOrganization(context, PROVIDER);
@@ -152,10 +141,6 @@ public final class ClaudeResetApi {
         return uuid;
     }
 
-    /**
-     * Runs the automatic-use rules on the status the last refresh just stored. Never throws, so
-     * the refresh that called it still succeeds.
-     */
     static void autoUseIfDue(Context context) {
         try {
             boolean expiry = ResetAlertPreferences.claudeSavedResetExpiryEnabled(context);
@@ -193,7 +178,6 @@ public final class ClaudeResetApi {
             ClaudeSavedResets.ClaimResult result = use(context, decision.grant.id,
                     decision.outcome);
             if (result.retryable()) {
-                // Let the next refresh try again; the notice below still says what happened.
                 ProviderPreferences.setSavedResetAttempt(context, PROVIDER, rule, "");
             }
             ResetNotificationManager.showClaudeSavedResetNotification(context, decision,

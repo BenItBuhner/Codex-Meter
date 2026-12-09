@@ -2,9 +2,6 @@ import CodexMeterCore
 import Observation
 import SwiftUI
 
-/// State for the Grok Build tab. Independent from the Codex and Claude sessions: its own Keychain
-/// item, cache file, and sign-out. Usage is fetched when the tab opens with data older than
-/// five minutes or on an explicit refresh.
 @MainActor
 @Observable
 final class GrokBuildUsageModel {
@@ -22,14 +19,11 @@ final class GrokBuildUsageModel {
     var isRefreshing = false
     var isShowingSignIn = false
 
-    // Sign-in sheet state.
     var login: GrokBuildLoginRequest?
     var authenticationError: String?
     var isWaitingForBrowser = false
 
-    /// Called after a fresh reading is shown, with the one it replaced, for refill alerts.
     @ObservationIgnored var onUsageSaved: (@MainActor (UsageProvider, UsageSnapshot?, UsageSnapshot) -> Void)?
-    /// Called when a live account is signed out, so its alerts and activity are forgotten.
     @ObservationIgnored var onSignedOut: (@MainActor () -> Void)?
     @ObservationIgnored private let refillHold = RefillHoldState()
 
@@ -54,7 +48,6 @@ final class GrokBuildUsageModel {
         phase != .signedOut
     }
 
-    /// Loads Keychain and cache state once, without touching the network.
     func loadIfNeeded() async {
         if let loadTask {
             await loadTask.value
@@ -82,8 +75,6 @@ final class GrokBuildUsageModel {
         }
     }
 
-    /// Another of this provider's accounts was switched in (or the shown one signed out and the
-    /// next took its place): forget what's on screen and load that account from storage.
     func reloadAccount() async {
         guard phase != .demo else { return }
         refillHold.reset()
@@ -102,7 +93,6 @@ final class GrokBuildUsageModel {
         }
     }
 
-    /// Called whenever the Grok Build tab becomes visible.
     func tabOpened() async {
         await loadIfNeeded()
         switch phase {
@@ -138,7 +128,6 @@ final class GrokBuildUsageModel {
             if refillHold.shouldHold(previous: previous, current: snapshot, again: { [weak self] in
                 await self?.refresh()
             }) {
-                // Looks refilled early: keep the last reading until the second look.
                 return
             }
             usage = snapshot
@@ -168,7 +157,6 @@ final class GrokBuildUsageModel {
 
     // MARK: Sign-in
 
-    /// Starts a fresh login attempt, begins polling for its tokens, and returns the URL to open.
     func beginSignIn() -> URL {
         signInTask?.cancel()
         let request = GrokBuildLoginRequest.make()
@@ -221,13 +209,11 @@ final class GrokBuildUsageModel {
 
     // MARK: Demo
 
-    /// Mirrors the Codex demo: local data only, never contacts Grok Build.
     func enterDemo() {
         demoRefreshCount = 0
         showDemo()
     }
 
-    /// Leaving the Codex demo also leaves the Grok Build demo, then restores any real session.
     func leaveDemo() async {
         guard phase == .demo else { return }
         clearState()
@@ -260,7 +246,6 @@ final class GrokBuildUsageModel {
         isUsingCachedData = false
     }
 
-    /// A current Grok Build plan: one included pool that refreshes weekly, plus additional usage.
     static func demoSnapshot(at now: Date, refreshCount: Int = 0) -> UsageSnapshot {
         let cycle: Int64 = 7 * 24 * 60 * 60
         let reset = now.addingTimeInterval(4 * 24 * 60 * 60 + 4 * 60 * 60)

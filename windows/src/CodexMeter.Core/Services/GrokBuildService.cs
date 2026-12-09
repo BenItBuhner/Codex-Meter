@@ -6,10 +6,6 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>
-/// Grok Build sign-in (the editor's PKCE <c>loginDeepControl</c> page plus <c>auth/poll</c>; no
-/// callback server) and <c>DashboardService/GetCurrentPeriodUsage</c>, the in-editor usage meter.
-/// </summary>
 public sealed class GrokBuildService(ProviderContext context) : ProviderService(UsageProvider.GrokBuild, context)
 {
     public const string LoginUrl = "https://cursor.com/loginDeepControl";
@@ -19,7 +15,6 @@ public sealed class GrokBuildService(ProviderContext context) : ProviderService(
     public const string ProfileUrl = "https://api2.cursor.sh/auth/full_stripe_profile";
     public const string ClientId = "KbZUR41cY7W6zRSdpSUJ7I7mLYBKOCmB";
 
-    /// <summary>Access tokens last about 60 days; refresh when fewer than seven remain.</summary>
     public static readonly TimeSpan RefreshMargin = TimeSpan.FromDays(7);
 
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(1);
@@ -50,7 +45,7 @@ public sealed class GrokBuildService(ProviderContext context) : ProviderService(
                         failures++;
                         break;
                     case 404:
-                        failures = 0; // Still waiting for the user to approve.
+                        failures = 0;
                         break;
                     case 403:
                         throw new ProviderException("Grok Build refused this sign-in. Start again from the app.");
@@ -98,7 +93,6 @@ public sealed class GrokBuildService(ProviderContext context) : ProviderService(
             email.Length == 0 ? previous?.Email ?? "" : email);
     }
 
-    /// <summary>Grok Build answers some rejected sessions with HTTP 200 and an error body.</summary>
     public static bool IsUnauthenticated(int status, string body)
     {
         if (status == 401) return true;
@@ -143,7 +137,7 @@ public sealed class GrokBuildService(ProviderContext context) : ProviderService(
         if (tokens.ExpiresAt <= Now + RefreshMargin)
         {
             try { tokens = await RefreshTokensAsync(tokens).ConfigureAwait(false); }
-            catch (ProviderException) when (tokens.ExpiresAt > Now) { /* Still valid; keep using it. */ }
+            catch (ProviderException) when (tokens.ExpiresAt > Now) {  }
         }
         var usage = await SendAsync(PostRequest(UsageUrl, new Dictionary<string, string>(), tokens.AccessToken)).ConfigureAwait(false);
         if (IsUnauthenticated(usage.Status, usage.Body))

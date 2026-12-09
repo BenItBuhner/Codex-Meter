@@ -9,7 +9,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** Transitions of the sign-in screen and of the sign-in service's attempts. */
 public class SignInStateTest {
     @Test
     public void browserSignInWaitsThenConnects() {

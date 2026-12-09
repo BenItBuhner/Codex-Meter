@@ -10,15 +10,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ThreadLocalRandom;
 import org.json.JSONObject;
 
-/**
- * Fetches and caches official status feeds. Requests carry no account data: no tokens, cookies or
- * identifiers, only the app's user agent. Each feed is fetched at most as often as
- * {@link StatusPollPolicy} allows, with If-None-Match when the feed sent an ETag, and the last
- * good body is kept so a 304 or a failure doesn't lose what we knew.
- *
- * <p>Status is only fetched while the dashboard is on screen; nothing in the background asks for
- * it, because nothing in the background shows it yet.
- */
 public final class ProviderStatusStore {
     private static final String PREFS = "provider_status";
     private static final int TIMEOUT_MS = 10_000;
@@ -30,7 +21,6 @@ public final class ProviderStatusStore {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** The last status worked out for {@code provider}, or null when none has been fetched. */
     public static ProviderStatus load(Context context, UsageProvider provider) {
         if (ProviderStatusSources.forProvider(provider) == null) {
             return null;
@@ -47,10 +37,6 @@ public final class ProviderStatusStore {
         }
     }
 
-    /**
-     * Fetches {@code provider}'s feed if the poll policy allows, on the calling thread (call it
-     * off the main thread). Returns true when the stored status changed.
-     */
     public static boolean refreshIfDue(Context context, UsageProvider provider, boolean foreground) {
         ProviderStatusSources.Source source = ProviderStatusSources.forProvider(provider);
         if (source == null) {
@@ -64,7 +50,6 @@ public final class ProviderStatusStore {
         long retryAfter = p.getLong(key + "_retry_after", 0L);
         if (!StatusPollPolicy.shouldFetch(now, last, failures, retryAfter, foreground,
                 ThreadLocalRandom.current().nextDouble())) {
-            // The feed may have been fetched for another provider that shares it.
             return reparse(context, provider, p.getString(key + "_body", null),
                     p.getLong(key + "_fetched", now));
         }
@@ -117,8 +102,6 @@ public final class ProviderStatusStore {
             }
         }
         if (body == null) {
-            // A failed request is our connection problem, not an incident: keep the last known
-            // status until it is too old to trust, then say "unknown".
             ProviderStatus previous = load(context, provider);
             if (previous != null && now - previous.checkedAtMillis < StatusPollPolicy.MAX_BACKOFF_MS) {
                 return false;
@@ -128,7 +111,6 @@ public final class ProviderStatusStore {
         return reparse(context, provider, body, now);
     }
 
-    /** {@code checkedAt}: when the feed body was last fetched, which the card shows. */
     private static boolean reparse(Context context, UsageProvider provider, String body, long checkedAt) {
         if (body == null) {
             return false;

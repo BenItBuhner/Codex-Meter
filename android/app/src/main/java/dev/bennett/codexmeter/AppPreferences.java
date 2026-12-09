@@ -6,7 +6,6 @@ import dev.bennett.codexmeter.wear.PhoneWearSync;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class AppPreferences {
     private static final String KEY_APP_STYLE = "app_surface_style";
     private static final String KEY_APP_THEME = "app_theme";
@@ -24,18 +23,13 @@ public final class AppPreferences {
     private static final String KEY_MATERIAL_YOU = "material_you";
     private static final String KEY_ONE_UI_9_DESIGN = "one_ui_9_design";
     private static final String KEY_APP_DESIGN = "app_design";
-    /** Settings → Appearance → Design choices. */
     public static final String DESIGN_CLASSIC = "classic";
     public static final String DESIGN_ONE_UI_9 = "one_ui_9";
     public static final String DESIGN_ONE_UI_9_5 = DesignIds.ONE_UI_9_5;
-    /** Either Liquid Glass look; saved by installs from before the two looks, read as iOS 26. */
     public static final String DESIGN_LIQUID_GLASS = DesignIds.LIQUID_GLASS;
     public static final String DESIGN_MATERIAL_3_EXPRESSIVE = DesignIds.MATERIAL_3_EXPRESSIVE;
-    /** Set once a new install's first-run design suggestion has been looked at ("" for none). */
     private static final String KEY_DESIGN_SUGGESTED = "design_suggested_on_first_run";
-    /** Liquid Glass (iOS 27-inspired) tint, 0 (ultra clear) to 100 (fully tinted). */
     static final String KEY_GLASS_TINT = "glass_tint_level";
-    /** Before the Duo layout had a choice it was a switch: off there means "off" now. */
     static final String KEY_GLASS_DUO_LAYOUT = "glass_duo_layout";
     static final String KEY_GLASS_DUO_MODE = "glass_duo_mode";
     static final String KEY_HAPTICS = "haptics";
@@ -47,7 +41,6 @@ public final class AppPreferences {
     private static final String KEY_ONBOARDING_COMPLETE = "onboarding_complete";
     private static final String KEY_ONBOARDING_STEP = "onboarding_step";
     private static final String KEY_ONBOARDING_PROVIDERS = "onboarding_providers";
-    /** The release whose What's new page was last shown ({@link WhatsNew#RELEASE}). */
     private static final String KEY_WHATS_NEW_SEEN = "whats_new_seen";
     private static final String KEY_AUTOMATIC_REFRESH = "automatic_refresh";
     private static final String KEY_REFRESH_FAILURES = "refresh_failures";
@@ -67,7 +60,6 @@ public final class AppPreferences {
     private AppPreferences() {
     }
 
-    /** Calls {@code listener} on the main thread whenever a setting changes, until it is removed. */
     public static void addChangeListener(Context context, SharedPreferences.OnSharedPreferenceChangeListener listener) {
         prefs(context).registerOnSharedPreferenceChangeListener(listener);
     }
@@ -105,17 +97,12 @@ public final class AppPreferences {
         }
     }
 
-    /**
-     * Forgets Codex's last reading, its reset credits and its errors but keeps usage history:
-     * for a new sign-in that doesn't say whether it is the same account.
-     */
     public static void clearReading(Context context) {
         prefs(context).edit().remove(KEY_SNAPSHOT).remove(KEY_ERROR).remove(KEY_ERROR_AT)
                 .remove(KEY_RESET_CREDITS).remove(KEY_RESET_ERROR).remove(KEY_RESET_ERROR_AT)
                 .remove(KEY_REFRESH_FAILURES).apply();
     }
 
-    /** Codex's saves that belong to the signed-in account, for {@link ProviderAccountSlots}. */
     static final String[] ACCOUNT_KEYS = {KEY_SNAPSHOT, KEY_ERROR, KEY_ERROR_AT, KEY_RESET_CREDITS,
             KEY_RESET_ERROR, KEY_RESET_ERROR_AT, KEY_HISTORY_FIVE_HOUR, KEY_HISTORY_WEEKLY,
             KEY_HISTORY_MONTHLY, KEY_REFRESH_FAILURES};
@@ -151,11 +138,6 @@ public final class AppPreferences {
         prefs(context).edit().remove(KEY_ERROR).remove(KEY_ERROR_AT).apply();
     }
 
-    /**
-     * The last parsed history for each key with the text it came from. The screens read every
-     * meter's history on every redraw; parsing hundreds of samples each time stalled the main
-     * thread. UsageHistory is immutable, so the parsed copy is shared until the text changes.
-     */
     private static final java.util.concurrent.ConcurrentHashMap<String, Object[]> HISTORY_CACHE =
             new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -237,7 +219,6 @@ public final class AppPreferences {
             try {
                 savedCredits = ResetCreditsSnapshot.fromJson(new JSONObject(string));
             } catch (JSONException | RuntimeException error) {
-                // A corrupt cache falls back to the count in the usage snapshot below.
                 DiagnosticLog.error(context, "storage", "reset_credits_cache_unreadable", error);
             }
         }
@@ -404,7 +385,6 @@ public final class AppPreferences {
         prefs(context).edit().putBoolean(KEY_DASHBOARD_RESET_CREDITS, show).apply();
     }
 
-    /** Hidden section keys (currently model-specific limits) as a {@link DashboardSections} CSV. */
     public static String getDashboardHiddenSections(Context context) {
         return prefs(context).getString(KEY_DASHBOARD_HIDDEN_SECTIONS, "");
     }
@@ -426,7 +406,6 @@ public final class AppPreferences {
                 DashboardSections.setHidden(getDashboardHiddenSections(context), key, hidden));
     }
 
-    /** Usage-history highlight overrides as a {@link HistorySections} CSV. */
     public static String getHistorySectionOverrides(Context context) {
         return prefs(context).getString(KEY_HISTORY_SECTION_OVERRIDES, "");
     }
@@ -462,7 +441,6 @@ public final class AppPreferences {
                 .apply();
     }
 
-    /** Saved dashboard section order as a comma-separated {@link DashboardSections} key list. */
     public static String getDashboardOrder(Context context) {
         return prefs(context).getString(KEY_DASHBOARD_SECTION_ORDER, "");
     }
@@ -492,7 +470,6 @@ public final class AppPreferences {
         prefs(context).edit().putString(KEY_APP_THEME, theme).commit();
     }
 
-    /** When enabled, accents follow Android Material You system colors (API 31+). */
     public static boolean isMaterialYouEnabled(Context context) {
         return prefs(context).getBoolean(KEY_MATERIAL_YOU, false);
     }
@@ -501,17 +478,11 @@ public final class AppPreferences {
         prefs(context).edit().putBoolean(KEY_MATERIAL_YOU, enabled).commit();
     }
 
-    /**
-     * The app's design: classic (One UI 8.5), One UI 9, or one of the two Liquid Glass looks. Installs
-     * from before the Liquid Glass design only stored the One UI 9 switch, so that is the fallback,
-     * and the single Liquid Glass id saved before the two looks reads as the iOS 26-inspired one.
-     */
     public static String getDesign(Context context) {
         SharedPreferences prefs = prefs(context);
         String saved = prefs.getString(KEY_APP_DESIGN, null);
         String design = DesignIds.normalize(saved, prefs.getBoolean(KEY_ONE_UI_9_DESIGN, false),
                 isOneUi95Available());
-        // Either of the two former Liquid Glass looks is saved as the one Liquid Glass design.
         if (saved != null && !saved.equals(design) && DesignIds.isLiquidGlass(saved)) {
             prefs.edit().putString(KEY_APP_DESIGN, design).apply();
         }
@@ -526,24 +497,14 @@ public final class AppPreferences {
                 .commit();
     }
 
-    /**
-     * When enabled, pages use the One UI 9 chrome (floating toolbar and tab bar). True for One UI 9.5
-     * too, which is the same design with glass touches ({@link #isOneUi95Design}).
-     */
     public static boolean isOneUi9Design(Context context) {
         return DesignIds.isOneUi9Family(getDesign(context));
     }
 
-    /**
-     * Whether this build offers One UI 9.5. It is internal for now: debug builds have it, alpha and
-     * stable release builds don't (Settings doesn't list it and a saved 9.5 reads as One UI 9).
-     * Set by {@code -PoneUi95=true|false} at build time.
-     */
     public static boolean isOneUi95Available() {
         return BuildConfig.ONE_UI_9_5_AVAILABLE;
     }
 
-    /** One UI 9.5: the One UI 9 design with a refracting glass tab bar and rim-lit header buttons. */
     public static boolean isOneUi95Design(Context context) {
         return DESIGN_ONE_UI_9_5.equals(getDesign(context));
     }
@@ -552,22 +513,14 @@ public final class AppPreferences {
         setDesign(context, enabled ? DESIGN_ONE_UI_9 : DESIGN_CLASSIC);
     }
 
-    /** When enabled, pages use the Liquid Glass-inspired chrome from the Glasse library (either look). */
     public static boolean isLiquidGlassDesign(Context context) {
         return DesignIds.isLiquidGlass(getDesign(context));
     }
 
-    /** Material 3 Expressive: the dashboard is drawn with Material Components' Expressive views. */
     public static boolean isMaterialExpressiveDesign(Context context) {
         return DesignIds.isMaterialExpressive(getDesign(context));
     }
 
-    /**
-     * A new install's first run: picks a starting design from the device ({@link
-     * DesignIds#suggestFor}). Does nothing once onboarding has started or finished, when any design
-     * was ever saved (including the old One UI 9 switch), or when it has run before, so an existing
-     * install is never moved to another design. Returns the design it saved, or null.
-     */
     static String applyFirstRunDesignSuggestion(Context context) {
         SharedPreferences prefs = prefs(context);
         if (prefs.contains(KEY_DESIGN_SUGGESTED) || prefs.contains(KEY_APP_DESIGN)
@@ -585,13 +538,11 @@ public final class AppPreferences {
         return null;
     }
 
-    /** The design the first run picked from the device, while it is still the one in use; else null. */
     static String firstRunSuggestedDesign(Context context) {
         String suggested = prefs(context).getString(KEY_DESIGN_SUGGESTED, "");
         return suggested.isEmpty() || !suggested.equals(getDesign(context)) ? null : suggested;
     }
 
-    /** Samsung's {@code ro.build.version.oneui} (e.g. 80500 for One UI 8.5), or 0 when unknown. */
     private static int oneUiVersion() {
         try {
             Class<?> props = Class.forName("android.os.SystemProperties");
@@ -603,7 +554,6 @@ public final class AppPreferences {
         }
     }
 
-    /** Liquid Glass's tint, 0 (ultra clear) to 100 (fully tinted). */
     public static int getGlassTintLevel(Context context) {
         return Math.max(0, Math.min(100, prefs(context).getInt(KEY_GLASS_TINT, 25)));
     }
@@ -612,12 +562,6 @@ public final class AppPreferences {
         prefs(context).edit().putInt(KEY_GLASS_TINT, Math.max(0, Math.min(100, level))).apply();
     }
 
-    /**
-     * Liquid Glass's Duo layout, where Back, the toolbar buttons and the tabs stand in a column on
-     * the right edge: "off", "wide" (wide screens such as an unfolded Galaxy Z Fold or a tablet; the
-     * default) or "always" (phones and a folded Fold's cover screen too).
-     */
-    /** Touch feedback: off, light (the default) or strong. */
     public static String getHaptics(Context context) {
         return AppHaptics.normalize(prefs(context).getString(KEY_HAPTICS, AppHaptics.LIGHT));
     }
@@ -756,10 +700,6 @@ public final class AppPreferences {
         }
     }
 
-    /**
-     * Keeps One UI surface defaults and hides unused chrome flags without wiping the user's
-     * layout preference or visible-meters selection.
-     */
     private static WidgetOptions normalizeLoaded(WidgetOptions options) {
         return new WidgetOptions(options.layout, WidgetOptions.DENSITY_AUTO,
                 WidgetOptions.SURFACE_ONE_UI, "auto", options.theme, options.accent,
@@ -892,7 +832,6 @@ public final class AppPreferences {
         return prefs(context).getBoolean(KEY_ONBOARDING_COMPLETE, false);
     }
 
-    /** The saved setup step; the activity clamps it to the providers chosen so far. */
     public static int getOnboardingStep(Context context) {
         return prefs(context).getInt(KEY_ONBOARDING_STEP, OnboardingFlow.STEP_WELCOME);
     }
@@ -901,7 +840,6 @@ public final class AppPreferences {
         prefs(context).edit().putInt(KEY_ONBOARDING_STEP, step).apply();
     }
 
-    /** Providers picked during setup, in enum order. Empty until the user picks. */
     public static java.util.List<UsageProvider> getOnboardingProviders(Context context) {
         java.util.List<UsageProvider> chosen = new java.util.ArrayList<>();
         String saved = prefs(context).getString(KEY_ONBOARDING_PROVIDERS, "");
@@ -934,12 +872,10 @@ public final class AppPreferences {
                 .apply();
     }
 
-    /** The release whose What's new page was last shown, or null for none. */
     public static String getWhatsNewSeen(Context context) {
         return prefs(context).getString(KEY_WHATS_NEW_SEEN, null);
     }
 
-    /** Marks this release's What's new page as shown, so it never opens on its own again. */
     public static void markWhatsNewSeen(Context context) {
         prefs(context).edit().putString(KEY_WHATS_NEW_SEEN, WhatsNew.RELEASE).apply();
     }

@@ -57,7 +57,6 @@ public sealed class PlatformTests : IDisposable
         var tokens = new AuthTokens("access", "refresh", "id", DateTimeOffset.UnixEpoch.AddDays(30000), "acct", "me@example.com");
         await store.SaveAsync("codex", tokens);
         Assert.Equal(tokens, await store.LoadAsync("codex"));
-        // A different key (keyring reset, another machine) reads as signed out instead of crashing.
         var stranger = new FileTokenStore(directory, new AesKeyProtector(RandomNumberGenerator.GetBytes(32), KeyLocation.PrivateFile));
         Assert.Null(await stranger.LoadAsync("codex"));
     }

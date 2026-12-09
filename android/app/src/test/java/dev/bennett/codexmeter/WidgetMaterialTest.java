@@ -10,7 +10,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
-/** Widgets take Material 3 Expressive's colors in that design, and keep their own elsewhere. */
 @RunWith(RobolectricTestRunner.class)
 public final class WidgetMaterialTest {
     private Context app;
@@ -27,7 +26,6 @@ public final class WidgetMaterialTest {
             assertEquals(WidgetMaterial.primary(app, dark),
                     WidgetGraphics.accentColor(app, WidgetOptions.ACCENT_APP, dark));
             assertEquals(WidgetMaterial.track(app, dark), WidgetGraphics.trackColor(app, dark));
-            // a chosen accent stays the user's choice
             assertEquals(WidgetGraphics.accentColor(WidgetOptions.ACCENT_ROSE, dark),
                     WidgetGraphics.accentColor(app, WidgetOptions.ACCENT_ROSE, dark));
         }

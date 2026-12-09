@@ -14,7 +14,6 @@ internal static class Fixtures
     public static DateTimeOffset Utc(string iso) => DateTimeOffset.Parse(iso, System.Globalization.CultureInfo.InvariantCulture);
 }
 
-/// <summary>Scripted HTTP: each request is matched by "METHOD url-prefix" and answered in order.</summary>
 internal sealed class FakeHttp : HttpMessageHandler
 {
     private readonly List<(string Method, string Prefix, Func<HttpRequestMessage, string, (int, string)> Answer)> routes = [];
@@ -29,7 +28,6 @@ internal sealed class FakeHttp : HttpMessageHandler
         return this;
     }
 
-    /// <summary>Answers in sequence for the same route: the first matching route is consumed if more remain.</summary>
     public FakeHttp Once(string method, string prefix, int status, string body)
     {
         var used = false;

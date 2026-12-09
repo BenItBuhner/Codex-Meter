@@ -7,20 +7,14 @@ using CodexMeter.Linux.Widgets;
 
 namespace CodexMeter.Linux.Views;
 
-/// <summary>
-/// The sign-in dialogs, one per way a provider connects: a browser round trip, a code to approve
-/// on the provider's site, a token to paste back, or an API key. Same flows as the Windows app.
-/// </summary>
 public static class SignInDialog
 {
-    /// <summary>Wording for where credentials live, shared with Settings → About.</summary>
     public static string StorageDescription(KeyLocation? location) => location switch
     {
         KeyLocation.PrivateFile => "Credentials are encrypted with a key in a private file in your home folder (no keyring was found) and never leave this computer.",
         _ => "Credentials are encrypted with a key kept in your login keyring and never leave this computer.",
     };
 
-    /// <summary>Runs the provider's sign-in. Returns an error to show, or null on success or cancel.</summary>
     public static Task<string?> RunAsync(AppState state, UsageProvider provider, Gtk.Window parent, KeyLocation? location = null) =>
         provider.SignIn switch
         {
@@ -31,7 +25,6 @@ public static class SignInDialog
             _ => BrowserAsync(state, provider, parent, location),
         };
 
-    /// <summary>OpenCode Free: nothing to sign in to, so connecting just turns it on.</summary>
     private static async Task<string?> NoAccountAsync(AppState state, UsageProvider provider)
     {
         try
@@ -50,7 +43,6 @@ public static class SignInDialog
 
     private static string Privacy(KeyLocation? location) => StorageDescription(location ?? App.Current?.KeyLocation);
 
-    /// <summary>A dialog with a header bar, the content, and a button row at the bottom.</summary>
     private sealed class Sheet
     {
         public Sheet(string title, string name)
@@ -143,8 +135,6 @@ public static class SignInDialog
         return label;
     }
 
-    // ------------------------------------------------------------------ Browser (loopback or poll)
-
     private static async Task<string?> BrowserAsync(AppState state, UsageProvider provider, Gtk.Window parent, KeyLocation? location)
     {
         using var cancel = new CancellationTokenSource();
@@ -192,9 +182,6 @@ public static class SignInDialog
         return error;
     }
 
-    // ------------------------------------------------------------------ Device code
-
-    /// <summary>The code-to-approve dialog. Public so the screenshot run can show it.</summary>
     public static async Task<string?> DeviceAsync(AppState state, UsageProvider provider, Gtk.Window parent, KeyLocation? location = null,
         Action<Adw.Dialog>? opened = null)
     {
@@ -260,8 +247,6 @@ public static class SignInDialog
         if (switchedToKey) return await ApiKeyAsync(state, provider, parent, location);
         return error;
     }
-
-    // ------------------------------------------------------------------ Paste a token
 
     private static async Task<string?> PasteAsync(AppState state, UsageProvider provider, Gtk.Window parent, KeyLocation? location)
     {
@@ -335,7 +320,6 @@ public static class SignInDialog
             catch (Exception) when (cancel.IsCancellationRequested) { break; }
             catch (Exception failure)
             {
-                // Show what went wrong and start a fresh attempt; the dialog stays open.
                 errorLabel.SetText(Message(failure));
                 errorLabel.SetVisible(true);
                 pending = null;
@@ -344,8 +328,6 @@ public static class SignInDialog
         sheet.Dialog.ForceClose();
         return null;
     }
-
-    // ------------------------------------------------------------------ API key
 
     private static async Task<string?> ApiKeyAsync(AppState state, UsageProvider provider, Gtk.Window parent, KeyLocation? location)
     {

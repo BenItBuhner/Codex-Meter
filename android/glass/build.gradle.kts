@@ -1,6 +1,3 @@
-// The Liquid Glass design: Codex Meter's screens built from Glassé's kit (the same components and layout
-// code as Glassé's own demo app). Pure Java over Skia: the app supplies skiko-android and the data; the
-// JVM tests render the screens offscreen next to Glassé's demo screens.
 plugins {
     `java-library`
 }
@@ -24,7 +21,6 @@ dependencies {
 
 tasks.test {
     maxHeapSize = "4g"
-    // Screenshots run only when asked for: ./gradlew :glass:test -Dcap.out=<dir>
     System.getProperties().forEach { (k, v) ->
         if (k.toString().startsWith("cap")) systemProperty(k.toString(), v)
     }

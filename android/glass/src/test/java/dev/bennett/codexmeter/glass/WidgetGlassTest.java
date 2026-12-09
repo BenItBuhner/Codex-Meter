@@ -15,12 +15,6 @@ import org.jetbrains.skia.SamplingMode;
 import org.jetbrains.skia.Surface;
 import org.junit.Test;
 
-/**
- * The home-screen widget's Liquid Glass panel (Glassé's glass for widgets). It is the widget's
- * size, transparent at its corners, and its tint follows the widget's background strength. With
- * {@code -Dcap.out=<dir>} it saves the panel over a wallpaper, light and dark, with and without a
- * backdrop to refract.
- */
 public class WidgetGlassTest {
     @Test
     public void tintFollowsBackgroundStrength() {
@@ -46,7 +40,6 @@ public class WidgetGlassTest {
 
     @Test
     public void bottomEdgeMatchesTopEdge() {
-        // The glass ends as close to the widget's bottom as to its top: nothing extra hangs under it.
         int w = 820;
         int h = 400;
         Image img = GlassWidgetArt.render(null, 0, 0, w, h, 2.8125, false, 88);
@@ -63,8 +56,6 @@ public class WidgetGlassTest {
 
     @Test
     public void shadowFollowsTheContinuousCorner() {
-        // The contact shadow (a few device px wide) hugs the glass's continuous ("squircle") corner as evenly as its straight
-        // edges. A circular shadow stood out past the rim's shoulders and read as the fill bleeding.
         double d = 2.625;
         int w = 900;
         int h = 480;

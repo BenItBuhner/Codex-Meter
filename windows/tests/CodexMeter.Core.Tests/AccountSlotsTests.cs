@@ -5,7 +5,6 @@ using CodexMeter.Core.Services;
 
 namespace CodexMeter.Core.Tests;
 
-/// <summary>Several accounts per provider: the same slot-swap behaviour as Android's ProviderAccountSlotsTest.</summary>
 public sealed class AccountSlotsTests : IDisposable
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_900_000_000);
@@ -65,7 +64,6 @@ public sealed class AccountSlotsTests : IDisposable
         Assert.Equal(40, (await cache.LoadAsync(Claude.Id))!.Usage!.FiveHour!.UsedPercent);
         Assert.False((await history.LoadAsync(Claude.Id)).IsEmpty);
 
-        // A fresh set of stores (an app restart) sees the same thing.
         var (again, _, cacheAgain, _) = Fresh();
         var accounts = await again.AccountsAsync(Claude);
         Assert.Equal([true, false], accounts.Select(a => a.Active));
@@ -118,7 +116,6 @@ public sealed class AccountSlotsTests : IDisposable
         await slots.ReceiveSignInAsync(Claude, Account("me@home.example"));
         await cache.UpdateAsync(Claude.Id, e => e with { Usage = Reading(40, "Max") });
         await slots.ReceiveSignInAsync(Claude, Account("me@work.example"));
-        // What the service's sign-out does to the shown account.
         await tokens.DeleteAsync(Claude.Id);
         await cache.ClearAsync(Claude.Id);
 

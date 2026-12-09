@@ -9,15 +9,9 @@ import dev.bennett.codexmeter.glass.GlassModel.Section;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Reset credits in Liquid Glass (ResetCreditActivity): what's available, when it expires, and using
- * one. Claude Code lists its saved resets by kind (Full, Session, Weekly, Fable...) with what each
- * refills, and the person picks which one to use.
- */
 final class GlassResetScreen extends GlassScreens.Screen {
     private final UsageProvider provider;
     private boolean applying;
-    /** The kind of Claude Code reset picked ({@link ClaudeSavedResets.Choice#key}); null for the default. */
     private String picked;
     private int notificationId = -1;
 
@@ -138,7 +132,6 @@ final class GlassResetScreen extends GlassScreens.Screen {
         return page;
     }
 
-    /** A tile per kind of reset: the same colors and marks the reset cards use. */
     static String choiceIcon(ClaudeSavedResets.Choice choice) {
         if (choice.modelOnly) return "starFill";
         if (choice.clearsLabel.startsWith("5-hour and")) return "bolt";
@@ -153,7 +146,6 @@ final class GlassResetScreen extends GlassScreens.Screen {
         return "#34c759";
     }
 
-    /** "3 left · expires Tue, Mar 9 (in 119d 9h)" under a reset kind's name. */
     static String choiceSummary(Context c, ClaudeSavedResets.Choice choice, long now) {
         StringBuilder b = new StringBuilder(ResetCreditActivity.refillsShort(choice));
         b.append('\n').append(choice.count).append(" left");
@@ -167,10 +159,6 @@ final class GlassResetScreen extends GlassScreens.Screen {
         return b.toString();
     }
 
-    /**
-     * Claude Code: one row per kind of saved reset, each saying what it refills, how many are left
-     * and when they expire; the picked one has a check, and the button names it.
-     */
     private GlassModel.Page claudePage() {
         Context c = activity();
         long now = System.currentTimeMillis();
@@ -254,7 +242,6 @@ final class GlassResetScreen extends GlassScreens.Screen {
                     ClaudeUsageApi.refreshAndCache(app);
                     activity().runOnUiThread(this::changed);
                 } catch (Exception ignored) {
-                    // The Claude tab shows refresh errors; this page keeps the cached resets.
                 }
             });
             return;

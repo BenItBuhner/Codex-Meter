@@ -7,7 +7,6 @@ using FlaUI.UIA3;
 
 namespace CodexMeter.App.UITests;
 
-/// <summary>Starts CodexMeter.exe in demo mode and finds elements by automation id.</summary>
 public sealed class AppSession : IDisposable
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
@@ -34,7 +33,6 @@ public sealed class AppSession : IDisposable
         Retry.WhileNull(() => Window.FindFirstDescendant(Cf.ByAutomationId(automationId)), Timeout,
             throwOnTimeout: true, timeoutMessage: $"No element with automation id '{automationId}'.").Result!;
 
-    /// <summary>Finds an element in the window or in a popup above it (menu flyouts open in their own popup).</summary>
     public AutomationElement FindAnywhere(string automationId) =>
         Retry.WhileNull(() => Window.FindFirstDescendant(Cf.ByAutomationId(automationId))
                 ?? Automation.GetDesktop().FindFirstDescendant(Cf.ByAutomationId(automationId)), Timeout,
@@ -50,7 +48,6 @@ public sealed class AppSession : IDisposable
     public string TextOf(string automationId) =>
         Retry.WhileNull(() =>
         {
-            // The element can be replaced between finding and reading it (the page re-rendered): try again.
             try
             {
                 var element = Window.FindFirstDescendant(Cf.ByAutomationId(automationId));

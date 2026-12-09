@@ -8,11 +8,6 @@ public enum UsageAlertKind { Reset, Low, Exhausted, Back, Refill, Update, NewMod
 
 public sealed record UsageAlert(UsageAlertKind Kind, string Title, string Body, string Key);
 
-/// <summary>
-/// Decides which desktop notifications a new snapshot deserves compared with the previous one:
-/// a window that reset, a window that dropped below the low-allowance threshold, or one that ran out.
-/// Pure so it can be unit tested; the app shows the alerts as Windows toasts.
-/// </summary>
 public static class UsageAlerts
 {
     public static IReadOnlyList<UsageAlert> Evaluate(UsageProvider provider, UsageSnapshot? previous, UsageSnapshot current,
@@ -25,7 +20,6 @@ public static class UsageAlerts
         {
             if (after is null || before is null) continue;
             var key = $"{provider.Id}:{name}";
-            // A big refill well before the reset time: a "surprise" refill (Android: Surprise limit refills).
             if (notifySurpriseRefills && after.UsedPercent + 25 <= before.UsedPercent && before.RemainingPercent > 0
                 && before.EffectiveResetDate(previous.FetchedAt) is { } due && due > current.FetchedAt.AddMinutes(30))
             {
@@ -34,7 +28,6 @@ public static class UsageAlerts
                     key + ":refill"));
                 continue;
             }
-            // A used-up limit coming back is announced by UsageRefill ("usage is back") instead.
             if (usageBackOn && before.RemainingPercent == 0 && after.RemainingPercent > 0) continue;
             if (notifyResets && after.UsedPercent + 10 < before.UsedPercent && before.UsedPercent >= 50
                 && (before.EffectiveResetDate(previous.FetchedAt) is not { } resetAt || resetAt <= current.FetchedAt.AddMinutes(15)))
@@ -43,7 +36,6 @@ public static class UsageAlerts
                     $"You have {after.RemainingPercent}% of your {name.ToLowerInvariant()} allowance again.", key + ":reset"));
                 continue;
             }
-            // Low allowance → Alert for: the 5-hour or weekly limit alone; monthly windows count as weekly.
             if (!notifyLow || (lowFor == LowUsageAutoUseMetric.FiveHour && name != "5-hour")
                 || (lowFor == LowUsageAutoUseMetric.Weekly && name == "5-hour")) continue;
             if (after.RemainingPercent == 0 && before.RemainingPercent > 0)

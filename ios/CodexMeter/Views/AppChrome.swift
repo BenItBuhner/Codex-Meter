@@ -6,17 +6,12 @@ enum AppChrome {
     static let bannerRadius: CGFloat = 14
     static let cardPadding: CGFloat = 20
     static let sectionSpacing: CGFloat = 16
-    /// Dashboards widen up to this, then center (`DashboardGrid` picks the columns).
     static let contentMaxWidth = CGFloat(DashboardGrid.contentMaxWidth)
-    /// Single-column pages (usage history, sign-in) stay at a comfortable reading width.
     static let readingMaxWidth: CGFloat = 920
-    /// The sign-in card on a signed-out tab stays card-sized in a wide iPad window.
     static let signedOutMaxWidth: CGFloat = 640
 }
 
 extension View {
-    /// Cards lift off the grouped page background through tone alone, the way iOS grouped
-    /// lists do: no stroke, and no shadow blur to composite while the dashboard scrolls.
     func cardSurface() -> some View {
         background(
             Color(.secondarySystemGroupedBackground),
@@ -30,13 +25,10 @@ extension View {
             .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: AppChrome.bannerRadius, style: .continuous))
     }
 
-    /// Animates changes of `value` unless Reduce Motion is on, in which case the new state
-    /// is shown immediately.
     func motionAnimation(_ animation: Animation, value: some Equatable) -> some View {
         modifier(ReducedMotionAnimation(animation: animation, value: value))
     }
 
-    /// Rolls digits with `.numericText()` unless Reduce Motion is on.
     func numericTextTransition() -> some View {
         modifier(ReducedMotionNumericText())
     }
@@ -89,8 +81,6 @@ struct PlanBadge: View {
 }
 
 extension DynamicTypeSize {
-    /// A row of glyph and text that stacks at accessibility sizes, so the text keeps the
-    /// card's full width instead of breaking mid-word beside a fixed-width glyph or ring.
     func rowLayout<Content: View>(
         spacing: CGFloat,
         @ViewBuilder content: () -> Content

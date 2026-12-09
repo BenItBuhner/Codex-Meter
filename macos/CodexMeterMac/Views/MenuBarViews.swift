@@ -2,9 +2,6 @@ import AppKit
 import CodexMeterCore
 import SwiftUI
 
-/// The status item, the Mac twin of the Android live notification: a ring that fills with what's
-/// left of one provider's tighter window, with the percentage beside it (or the time until reset
-/// once it's used up). It follows the AI app in front, then the chosen provider.
 struct MenuBarLabel: View {
     @Environment(AppModel.self) private var model
     @AppStorage(MacPreferences.menuBarProviderKey) private var providerID = ""
@@ -13,11 +10,9 @@ struct MenuBarLabel: View {
     @AppStorage(MacPreferences.menuBarWindowKey) private var windowChoice = MacLiveWindow.auto.rawValue
     @AppStorage(MacPreferences.menuBarStyleKey) private var styleChoice = MacPreferences.defaultMenuBarStyle
 
-    /// Ticks each minute so a used-up window's countdown stays current between refreshes.
     @State private var now = Date()
 
     var body: some View {
-        // Reads the AI app in front, so the label redraws when it changes.
         let reading = MacPreferences.menuBarReading(
             storedID: providerID,
             followsApps: followsApps,
@@ -50,8 +45,6 @@ struct MenuBarLabel: View {
     }
 }
 
-/// The panel under the status item: every enabled provider's meters at a glance, with
-/// refresh, sign-in, and a way into the full window.
 struct MenuBarPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
@@ -61,7 +54,6 @@ struct MenuBarPanel: View {
     @AppStorage(MacPreferences.menuBarAppsKey) private var apps = ""
     @AppStorage(MacPreferences.menuBarWindowKey) private var windowChoice = MacLiveWindow.auto.rawValue
 
-    /// The provider the status item is showing, marked on its card.
     private var menuBarProvider: UsageProvider? {
         MacPreferences.menuBarReading(
             storedID: providerID,

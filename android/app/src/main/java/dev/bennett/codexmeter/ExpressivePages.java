@@ -8,13 +8,6 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleEventObserver;
 import dev.bennett.codexmeter.glass.GlassModel;
 
-/**
- * Material 3 Expressive for the pages beyond the dashboard and Settings: usage history, reset
- * credits, updates, release history, About, Dashboard tabs, Edit dashboard and lock screen widgets.
- * Until now these opened their One UI activities in the Expressive design. Now those activities hand
- * their intent to {@link ExpressivePageActivity} ({@link #redirect}), which runs the same page code
- * Liquid Glass runs ({@link GlassScreens}), drawn with Material views by {@link ExpressiveSettings}.
- */
 final class ExpressivePages implements GlassScreens.Host {
     private final AppCompatActivity activity;
     private final GlassScreens screens;
@@ -29,12 +22,6 @@ final class ExpressivePages implements GlassScreens.Host {
         this.screens = new GlassScreens(activity, this);
     }
 
-    /**
-     * In Material 3 Expressive, reopens {@code from} (one of the activities above) as its Expressive
-     * page and finishes it; call right after {@code super.onCreate}. True when it did, and the
-     * activity must return without building its One UI views.
-     */
-    // finish() has already run; overrideActivityTransition (API 34) must be set before the transition starts.
     @SuppressWarnings("deprecation")
     static boolean redirect(AppCompatActivity from) {
         if (!AppPreferences.isMaterialExpressiveDesign(from)
@@ -48,23 +35,14 @@ final class ExpressivePages implements GlassScreens.Host {
         return true;
     }
 
-    /** Shows the page {@code intent} opens in {@code host}; false when it opens none. */
     static boolean show(AppCompatActivity host, Intent intent) {
         return showPage(host, GlassScreens.pageFor(intent), intent);
     }
 
-    /**
-     * Shows page {@code id} in {@code host} itself, for the widget settings the launcher opens:
-     * their result has to come from the activity it started.
-     */
     static boolean showPage(AppCompatActivity host, String id, Intent intent) {
         return attach(host, id, intent) != null;
     }
 
-    /**
-     * Shows page {@code id} in {@code host} and returns it, for pages their activity builds (Add
-     * account, sign-in, first-run setup), which call {@link #changed} when they change; null when there is no such page.
-     */
     static ExpressivePages attach(AppCompatActivity host, String id, Intent intent) {
         if (id == null) {
             return null;
@@ -115,14 +93,12 @@ final class ExpressivePages implements GlassScreens.Host {
         });
     }
 
-    /** Shows or hides the page's back button. */
     void setBackVisible(boolean visible) {
         if (this.view != null) {
             this.view.setBackVisible(visible);
         }
     }
 
-    /** A step label and progress bar over the title ({@link ExpressiveSettings#setProgress}). */
     void setProgress(String label, double fraction) {
         if (this.view != null) {
             this.view.setProgress(label, fraction);
@@ -137,7 +113,6 @@ final class ExpressivePages implements GlassScreens.Host {
 
     @Override
     public void changed() {
-        // Pages report changes in bursts (a download's progress, a list rebuilt); draw once per frame.
         if (this.pending || this.view == null) {
             return;
         }

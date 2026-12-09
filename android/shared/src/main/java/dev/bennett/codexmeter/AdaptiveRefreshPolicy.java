@@ -2,7 +2,6 @@ package dev.bennett.codexmeter;
 
 import java.util.concurrent.TimeUnit;
 
-/** Pure, low-cost policy for selecting the next automatic usage refresh. */
 public final class AdaptiveRefreshPolicy {
     private static final int[] INTERVALS = {5, 10, 15, 30, 60, 120};
 

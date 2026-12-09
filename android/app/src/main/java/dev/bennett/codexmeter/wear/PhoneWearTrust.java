@@ -10,14 +10,6 @@ import com.google.android.gms.wearable.Wearable;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Confirms Data Layer traffic is from the Codex Wear companion.
- *
- * Wearable Data Layer items/messages are already private to the same applicationId and
- * signing certificate across nodes. Capability checks alone are not enough (any app can
- * advertise a string), so we also require an explicit package_name claim that matches this
- * installed package.
- */
 public final class PhoneWearTrust {
     private static final String TAG = "CodexWearTrust";
     private static final long CAPABILITY_TIMEOUT_MS = 2500L;

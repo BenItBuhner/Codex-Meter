@@ -4,11 +4,6 @@ using CodexMeter.Core.Models;
 
 namespace CodexMeter.Linux.Widgets;
 
-/// <summary>
-/// The usage history card, like the phone and Windows apps: a chart of the current window against
-/// your typical path, a 5-hour / weekly / monthly switcher, highlights and previous windows.
-/// The chart is drawn with Cairo in the theme's accent and text colors.
-/// </summary>
 public sealed class HistoryCard
 {
     private readonly ProviderHistory history;
@@ -40,7 +35,6 @@ public sealed class HistoryCard
 
         if (kinds.Count > 1)
         {
-            // A linked row of toggle buttons: GNOME's segmented control.
             var group = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
             group.AddCssClass("linked");
             group.SetValign(Gtk.Align.Center);
@@ -280,7 +274,6 @@ public sealed class HistoryCard
 
     private void Draw(Gtk.DrawingArea widget, Cairo.Context cr, int width, int height)
     {
-        // The area's own color is the accent (see Style); text and grid use the card's text color.
         widget.GetColor(out var accent);
         var fg = accent;
         widget.GetParent()?.GetColor(out fg);
@@ -304,7 +297,6 @@ public sealed class HistoryCard
         var reference = current[^1];
         var now = DateTimeOffset.UtcNow;
 
-        // Typical path across the whole window, from finished windows.
         var typical = new List<(double X, double Y)>();
         for (var step = 0; step <= 60; step++)
         {
@@ -321,7 +313,6 @@ public sealed class HistoryCard
             cr.SetDash([], 0);
         }
 
-        // This window: a filled area under an accent line.
         var line = current.Select(s => (X: X(s.ObservedAt, reference), Y: Y(s.UsedPercent))).ToList();
         if (line.Count == 1) line.Insert(0, (X(reference.WindowStart, reference), Y(0)));
         cr.MoveTo(line[0].X, Y(0));
@@ -339,7 +330,6 @@ public sealed class HistoryCard
         cr.Arc(line[^1].X, line[^1].Y, 4.5, 0, 2 * Math.PI);
         cr.Fill();
 
-        // Axis: window start, now, reset.
         Text(widget, cr, fg, AxisLabel(reference.WindowStart), plot.X, bottom + 6, 0);
         Text(widget, cr, fg, AxisLabel(reference.ResetAt), right, bottom + 6, 1);
         var nowX = X(now, reference);
@@ -383,7 +373,6 @@ public sealed class HistoryCard
         var layout = widget.CreatePangoLayout(string.Join(" · ", parts));
         layout.GetPixelSize(out var tw, out var th);
         var left = Math.Clamp(x + 10, 0, Math.Max(0, width - tw - 16));
-        // A small rounded tooltip in the inverse of the text color, like GTK's own tooltips.
         RoundedRect(cr, left, plot.Y, tw + 16, th + 8, 6);
         cr.SetSourceRgba(fg.Red, fg.Green, fg.Blue, 0.88);
         cr.Fill();
@@ -409,7 +398,6 @@ public sealed class HistoryCard
         cr.ClosePath();
     }
 
-    /// <summary>Small caption text; <paramref name="align"/> 0 = left edge at x, 0.5 = centered, 1 = right edge.</summary>
     private static void Text(Gtk.Widget widget, Cairo.Context cr, Gdk.RGBA fg, string text, double x, double y, double align)
     {
         var layout = widget.CreatePangoLayout(text);

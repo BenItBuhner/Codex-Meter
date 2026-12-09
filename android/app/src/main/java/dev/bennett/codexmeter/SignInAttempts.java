@@ -1,11 +1,5 @@
 package dev.bennett.codexmeter;
 
-/**
- * The sign-in service's attempts as an explicit state machine. At most one attempt is current.
- * Each attempt moves RUNNING to CANCELLED or FINISHED exactly once and never comes back, so a flow
- * thread left over from a cancelled attempt keeps stopping after a newer attempt starts, and can't
- * finish or report for it.
- */
 final class SignInAttempts {
     enum State { RUNNING, CANCELLED, FINISHED }
 
@@ -24,7 +18,6 @@ final class SignInAttempts {
 
     private Attempt current;
 
-    /** Starts an attempt for {@code provider}, or returns null while another one is current. */
     synchronized Attempt begin(UsageProvider provider) {
         if (current != null) return null;
         current = new Attempt(provider);
@@ -35,7 +28,6 @@ final class SignInAttempts {
         return current;
     }
 
-    /** Cancels the current attempt, if any; its thread sees {@link #shouldStop} from now on. */
     synchronized void cancel() {
         if (current != null) {
             current.state = State.CANCELLED;
@@ -43,10 +35,6 @@ final class SignInAttempts {
         }
     }
 
-    /**
-     * Ends {@code own} (the caller's attempt, or null from the main thread, which ends whatever is
-     * current). Returns false, and changes nothing, when {@code own} is no longer current.
-     */
     synchronized boolean finish(Attempt own) {
         if (own != null && own != current) return false;
         if (current != null && current.state == State.RUNNING) current.state = State.FINISHED;
@@ -54,12 +42,10 @@ final class SignInAttempts {
         return true;
     }
 
-    /** True when {@code own} (or, from the main thread, the service) should stop working. */
     synchronized boolean shouldStop(Attempt own) {
         return own == null ? current == null : own.state != State.RUNNING || own != current;
     }
 
-    /** True when {@code own} was replaced, so it must not touch service state or report results. */
     synchronized boolean superseded(Attempt own) {
         return own != null && own != current;
     }

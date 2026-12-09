@@ -1,7 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// Settings → Updates: the same options as Android's Updates page and the Windows and Linux apps.
 struct MacUpdatesSettingsView: View {
     @State private var updater = MacUpdater.shared
     @State private var confirmingAlpha = false
@@ -109,7 +108,6 @@ struct MacUpdatesSettingsView: View {
     }
 }
 
-/// App menu → Check for Updates…: runs a check and opens Settings on the Updates tab.
 struct MacCheckForUpdatesButton: View {
     @Environment(\.openSettings) private var openSettings
 
@@ -122,8 +120,6 @@ struct MacCheckForUpdatesButton: View {
     }
 }
 
-/// Priority's update card, as on Android: only on Priority, at the top, while an update is out.
-/// Review Update opens Settings on the Updates tab (channel, notes, download and install).
 struct MacPriorityUpdateCard: View {
     @State private var updater = MacUpdater.shared
     @Environment(\.openSettings) private var openSettings

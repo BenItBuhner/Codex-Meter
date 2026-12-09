@@ -9,20 +9,14 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import javax.net.ssl.HttpsURLConnection;
 
-/**
- * Grok Build sign-in and usage refresh, using the routes the Grok Build editor and CLI call for login
- * and the in-editor usage meter.
- */
 public final class GrokBuildUsageApi {
     private static final UsageProvider PROVIDER = UsageProvider.GROK_BUILD;
-    /** Opening the tab only re-fetches when the cached data is older than this. */
     public static final long STALE_AFTER_MILLIS = 5L * 60L * 1000L;
     static final Object LOCK = new Object();
 
     private GrokBuildUsageApi() {
     }
 
-    /** Called from the shared refresh job. Never throws, so other providers always refresh. */
     public static void refreshInBackgroundIfDue(Context context, boolean userRequested) {
         try {
             if (!SecureTokenStore.isSignedIn(context, PROVIDER)) return;
@@ -95,7 +89,6 @@ public final class GrokBuildUsageApi {
                 }
                 UsageSnapshot saved = ProviderPreferences.loadSnapshot(context, PROVIDER);
                 if (RefillHold.shouldHold(context, PROVIDER, saved, snapshot)) {
-                    // Looks refilled early: keep the last reading until a second one agrees.
                     return saved;
                 }
                 if (!ProviderPreferences.saveSnapshot(context, PROVIDER, snapshot)) {
@@ -147,7 +140,6 @@ public final class GrokBuildUsageApi {
                 tokens = refresh(context, tokens);
                 SecureTokenStore.save(context, PROVIDER, tokens);
             } catch (Exception refreshError) {
-                // A token that has not expired yet still works; only fail once it has.
                 if (tokens.expiresAtMillis <= System.currentTimeMillis()) throw refreshError;
                 DiagnosticLog.warn(context, "auth", "cursor_early_refresh_failed",
                         "error", refreshError.getClass().getSimpleName());
@@ -170,10 +162,6 @@ public final class GrokBuildUsageApi {
         return current.mergeRefresh(toAuthTokens(parsed));
     }
 
-    /**
-     * Polls until the user finishes the browser sign-in. Grok Build answers 404 while it waits and
-     * 200 with tokens once the login page is approved.
-     */
     public static AuthTokens pollForTokens(Context context, GrokBuildApi.LoginRequest login,
             BooleanSupplier cancelled) throws Exception {
         long deadline = SystemClock.elapsedRealtime() + GrokBuildApi.POLL_TIMEOUT_MILLIS;
@@ -184,7 +172,6 @@ public final class GrokBuildUsageApi {
                 throw new Exception("Sign-in timed out. Start again from the app.");
             }
             try {
-                // The verifier is a one-time secret, so the poll is never logged with its URL.
                 Response response = request(null, "cursor_poll", login.pollUrl(), null, null);
                 if (response.status == 200) {
                     GrokBuildApi.Tokens parsed = GrokBuildApi.parseTokens(response.body);
@@ -222,7 +209,6 @@ public final class GrokBuildUsageApi {
                 parsed.authId, GrokBuildApi.email(parsed.accessToken));
     }
 
-    /** Saves the account email so Settings → Accounts can show it like other providers. */
     private static void fetchEmail(Context context, String accessToken) {
         try {
             Response response = request(context, "cursor_email", GrokBuildApi.EMAIL_URL, "{}",
@@ -237,7 +223,6 @@ public final class GrokBuildUsageApi {
         }
     }
 
-    /** POST with a JSON body when {@code body} is set, otherwise GET. */
     private static Response request(Context context, String operation, String url, String body,
             String bearer) throws Exception {
         HttpsURLConnection connection =

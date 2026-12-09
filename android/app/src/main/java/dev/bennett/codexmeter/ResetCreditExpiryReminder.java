@@ -7,7 +7,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Pure scheduling model for reset-credit expiry reminders. */
 public final class ResetCreditExpiryReminder {
     public static final long MIN_LEAD_TIME_MS = 60_000L;
     public static final long MAX_LEAD_TIME_MS = 365L * 24L * 60L * 60L * 1000L;

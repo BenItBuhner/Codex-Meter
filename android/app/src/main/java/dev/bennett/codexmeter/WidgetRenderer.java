@@ -23,7 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class WidgetRenderer {
     private static final int GRAPHIC_LARGE = 1;
     private static final int GRAPHIC_MAX = 2;
@@ -64,7 +63,6 @@ public final class WidgetRenderer {
             try {
                 WidgetOptions options = AppPreferences.loadWidgetOptions(context, widgetId);
                 Bundle appWidgetOptions = appWidgetManager.getAppWidgetOptions(widgetId);
-                // Liquid Glass: the widget sits on Glassé's glass once it is baked (null until then).
                 Bitmap glass = WidgetGlass.forWidget(context, appWidgetManager, widgetId,
                         options, chooseDark(context, options));
                 if (Build.VERSION.SDK_INT >= 31) {
@@ -127,7 +125,6 @@ public final class WidgetRenderer {
                 ProviderPreferences.getWidgetProviders(context, appWidgetId));
     }
 
-    /** Preview for the configuration screen, showing the providers picked but not yet saved. */
     static RemoteViews buildPreview(Context context, int appWidgetId, WidgetOptions widgetOptions,
             Bundle appWidgetOptions, List<UsageProvider> providers) {
         String style = styleForSize(context, appWidgetOptions, widgetOptions, providers);
@@ -150,7 +147,6 @@ public final class WidgetRenderer {
                 currentWidth(context, bundle));
     }
 
-    /** Applies Auto / Dials / Bars preference on top of a size-derived auto bucket style. */
     private static String preferVisualStyle(WidgetOptions options, String autoBucketStyle,
             boolean single) {
         String preference = options == null
@@ -181,10 +177,6 @@ public final class WidgetRenderer {
                 ProviderPreferences.getWidgetProviders(context, widgetId));
     }
 
-    /**
-     * One widget layout for one or more providers. With several providers each slot shows one
-     * provider, marked by its icon, so the battery list reads like Samsung's battery widget.
-     */
     private static RemoteViews buildViews(Context context, int widgetId, WidgetOptions widgetOptions,
             String style, Bundle bundle, int tier, List<UsageProvider> providers) {
         UsageProvider provider = providers == null || providers.isEmpty()
@@ -220,7 +212,6 @@ public final class WidgetRenderer {
             applyResetCreditRow(context, remoteViews, widgetId, widgetOptions, dark, style,
                     provider);
         } else {
-            // Only Codex and Claude Code bank resets; a widget of several providers has no room.
             remoteViews.setViewVisibility(R.id.reset_credit_row, View.GONE);
         }
         return remoteViews;
@@ -274,7 +265,6 @@ public final class WidgetRenderer {
             return R.layout.widget_micro;
         }
         if (WidgetOptions.STYLE_RINGS.equals(style)) {
-            // Samsung's battery widget keeps the 46dp small arc at every 2x1 host size.
             return R.layout.widget_rings;
         }
         if (!WidgetOptions.STYLE_DIALS.equals(style)) {
@@ -307,7 +297,6 @@ public final class WidgetRenderer {
 
     private static void applyRootAndHeader(Context context, RemoteViews remoteViews, int widgetId, WidgetOptions widgetOptions, boolean dark, WidgetState widgetState) {
         if (WidgetMaterial.applies(context)) {
-            // Material 3 Expressive: Material You's widget surface (the plain Material one before 12)
             if (!WidgetMaterial.applyBackground(context, remoteViews, dark, widgetOptions.opacity)) {
                 remoteViews.setInt(android.R.id.background, "setBackgroundResource",
                         backgroundResource(context, dark, widgetOptions.opacity, WidgetOptions.SURFACE_MATERIAL));
@@ -348,7 +337,6 @@ public final class WidgetRenderer {
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         } else {
-            // Opens the app as the user left it, never a particular provider's tab.
             rootAction = PendingIntent.getActivity(context, 74000 + widgetId,
                     AppOpenActivity.widgetIntent(context, widgetUri(widgetId, "root-open")),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -696,8 +684,6 @@ public final class WidgetRenderer {
         if (!ResetAlertPreferences.hasResets(provider)) {
             available.remove(WidgetMeters.RESET_CREDITS);
         }
-        // Plans without a 5-hour limit (Claude Ultra, Grok Build, Codex Free) show the long window
-        // instead of an empty 5-hour meter.
         noShortWindow = !WidgetMeters.mayHaveFiveHour(snapshot);
         if (noShortWindow) available.remove(WidgetMeters.FIVE_HOUR);
         List<String> resolvedVisible = new ArrayList<>(
@@ -715,7 +701,6 @@ public final class WidgetRenderer {
         for (String key : visible) {
             MeterSlot slot = buildSlot(key, snapshot, state, options, resetCount);
             if (slot == null) {
-                // Keep the reserved slot so a toggled-on meter never collapses away.
                 slot = blankSlot(key, snapshot);
             }
             slots.add(slot);
@@ -723,13 +708,11 @@ public final class WidgetRenderer {
         return slots;
     }
 
-    /** One slot per provider (two when every provider fits twice), each with the provider's mark. */
     private static List<MeterSlot> resolveMultiSlots(Context context, WidgetOptions options,
             String visualStyle, Bundle bundle, List<UsageProvider> providers) {
         int capacity = WidgetMeters.slotCapacity(visualStyle, currentHeight(context, bundle));
         List<UsageProvider> shown = providers.subList(0,
                 Math.min(providers.size(), Math.min(capacity, WidgetProviders.MAX_HOME)));
-        // Only battery-list rows have room for a meter label next to the value.
         int perProvider = STYLE_BATTERY_LIST.equals(visualStyle)
                 ? WidgetProviders.metersPerProvider(shown.size(), capacity) : 1;
         List<String> visible = WidgetMeters.parse(options.effectiveVisibleMeters());
@@ -749,7 +732,6 @@ public final class WidgetRenderer {
             for (String key : keys) {
                 MeterSlot slot = buildSlot(key, snapshot, state, options, resetCount);
                 if (slot == null) slot = blankSlot(key, snapshot);
-                // Battery-list rows name the meter when a provider has two, or when it is not a usage window.
                 boolean named = STYLE_BATTERY_LIST.equals(visualStyle) && (perProvider > 1 || !slot.usage);
                 String value = named
                         ? WidgetMeters.shortLabel(key, snapshot) + "  " + slot.valueText
@@ -826,7 +808,6 @@ public final class WidgetRenderer {
         final String valueText;
         final String shortText;
         final int progressMax;
-        /** True for percent-based usage windows; false for countdown/credit helpers. */
         final boolean usage;
 
         MeterSlot(String key, String label, int iconRes, int progress, String valueText,
@@ -881,7 +862,6 @@ public final class WidgetRenderer {
         remoteViews.setInt(R.id.reset_credit_button, "setBackgroundResource", dark ? R.drawable.widget_action_dark : R.drawable.widget_action_light);
         remoteViews.setContentDescription(R.id.reset_credit_button,
                 "Use one " + provider.displayName + " reset. " + summary);
-        // The reset screen for this widget's provider (applyIntents set Codex's).
         remoteViews.setOnClickPendingIntent(R.id.reset_credit_button,
                 PendingIntent.getActivity(context, 76000 + widgetId,
                         ResetCreditActivity.intent(context, provider)
@@ -1054,7 +1034,6 @@ public final class WidgetRenderer {
         final String secondaryShortReset;
         final String secondaryText;
         final int secondaryValue;
-        /** "Week" or "Month" — the long-cadence window filling the secondary slot. */
         final String secondaryName;
         final String updated;
         final String nextResetText;
@@ -1112,8 +1091,6 @@ public final class WidgetRenderer {
                 return new WidgetState("", -1, -1, "Loading…", "—", "…", "—", lastError, "", lastError, "", lastError, "Waiting for the first update", "—", 0);
             }
             boolean showUsed = WidgetOptions.DISPLAY_USED.equals(widgetOptions.displayMode);
-            // The secondary slot follows the account's long-cadence window: weekly on paid
-            // plans, monthly on the free tier.
             UsageWindow longWindow = snapshot.longWindow();
             String secondaryName = snapshot.longWindowIsMonthly()
                     ? "Month" : "Week";
@@ -1131,7 +1108,6 @@ public final class WidgetRenderer {
                     now);
             if (provider != UsageProvider.CODEX && snapshot.fiveHour == null
                     && longWindow != null) {
-                // A plan without a 5-hour limit (Claude Ultra) says so instead of "Unavailable".
                 primaryText = "No limit";
                 primaryReset = "No 5-hour limit";
             }
@@ -1149,7 +1125,6 @@ public final class WidgetRenderer {
             }
             String updated = UsageFormat.updated(snapshot.fetchedAtMillis, now);
             String updatedText = now - snapshot.fetchedAtMillis > TimeUnit.HOURS.toMillis(6L) ? updated + " · cached" : updated;
-            // Codex stores raw plan ids; other providers store the display label directly.
             String plan = provider == UsageProvider.CODEX
                     ? UsageFormat.planLabel(snapshot.planType)
                     : snapshot.planType;

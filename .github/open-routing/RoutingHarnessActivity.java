@@ -7,16 +7,6 @@ import android.content.ComponentName;
 import android.os.Bundle;
 import android.util.Log;
 
-/**
- * Debug-only helper for the open-routing check (copied in by the workflow, never shipped).
- * Extra "do":
- *   pin              asks the launcher to add a home-screen widget
- *   widget_count     logs how many home widgets are placed ("widgets=N", tag RoutingHarness)
- *   widget_provider  shows provider "id" on every home widget
- *   live             starts the live notification for provider "id", as its app opening would
- *   stop_live        stops the live notification
- *   clear_tasks      closes the app's tasks, so the next open is a cold one
- */
 public class RoutingHarnessActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {

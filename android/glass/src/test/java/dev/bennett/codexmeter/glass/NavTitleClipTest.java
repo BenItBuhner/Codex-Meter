@@ -7,16 +7,9 @@ import java.util.LinkedHashMap;
 import org.junit.Assert;
 import org.junit.Test;
 
-/**
- * The bar's small title is always whole. Bennett, alpha.43: it ran under Edit ("Antigrav"); v3
- * feedback: it then ended with … ("Claude C…"). On a page with Back the bar's buttons fold into one
- * menu that mirrors Back, so the title is centred; one short of room is set a little smaller, and
- * one that still cannot fit is left out.
- */
 public class NavTitleClipTest {
     private static final double H = 852;
 
-    /** A page More pushed (Back, Edit, Accounts and Settings in the bar), scrolled so the small title shows. */
     private static java.awt.image.BufferedImage pushedPage(double w, boolean longTitle, String name)
             throws java.io.IOException {
         FakeSource src = new FakeSource();
@@ -53,7 +46,6 @@ public class NavTitleClipTest {
         return img;
     }
 
-    /** White title pixels on the bar's centre line between x0 and x1. */
     private static int bright(java.awt.image.BufferedImage img, double x0, double x1) {
         int bright = 0;
         for (int y = (int) MoreTabTest.BACK_Y - 9; y <= MoreTabTest.BACK_Y + 9; y++) {
@@ -67,7 +59,6 @@ public class NavTitleClipTest {
         return bright;
     }
 
-    /** The bar's one 44 pt menu button ends 16 pt from the right edge. */
     private static double buttonsLeft(double w) {
         return w - 16 - 44;
     }

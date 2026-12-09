@@ -7,7 +7,6 @@ namespace CodexMeter.Core.Models;
 
 public enum UsageHistoryKind { FiveHour, Weekly, Monthly }
 
-/// <summary>One locally observed allowance value. It contains no account or credential data.</summary>
 public sealed record UsageSample
 {
     [JsonConstructor]
@@ -27,14 +26,9 @@ public sealed record UsageSample
     [JsonIgnore]
     internal bool IsValid => ObservedAt.ToUnixTimeSeconds() > 0 && ResetAt > ObservedAt && WindowSeconds > 0;
 
-    /// <summary>When this sample's window began.</summary>
     [JsonIgnore] public DateTimeOffset WindowStart => ResetAt.AddSeconds(-WindowSeconds);
 }
 
-/// <summary>
-/// Bounded, local-only samples used by usage charts and trend-aware pace estimates. A port of
-/// iOS's <c>UsageHistory</c>.
-/// </summary>
 public sealed record UsageHistory
 {
     [JsonConstructor]
@@ -76,18 +70,10 @@ public sealed record UsageHistory
         return new UsageHistory(Kind, updated);
     }
 
-    /// <summary>Samples from the latest reset window, oldest first.</summary>
     [JsonIgnore]
     public IReadOnlyList<UsageSample> CurrentWindowSamples =>
         Samples.Count == 0 ? [] : Samples.Where(s => SameWindow(s, Samples[^1])).ToList();
 
-    /// <summary>
-    /// When usage was reset partway through the latest window without moving its reset time, or null.
-    /// Claude Code saved resets work this way: usage drops to zero but the weekly deadline stays, so
-    /// the full-window average would count the time before the reset against usage that started
-    /// after it. The reset is placed halfway between the last sample before the drop and the first
-    /// after it, or at that first sample when it still reads zero (same rule as Android and Apple).
-    /// </summary>
     [JsonIgnore]
     public DateTimeOffset? InWindowResetAt
     {
@@ -105,10 +91,6 @@ public sealed record UsageHistory
         }
     }
 
-    /// <summary>
-    /// When the newest samples describe <paramref name="window"/>, the moment its current usage
-    /// started counting: a saved reset partway through, or null for the window start.
-    /// </summary>
     public DateTimeOffset? UsageStart(UsageWindow window, DateTimeOffset observedAt)
     {
         if (Samples.Count == 0 || window.EffectiveResetDate(observedAt) is not { } resetAt) return null;
@@ -117,11 +99,9 @@ public sealed record UsageHistory
         return InWindowResetAt is { } start && start < observedAt ? start : null;
     }
 
-    /// <summary>Usage only falls inside a window when it is reset; a small dip is rounding noise unless it lands on zero.</summary>
     private static bool IsResetDrop(UsageSample before, UsageSample after) =>
         after.UsedPercent < before.UsedPercent && (after.UsedPercent <= 0 || before.UsedPercent - after.UsedPercent >= 3);
 
-    /// <summary>The most recent reset windows, oldest window first and oldest sample first.</summary>
     public List<List<UsageSample>> RecentWindows(int maximum)
     {
         var windows = new List<List<UsageSample>>();
@@ -145,7 +125,6 @@ public sealed record UsageHistory
     [JsonIgnore]
     public int CompletedWindowCount => Math.Max(0, RecentWindows(int.MaxValue).Count - 1);
 
-    /// <summary>Recent observed burn in percentage points per second.</summary>
     [JsonIgnore]
     public double ObservedBurnRate
     {
@@ -182,7 +161,6 @@ public sealed record UsageHistory
         && (left.ResetAt - right.ResetAt).Duration() <= ResetTolerance(left.WindowSeconds);
 }
 
-/// <summary>Every recorded window kind for one provider.</summary>
 public sealed record ProviderHistory
 {
     public UsageHistory FiveHour { get; init; } = UsageHistory.Empty(UsageHistoryKind.FiveHour);
@@ -198,11 +176,9 @@ public sealed record ProviderHistory
 
     [JsonIgnore] public bool IsEmpty => FiveHour.Samples.Count == 0 && Weekly.Samples.Count == 0 && Monthly.Samples.Count == 0;
 
-    /// <summary>Kinds with at least one sample, shortest first.</summary>
     [JsonIgnore]
     public IReadOnlyList<UsageHistory> Recorded => new[] { FiveHour, Weekly, Monthly }.Where(h => h.Samples.Count > 0).ToList();
 
-    /// <summary>Adds the snapshot's 5-hour, weekly and monthly windows.</summary>
     public ProviderHistory Recording(UsageSnapshot snapshot)
     {
         var at = snapshot.FetchedAt;
@@ -215,7 +191,6 @@ public sealed record ProviderHistory
     }
 }
 
-/// <summary>Usage history per provider in the app's data folder (<c>history-{id}.json</c>).</summary>
 public sealed class UsageHistoryStore(string? directory)
 {
     private readonly Dictionary<string, ProviderHistory> memory = new();
@@ -241,7 +216,7 @@ public sealed class UsageHistoryStore(string? directory)
                 history = JsonSerializer.Deserialize<ProviderHistory>(await File.ReadAllBytesAsync(path).ConfigureAwait(false), Storage.Options)
                     ?? history;
             }
-            catch (JsonException) { /* A damaged file starts over. */ }
+            catch (JsonException) {  }
         }
         memory[providerId] = history;
         return history;
@@ -276,10 +251,6 @@ public sealed class UsageHistoryStore(string? directory)
     }
 }
 
-/// <summary>
-/// Pure aggregation over recorded samples: per-window statistics, cross-window typical pace,
-/// and interpolation for chart hover. A port of iOS's <c>UsageStats</c>.
-/// </summary>
 public static class UsageStats
 {
     private static readonly TimeSpan MinimumRateSpacing = TimeSpan.FromSeconds(60);
@@ -294,8 +265,6 @@ public static class UsageStats
         var first = samples[0];
         var last = samples[^1];
         var span = last.ObservedAt - first.ObservedAt;
-        // Count only increases, so a saved reset partway through (usage drops to zero and climbs
-        // again) doesn't cancel out the usage before it.
         var burned = 0;
         for (var index = 1; index < samples.Count; index++)
             burned += Math.Max(0, samples[index].UsedPercent - samples[index - 1].UsedPercent);
@@ -312,7 +281,6 @@ public static class UsageStats
             last.UsedPercent, samples.Count, average, peak, last.UsedPercent >= 100, complete);
     }
 
-    /// <summary>Per-window statistics, oldest to newest; the final entry is the current window.</summary>
     public static List<WindowStats> Breakdown(UsageHistory? history, int maximumWindows)
     {
         if (history is null) return [];
@@ -320,7 +288,6 @@ public static class UsageStats
         return windows.Select((samples, index) => Window(samples, index < windows.Count - 1)).OfType<WindowStats>().ToList();
     }
 
-    /// <summary>Interpolated used percent at <paramref name="moment"/>, or null outside the sample span.</summary>
     public static double? UsedPercentAt(DateTimeOffset moment, IReadOnlyList<UsageSample> samples)
     {
         if (samples.Count == 0 || moment < samples[0].ObservedAt || moment > samples[^1].ObservedAt) return null;
@@ -337,7 +304,6 @@ public static class UsageStats
         return samples[^1].UsedPercent;
     }
 
-    /// <summary>Typical used percent at an elapsed fraction (0–1) of the window, averaged over completed windows.</summary>
     public static double? TypicalUsedPercent(UsageHistory? history, double fraction)
     {
         if (history is null) return null;
@@ -357,7 +323,6 @@ public static class UsageStats
         return counted == 0 ? null : total / counted;
     }
 
-    /// <summary>Average final percent across completed windows.</summary>
     public static double? AverageFinalPercent(UsageHistory? history)
     {
         if (history is null) return null;
@@ -373,10 +338,6 @@ public static class UsageStats
         ? $"{Math.Round(percentPerHour, MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture)}%/h"
         : percentPerHour.ToString("0.0", CultureInfo.InvariantCulture) + "%/h";
 
-    /// <summary>
-    /// When the window runs out at the observed burn rate, or null when it won't before reset
-    /// (or there's no trend yet).
-    /// </summary>
     public static DateTimeOffset? ProjectedExhaustion(UsageHistory history, DateTimeOffset now)
     {
         var rate = history.ObservedBurnRate;

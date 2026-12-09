@@ -10,17 +10,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
-/**
- * Keeps a Liquid Glass page visible while its activity sits behind another one.
- *
- * <p>Glassé draws into a GL surface, and a paused activity's surface goes black once the system
- * takes it away. Android's predictive back shows the activity underneath while the finger moves, so
- * swiping back from sign-in or What's new showed a black page where Settings › Providers should be.
- * When the activity pauses, the last frame is copied into a picture laid over the surface; when it
- * is back in front and drawing again, the picture goes.
- */
 final class GlassSnapshot {
-    /** How long the copy stays after resuming: a few frames, until the surface draws again. */
     private static final long UNCOVER_MS = 150;
 
     private final ViewGroup root;
@@ -84,7 +74,6 @@ final class GlassSnapshot {
     }
 
     private void hide() {
-        // Paused again before the copy left: it stays (the page is behind another one again).
         if (cover == null || !resumed) {
             return;
         }

@@ -1,6 +1,5 @@
 import Foundation
 
-/// Privacy filters shared by diagnostic logging and its tests.
 public enum DiagnosticSanitizer {
     public static let redacted = "[REDACTED]"
     public static let redactedEmail = "[REDACTED_EMAIL]"
@@ -30,7 +29,6 @@ public enum DiagnosticSanitizer {
         return replace(sensitiveQuery, in: result, template: "$1\(redacted)")
     }
 
-    /// Returns scheme, host, optional port, and path only. Query strings and fragments are dropped.
     public static func safeURL(_ value: String?) -> String {
         guard let value, !value.isEmpty else { return "" }
         guard let url = URL(string: value),

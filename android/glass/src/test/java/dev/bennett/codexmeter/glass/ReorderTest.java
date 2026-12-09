@@ -9,7 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 
-/** Providers reorder with Glassé's ReorderList: Edit shows the handles, a handle drag moves the row. */
 public class ReorderTest {
     static final double W = 393;
     static final double H = 852;
@@ -32,7 +31,6 @@ public class ReorderTest {
         if (out != null) {
             c.shot(out + "/page-tabs-editing.png");
         }
-        // the first row's handle, dragged down past two rows
         c.drag(W - 43, ReorderTestRows.firstRowY, W - 43, ReorderTestRows.firstRowY + ReorderTestRows.step, 600.0);
         c.run(1200);
         if (out != null) {

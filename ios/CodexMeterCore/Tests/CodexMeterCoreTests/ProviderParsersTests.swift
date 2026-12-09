@@ -2,10 +2,8 @@ import Foundation
 import XCTest
 @testable import CodexMeterCore
 
-/// Mirrors Android's `ProviderParsersSelfTest`: catalog coverage, device-code parsing, and one
-/// usage response per added provider. Samples are shapes, not real account data.
 final class ProviderParsersTests: XCTestCase {
-    private let nowSeconds: Int64 = 1_790_000_000 // 2026-09-21T13:33:20Z
+    private let nowSeconds: Int64 = 1_790_000_000
     private var now: Date { Date(timeIntervalSince1970: TimeInterval(nowSeconds)) }
 
     private func resetSeconds(_ window: UsageWindow?) -> Int64 {
@@ -26,7 +24,6 @@ final class ProviderParsersTests: XCTestCase {
             if entry.signIn == .apiKey { XCTAssertTrue(entry.acceptsAPIKey, provider.rawValue) }
         }
         XCTAssertEqual(Array(order.prefix(7)), [.codex, .claudeCode, .grokBuild, .copilot, .kimi, .factory, .grok])
-        // Every route is confirmed, so no provider carries the experimental note.
         for provider in order {
             XCTAssertFalse(ProviderCatalog.entry(for: provider).inferred, provider.rawValue)
         }
@@ -52,7 +49,6 @@ final class ProviderParsersTests: XCTestCase {
         let picker = ProviderCatalog.pickerProviders(connected: [UsageProvider.codex, .grokBuild], query: "")
         XCTAssertFalse(picker.contains(.codex))
         XCTAssertEqual(picker.first, .claudeCode)
-        // Antigravity needs a local callback that iOS can't host, so iOS leaves it out.
         XCTAssertFalse(picker.contains(.antigravity))
         XCTAssertEqual(picker.count, UsageProvider.allCases.count - 3)
         XCTAssertEqual(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "github"), [.copilot])
@@ -63,13 +59,11 @@ final class ProviderParsersTests: XCTestCase {
     }
 
     func testPickerSplitsTestedFromUntested() {
-        // Same six as Android's ProviderCatalog.TESTED and Windows' UsageProvider.Tested.
         XCTAssertEqual(ProviderCatalog.tested, [.codex, .claudeCode, .grokBuild, .grok, .antigravity, .opencodeFree])
         let groups = ProviderCatalog.splitByTesting(ProviderCatalog.recommendedOrder)
         XCTAssertEqual(groups.tested, [.codex, .claudeCode, .grokBuild, .grok, .antigravity, .opencodeFree])
         XCTAssertEqual(groups.untested.first, .copilot)
         XCTAssertEqual(groups.tested.count + groups.untested.count, UsageProvider.allCases.count)
-        // Search reaches both groups.
         XCTAssertEqual(ProviderCatalog.splitByTesting(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "github")).untested, [.copilot])
         XCTAssertEqual(ProviderCatalog.splitByTesting(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "supergrok")).tested, [.grok])
         XCTAssertEqual(ProviderCatalog.untestedHeader, "Untested")
@@ -180,7 +174,6 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(ratios.fiveHour?.usedPercent, 40)
         XCTAssertEqual(ratios.weekly?.usedPercent, 10)
         XCTAssertEqual(resetSeconds(ratios.weekly), 1_790_500_000)
-        // A ratio over 1 is over the limit, not 1%.
         let over = ProviderUsageParsers.kimi(#"{"usages":{"limit_5h":{"used_ratio":1.2},"limit_7d":{"used_ratio":0.01}}}"#, now: now)
         XCTAssertEqual(over.fiveHour?.usedPercent, 100)
         XCTAssertEqual(over.weekly?.usedPercent, 1)
@@ -220,7 +213,6 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(snapshot.monthly?.usedPercent, 38)
         XCTAssertEqual(snapshot.additionalLimits.map(\.name), ["Grok Code"])
         XCTAssertEqual(snapshot.usageCredits?.balance, "$5.00")
-        // Grok's percentages are points: 1 is 1%, not a fraction meaning 100%.
         let light = ProviderUsageParsers.grok(#"{"config":{"usagePercent":1,"productUsage":[{"product":"grok_code","usagePercent":0.4}]}}"#, now: now)
         XCTAssertEqual(light.monthly?.usedPercent, 1)
         XCTAssertFalse(light.limitReached)
@@ -228,13 +220,11 @@ final class ProviderParsersTests: XCTestCase {
     }
 
     func testAntigravity() throws {
-        // retrieveUserQuotaSummary, as CodexBar's fixtures record it (same cases as Android).
         let body = #"{"response":{"groups":[{"displayName":"Gemini Models","buckets":[{"bucketId":"gemini-weekly","displayName":"Weekly Limit","remaining":{"remainingFraction":0.5},"resetTime":"2026-09-25T16:00:00Z"},{"bucketId":"gemini-5h","displayName":"Five Hour Limit","remaining":{"remainingFraction":0.75},"resetTime":"2026-09-21T16:00:00Z"}]},{"displayName":"Claude and GPT models","buckets":[{"bucketId":"3p-weekly","remaining":{"case":"remainingFraction","value":0.9}},{"bucketId":"3p-5h","remaining":{"remainingFraction":0},"resetTime":"2026-09-21T15:00:00Z"}]}]}}"#
         let snapshot = ProviderUsageParsers.antigravity(body, plan: "Pro", now: now)
         XCTAssertEqual(snapshot.fiveHour?.usedPercent, 25)
         XCTAssertEqual(snapshot.fiveHour?.windowSeconds, 5 * 3600)
         XCTAssertEqual(snapshot.weekly?.usedPercent, 50)
-        // Claude and GPT get a 5-hour and a weekly card, so each can be picked in Edit.
         XCTAssertEqual(snapshot.additionalLimits.count, 2)
         let third = snapshot.additionalLimits[0]
         XCTAssertEqual(third.name, "Claude and GPT models")
@@ -248,8 +238,6 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(thirdWeekly.primary?.windowSeconds, 7 * 86_400)
         XCTAssertNil(thirdWeekly.secondary)
         XCTAssertFalse(thirdWeekly.limitReached)
-        // The daily host's summary without the Gemini group, then its per-model catalog: Gemini comes
-        // from the catalog, Claude and GPT from the summary.
         let partial = ProviderUsageParsers.antigravity(#"{"groups":[{"displayName":"Claude and GPT models","buckets":[{"bucketId":"3p-weekly","window":"weekly","remainingFraction":1},{"bucketId":"3p-5h","window":"5h","remainingFraction":1}]}]}"#, plan: "Pro", now: now)
         XCTAssertNil(partial.fiveHour)
         XCTAssertEqual(partial.additionalLimits.count, 2)
@@ -259,7 +247,6 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(merged.additionalLimits.count, 2)
         XCTAssertEqual(merged.planType, "Pro")
         XCTAssertEqual(ProviderUsageParsers.antigravityMerge(snapshot, catalog), snapshot)
-        // A bucket with no fraction, or a disabled one, is unknown rather than used up.
         XCTAssertFalse(ProviderUsageParsers.antigravity(#"{"groups":[{"displayName":"Gemini Models","buckets":[{"bucketId":"gemini-weekly","resetTime":"2026-09-25T16:00:00Z"},{"bucketId":"gemini-5h","disabled":true,"remaining":{"remainingFraction":1}}]}]}"#, plan: "", now: now).hasDisplayableData)
         let models = ProviderUsageParsers.antigravity(#"{"models":{"gemini-3-pro-high":{"displayName":"Gemini 3 Pro","quotaInfo":{"remainingFraction":0.4,"resetTime":"2026-09-21T16:00:00Z"}},"gemini-3-flash":{"quotaInfo":{"remainingFraction":0.8}},"claude-sonnet-4-6":{"quotaInfo":{"remainingFraction":1}}}}"#, plan: "", now: now)
         XCTAssertEqual(models.fiveHour?.usedPercent, 60)
@@ -299,7 +286,6 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(resetSeconds(go.fiveHour), nowSeconds + 600)
         XCTAssertEqual(go.weekly?.usedPercent, 12)
         XCTAssertEqual(go.monthly?.usedPercent, 4)
-        // OpenCode Go reads 1 as 1%, not a fraction.
         let lightGo = ProviderUsageParsers.opencodeGo(#"{"usage":{"rolling":{"utilization":1,"resetInSec":600},"weekly":{"usagePercent":0.5}}}"#, now: now)
         XCTAssertEqual(lightGo.fiveHour?.usedPercent, 1)
         XCTAssertEqual(lightGo.weekly?.usedPercent, 1)
@@ -352,7 +338,6 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(kiro.planType, "PRO")
         XCTAssertEqual(kiro.monthly?.usedPercent, 25)
         XCTAssertEqual(resetSeconds(kiro.monthly), 1_791_000_000)
-        // Credits lead even when listed second.
         let mixed = ProviderUsageParsers.kiro(#"{"nextDateReset":1791000000,"usageBreakdownList":[{"resourceType":"AGENTIC_REQUEST","currentUsageWithPrecision":5,"usageLimitWithPrecision":50},{"resourceType":"CREDIT","currentUsageWithPrecision":100.5,"usageLimitWithPrecision":201}]}"#, now: now)
         XCTAssertEqual(mixed.monthly?.usedPercent, 50)
         XCTAssertEqual(mixed.additionalLimits.count, 1)
@@ -371,7 +356,6 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(amp.planType, "Free")
         XCTAssertEqual(amp.fiveHour?.usedPercent, 25)
         XCTAssertEqual(amp.usageCredits?.balance, "$5.00")
-        // 2026-09-21T13:33:20Z is 09:33 in New York, so Amp Free refills at 20:00 EDT that day.
         XCTAssertEqual(resetSeconds(amp.fiveHour), ProviderUsageParsers.epochSeconds("2026-09-22T00:00:00Z"))
         let percent = ProviderUsageParsers.amp(#"{"ok":true,"result":{"displayText":"Signed in as user@example.com\nAmp Free: 61% remaining today (resets daily)\nIndividual credits: $12.50 remaining"}}"#, now: now)
         XCTAssertEqual(percent.fiveHour?.usedPercent, 39)
@@ -390,7 +374,6 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(ProviderUsageParsers.codebuff(#"{"usage":250,"quota":1000,"next_quota_reset":"2026-10-01T00:00:00Z"}"#, now: now).monthly?.usedPercent, 25)
     }
 
-    /// Replies as CodexBar's tests record them, which these parsers used to miss (same cases as Android).
     func testRecordedReplies() {
         let minimax = ProviderUsageParsers.minimax(#"{"base_resp":{"status_code":"0"},"data":{"current_subscribe_title":"Max","model_remains":[{"current_interval_total_count":"15000","current_interval_usage_count":"14989","start_time":0,"end_time":0,"remains_time":8941292}]}}"#, now: now)
         XCTAssertEqual(minimax.planType, "Max")
@@ -417,7 +400,6 @@ final class ProviderParsersTests: XCTestCase {
 
     func testSynthetic() {
         let current = ProviderUsageParsers.synthetic(#"{"subscription":{"limit":135,"requests":20},"planWeeklyLimit":{"nextRegenAt":"2026-09-21T15:00:00Z","percentRemaining":0.6,"nextRegenPercent":2},"search":{"hourly":{"limit":250,"requests":25}}}"#, now: now)
-        // planWeeklyLimit is in percentage points, and the retired counter is ignored.
         XCTAssertEqual(current.weekly?.usedPercent, 99)
         XCTAssertNil(current.fiveHour)
         XCTAssertEqual(resetSeconds(current.weekly), ProviderUsageParsers.epochSeconds("2026-09-21T15:00:00Z"))
@@ -429,7 +411,6 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(legacy.weekly?.usedPercent, 2)
         let counter = ProviderUsageParsers.synthetic(#"{"subscription":{"limit":135,"requests":27,"renewsAt":"2026-09-21T15:00:00Z"}}"#, now: now)
         XCTAssertEqual(counter.fiveHour?.usedPercent, 20)
-        // Older fractions over 1 are over the limit; current percentages are points, so 1 is 1%.
         let over = ProviderUsageParsers.synthetic(#"{"rollingFiveHourLimit":{"percentUsed":1.2},"weeklyTokenLimit":{"percentRemaining":1}}"#, now: now)
         XCTAssertEqual(over.fiveHour?.usedPercent, 100)
         XCTAssertTrue(over.limitReached)
@@ -455,7 +436,7 @@ final class ProviderParsersTests: XCTestCase {
     }
 
     func testV0() {
-        let cycleEnd: Int64 = 1_790_726_400_000 // 2026-09-30T00:00:00Z, in milliseconds
+        let cycleEnd: Int64 = 1_790_726_400_000
         let cycleStart = cycleEnd - 30 * 86_400_000
         let soon = nowSeconds * 1000 + 3_600_000
         let token = ProviderUsageParsers.v0(
@@ -529,7 +510,6 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(UsageProvider.builtIns, [.codex, .claudeCode, .grokBuild])
         XCTAssertTrue(UsageProvider.builtIns.allSatisfy(\.isBuiltIn))
         XCTAssertFalse(UsageProvider.copilot.isBuiltIn)
-        // Codex keeps the original widget file so existing widgets keep working.
         XCTAssertEqual(SharedWidgetSnapshot.fileName(for: .codex), "widget-snapshot.json")
         XCTAssertEqual(SharedWidgetSnapshot.fileName(for: .opencodeGo), "widget-snapshot-opencode_go.json")
         XCTAssertEqual(Set(UsageProvider.allCases.map(SharedWidgetSnapshot.fileName(for:))).count, UsageProvider.allCases.count)

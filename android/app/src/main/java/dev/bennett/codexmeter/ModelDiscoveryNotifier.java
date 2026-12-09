@@ -10,15 +10,9 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import java.util.List;
 
-/**
- * The optional "New models" digest. It follows the app's notification switch and delivery style,
- * but on its own low-key channels: silent stays silent, and both "Notification sound" and
- * "Alarm sound" use the ordinary notification sound. A new model is never an alarm.
- */
 final class ModelDiscoveryNotifier {
     private static final String CHANNEL_SILENT = "codex_new_models_silent";
     private static final String CHANNEL_NOTIFY = "codex_new_models";
-    /** One id, so a newer digest replaces an unread older one instead of stacking. */
     private static final int NOTIFICATION_ID = 7310;
 
     private ModelDiscoveryNotifier() {}

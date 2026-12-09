@@ -4,10 +4,6 @@ using CodexMeter.Core.Services;
 
 namespace CodexMeter.Core.Tests;
 
-/// <summary>
-/// Issue #214: how long "Use when running low" waits for a limit to refill on its own is a
-/// setting, separate for the 5-hour and weekly limits, and a held-back use is shown.
-/// </summary>
 public class RefillWaitTests
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-11-16T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
@@ -43,7 +39,6 @@ public class RefillWaitTests
     [Fact]
     public void EachLimitUsesItsOwnWait()
     {
-        // A long 5-hour wait doesn't hold back the weekly limit, and the reverse.
         Assert.True(Evaluate(WeeklyOutTomorrow, 240, 15).Fires);
         Assert.True(Evaluate(FiveHourOutIn90, 60, 4320).Fires);
         Assert.Equal(LowUsageOutcome.SkipResetImminent, Evaluate(FiveHourOutIn90, 120, 0).Outcome);
@@ -84,11 +79,9 @@ public class RefillWaitTests
     {
         var wait = RefillWait.After(null, Evaluate(WeeklyOutTomorrow, 15, 1440), Now);
         Assert.Equal(new RefillWait("weekly", Now.AddHours(24), Now), wait);
-        // A later refresh that just waits keeps it; one after the refill drops it.
         var waiting = LowUsageAutoUse.Evaluate(null, LowUsageAutoUseMetric.Both, 1, 1, null, Now);
         Assert.Same(wait, RefillWait.After(wait, waiting, Now.AddHours(1)));
         Assert.Null(RefillWait.After(wait, waiting, Now.AddHours(24)));
-        // Spending a reset clears it.
         Assert.Null(RefillWait.After(wait, Evaluate(WeeklyOutTomorrow, 15, 15), Now));
         Assert.Equal("Your weekly limit refills on its own tomorrow at 12:00 PM, so no reset was used.",
             wait!.Summary(at => Formatting.UsageFormat.Absolute(at, Now, zone: TimeZoneInfo.Utc)));
@@ -108,7 +101,6 @@ public class RefillWaitTests
         Assert.Equal("weekly", held.WindowLabel);
         Assert.Equal(Now.AddHours(20), held.ResetAt);
         Assert.Equal(new RefillWait("weekly", Now.AddHours(20), Now), RefillWait.After(null, held, Now));
-        // Waiting for a refill never blocks using a reset that is about to expire.
         Assert.Equal(ClaudeAutoUseOutcome.FireExpiring,
             ClaudeResetAutoUse.Evaluate(saved, usage, true, 30, true, 1, LowUsageAutoUseMetric.Both, null, null, Now, 15, 1440).Outcome);
     }
@@ -126,7 +118,6 @@ public class RefillWaitTests
         Assert.StartsWith("Auto-use is on: when a limit falls to 1% left.", card.AutoUse);
         Assert.Contains("Your weekly limit refills on its own ", card.AutoUse);
         Assert.EndsWith(", so no reset was used.", card.AutoUse);
-        // Once the week has refilled, or with the rule off, it's gone.
         Assert.Equal("Auto-use is on: when a limit falls to 1% left.", ResetCreditsCard.For(UsageProvider.Codex, null, 2, settings, Now.AddHours(21)).AutoUse);
         Assert.Null(ResetCreditsCard.For(UsageProvider.Codex, null, 2, settings with { AutoUseWhenLow = false }, Now).AutoUse);
     }
@@ -149,7 +140,6 @@ public class RefillWaitTests
         Assert.Equal(15, imported.ClaudeResets.FiveHourWaitMinutes);
         Assert.Null(imported.AutoUseRefillWait);
         Assert.Null(imported.ClaudeResets.RefillWait);
-        // A hand-edited file with a wait the menus don't offer gets the default.
         var edited = file.Replace("4320", "4321", StringComparison.Ordinal);
         Assert.Equal(15, SettingsTransfer.Import(edited, new AppSettings()).AutoUseWeeklyWaitMinutes);
     }

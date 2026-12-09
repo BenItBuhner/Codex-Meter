@@ -1,6 +1,5 @@
 namespace CodexMeter.Linux.Views;
 
-/// <summary>Header bar + scrolled, width-clamped content: the shape every content page shares.</summary>
 public sealed class PageScaffold
 {
     public PageScaffold(string title, string tag)
@@ -36,7 +35,6 @@ public sealed class PageScaffold
         while (box.GetFirstChild() is { } child) box.Remove(child);
     }
 
-    /// <summary>A tinted notice with an icon, title and message (info, warning or error).</summary>
     public static Gtk.Widget Status(string kind, string title, string message, string? name = null)
     {
         var box = Gtk.Box.New(Gtk.Orientation.Horizontal, 12);

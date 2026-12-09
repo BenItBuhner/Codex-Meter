@@ -19,12 +19,6 @@ public sealed class RelayCommand(Action execute) : ICommand
     public void Execute(object? parameter) => execute();
 }
 
-/// <summary>
-/// Live usage in the notification area, the Windows twin of the Android live notification: the
-/// icon is redrawn as a ring (or a number) for one provider's tighter window, the provider follows
-/// the AI app in front, the tooltip leads with that value and lists the rest, a click opens a
-/// compact flyout, and the menu opens the app, refreshes or quits.
-/// </summary>
 public sealed class TrayIcon : IDisposable
 {
     private readonly AppState state;
@@ -76,19 +70,16 @@ public sealed class TrayIcon : IDisposable
         icon.ForceCreate(false);
         state.ProviderChanged += _ => Update();
         state.ProvidersChanged += Update;
-        // Countdowns, and the taskbar's light or dark theme, change without a refresh.
         ticker = DispatcherQueue.GetForCurrentThread().CreateTimer();
         ticker.Interval = TimeSpan.FromMinutes(1);
         ticker.Tick += (_, _) => Update();
         ticker.Start();
     }
 
-    /// <summary>The provider of the AI app in front, when "While using AI apps" is on.</summary>
     private UsageProvider? FrontApp => state.Settings.Current is { LiveFollowApps: true } settings
         ? foreground?.ProviderFor(AppMatcher.For(settings))
         : null;
 
-    /// <summary>What the icon shows right now, or null when nothing is connected.</summary>
     public static LiveReading? Current(AppState state, UsageProvider? frontApp)
     {
         var settings = state.Settings.Current;
@@ -97,10 +88,6 @@ public sealed class TrayIcon : IDisposable
         return LiveUsage.Read(provider, state[provider].Usage, settings.LiveWindow);
     }
 
-    /// <summary>
-    /// The tooltip: the live value first, when it resets, then every other provider, e.g.
-    /// "Codex · 5-hour 62% left / Resets in 2h 14m / Claude Code: 41% (weekly)".
-    /// </summary>
     public static string Summary(AppState state, LiveReading? live, DateTimeOffset now)
     {
         var settings = state.Settings.Current;
@@ -135,7 +122,6 @@ public sealed class TrayIcon : IDisposable
         var now = DateTimeOffset.UtcNow;
         var live = Current(state, FrontApp);
         flyout.LiveProvider = live?.Provider;
-        // Windows caps tray tooltips at 127 characters.
         icon.ToolTipText = Truncate(Summary(state, live, now), 127);
 
         var size = SmallIconSize();
@@ -153,12 +139,11 @@ public sealed class TrayIcon : IDisposable
 
     private static string Truncate(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";
 
-    /// <summary>The notification area's icon size at the system DPI: 16px at 100%, 24px at 150%, 32px at 200%.</summary>
     private static int SmallIconSize()
     {
         try
         {
-            var size = GetSystemMetricsForDpi(49 /* SM_CXSMICON */, GetDpiForSystem());
+            var size = GetSystemMetricsForDpi(49 , GetDpiForSystem());
             return size is >= 16 and <= 64 ? size : 32;
         }
         catch (EntryPointNotFoundException)
@@ -167,7 +152,6 @@ public sealed class TrayIcon : IDisposable
         }
     }
 
-    /// <summary>Whether the taskbar uses the dark theme (Windows' default), which the ring's colors follow.</summary>
     internal static bool TaskbarIsDark()
     {
         try
@@ -181,7 +165,6 @@ public sealed class TrayIcon : IDisposable
         }
     }
 
-    /// <summary>Ring and text colors for a level, tuned for contrast on a dark or light taskbar.</summary>
     internal static Color LevelColor(LiveLevel level, bool dark) => level switch
     {
         LiveLevel.Critical => dark ? Color.FromArgb(0xFF, 0x6B, 0x5E) : Color.FromArgb(0xC4, 0x2B, 0x1C),
@@ -190,11 +173,6 @@ public sealed class TrayIcon : IDisposable
         _ => Color.FromArgb(0x8A, 0x88, 0x86),
     };
 
-    /// <summary>
-    /// Draws the icon at <paramref name="size"/> pixels. The ring fills clockwise from the top with
-    /// what's left (or used), over a faint track that turns red once the window is used up. The
-    /// number style is a filled badge with the value, or the time until reset when used up.
-    /// </summary>
     internal static Bitmap Draw(LiveReading? live, LiveIconStyle style, UsageDisplayMode mode, int size, bool darkTaskbar, DateTimeOffset now)
     {
         var bitmap = new Bitmap(size, size);
@@ -214,7 +192,6 @@ public sealed class TrayIcon : IDisposable
             using (var brush = new SolidBrush(fill))
                 g.FillPath(brush, path);
             var text = live?.IconText(mode, now) ?? "–";
-            // Two characters fill the badge; three ("100", "45m") step down so they still fit.
             var em = size * (text.Length >= 3 ? 0.42f : 0.6f);
             using var font = new Font("Segoe UI", em, FontStyle.Bold, GraphicsUnit.Pixel);
             using var format = new StringFormat(StringFormat.GenericTypographic)
@@ -227,7 +204,6 @@ public sealed class TrayIcon : IDisposable
             return bitmap;
         }
 
-        // Thick enough to read at 16px (3px), in proportion above that.
         var stroke = Math.Max(3f, size * 0.17f);
         var inset = stroke / 2 + size / 32f;
         var bounds = new RectangleF(inset, inset, size - 2 * inset, size - 2 * inset);

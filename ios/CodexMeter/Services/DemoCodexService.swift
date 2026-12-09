@@ -2,8 +2,6 @@ import CodexMeterCore
 import Foundation
 import WidgetKit
 
-/// A deterministic, network-free service used by the visible App Store demo
-/// path and UI tests.
 public actor DemoCodexService: CodexService {
     private let referenceDate: Date
     private let appCache: AppCacheStore

@@ -1,8 +1,6 @@
 import CodexMeterCore
 import Foundation
 
-/// Serializes refresh-token rotation so concurrent API calls cannot overwrite a
-/// newly rotated refresh token with an older credential set.
 public actor AuthSession {
     private let configuration: OpenAIAuthConfiguration
     private let tokenStore: any TokenStoring
@@ -36,8 +34,6 @@ public actor AuthSession {
         return tokens
     }
 
-    /// Refreshes only when the rejected access token is still current. If a
-    /// concurrent request already rotated it, that newer token is reused.
     public func tokensAfterUnauthorized(_ rejectedAccessToken: String) async throws -> AuthTokens {
         guard let current = try await tokenStore.load(), current.isUsable else {
             throw CodexServiceError.signedOut

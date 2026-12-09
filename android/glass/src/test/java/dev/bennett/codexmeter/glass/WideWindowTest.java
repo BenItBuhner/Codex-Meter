@@ -11,13 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.Test;
 
-/**
- * Foldables and tablets: on a wide window the dashboard and Settings keep a readable column and the
- * tab bar keeps its phone size, centred, instead of stretching edge to edge. With
- * {@code -Dcap.out=<dir>} it also saves each size's dashboard and Settings.
- */
 public class WideWindowTest {
-    /** name, width, height (dp): a phone, a foldable's inner screen, a tablet in portrait and landscape */
     private static final Object[][] SIZES = {
             {"phone", 393.0, 852.0},
             {"foldable", 673.0, 841.0},
@@ -49,7 +43,6 @@ public class WideWindowTest {
                     env -> CodexGlass.dashboard(env, src), makers);
             c.host.open(CodexGlass.DASHBOARD, true);
             c.run(2500);
-            // content keeps to the readable column, centred beside the Duo layout's right-edge column
             double room = w - CodexGlass.railWidth(w, h);
             double[] cards = textSpan(c, CodexGlass.DASHBOARD, room);
             assertTrue(name + " content left " + cards[0], cards[0] >= CodexGlass.readablePad(room) - 1);
@@ -67,7 +60,6 @@ public class WideWindowTest {
         }
     }
 
-    /** A drag up scrolls the dashboard on a phone and both foldable sizes (the sample dashboard fits a tablet). */
     @Test
     public void wideDashboardsScroll() {
         for (Object[] size : SIZES) {
@@ -91,7 +83,6 @@ public class WideWindowTest {
         }
     }
 
-    /** The leftmost and rightmost edge of any text on the dashboard page below the nav bar. {@code room}: text from here on is the Duo layout's right-edge column (its tab labels), not the page. */
     private static double[] textSpan(Capture c, String app, double room) {
         com.benitbuhner.glasse.ui.Screen s = c.host.apps.get(app);
         com.benitbuhner.glasse.kit.KitScreen kit = (com.benitbuhner.glasse.kit.KitScreen) s;
@@ -107,7 +98,6 @@ public class WideWindowTest {
             double x = Double.parseDouble(m.group(1));
             double y = Double.parseDouble(m.group(2));
             double tw = Double.parseDouble(m.group(3));
-            // below the nav bar and above the tab bar
             if (y > 140 && y < 600 && x < room) {
                 left = Math.min(left, x);
                 right = Math.max(right, x + tw);

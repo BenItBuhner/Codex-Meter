@@ -1,6 +1,5 @@
 import Foundation
 
-/// Pure, low-cost policy for selecting the next automatic usage refresh.
 public enum AdaptiveRefreshPolicy {
     private static let intervals = [5, 10, 15, 30, 60, 120]
 

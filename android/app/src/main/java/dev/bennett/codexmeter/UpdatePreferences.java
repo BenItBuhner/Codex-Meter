@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import java.util.Collections;
 import java.util.List;
 
-/** Durable updater state, isolated from account and usage preferences. */
 public final class UpdatePreferences {
     private static final String PREFS = "codex_meter_updates_v1";
     private static final String KEY_AUTOMATIC = "automatic";
@@ -202,7 +201,6 @@ public final class UpdatePreferences {
                 channel(context));
     }
 
-    /** The running app's version can't change while it runs; asking PackageManager is an IPC. */
     private static volatile String installedVersion;
 
     public static String installedVersion(Context context) {

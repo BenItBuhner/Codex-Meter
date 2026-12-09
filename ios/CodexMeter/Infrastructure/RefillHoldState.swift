@@ -1,18 +1,12 @@
 import CodexMeterCore
 import Foundation
 
-/// The refill guard (`RefillGuard`) for one provider tab: a reading that shows a limit refilled
-/// well before its reset is held, the last real numbers stay on screen, and the provider is asked
-/// again after `RefillGuard.confirmDelay`. Codex keeps its own copy in `AppModel`; this one is
-/// shared by Claude Code, Grok Build and the added providers, like Android's `RefillHold`.
 @MainActor
 final class RefillHoldState {
     private(set) var heldSince: Date?
-    /// After a reset is spent, its refill is expected and shows at once.
     private var skipUntil: Date?
     private var recheck: Task<Void, Never>?
 
-    /// True when `current` should not be shown yet. `again` runs once after the confirm delay.
     func shouldHold(previous: UsageSnapshot?, current: UsageSnapshot, now: Date = Date(),
                     again: @escaping @MainActor () async -> Void) -> Bool {
         if let skipUntil, skipUntil > now {
@@ -35,13 +29,11 @@ final class RefillHoldState {
         return true
     }
 
-    /// The person just spent a reset: the refill that follows is theirs.
     func skipForUserReset(now: Date = Date()) {
         skipUntil = now.addingTimeInterval(ProviderActivityStore.userResetQuiet)
         heldSince = nil
     }
 
-    /// Forgets the hold, for sign-out or demo.
     func reset() {
         recheck?.cancel()
         recheck = nil

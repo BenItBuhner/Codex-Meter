@@ -4,12 +4,10 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>One followed model: its last endpoints answer and a rolling history of featured figures.</summary>
 public sealed record ModelSpeedRecord
 {
     public string Body { get; init; } = "";
     public DateTimeOffset FetchedAt { get; init; }
-    /// <summary>Oldest first: throughput (tokens/s) and first-token latency (ms); null when missing.</summary>
     public List<double?[]> History { get; init; } = [];
 }
 
@@ -20,19 +18,11 @@ public sealed record ModelSpeedState
     public Dictionary<string, int> Failures { get; init; } = [];
 }
 
-/// <summary>
-/// Public OpenRouter speed figures for each signed-in provider's newest models (three per maker,
-/// from the catalog the new-model check already fetched), with a rolling history, so Priority can
-/// warn when a model runs much slower than usual. A port of the Android <c>ModelSpeedStore</c>:
-/// requests go to OpenRouter's public model metadata only, without a key, account data or prompts,
-/// and nothing shows while figures are normal or too few.
-/// </summary>
 public sealed class ModelSpeedStore(string? directory, HttpClient http)
 {
     public static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(45);
     public static readonly TimeSpan MaxBackoff = TimeSpan.FromHours(2);
     public const int Tracked = 3;
-    /// <summary>Samples kept per model (about a day and a half at one every 45 minutes).</summary>
     public const int HistoryLength = 48;
     public const int MaxBodyBytes = 4 * 1024 * 1024;
 
@@ -67,7 +57,6 @@ public sealed class ModelSpeedStore(string? directory, HttpClient http)
         catch (UnauthorizedAccessException) { }
     }
 
-    /// <summary>The maker's newest models in the discovery catalog, without variants (":free").</summary>
     public static List<SeenModel> TrackedModels(ModelDiscoveryState catalog, UsageProvider provider)
     {
         if (ModelSpeed.AuthorFor(provider) is not { } author) return [];
@@ -77,7 +66,6 @@ public sealed class ModelSpeedStore(string? directory, HttpClient http)
             .Take(Tracked).ToList();
     }
 
-    /// <summary>Significant slowdowns of the provider's followed models right now; empty when normal.</summary>
     public List<ModelSlowdown> Slowdowns(ModelDiscoveryState catalog, UsageProvider provider, DateTimeOffset now)
     {
         var output = new List<ModelSlowdown>();
@@ -85,7 +73,6 @@ public sealed class ModelSpeedStore(string? directory, HttpClient http)
         {
             if (!State.Models.TryGetValue(model.Id, out var record) || now - record.FetchedAt > 2 * RefreshInterval) continue;
             var speed = ModelSpeed.Parse(record.Body, record.FetchedAt);
-            // The latest sample is the current one; the baseline is everything before it.
             var earlier = record.History.Take(Math.Max(0, record.History.Count - 1))
                 .Select(h => (h.Length > 0 ? h[0] ?? double.NaN : double.NaN, h.Length > 1 ? h[1] ?? double.NaN : double.NaN)).ToList();
             if (ModelSpeed.Slowdown(speed, earlier) is { } slow) output.Add(slow);
@@ -93,7 +80,6 @@ public sealed class ModelSpeedStore(string? directory, HttpClient http)
         return output;
     }
 
-    /// <summary>Fetches the followed models' figures when due and adds them to their history. True if anything changed.</summary>
     public async Task<bool> RefreshAsync(ModelDiscoveryState catalog, IEnumerable<UsageProvider> providers, DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
@@ -138,7 +124,6 @@ public sealed class ModelSpeedStore(string? directory, HttpClient http)
         return changed;
     }
 
-    /// <summary>An anonymous GET: no key, cookie or account header is ever attached.</summary>
     private async Task<string?> GetAsync(string url, CancellationToken cancellationToken)
     {
         try

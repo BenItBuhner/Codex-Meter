@@ -39,7 +39,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
-/** Settings built from the One UI Design Library preference components used by its sample app. */
 public final class SettingsActivity extends AppCompatActivity {
     @Override
     protected void attachBaseContext(Context base) {
@@ -65,7 +64,6 @@ public final class SettingsActivity extends AppCompatActivity {
                 .putExtra(EXTRA_PAGE, PAGE_DIAGNOSTICS);
     }
 
-    // finish() has already run; overrideActivityTransition (API 34) must be set before the transition starts.
     @SuppressWarnings("deprecation")
     @Override
     protected void onCreate(Bundle bundle) {
@@ -74,7 +72,6 @@ public final class SettingsActivity extends AppCompatActivity {
         AppPreferences.setAppStyle(this, WidgetOptions.SURFACE_ONE_UI);
         String page = normalizePage(getIntent().getStringExtra(EXTRA_PAGE));
         if (AppPreferences.isLiquidGlassDesign(this)) {
-            // Liquid Glass Settings are glass screens in the main activity.
             startActivity(new Intent(this, MainActivity.class)
                     .putExtra(GlassApp.EXTRA_SETTINGS_PAGE, page)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
@@ -83,7 +80,6 @@ public final class SettingsActivity extends AppCompatActivity {
             return;
         }
         if (AppPreferences.isMaterialExpressiveDesign(this)) {
-            // Material 3 Expressive draws the same preferences with Material views.
             this.expressive = new ExpressiveSettings(this, page, pageTitle(page));
             return;
         }
@@ -101,11 +97,9 @@ public final class SettingsActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         if (PAGE_UPDATES.equals(normalizePage(getIntent().getStringExtra(EXTRA_PAGE)))) {
-            // Check now here shows the update on this page; no notification on top of it.
             UpdateNotificationManager.screenResumed(this, () -> true);
         }
         if (this.expressive != null) {
-            // Values can change on pages opened from here; draw after the fragment's own onResume.
             getWindow().getDecorView().post(this.expressive::render);
         }
     }
@@ -128,7 +122,6 @@ public final class SettingsActivity extends AppCompatActivity {
                 || PAGE_PRIVACY.equals(page)) {
             return page;
         }
-        // Backup & transfer and Diagnostics are sections of Privacy & data now.
         if (PAGE_TRANSFER.equals(page) || PAGE_DIAGNOSTICS.equals(page)) {
             return PAGE_PRIVACY;
         }
@@ -161,11 +154,7 @@ public final class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    // One UI's lint detector only associates this fragment with preferences_settings.xml.
-    // This fragment intentionally loads one of several page-specific preference resources.
     @SuppressLint("FindPreferenceKeyNotFound")
-    // The settings pages still ask for permissions and documents with request codes and
-    // onActivityResult; moving them to registerForActivityResult is its own change.
     @SuppressWarnings("deprecation")
     public static final class SettingsFragment extends PreferenceFragmentCompat {
         private static final String ARG_PAGE = "page";
@@ -280,9 +269,6 @@ public final class SettingsActivity extends AppCompatActivity {
             super.onViewCreated(view, bundle);
             if (AppPreferences.isOneUi9Design(requireContext())
                     || AppPreferences.isLiquidGlassDesign(requireContext())) {
-                // One UI 9 and Liquid Glass: the list runs edge to edge under the floating toolbar and fades, so
-                // it has no backdrop of its own and no rounded list edges; each row group keeps
-                // its own card.
                 view.setBackgroundColor(Color.TRANSPARENT);
                 PreferenceListCorners.drop(this);
             } else {
@@ -290,7 +276,6 @@ public final class SettingsActivity extends AppCompatActivity {
             }
         }
 
-        /** The live monitor's summary follows its real state: the service posts, reposts and stops it later. */
         private final android.content.SharedPreferences.OnSharedPreferenceChangeListener nowBarChanged =
                 (prefs, key) -> updateNowBarSummary();
 
@@ -458,7 +443,6 @@ public final class SettingsActivity extends AppCompatActivity {
             }
         }
 
-        /** Settings › Providers' summary: how many tabs are on and how many accounts are connected. */
         static String providersSummary(Context context) {
             int connected = 0;
             for (UsageProvider provider : UsageProvider.values()) {
@@ -506,7 +490,6 @@ public final class SettingsActivity extends AppCompatActivity {
                     : "Automatic checks off") + channelSuffix);
         }
 
-        /** "Automatic · every 2 hours now" or "Every 15 minutes". */
         private static String refreshSummary(Context context) {
             boolean automatic = AppPreferences.getAutomaticRefresh(context);
             int minutes = automatic ? RefreshScheduler.effectiveRefreshMinutes(context)
@@ -517,7 +500,6 @@ public final class SettingsActivity extends AppCompatActivity {
                     : Character.toUpperCase(every.charAt(0)) + every.substring(1);
         }
 
-        /** "Codex 2 · Claude Code none", only for the signed-in providers that have resets. */
         private static String resetCreditsSummary(Context context) {
             long now = System.currentTimeMillis();
             List<String> parts = new ArrayList<>();
@@ -538,7 +520,6 @@ public final class SettingsActivity extends AppCompatActivity {
                     : android.text.TextUtils.join(" · ", parts);
         }
 
-        /** What starts the Now Bar: "On now", or the automatic triggers that are on. */
         private static String nowBarRootSummary(Context context) {
             if (NowBarManager.isActive(context)) return "Showing now";
             List<String> triggers = new ArrayList<>();
@@ -562,7 +543,6 @@ public final class SettingsActivity extends AppCompatActivity {
             return "Both limits";
         }
 
-        /** "25% remaining on either limit": the one low-allowance level, as a phrase. */
         static String lowAllowanceLabel(Context context) {
             String metric = ResetAlertPreferences.getMetric(context);
             String scope = "five_hour".equals(metric) ? "the 5-hour limit"
@@ -572,11 +552,6 @@ public final class SettingsActivity extends AppCompatActivity {
                     : threshold + "% remaining on " + scope;
         }
 
-        /**
-         * Settings → Accounts: one card with the connected accounts in tab order, each as
-         * "email · plan", and "Add account" as its last row. Tapping a connected row offers
-         * sign out.
-         */
         private void bindAccounts() {
             PreferenceCategory accounts = findPreference("accounts");
             if (accounts == null) return;
@@ -651,7 +626,6 @@ public final class SettingsActivity extends AppCompatActivity {
             SwitchPreferenceCompat system = findPreference("theme_system_ui");
             SwitchPreferenceCompat materialYou = findPreference("material_you");
             system.setEnabled(true);
-            // Keep "system" persisted while previewing the currently effective light/dark mode.
             theme.setPersistent(false);
             theme.setDividerEnabled(false);
             theme.setTouchEffectEnabled(false);
@@ -669,8 +643,6 @@ public final class SettingsActivity extends AppCompatActivity {
                 boolean enabled = (Boolean) value;
                 String current = Ui.isDark(requireContext()) ? WidgetOptions.THEME_DARK : WidgetOptions.THEME_LIGHT;
                 AppPreferences.setAppTheme(requireContext(), enabled ? WidgetOptions.THEME_SYSTEM : current);
-                // Liquid Glass redraws in place instead of recreating the activity, so this page is
-                // not built again: unlock Light and Dark here, or they stay greyed out.
                 theme.setValue(current);
                 theme.setEnabled(!enabled);
                 requireActivity().recreate();
@@ -702,19 +674,15 @@ public final class SettingsActivity extends AppCompatActivity {
                     return false;
                 }
                 AppPreferences.setDesign(requireContext(), choice);
-                // Widgets take the design's look (Material 3 Expressive's surface, Liquid Glass's glass).
                 WidgetRenderer.updateAll(requireContext());
                 design.setValue(choice);
                 design.setSummary(designLabel(requireContext()));
-                // Restart the whole app so every page is built fresh with the new design. setDesign
-                // commits synchronously; posting lets the choice dialog finish closing first.
                 Activity activity = requireActivity();
                 getListView().post(() -> restartForDesign(activity));
                 return false;
             });
         }
 
-        /** Takes one design out of the App design list (One UI 9.5 while it is internal). */
         private static void hideDesign(ListPreference design, String id) {
             CharSequence[] entries = design.getEntries();
             CharSequence[] values = design.getEntryValues();
@@ -730,15 +698,10 @@ public final class SettingsActivity extends AppCompatActivity {
             design.setEntryValues(keptValues.toArray(new CharSequence[0]));
         }
 
-        /** The name of the current design, as Settings → Appearance lists it. */
         static String designLabel(Context context) {
             return DesignIds.label(AppPreferences.getDesign(context));
         }
 
-        /**
-         * Liquid Glass's own settings: its tint, haptics and Duo layout. Hidden in the
-         * other designs.
-         */
         private void bindGlassLook() {
             Context context = requireContext();
             PreferenceCategory category = findPreference("glass_look_category");
@@ -775,7 +738,6 @@ public final class SettingsActivity extends AppCompatActivity {
             }
         }
 
-        /** What the Duo layout choice does, under its row. */
         private static String duoSummary(String mode) {
             switch (mode) {
                 case "off":
@@ -787,14 +749,11 @@ public final class SettingsActivity extends AppCompatActivity {
             }
         }
 
-        /** Relaunches the app on Settings → Appearance in a fresh process. */
-        // finish() has already run; overrideActivityTransition (API 34) must be set before the transition starts.
         @SuppressWarnings("deprecation")
         private static void restartForDesign(Activity activity) {
             Intent main = new Intent(activity, MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             if (AppPreferences.isLiquidGlassDesign(activity)) {
-                // Liquid Glass Settings live in the main activity: open it at Appearance.
                 activity.startActivity(main.putExtra(GlassApp.EXTRA_SETTINGS_PAGE, PAGE_APPEARANCE));
             } else {
                 Intent settings = new Intent(activity, SettingsActivity.class);
@@ -821,7 +780,6 @@ public final class SettingsActivity extends AppCompatActivity {
                 return true;
             });
 
-            // One list holds both the mode and the manual interval.
             ListPreference schedule = findPreference("refresh_schedule_ui");
             schedule.setPersistent(false);
             schedule.setValue(AppPreferences.getAutomaticRefresh(requireContext()) ? "automatic"
@@ -842,7 +800,6 @@ public final class SettingsActivity extends AppCompatActivity {
             });
         }
 
-        /** Edit dashboard: straight to the only tab, or ask which tab's cards to edit. */
         private void pickDashboardToEdit() {
             Context context = requireContext();
             List<UsageProvider> tabs = ProviderPreferences.getEnabled(context);
@@ -866,14 +823,9 @@ public final class SettingsActivity extends AppCompatActivity {
                             DashboardReorderActivity.EXTRA_PROVIDER, provider.id));
         }
 
-        /** Providers with banked resets, in the order their sections appear. */
         private static final UsageProvider[] RESET_PROVIDERS = {
                 UsageProvider.CODEX, UsageProvider.CLAUDE_CODE};
 
-        /**
-         * Reset credits: one section per provider with banked resets, all from the same
-         * template. Rows that only matter once their switch is on stay hidden until then.
-         */
         private void bindResetCredits() {
             for (UsageProvider provider : RESET_PROVIDERS) {
                 bindResetSection(provider);
@@ -1020,7 +972,6 @@ public final class SettingsActivity extends AppCompatActivity {
             });
         }
 
-        /** "Wait for a weekly refill": the running-low rule's wait for one limit. */
         private ListPreference waitPreference(Context context, UsageProvider provider,
                 boolean weekly) {
             int[] options = weekly ? ResetCreditLowUsageAutoUse.WEEKLY_WAIT_OPTIONS
@@ -1052,10 +1003,6 @@ public final class SettingsActivity extends AppCompatActivity {
             return wait;
         }
 
-        /**
-         * "Your weekly limit refills on its own tomorrow at 9:00 AM, so no reset was used.":
-         * shown while a running-low use is held back for a limit that hasn't refilled yet.
-         */
         static String refillWaitSummary(Context context,
                 ResetAlertPreferences.RefillWait wait, long nowMillis) {
             return "Your " + wait.windowLabel + " limit refills on its own "
@@ -1075,8 +1022,6 @@ public final class SettingsActivity extends AppCompatActivity {
         private void updateResetStatus() {
             Context context = requireContext();
             long now = System.currentTimeMillis();
-            // Only providers the user is signed in to get a section, so a Claude-only account
-            // doesn't open on an empty Codex block. Signed in to none: all of them, to sign in.
             boolean none = true;
             for (UsageProvider provider : RESET_PROVIDERS) {
                 if (SecureTokenStore.isSignedIn(context, provider)) none = false;
@@ -1107,7 +1052,6 @@ public final class SettingsActivity extends AppCompatActivity {
             }
         }
 
-        /** "Check with Anthropic": one fresh request, then the server's answer in a dialog. */
         private void bindClaudeResetCheck(Preference check) {
             check.setOnPreferenceClickListener(preference -> {
                 Context context = requireContext().getApplicationContext();
@@ -1632,7 +1576,6 @@ public final class SettingsActivity extends AppCompatActivity {
             dialog.show();
         }
 
-        /** Liquid Glass: the same reminder time, picked with − and + and a unit, in a sheet. */
         private void showGlassReminderSheet(GlassApp glass) {
             dev.bennett.codexmeter.glass.GlassModel.Dialog sheet =
                     new dev.bennett.codexmeter.glass.GlassModel.Dialog();
@@ -1853,10 +1796,6 @@ public final class SettingsActivity extends AppCompatActivity {
                                     requireContext().getPackageName()));
                     return true;
                 }
-                // AUTO deliberately keeps this screen reachable: a false promotion result can
-                // mean either user-disabled access or an OEM policy denial. The API cannot
-                // distinguish them, and routing by the Samsung fallback would prevent users
-                // from enabling Android Live Updates here.
                 if (Build.VERSION.SDK_INT >= 36
                         && NowBarDisplayMode.usesAndroidLiveUpdate(
                         NowBarPreferences.getDisplayMode(requireContext()))) {
@@ -1883,10 +1822,6 @@ public final class SettingsActivity extends AppCompatActivity {
             updateNowBarSummary();
         }
 
-        /**
-         * Now Bar → "While using AI apps": nothing when off, the matched apps when on, or what
-         * still needs doing.
-         */
         static String appSessionsSummary(Context context) {
             if (!AppSessionPreferences.isEnabled(context)) return "";
             if (!AppSessionPreferences.isDetectionAllowed(context)) {
@@ -1906,10 +1841,6 @@ public final class SettingsActivity extends AppCompatActivity {
                     : android.text.TextUtils.join(", ", names);
         }
 
-        /**
-         * The Now Bar row is a One UI switch-with-arrow: the switch turns AI app sessions on
-         * or off right here, and the rest of the row opens the app list.
-         */
         private void bindAppSessionsRow() {
             SwitchPreferenceCompat row = findPreference("now_bar_app_sessions");
             if (row == null) return;
@@ -1920,11 +1851,9 @@ public final class SettingsActivity extends AppCompatActivity {
                 updateNowBarSummary();
                 return changed;
             });
-            // SeslSwitchPreferenceScreen does not toggle on a row tap, so the tap only opens.
             bindPageLink("now_bar_app_sessions", PAGE_APP_SESSIONS);
         }
 
-        /** Turns AI app sessions on or off; returns false when notifications block it. */
         private boolean setAppSessionsEnabled(boolean on) {
             if (on && !ensureNotificationPermission()) return false;
             AppSessionPreferences.setEnabled(requireContext(), on);
@@ -1935,7 +1864,6 @@ public final class SettingsActivity extends AppCompatActivity {
                 }
             } else {
                 NowBarManager.endAppSession(requireContext());
-                // Off means off: stop listening too, not just ignore what arrives.
                 AppSessionService.disableIfRunning();
             }
             return true;
@@ -1958,10 +1886,6 @@ public final class SettingsActivity extends AppCompatActivity {
             updateAppSessions();
         }
 
-        /**
-         * The AI apps page: the main switch, app detection, then one "Apps" card listing every
-         * matched app (each row names the dashboard it shows) and a single "Add an app" row.
-         */
         private void updateAppSessions() {
             if (getContext() == null) return;
             Context context = requireContext();
@@ -1985,8 +1909,6 @@ public final class SettingsActivity extends AppCompatActivity {
                 boolean nothingToShow = snapshot != null && snapshot.fiveHour == null
                         && snapshot.longWindow() == null;
                 for (String packageName : appsFor(context, provider)) {
-                    // Official apps that aren't on this phone stay out of the list; apps the user
-                    // added stay in it (marked Not installed) so they can still be removed.
                     boolean installed = isInstalled(context, packageName);
                     if (!installed && !added.containsKey(packageName)) continue;
                     SwitchPreferenceCompat row = new SwitchPreferenceCompat(context);
@@ -2029,7 +1951,6 @@ public final class SettingsActivity extends AppCompatActivity {
             apps.addPreference(add);
         }
 
-        /** "Add an app": choose which dashboard it shows first when more than one is signed in. */
         private void pickProviderForApp(List<UsageProvider> providers) {
             if (providers.size() == 1) {
                 pickAppFor(providers.get(0));
@@ -2044,7 +1965,6 @@ public final class SettingsActivity extends AppCompatActivity {
                     .show();
         }
 
-        /** Packages that show {@code provider}: its official apps, then ones the user added. */
         static List<String> appsFor(Context context, UsageProvider provider) {
             List<String> packages = new ArrayList<>();
             java.util.Map<String, String> added = AppSessionPreferences.getAdded(context);
@@ -2176,7 +2096,6 @@ public final class SettingsActivity extends AppCompatActivity {
         private void openAccessibilitySettings() {
             Context context = requireContext();
             if (Build.VERSION.SDK_INT >= 33) {
-                // Opens our own row directly where the firmware supports it.
                 Intent details = new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
                         .putExtra(Intent.EXTRA_COMPONENT_NAME, new android.content.ComponentName(
                                 context, AppSessionService.class).flattenToString());
@@ -2237,7 +2156,6 @@ public final class SettingsActivity extends AppCompatActivity {
 
         private void updateNowBarAutoStartEnabledState() {
             if (nowBarAutoStartPreference == null || getContext() == null) return;
-            // The level is the app's one low-allowance setting under Notifications.
             nowBarAutoStartPreference.setSummary("At " + lowAllowanceLabel(requireContext()));
         }
 
@@ -2347,10 +2265,6 @@ public final class SettingsActivity extends AppCompatActivity {
             }
         }
 
-        /**
-         * Says which surface the monitor uses, so it is clear that only one shows unless Both
-         * is picked: "Automatic · Now Bar", "Live notification", "Now Bar and live notification".
-         */
         private String displayModeSummary() {
             String selected = NowBarPreferences.getDisplayMode(requireContext());
             String resolved = NowBarManager.resolvedDisplayMode(requireContext());

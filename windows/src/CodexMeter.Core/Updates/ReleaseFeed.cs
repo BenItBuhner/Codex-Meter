@@ -2,36 +2,26 @@ using System.Text.Json;
 
 namespace CodexMeter.Core.Updates;
 
-/// <summary>Which desktop build this copy of the app is, so the updater can pick the matching download.</summary>
 public enum PackageKind
 {
-    /// <summary>Windows, installed with the setup .exe (an uninstaller sits next to the app).</summary>
     WindowsInstaller,
-    /// <summary>Windows, run from the portable .zip.</summary>
     WindowsPortable,
-    /// <summary>Linux AppImage ($APPIMAGE is set).</summary>
     AppImage,
-    /// <summary>Linux, installed from the .deb into /usr/lib/codex-meter.</summary>
     Deb,
-    /// <summary>A build the updater can't replace (from source, Flatpak, a distro package): it only links to the release.</summary>
     Unmanaged,
 }
 
-/// <summary>The download for one platform and architecture, and the checksum file that covers it.</summary>
 public sealed record UpdateTarget(PackageKind Kind, string Arch)
 {
-    /// <summary>The release asset's file name for <paramref name="version"/>, as GitHub lists it.</summary>
     public string? AssetName(ReleaseVersion version) => Kind switch
     {
         PackageKind.WindowsInstaller => $"CodexMeter-{version.Normalized}-Setup-{WindowsArch}.exe",
         PackageKind.WindowsPortable => $"CodexMeter-{version.Normalized}-windows-{WindowsArch}.zip",
         PackageKind.AppImage => $"CodexMeter-{version.Normalized}-{MachineArch}.AppImage",
-        // GitHub renames "~" in uploaded file names to ".": 2.9.0~alpha.24 is listed as 2.9.0.alpha.24.
         PackageKind.Deb => $"codex-meter_{DebVersion(version).Replace('~', '.')}_{DebArch}.deb",
         _ => null,
     };
 
-    /// <summary>The name the checksum file uses for the asset (the .deb keeps its "~" there).</summary>
     public string? ChecksumEntryName(ReleaseVersion version) => Kind == PackageKind.Deb
         ? $"codex-meter_{DebVersion(version)}_{DebArch}.deb"
         : AssetName(version);
@@ -59,7 +49,6 @@ public sealed record UpdateTarget(PackageKind Kind, string Arch)
 
 public sealed record ReleaseAsset(string Name, string Url, long Size);
 
-/// <summary>One GitHub release, reduced to what the updater reads.</summary>
 public sealed record ReleaseInfo(
     string Tag,
     ReleaseVersion Version,
@@ -71,16 +60,9 @@ public sealed record ReleaseInfo(
     ReleaseAsset? Download,
     ReleaseAsset? Checksums)
 {
-    /// <summary>True when this release has the build for this platform and its checksum file.</summary>
     public bool HasDownload => Download is not null && Checksums is not null;
 }
 
-/// <summary>
-/// Reads GitHub's release JSON (one release or a listing) without keeping the rest of it. Each
-/// release since alpha.14 lists 17 builds, which is what pushed the Android app's full listing past
-/// its size cap ("GitHub returned too much release metadata"); here only the newest few releases
-/// are ever requested, and only the fields below survive parsing.
-/// </summary>
 public static class ReleaseFeed
 {
     public const int MaxNotes = 6000;
@@ -102,7 +84,6 @@ public static class ReleaseFeed
         return list;
     }
 
-    /// <summary>Joins several reads into one list, newest version first, each version once.</summary>
     public static List<ReleaseInfo> Merge(params IEnumerable<ReleaseInfo>[] parts) =>
         parts.SelectMany(p => p)
             .GroupBy(r => r.Version.Normalized)

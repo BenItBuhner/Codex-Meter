@@ -4,11 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import dev.bennett.codexmeter.wear.PhoneWearSync;
 
-/**
- * User settings for automatically starting the live usage monitor when allowance
- * remaining drops to a configured threshold — using the one low-allowance
- * limit and threshold kept in {@link ResetAlertPreferences}.
- */
 public final class NowBarPreferences {
     private static final String KEY_AUTO_ENABLED = "auto_enabled";
     private static final String KEY_ACCELERATED_ENABLED = "accelerated_enabled";
@@ -61,20 +56,14 @@ public final class NowBarPreferences {
         PhoneWearSync.pushSettings(context);
     }
 
-    /** The app's one low-allowance limit, set under Notifications. */
     public static String getMetric(Context context) {
         return NowBarAutoStart.normalizeMetric(ResetAlertPreferences.getMetric(context));
     }
 
-    /** The app's one low-allowance threshold, set under Notifications. */
     public static int getThreshold(Context context) {
         return NowBarAutoStart.normalizeThreshold(ResetAlertPreferences.getThreshold(context));
     }
 
-    /**
-     * Saves the auto-start switch. The limit and threshold are the shared low-allowance
-     * setting, so a watch or an imported file that sends them changes that one setting.
-     */
     public static void save(Context context, boolean autoEnabled, String metric, int threshold) {
         prefs(context).edit()
                 .putBoolean(KEY_AUTO_ENABLED, autoEnabled)

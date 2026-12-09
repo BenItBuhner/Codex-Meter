@@ -1,9 +1,6 @@
 @testable import CodexMeterCore
 import XCTest
 
-/// The same cases as Android's ProviderStatusSelfTest, on the same recorded feeds
-/// (android/tests/fixtures/status): official components only, unknown is never an outage, RSS,
-/// and the polling policy.
 final class ProviderStatusTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_794_000_000)
 

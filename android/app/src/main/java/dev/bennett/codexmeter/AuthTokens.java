@@ -3,9 +3,7 @@ package dev.bennett.codexmeter;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** An OAuth sign-in's tokens and the account they belong to. Never null fields. */
 public final class AuthTokens {
-    /** Refresh this long before the access token expires. */
     private static final long REFRESH_MARGIN_MILLIS = 5 * 60_000L;
 
     public final String accessToken;
@@ -49,7 +47,6 @@ public final class AuthTokens {
                 json.optString("account_id", ""), json.optString("email", ""));
     }
 
-    /** These tokens updated by a refresh response, which may leave fields out. */
     public AuthTokens mergeRefresh(AuthTokens fresh) {
         return new AuthTokens(
                 fresh.accessToken.isEmpty() ? accessToken : fresh.accessToken,

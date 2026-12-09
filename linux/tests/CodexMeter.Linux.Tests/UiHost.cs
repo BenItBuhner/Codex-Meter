@@ -6,12 +6,6 @@ using CodexMeter.Linux.Services;
 
 namespace CodexMeter.Linux.Tests;
 
-/// <summary>
-/// One real libadwaita application for every UI test, on its own thread (GTK may only be used from
-/// the thread that started it). Tests post their bodies onto its main loop with <see cref="RunAsync"/>,
-/// so awaits inside resume on that loop the way they do in the app. Needs a display: CI runs these
-/// under xvfb-run.
-/// </summary>
 public sealed class UiHost : IDisposable
 {
     private readonly Thread thread;
@@ -51,7 +45,6 @@ public sealed class UiHost : IDisposable
         }
     }
 
-    /// <summary>Runs <paramref name="body"/> on the GTK main loop and waits for it.</summary>
     public Task RunAsync(Func<Task> body)
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -76,7 +69,6 @@ public sealed class UiHost : IDisposable
         return Task.CompletedTask;
     });
 
-    /// <summary>Lets queued GLib work (idle callbacks, posted continuations) run.</summary>
     public static async Task Settle(int milliseconds = 50)
     {
         await Task.Delay(milliseconds);
@@ -84,10 +76,6 @@ public sealed class UiHost : IDisposable
         for (var i = 0; i < 100 && context.Pending(); i++) context.Iteration(false);
     }
 
-    /// <summary>
-    /// Keeps the main loop running until <paramref name="condition"/> holds, for work GTK does on a
-    /// timer (a button's activate fires its click 250 ms later) and refreshes that resume on the loop.
-    /// </summary>
     public static async Task Until(Func<bool> condition, int timeoutMilliseconds = 5000)
     {
         var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMilliseconds);
@@ -119,7 +107,6 @@ public sealed class UiCollection : ICollectionFixture<UiHost>
     public const string Name = "GTK";
 }
 
-/// <summary>Finds widgets the way a person scans the page: by name and by the text they show.</summary>
 internal static class Tree
 {
     public static IEnumerable<Gtk.Widget> All(Gtk.Widget root)
@@ -136,14 +123,12 @@ internal static class Tree
     public static Gtk.Widget Require(Gtk.Widget root, string name) =>
         Named(root, name) ?? throw new Xunit.Sdk.XunitException($"No widget named {name}. Named widgets: {string.Join(", ", All(root).Select(w => w.GetName()).Where(n => !n.StartsWith("Gtk", StringComparison.Ordinal) && !n.StartsWith("Adw", StringComparison.Ordinal)).Distinct())}");
 
-    /// <summary>Every label's text under <paramref name="root"/>, in reading order.</summary>
     public static List<string> Texts(Gtk.Widget root) =>
         All(root).Where(w => w.GetVisible()).OfType<Gtk.Label>().Select(l => l.GetText()).Where(t => t.Length > 0).ToList();
 
     public static string Text(Gtk.Widget root) => string.Join("\n", Texts(root));
 }
 
-/// <summary>Demo and scripted states for the UI and state tests.</summary>
 internal static class States
 {
     public static async Task<AppState> DemoAsync(IEnumerable<string>? signedOut = null, IEnumerable<string>? enabled = null)
@@ -156,7 +141,6 @@ internal static class States
         var state = new AppState(hub, new SettingsStore(null), history);
         await state.InitializeAsync();
         if (enabled is not null) state.Settings.Update(s => s with { EnabledProviders = enabled.ToList(), OnboardingDone = true });
-        // Each demo refresh waits 250 ms like a network call; side by side, not one after another.
         await Task.WhenAll(hub.Providers.Select(p => state.RefreshAsync(p, force: true)));
         return state;
     }

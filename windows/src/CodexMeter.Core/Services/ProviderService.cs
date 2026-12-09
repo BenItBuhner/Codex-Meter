@@ -4,44 +4,25 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>Everything a provider service needs from the app.</summary>
 public sealed class ProviderContext(HttpClient http, ITokenStore tokens, ProviderCacheStore cache, Func<DateTimeOffset>? now = null)
 {
     public HttpClient Http { get; } = http;
     public ITokenStore Tokens { get; } = tokens;
     public ProviderCacheStore Cache { get; } = cache;
     public Func<DateTimeOffset> Now { get; } = now ?? (() => DateTimeOffset.UtcNow);
-    /// <summary>Optional diagnostic sink: (category, message). Never receives secrets.</summary>
     public Action<string, string>? Log { get; init; }
-    /// <summary>Several accounts per provider; without it a new sign-in replaces the old one.</summary>
     public AccountSlots? Accounts { get; init; }
 }
 
-/// <summary>
-/// How a sign-in flow talks to the dialog that started it. Browser flows only need
-/// <see cref="OpenBrowser"/>; device-code flows show a code; paste flows ask for text.
-/// </summary>
 public sealed class SignInPrompt(Func<Uri, Task> openBrowser)
 {
     public Func<Uri, Task> OpenBrowser { get; } = openBrowser;
 
-    /// <summary>
-    /// Shows the code to type on the provider's page (and a button that opens it). Without it the
-    /// page is opened directly.
-    /// </summary>
     public Func<DeviceCode, Task>? ShowDeviceCode { get; init; }
 
-    /// <summary>
-    /// Asks the user to paste what the provider's page shows: (page to open or null, hint) → text,
-    /// or null when they cancel.
-    /// </summary>
     public Func<Uri?, string, CancellationToken, Task<string?>>? RequestPaste { get; init; }
 }
 
-/// <summary>
-/// Sign-in, refresh and sign-out for one provider. Each provider keeps its own credentials and
-/// cache, so signing in or out of one never touches the others.
-/// </summary>
 public abstract class ProviderService(UsageProvider provider, ProviderContext context)
 {
     private readonly SemaphoreSlim refreshGate = new(1, 1);
@@ -51,27 +32,19 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
     protected ProviderContext Context { get; } = context;
     protected DateTimeOffset Now => Context.Now();
 
-    /// <summary>Opening a dashboard only re-fetches when the cache is older than this.</summary>
     public virtual TimeSpan StaleAfter => TimeSpan.FromMinutes(5);
 
-    /// <summary>Shortest spacing for background refresh (the tray keeps meters current).</summary>
     public virtual TimeSpan BackgroundInterval => TimeSpan.FromMinutes(15);
 
-    /// <summary>Whether this provider has banked resets the user can redeem.</summary>
     public virtual bool SupportsResetCredits => false;
 
     public Task<AuthTokens?> AccountAsync() => Context.Tokens.LoadAsync(Provider.Id);
 
     public Task<ProviderCacheEntry?> CachedAsync() => Context.Cache.LoadAsync(Provider.Id);
 
-    /// <summary>Runs the provider's browser sign-in. <paramref name="openBrowser"/> shows the URL.</summary>
     public Task<AuthTokens> SignInAsync(Func<Uri, Task> openBrowser, CancellationToken cancellationToken) =>
         SignInAsync(new SignInPrompt(openBrowser), cancellationToken);
 
-    /// <summary>
-    /// Runs the provider's sign-in: a browser round trip, a device code to approve, or a token to
-    /// paste. <paramref name="prompt"/> is how the flow talks to the dialog.
-    /// </summary>
     public async Task<AuthTokens> SignInAsync(SignInPrompt prompt, CancellationToken cancellationToken)
     {
         Context.Log?.Invoke("auth", $"{Provider.Id} sign-in started");
@@ -81,7 +54,6 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
         return tokens;
     }
 
-    /// <summary>Connects with a pasted API key, checked against the usage route first.</summary>
     public async Task<AuthTokens> SignInWithApiKeyAsync(string key, CancellationToken cancellationToken)
     {
         var tokens = await RunApiKeySignInAsync(key, cancellationToken).ConfigureAwait(false);
@@ -95,12 +67,10 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
         if (!tokens.IsUsable) throw new ProviderException($"{Provider.DisplayName} didn't return a usable sign-in.");
         if (Context.Accounts is { } accounts)
         {
-            // Another account of this provider is set aside, not forgotten; a returning one comes back as it was.
             await accounts.ReceiveSignInAsync(Provider, tokens).ConfigureAwait(false);
             return;
         }
         await Context.Tokens.SaveAsync(Provider.Id, tokens).ConfigureAwait(false);
-        // A different account may have been signed in before; never show its numbers.
         await Context.Cache.ClearAsync(Provider.Id).ConfigureAwait(false);
     }
 
@@ -113,7 +83,6 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
     protected virtual Task<AuthTokens> RunApiKeySignInAsync(string key, CancellationToken cancellationToken) =>
         throw new ProviderException($"{Provider.DisplayName} doesn't take an API key.");
 
-    /// <summary>Fetches usage; concurrent callers share one request.</summary>
     public async Task<UsageSnapshot> RefreshAsync(CancellationToken cancellationToken = default)
     {
         Task<UsageSnapshot> task;
@@ -168,7 +137,6 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
         }
     }
 
-    /// <summary>Loads usage with stored tokens, refreshing them when needed (and saving the result).</summary>
     protected abstract Task<UsageSnapshot> FetchAsync(AuthTokens tokens);
 
     public virtual async Task SignOutAsync()
@@ -179,17 +147,16 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
         if (tokens is not null)
         {
             try { await RevokeAsync(tokens).ConfigureAwait(false); }
-            catch (Exception) { /* Best effort; local credentials are already gone. */ }
+            catch (Exception) {  }
         }
     }
 
     protected virtual Task RevokeAsync(AuthTokens tokens) => Task.CompletedTask;
 
-    /// <summary>Best-effort revoke of an account that was set aside and is now removed.</summary>
     public async Task ForgetAsync(AuthTokens tokens)
     {
         try { await RevokeAsync(tokens).ConfigureAwait(false); }
-        catch (Exception) { /* Best effort; local credentials are already gone. */ }
+        catch (Exception) {  }
     }
 
     protected Task SaveTokensAsync(AuthTokens tokens) => Context.Tokens.SaveAsync(Provider.Id, tokens);
@@ -197,10 +164,6 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
     protected Task<HttpPayload> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default) =>
         ProviderHttp.SendAsync(Context.Http, request, cancellationToken);
 
-    /// <summary>
-    /// Shared loopback sign-in: waits for the browser to return to <paramref name="path"/>, checks the
-    /// state, and hands the code to <paramref name="exchange"/>. Wrong paths (favicon) get a 404.
-    /// </summary>
     protected async Task<AuthTokens> RunLoopbackAsync(LoopbackCallbackServer server, string path, string state,
         Uri authorizeUrl, Func<Uri, Task> openBrowser, Func<string, Task<AuthTokens>> exchange, CancellationToken cancellationToken)
     {

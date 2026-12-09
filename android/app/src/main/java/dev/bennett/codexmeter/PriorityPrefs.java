@@ -3,7 +3,6 @@ package dev.bennett.codexmeter;
 import android.content.Context;
 import java.util.List;
 
-/** The Priority view's switches, and the lines both designs show. */
 final class PriorityPrefs {
     private PriorityPrefs() {}
 
@@ -11,10 +10,6 @@ final class PriorityPrefs {
         return context.getApplicationContext().getSharedPreferences("priority_summary", Context.MODE_PRIVATE);
     }
 
-    /**
-     * The Priority tab, ahead of the provider tabs in every design: on by default. Off removes the
-     * tab (and the New models list, which lives on it).
-     */
     static boolean isViewEnabled(Context context) {
         return prefs(context).getBoolean("view", true);
     }
@@ -23,10 +18,6 @@ final class PriorityPrefs {
         prefs(context).edit().putBoolean("view", on).apply();
     }
 
-    /**
-     * Whether a Priority section shows (one of {@link PriorityPage#SECTIONS}'s keys). Every section
-     * shows by default; the tab's Edit mode switches them.
-     */
     static boolean isSectionShown(Context context, String key) {
         return !prefs(context).getBoolean("hide_" + key, false);
     }
@@ -35,10 +26,6 @@ final class PriorityPrefs {
         prefs(context).edit().putBoolean("hide_" + key, !shown).apply();
     }
 
-    /**
-     * Priority's section keys in the order the tab shows them: the order Edit mode saved, then any
-     * section it did not know about yet in its default place.
-     */
     static List<String> sectionOrder(Context context) {
         List<String> order = new java.util.ArrayList<>();
         for (String key : prefs(context).getString("order", "").split(",")) {
@@ -59,7 +46,6 @@ final class PriorityPrefs {
         prefs(context).edit().putString("order", String.join(",", order)).apply();
     }
 
-    /** The Priority tab was the one showing when the app was last left, so it opens there again. */
     static boolean isTabSelected(Context context) {
         return prefs(context).getBoolean("tab_selected", false);
     }

@@ -7,12 +7,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace CodexMeter.App.Views;
 
-/// <summary>
-/// Settings → Updates, the same options as Android's Updates page: the update channel (stable or
-/// alpha), automatic checks and how often, a notification when an update is out, and Check for
-/// updates, which downloads the setup (or zip), checks its SHA-256 against the release's
-/// SHA256SUMS-windows.txt, then installs it and reopens the app.
-/// </summary>
 public sealed class UpdatesSection
 {
     private readonly DesktopUpdater updater;

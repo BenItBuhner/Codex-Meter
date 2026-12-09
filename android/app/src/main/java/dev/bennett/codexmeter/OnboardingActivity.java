@@ -26,11 +26,6 @@ import dev.oneuiproject.oneui.widget.RoundedLinearLayout;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * First-run setup built from the same One UI Design Library primitives as the app: welcome,
- * choose providers (nothing preselected), sign in to each chosen provider or skip, then done.
- * In Material 3 Expressive the same steps are drawn with Material views ({@link #expressivePage}).
- */
 public final class OnboardingActivity extends AppCompatActivity {
     @Override
     protected void attachBaseContext(Context base) {
@@ -41,15 +36,11 @@ public final class OnboardingActivity extends AppCompatActivity {
 
     private LinearLayout content;
     private Ui.Page page;
-    /** Material 3 Expressive: {@link #expressivePage} drawn with Material views, or null for One UI. */
     private ExpressivePages expressive;
-    /** The provider step's search text in Material 3 Expressive (One UI's picker keeps its own). */
     private String query = "";
     private boolean dark;
     private int step;
-    /** Providers picked on the second step, in enum order; drives the sign-in steps. */
     private final List<UsageProvider> chosen = new ArrayList<>();
-    /** Unsaved picks while the provider step is open. */
     private final List<UsageProvider> picked = new ArrayList<>();
     private boolean receiverRegistered;
     private boolean oauthRequested;
@@ -148,7 +139,6 @@ public final class OnboardingActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Back from the browser: show the connected state of the current sign-in step.
         UsageProvider target = currentSignInProvider();
         if ((this.content != null || this.expressive != null) && target != null) {
             if (SecureTokenStore.isSignedIn(this, target)) this.authMessage = "";
@@ -184,7 +174,6 @@ public final class OnboardingActivity extends AppCompatActivity {
             try {
                 unregisterReceiver(this.authReceiver);
             } catch (IllegalArgumentException alreadyUnregistered) {
-                // Nothing to undo.
             }
             this.receiverRegistered = false;
         }
@@ -223,7 +212,6 @@ public final class OnboardingActivity extends AppCompatActivity {
     }
 
     private void addProgress() {
-        // Before anything is chosen, count the picks so far (at least one sign-in step).
         int planned = this.step <= OnboardingFlow.STEP_PROVIDERS
                 ? Math.max(1, this.picked.size()) : this.chosen.size();
         int total = OnboardingFlow.stepCount(planned);
@@ -278,7 +266,6 @@ public final class OnboardingActivity extends AppCompatActivity {
         this.content.addView(demo, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56)));
     }
 
-    /** Skips setup and opens Codex, Claude Code and Grok Build with sample usage. */
     private void exploreDemo() {
         try {
             DemoMode.enter(this);
@@ -461,7 +448,6 @@ public final class OnboardingActivity extends AppCompatActivity {
         showStep(OnboardingFlow.nextStep(this.step, this.chosen.size()));
     }
 
-    /** The provider of the current sign-in step, or null on any other step. */
     private UsageProvider currentSignInProvider() {
         int index = OnboardingFlow.signInIndex(this.step, this.chosen.size());
         return index < 0 ? null : this.chosen.get(index);
@@ -473,7 +459,6 @@ public final class OnboardingActivity extends AppCompatActivity {
             return;
         }
         if (ProviderCatalog.get(provider).usesSignInScreen()) {
-            // Device codes, pasted tokens and keys have their own screen; it closes when done.
             startActivity(SignInActivity.intent(this, provider));
             return;
         }
@@ -509,7 +494,6 @@ public final class OnboardingActivity extends AppCompatActivity {
     private void completeAndOpenMain() {
         cancelPendingSignIn();
         AppPreferences.completeOnboarding(this);
-        // A new install has just seen what the app does; What's new is for upgrades.
         AppPreferences.markWhatsNewSeen(this);
         openMain();
     }
@@ -523,7 +507,6 @@ public final class OnboardingActivity extends AppCompatActivity {
             startService(new Intent(this, OAuthService.class)
                     .setAction(OAuthService.ACTION_CANCEL_SILENT));
         } catch (RuntimeException ignored) {
-            // The service may already have stopped after the browser returned.
         }
         AppPreferences.setOAuthPending(this, false, "");
     }
@@ -534,9 +517,6 @@ public final class OnboardingActivity extends AppCompatActivity {
         finish();
     }
 
-    // ------------------------------------------------------------------ Material 3 Expressive
-
-    /** Total steps so far and the step label, as the One UI progress row counts them. */
     private int plannedSteps() {
         int planned = this.step <= OnboardingFlow.STEP_PROVIDERS
                 ? Math.max(1, this.picked.size()) : this.chosen.size();
@@ -551,7 +531,6 @@ public final class OnboardingActivity extends AppCompatActivity {
         this.expressive.changed();
     }
 
-    /** The current step for Material 3 Expressive: the same steps, state and actions as One UI's. */
     GlassModel.Page expressivePage() {
         UsageProvider target = currentSignInProvider();
         if (this.step == OnboardingFlow.STEP_WELCOME) return expressiveWelcome();

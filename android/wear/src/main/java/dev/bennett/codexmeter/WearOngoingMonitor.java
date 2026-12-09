@@ -41,8 +41,6 @@ public final class WearOngoingMonitor {
 
     public static synchronized boolean start(Context context) {
         UsageSnapshot snapshot = WearPreferences.loadSnapshot(context);
-        // Desire first; only mark posted-active after notify() succeeds inside post().
-        // localChange=false: UI/settings callers already stamp desire when the user acts.
         WearPreferences.setMonitorDesired(context, true, false);
         if (WatchMeters.primary(snapshot, System.currentTimeMillis()) == null) {
             return false;
@@ -50,8 +48,6 @@ public final class WearOngoingMonitor {
         if (post(context, snapshot)) {
             return true;
         }
-        // Keep the desired flag so a later usage update or permission grant can retry
-        // without pretending the monitor is already visible.
         Log.w(TAG, "Could not post Wear monitor; leaving desired state for retry");
         return false;
     }
@@ -87,7 +83,6 @@ public final class WearOngoingMonitor {
                 || (settings.acceleratedStartEnabled && settings.usagePaceEnabled
                 && UsagePace.mostAcceleratedWindow(snapshot, now,
                 settings.usagePaceSensitivity) != UsagePace.WINDOW_NONE)) {
-            // Desired-from-phone can arrive before usage; start once the snapshot exists.
             start(context);
         }
     }
@@ -95,7 +90,6 @@ public final class WearOngoingMonitor {
     public static synchronized void restore(Context context) {
         UsageSnapshot snapshot = WearPreferences.loadSnapshot(context);
         if (snapshot == null) {
-            // Keep any desired active flag; a later usage/monitor payload will start posting.
             return;
         }
         if (!isActive(context) && !WearPreferences.isMonitorDesired(context)) {
@@ -120,7 +114,6 @@ public final class WearOngoingMonitor {
     private static boolean post(Context context, UsageSnapshot snapshot) {
         if (context == null || snapshot == null) return false;
         if (!canPostNotifications(context)) {
-            // Previously posted state must not linger after notifications become unavailable.
             WearPreferences.clearMonitorPosted(context);
             return false;
         }
@@ -135,7 +128,6 @@ public final class WearOngoingMonitor {
         long until = snapshot.nextResetMillis(now);
         WatchMeters.Meter nextReset = WatchMeters.nextReset(snapshot, now);
         if (until <= now && nextReset != null) {
-            // Providers that report only named limits still have a reset to count down to.
             until = nextReset.window.effectiveResetAtMillis(snapshot.fetchedAtMillis);
         }
         if (until <= now) {
@@ -143,7 +135,6 @@ public final class WearOngoingMonitor {
             return false;
         }
 
-        // The watch follows one provider; its first two meters stand in for 5-hour/weekly.
         WatchMeters.Meter first = WatchMeters.primary(snapshot, now);
         WatchMeters.Meter second = WatchMeters.secondary(snapshot, now);
         UsageWindow fiveHour = WatchMeters.window(first);
@@ -262,9 +253,6 @@ public final class WearOngoingMonitor {
 
         static Notification withLiveUpdateStyle(Context context, Notification base, int used,
                 String criticalText) {
-            // Android 16 phone Live Updates and Samsung private Now Bar extras do not bridge to
-            // Wear. On Wear OS 7+ we only request a local promoted ongoing notification; the
-            // Wear-native surface remains OngoingActivity for watch-face chips and Recents.
             Bundle extras = new Bundle(base.extras);
             extras.putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true);
             Notification.Builder builder = Notification.Builder.recoverBuilder(context, base)

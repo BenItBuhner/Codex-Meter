@@ -3,21 +3,13 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>
-/// The "usage is back" notification, a port of the Android <c>UsageRefill</c>: a limit that is
-/// used up (0% left) is remembered with the time it resets, and once it resets (the reset time
-/// passes, or a refresh shows some left again) it is announced once. The remembered state is
-/// saved in settings so a reset that happens while the app is closed is still announced.
-/// </summary>
 public static class UsageRefill
 {
-    /// <summary>A used-up limit whose provider did not say when it resets.</summary>
     public const long UnknownReset = -1;
     private const long ToleranceSeconds = 60;
 
     public static string Key(UsageProvider provider, UsageHistoryKind kind) => $"{provider.Id}:{KindId(kind)}";
 
-    /// <summary>Folds a fresh snapshot into the remembered limits; returns the new state and any "is back" alerts.</summary>
     public static (Dictionary<string, long> Armed, List<UsageAlert> Alerts) Observe(UsageProvider provider, UsageSnapshot snapshot,
         IReadOnlyDictionary<string, long> armed, DateTimeOffset now)
     {
@@ -31,7 +23,7 @@ public static class UsageRefill
             if (window.RemainingPercent <= 0)
             {
                 var resetAt = window.EffectiveResetDate(snapshot.FetchedAt);
-                if (resetAt is { } at && at <= now) continue; // older than its own reset; the next refresh says what's true
+                if (resetAt is { } at && at <= now) continue;
                 var target = resetAt?.ToUnixTimeSeconds() ?? UnknownReset;
                 if (target == remembered || (target > 0 && remembered > 0 && Math.Abs(target - remembered) < ToleranceSeconds)) continue;
                 state[key] = target;
@@ -45,7 +37,6 @@ public static class UsageRefill
         return (state, alerts);
     }
 
-    /// <summary>Remembered limits whose reset time has passed: announced as reset before the next refresh confirms it.</summary>
     public static (Dictionary<string, long> Armed, List<UsageAlert> Alerts) Due(IReadOnlyDictionary<string, long> armed,
         Func<string, UsageProvider?> provider, DateTimeOffset now)
     {

@@ -2,7 +2,6 @@ using CodexMeter.Core.Services;
 
 namespace CodexMeter.Linux.Services;
 
-/// <summary>Desktop notifications for resets and low allowance, through GNotification (portal or freedesktop).</summary>
 public sealed class Notifier(Gio.Application application, bool enabled)
 {
     public void Show(UsageAlert alert)

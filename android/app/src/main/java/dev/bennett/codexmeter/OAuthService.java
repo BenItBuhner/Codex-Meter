@@ -35,15 +35,11 @@ public final class OAuthService extends Service {
     public static final String ACTION_START = "dev.bennett.codexmeter.oauth.START";
     public static final String ACTION_CANCEL = "dev.bennett.codexmeter.oauth.CANCEL";
     public static final String ACTION_CANCEL_SILENT = "dev.bennett.codexmeter.oauth.CANCEL_SILENT";
-    /** {@link UsageProvider#id} to sign in to; missing means Codex. */
     public static final String EXTRA_PROVIDER = "provider";
-    /** Sign in again over a saved sign-in that the provider no longer accepts. */
     public static final String EXTRA_REAUTHENTICATE = "reauthenticate";
-    /** Broadcast while a device-code sign-in waits for the user to enter its code. */
     public static final String ACTION_DEVICE_CODE = "dev.bennett.codexmeter.oauth.DEVICE_CODE";
     public static final String EXTRA_USER_CODE = "user_code";
     public static final String EXTRA_VERIFY_URL = "verify_url";
-    /** The code being shown, so a reopened sign-in screen can show it again. */
     private volatile DeviceAuth.DeviceCode deviceCode;
     private static final String CHANNEL_ID = "oauth_sign_in";
     private static final int NOTIFICATION_ID = 7301;
@@ -51,7 +47,6 @@ public final class OAuthService extends Service {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile ServerSocket serverSocket;
     private final SignInAttempts attempts = new SignInAttempts();
-    /** The attempt the calling flow thread belongs to; null on the main thread. */
     private final ThreadLocal<SignInAttempts.Attempt> mine = new ThreadLocal<>();
     private volatile UsageProvider provider = UsageProvider.CODEX;
 
@@ -203,16 +198,11 @@ public final class OAuthService extends Service {
                 credentialsCommitted = true;
                 AppPreferences.setOAuthPending(this, false, "");
 
-                // The browser callback is complete as soon as credentials are safely stored.
-                // Usage retrieval and JobScheduler setup must never turn a successful OAuth
-                // exchange into a misleading browser error page.
                 try {
                     writeBrowser(browser, 200,
                             "Your " + flowProvider.accountName
                                     + " account is connected. Returning to Codex Meter…", true);
                 } catch (Exception ignored) {
-                    // The user may have closed the browser after authorization. Authentication
-                    // remains valid and the application still receives the result broadcast.
                 }
                 closeQuietly(browser);
                 browser = null;
@@ -234,8 +224,6 @@ public final class OAuthService extends Service {
                     "credentials_committed", credentialsCommitted,
                     "duration_ms", android.os.SystemClock.elapsedRealtime() - started);
             if (credentialsCommitted) {
-                // A post-commit failure is not an authentication failure. Preserve the session,
-                // show a valid success state, and let manual refresh recover later.
                 AppPreferences.setOAuthPending(this, false, "");
                 ProviderPreferences.setLastError(this, flowProvider, cleanMessage(exception));
                 broadcastResult(true, "Signed in. Usage can be refreshed from the app.");
@@ -247,7 +235,6 @@ public final class OAuthService extends Service {
                 try {
                     writeBrowser(browser, 500, cleanMessage(exception), false);
                 } catch (Exception ignored) {
-                    // The callback connection may already be gone.
                 }
             }
             if (!cancelled()) {
@@ -262,10 +249,6 @@ public final class OAuthService extends Service {
         }
     }
 
-    /**
-     * Grok Build's login page needs no callback: the browser approves a PKCE challenge and the app
-     * polls for the tokens, so no local server is opened.
-     */
     private void runGrokBuildFlow(long started) {
         final UsageProvider flowProvider = UsageProvider.GROK_BUILD;
         boolean credentialsCommitted = false;
@@ -285,7 +268,6 @@ public final class OAuthService extends Service {
             try {
                 GrokBuildUsageApi.refreshAndCache(this);
             } catch (Exception refreshError) {
-                // refreshAndCache already recorded the error on the Grok Build tab.
             }
             RefreshScheduler.schedulePeriodic(this);
             safeWidgetUpdate();
@@ -309,11 +291,6 @@ public final class OAuthService extends Service {
         finishService();
     }
 
-    /**
-     * Sign-in for the providers in {@link ProviderClients}: either a device code the user types
-     * on the provider's page while the app polls, or a browser sign-in that returns to a local
-     * port. Paste and API-key sign-ins finish in {@link SignInActivity} without this service.
-     */
     private void runClientFlow(ProviderClient client, long started) {
         final UsageProvider flowProvider = client.provider;
         boolean credentialsCommitted = false;
@@ -397,7 +374,6 @@ public final class OAuthService extends Service {
                     writeBrowser(browser, 200, "Your " + flowProvider.displayName
                             + " account is connected. Returning to Codex Meter…", true);
                 } catch (Exception ignored) {
-                    // The browser may already be closed; the sign-in is saved either way.
                 }
             }
             broadcastResult(true, flowProvider.displayName + " connected.");
@@ -405,7 +381,6 @@ public final class OAuthService extends Service {
             try {
                 ProviderUsageApi.refreshAndCache(this, flowProvider);
             } catch (Exception refreshError) {
-                // refreshAndCache already recorded the error on the provider's tab.
             }
             RefreshScheduler.schedulePeriodic(this);
             safeWidgetUpdate();
@@ -423,7 +398,6 @@ public final class OAuthService extends Service {
                 try {
                     writeBrowser(browser, 500, cleanMessage(exception), false);
                 } catch (Exception ignored) {
-                    // The callback connection may already be gone.
                 }
             }
             if (credentialsCommitted) {
@@ -440,7 +414,6 @@ public final class OAuthService extends Service {
         finishService();
     }
 
-    /** Polls a device code until the user approves it, declines it, or it expires. */
     private AuthTokens pollDevice(ProviderClient client, ProviderClient.Session session,
             DeviceAuth.DeviceCode code) throws Exception {
         long deadline = android.os.SystemClock.elapsedRealtime()
@@ -515,14 +488,12 @@ public final class OAuthService extends Service {
         try {
             ClaudeUsageApi.refreshAndCache(this);
         } catch (Exception refreshError) {
-            // refreshAndCache already recorded the error on the Claude Code tab.
         }
         RefreshScheduler.schedulePeriodic(this);
         safeWidgetUpdate();
         broadcastUsageUpdated();
     }
 
-    /** Claude Code's client accepts any loopback port, so let the OS pick a free one. */
     private int bindEphemeralServer() throws Exception {
         ServerSocket candidate = new ServerSocket();
         candidate.setReuseAddress(true);
@@ -578,7 +549,6 @@ public final class OAuthService extends Service {
         if (requestLine == null) throw new Exception("The browser callback was empty.");
         String headerLine;
         while ((headerLine = reader.readLine()) != null && !headerLine.isEmpty()) {
-            // Consume the request headers before writing the response.
         }
         String[] parts = requestLine.split(" ");
         if (parts.length < 2 || !"GET".equals(parts[0])) {
@@ -615,15 +585,10 @@ public final class OAuthService extends Service {
         socket.getOutputStream().flush();
     }
 
-    /**
-     * True when the calling flow should stop: its attempt was cancelled or replaced by a newer
-     * one. On the main thread, true when no attempt is running.
-     */
     private boolean cancelled() {
         return attempts.shouldStop(mine.get());
     }
 
-    /** A flow thread whose attempt was replaced must not touch the newer attempt's service state. */
     private boolean superseded() {
         return attempts.superseded(mine.get());
     }
@@ -645,7 +610,6 @@ public final class OAuthService extends Service {
         try {
             stopForeground(STOP_FOREGROUND_REMOVE);
         } catch (RuntimeException ignored) {
-            // The service may not have reached foreground state if startup was interrupted.
         }
         stopSelf();
     }
@@ -654,13 +618,13 @@ public final class OAuthService extends Service {
         ServerSocket socket = serverSocket;
         serverSocket = null;
         if (socket != null) {
-            try { socket.close(); } catch (IOException closing) { /* the server is done either way */ }
+            try { socket.close(); } catch (IOException closing) {  }
         }
     }
 
     private static void closeQuietly(Socket socket) {
         if (socket != null) {
-            try { socket.close(); } catch (IOException closing) { /* the reply was already sent */ }
+            try { socket.close(); } catch (IOException closing) {  }
         }
     }
 

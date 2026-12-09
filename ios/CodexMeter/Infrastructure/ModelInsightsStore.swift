@@ -1,25 +1,17 @@
 import CodexMeterCore
 import Foundation
 
-/// What the new-model and model-speed checks remember between launches.
 nonisolated struct ModelInsightsSnapshot: Codable, Sendable, Equatable {
     var discovery = ModelDiscoveryState()
-    /// Each maker's newest models, newest first, from the last catalog download.
     var choices: [String: [ModelSpeed.Choice]] = [:]
     var choicesAt: [String: Date] = [:]
-    /// The latest endpoint figures per model id, and when they were fetched.
     var latest: [String: ModelSpeed] = [:]
     var latestAt: [String: Date] = [:]
-    /// Earlier samples per model id, oldest first.
     var history: [String: [ModelSpeed.Sample]] = [:]
-    /// Speed check attempts and failures per provider, for backoff.
     var speedAttemptAt: [String: Date] = [:]
     var speedFailures: [String: Int] = [:]
 }
 
-/// New models and model slowdowns for the Priority tab, from OpenRouter's public catalog and
-/// endpoint metadata only: anonymous GETs with no key, cookie, account data or prompt. A port
-/// of Android's `ModelDiscoveryStore` and `ModelSpeedStore` and the desktop `ModelDiscoveryStore`.
 actor ModelInsightsStore {
     static let shared = ModelInsightsStore()
     static let fileName = "model-insights-v1.json"
@@ -71,13 +63,11 @@ actor ModelInsightsStore {
         try? data.write(to: fileURL, options: [.atomic])
     }
 
-    /// Checks the catalog when due (every 12 hours) and returns the models it newly confirmed.
     func refreshDiscoveryIfDue(now: Date = Date()) async -> [SeenModel] {
         var snapshot = load()
         if let last = snapshot.discovery.lastFetch, now >= last, now.timeIntervalSince(last) < ModelDiscovery.fetchInterval {
             return []
         }
-        // Counted as an attempt even if it fails, so a dead network isn't retried every minute.
         snapshot.discovery.lastFetch = now
         save(snapshot)
         guard let body = await get(ModelDiscovery.catalogURL, maxBytes: ModelDiscovery.maxCatalogBytes) else {
@@ -88,10 +78,8 @@ actor ModelInsightsStore {
         let confirmed = observed.confirmed
         var next = observed.state
         snapshot = load()
-        // Keep dismissals made while the fetch ran.
         next.dismissed.formUnion(snapshot.discovery.dismissed)
         snapshot.discovery = next
-        // The speed check's model lists come from the same download.
         for provider in [UsageProvider.codex, .claudeCode, .grok] {
             guard let author = ModelSpeed.author(for: provider) else { continue }
             let fresh = ModelSpeed.models(by: author, in: body)
@@ -104,8 +92,6 @@ actor ModelInsightsStore {
         return confirmed
     }
 
-    /// Fetches the followed models' figures for each provider when due (every 45 minutes, with
-    /// backoff after failures) and adds them to their history.
     func refreshSpeedIfDue(providers: [UsageProvider], now: Date = Date()) async {
         for provider in providers {
             guard let author = ModelSpeed.author(for: provider) else { continue }
@@ -155,7 +141,6 @@ actor ModelInsightsStore {
         }
     }
 
-    /// Significant slowdowns of each provider's followed models right now; empty when normal.
     func slowdowns(providers: [UsageProvider], now: Date = Date()) -> [PriorityItem] {
         let snapshot = load()
         var found: [(Double, PriorityItem)] = []
@@ -164,7 +149,6 @@ actor ModelInsightsStore {
             for choice in (snapshot.choices[author] ?? []).prefix(ModelSpeed.tracked) {
                 guard let speed = snapshot.latest[choice.id], let at = snapshot.latestAt[choice.id],
                       now.timeIntervalSince(at) <= 2 * ModelSpeed.refreshInterval else { continue }
-                // The latest sample is the current one; the baseline is everything before it.
                 let earlier = Array((snapshot.history[choice.id] ?? []).dropLast())
                 if let slow = ModelSpeed.slowdown(speed, earlier: earlier) {
                     found.append((slow.factor, PriorityItem(provider: provider, title: slow.title, detail: slow.detail, at: at)))
@@ -178,7 +162,6 @@ actor ModelInsightsStore {
         load().discovery
     }
 
-    /// Dismisses new-model rows from Priority for good (their `PriorityItem.dismissKey`s).
     func dismissModels(keys: [String]) -> ModelDiscoveryState {
         var snapshot = load()
         snapshot.discovery = ModelDiscovery.dismiss(snapshot.discovery, keys: keys)
@@ -186,7 +169,6 @@ actor ModelInsightsStore {
         return snapshot.discovery
     }
 
-    /// An anonymous GET to openrouter.ai: no key, cookie or account header is ever attached.
     private func get(_ url: URL, maxBytes: Int) async -> Data? {
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")

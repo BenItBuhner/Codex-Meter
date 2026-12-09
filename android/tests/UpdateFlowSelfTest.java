@@ -1,6 +1,5 @@
 package dev.bennett.codexmeter;
 
-/** The in-app update's phases: no double checks or downloads, and permission round trips. */
 public final class UpdateFlowSelfTest {
     public static void main(String[] args) {
         checkThenInstall();

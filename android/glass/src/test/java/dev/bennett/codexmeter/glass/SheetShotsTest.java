@@ -9,10 +9,6 @@ import java.util.Map;
 import org.junit.Assume;
 import org.junit.Test;
 
-/**
- * Every Liquid Glass sheet next to Glassé's own demo sheet (Photos › Info), for comparing the head
- * (title and close button): {@code ./gradlew :glass:test --tests '*SheetShotsTest*' -Dcap.out=<dir>}.
- */
 public class SheetShotsTest {
     private static final double W = 393;
     private static final double H = 852;
@@ -34,9 +30,9 @@ public class SheetShotsTest {
         Map<String, ScreenMaker> makers = new LinkedHashMap<>(Demo.makers());
         Capture c = new Capture(W, H, 32, 24, 2, scheme, env -> Photos.make(env), makers);
         c.run(2500);
-        c.tap(60, 300, 80); // a photo
+        c.tap(60, 300, 80);
         c.run(1500);
-        c.tap(196, 786, 80); // Info
+        c.tap(196, 786, 80);
         c.run(1500);
         c.shot(out + "/sheet-demo-info-" + scheme + ".png");
     }
@@ -54,7 +50,6 @@ public class SheetShotsTest {
         } else {
             GlassModel.Dialog d = new GlassModel.Dialog();
             if ("highlights".equals(which)) {
-                // Usage history › Customize
                 d.title = "Highlights to show";
                 d.items = new String[] {"Guide", "Window list", "Value estimates", "Insights"};
                 d.checked = new boolean[] {true, true, false, true};

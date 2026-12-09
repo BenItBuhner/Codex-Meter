@@ -18,7 +18,6 @@ nonisolated public enum AlertMetric: String, Codable, Sendable, CaseIterable, Id
     public var id: String { rawValue }
 }
 
-/// How strongly the app taps back when a refresh lands or a reset is used.
 nonisolated public enum HapticsLevel: String, Codable, Sendable, CaseIterable, Identifiable {
     case off
     case light
@@ -45,7 +44,6 @@ nonisolated public enum RefreshMode: String, Codable, Sendable, CaseIterable, Id
 nonisolated public struct AppSettings: Codable, Sendable, Equatable {
     public static let allowedRefreshMinutes = [5, 10, 15, 30, 60, 120]
     public static let allowedAlertThresholds = [100, 10, 25, 50, 75]
-    /// Lead times before credit expiry, in minutes.
     public static let allowedCreditExpiryLeadMinutes = [60, 360, 720, 1_440, 2_880, 10_080]
     public static let defaultCreditExpiryLeadMinutes = [1_440]
     public static let defaults = AppSettings()
@@ -64,49 +62,28 @@ nonisolated public struct AppSettings: Codable, Sendable, Equatable {
     public var showResetCredits: Bool
     public var dashboardOrder: [String]
     public var dashboardHiddenSections: [String]
-    /// Edit dashboard order for providers other than Codex, keyed by provider raw value.
-    /// Codex keeps `dashboardOrder` so existing layouts survive.
     public var providerDashboardOrders: [String: [String]]
-    /// Hidden cards for providers other than Codex, keyed by provider raw value.
     public var providerDashboardHiddenSections: [String: [String]]
-    /// CSV of usage-history highlight keys the user toggled away from their default.
     public var historySectionOverrides: String
     public var notificationsEnabled: Bool
     public var alertMetric: AlertMetric
-    /// Remaining allowance percentage. `100` corresponds to the “Always” UI option.
     public var alertThreshold: Int
     public var creditIncreaseAlertsEnabled: Bool
     public var unexpectedRefillAlertsEnabled: Bool
     public var creditExpiryRemindersEnabled: Bool
-    /// Minutes before expiry. Multiple values schedule one reminder each (2.2 parity).
     public var creditExpiryLeadMinutes: [Int]
-    /// Use unused available credits automatically shortly before they expire.
     public var creditExpiryAutoApplyEnabled: Bool
-    /// How long before expiry to use them; one of `CreditExpiryAutoApply.leadMinuteOptions`.
     public var creditExpiryAutoApplyLeadMinutes: Int
-    /// Spend one credit when remaining usage drops to `lowUsageAutoUseThreshold`. Off by default.
     public var lowUsageAutoUseEnabled: Bool
     public var lowUsageAutoUseThreshold: Int
     public var lowUsageAutoUseMetric: LowUsageAutoUseMetric
-    /// Running-low use waits when the 5-hour limit refills on its own within this many minutes
-    /// (0 never waits); one of `LowUsageAutoUse.fiveHourWaitOptions`.
     public var lowUsageFiveHourWaitMinutes: Int
-    /// The same for the weekly (or monthly) limit; one of `LowUsageAutoUse.weeklyWaitOptions`.
     public var lowUsageWeeklyWaitMinutes: Int
-    /// Whether meter cards and history project how long the current allowance may last.
     public var usagePaceEnabled: Bool
-    /// `.off` keeps the projection but never flags it as accelerated.
     public var usagePaceSensitivity: UsagePaceSensitivity
-    /// The Priority tab, first among the tabs: limits to watch, used-up limits, what's coming
-    /// up, slowdowns and new models across every connected service. On by default.
     public var showPriority: Bool
-    /// Notify when OpenRouter lists a new model from a maker the user is signed in to.
     public var notifyNewModels: Bool
-    /// Follow the newest Codex, Claude and Grok models' public OpenRouter speed and warn on the
-    /// Priority tab when one runs much slower than usual.
     public var slowdownWarningsEnabled: Bool
-    /// Claude Code saved resets, the same two rules as the Codex reset credits. Both off by
-    /// default: a saved reset is a scarce, server-side grant.
     public var claudeResetExpiryAutoUseEnabled: Bool
     public var claudeResetExpiryLeadMinutes: Int
     public var claudeResetLowUsageAutoUseEnabled: Bool
@@ -114,14 +91,9 @@ nonisolated public struct AppSettings: Codable, Sendable, Equatable {
     public var claudeResetFiveHourWaitMinutes: Int
     public var claudeResetWeeklyWaitMinutes: Int
     public var haptics: HapticsLevel
-    /// Start the Live Activity on its own when the tightest limit reaches the Low allowance
-    /// level from Notifications, or when it is being used fast. Both off by default.
     public var liveActivityWhenLow: Bool
     public var liveActivityWhenFast: Bool
-    /// Priority's section order from Edit (`PrioritySectionKey` raw values). Empty is the default
-    /// order; sections added later slot in where Android puts them.
     public var priorityOrder: [String]
-    /// Priority sections switched off in Edit.
     public var priorityHiddenSections: [String]
 
     public init(
@@ -227,13 +199,11 @@ nonisolated public struct AppSettings: Codable, Sendable, Equatable {
         self.priorityHiddenSections = Self.sanitizedPriorityKeys(priorityHiddenSections)
     }
 
-    /// Known section keys, each once, in the order given.
     static func sanitizedPriorityKeys(_ keys: [String]) -> [String] {
         var seen = Set<String>()
         return keys.filter { PrioritySectionKey(rawValue: $0) != nil && seen.insert($0).inserted }
     }
 
-    /// Priority's sections in the order Edit saved.
     public var prioritySectionOrder: [PrioritySectionKey] {
         PrioritySectionKey.order(saved: priorityOrder)
     }
@@ -309,12 +279,10 @@ nonisolated public struct AppSettings: Codable, Sendable, Equatable {
         dashboardOrder = Self.sanitizedSectionKeys(keys)
     }
 
-    /// Saved card order for one provider's dashboard. Each provider keeps its own layout.
     public func savedDashboardOrder(for provider: UsageProvider) -> [String] {
         provider == .codex ? dashboardOrder : providerDashboardOrders[provider.rawValue] ?? []
     }
 
-    /// Hidden cards for a provider other than Codex.
     public func hiddenDashboardSections(for provider: UsageProvider) -> [String] {
         provider == .codex ? dashboardHiddenSections : providerDashboardHiddenSections[provider.rawValue] ?? []
     }

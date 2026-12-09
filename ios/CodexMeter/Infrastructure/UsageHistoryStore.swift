@@ -35,8 +35,6 @@ nonisolated struct LocalUsageHistorySnapshot: Codable, Sendable, Equatable {
     }
 }
 
-/// Stores only bounded allowance samples used for on-device charts and pace estimates.
-/// No account identifiers, tokens, or raw API responses are written here.
 actor UsageHistoryStore {
     static let defaultFileName = "usage-history-v1.json"
     static let shared = UsageHistoryStore()
@@ -46,7 +44,6 @@ actor UsageHistoryStore {
     private var memorySnapshot: LocalUsageHistorySnapshot? {
         didSet { seenGeneration = StoreGeneration.shared.current }
     }
-    /// Account switches move this file; a newer generation means read it again.
     private var seenGeneration = StoreGeneration.shared.current
 
     init(fileURL: URL? = nil, fileManager: FileManager = .default) {

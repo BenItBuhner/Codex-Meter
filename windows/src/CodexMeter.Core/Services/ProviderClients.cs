@@ -8,13 +8,6 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-// Sign-in and usage routes for every provider added through Accounts → Add account. A port of
-// Android's and iOS's ProviderClients: client ids, endpoints and headers are the ones each
-// provider's own CLI or editor sends. Synthetic and v0 document their usage routes; the rest are
-// confirmed against the providers' open-source clients and trackers. Codex, Claude Code and
-// Grok Build keep their own services.
-
-/// <summary>One request; headers keep insertion order. Bodies and headers are never logged.</summary>
 public sealed class ProviderRequest
 {
     private ProviderRequest(string url, HttpMethod method)
@@ -49,7 +42,6 @@ public sealed class ProviderRequest
         return this;
     }
 
-    /// <summary>A POST with a raw body of <paramref name="type"/>.</summary>
     public ProviderRequest Raw(string body, string type)
     {
         Method = HttpMethod.Post;
@@ -58,7 +50,6 @@ public sealed class ProviderRequest
         return this;
     }
 
-    /// <summary>Form fields in order; null values are left out.</summary>
     public ProviderRequest Form(params (string Name, string? Value)[] fields)
     {
         Method = HttpMethod.Post;
@@ -83,15 +74,12 @@ public sealed class ProviderRequest
         return message;
     }
 
-    /// <summary>Query string from ordered pairs, for authorize URLs.</summary>
     public static string Query(params (string Name, string Value)[] fields) =>
         string.Join('&', fields.Select(f => FormEncoding.Escape(f.Name) + "=" + FormEncoding.Escape(f.Value)));
 }
 
-/// <summary>The provider turned the stored credential down; the user has to sign in again.</summary>
 public sealed class ProviderUnauthorizedException(string message) : ProviderException(message, signedOut: true);
 
-/// <summary>One sign-in attempt's secrets: PKCE values, the device code, and provider extras.</summary>
 public sealed class SignInAttempt
 {
     public string Verifier { get; } = Pkce.RandomToken(48);
@@ -102,10 +90,8 @@ public sealed class SignInAttempt
     public string ExtraValue(string key) => Extra.GetValueOrDefault(key, "");
 }
 
-/// <summary>Usage plus an account email the usage call discovered along the way.</summary>
 public sealed record ProviderFetch(UsageSnapshot Snapshot, string Email = "");
 
-/// <summary>Sign-in and usage calls for one added provider. Stateless; one instance per provider.</summary>
 public abstract class ProviderClient(UsageProvider provider)
 {
     public UsageProvider Provider { get; } = provider;
@@ -119,15 +105,12 @@ public abstract class ProviderClient(UsageProvider provider)
         return payload;
     }
 
-    /// <summary>Like <see cref="SendAsync"/>, but a network failure yields null.</summary>
     protected static async Task<HttpPayload?> TrySendAsync(ProviderContext context, string operation, ProviderRequest request,
         CancellationToken cancellationToken)
     {
         try { return await SendAsync(context, operation, request, cancellationToken).ConfigureAwait(false); }
         catch (ProviderException) { return null; }
     }
-
-    // Device-code sign-in
 
     public virtual bool HasDeviceFlow => false;
 
@@ -140,8 +123,6 @@ public abstract class ProviderClient(UsageProvider provider)
     public virtual Task<AuthTokens> FinishDeviceAsync(SignInAttempt attempt, DeviceTokens tokens, ProviderContext context,
         CancellationToken cancellationToken) => Task.FromResult(tokens.Stored(context.Now()));
 
-    // Paste sign-in
-
     public virtual string? PasteUrl(SignInAttempt attempt) => null;
 
     public virtual string PasteHint => "Paste what the page shows after you sign in.";
@@ -150,15 +131,12 @@ public abstract class ProviderClient(UsageProvider provider)
         CancellationToken cancellationToken) =>
         throw new ProviderException($"No paste sign-in for {Provider.DisplayName}.");
 
-    // Browser sign-in that returns to a local port (OpenRouter)
-
     public virtual string? LoopbackAuthUrl(string redirectUri, SignInAttempt attempt) => null;
 
     public virtual Task<AuthTokens> FinishLoopbackAsync(SignInAttempt attempt, string code, ProviderContext context,
         CancellationToken cancellationToken) =>
         throw new ProviderException($"No browser sign-in for {Provider.DisplayName}.");
 
-    /// <summary>Stores a pasted key after checking it against the usage route.</summary>
     public virtual async Task<AuthTokens> FromApiKeyAsync(string key, ProviderContext context, CancellationToken cancellationToken)
     {
         var clean = (key ?? "").Trim();
@@ -175,7 +153,6 @@ public abstract class ProviderClient(UsageProvider provider)
 
     public abstract Task<ProviderFetch> FetchAsync(AuthTokens tokens, ProviderContext context, CancellationToken cancellationToken);
 
-    /// <summary>Throws <see cref="ProviderUnauthorizedException"/> on 401/403, a readable error on other failures.</summary>
     protected HttpPayload Check(HttpPayload response, string what)
     {
         if (response.Status == 401) throw new ProviderUnauthorizedException($"{Provider.DisplayName} rejected the saved sign-in.");
@@ -190,7 +167,6 @@ public abstract class ProviderClient(UsageProvider provider)
         };
     }
 
-    /// <summary>Fails a refresh when the server found nothing to show.</summary>
     protected ProviderFetch NonEmpty(UsageSnapshot snapshot, string email = "")
     {
         if (!snapshot.HasDisplayableData)
@@ -201,10 +177,8 @@ public abstract class ProviderClient(UsageProvider provider)
     protected static string BodyString(HttpPayload response, string key) => ProviderJson.String(ProviderJson.Object(response.Body), key);
 }
 
-/// <summary>Token helpers shared by the clients.</summary>
 public static class ProviderTokens
 {
-    /// <summary>A refresh reply merged over the stored tokens; empty fields keep their old values.</summary>
     public static AuthTokens MergingRefresh(this AuthTokens current, AuthTokens fresh) => new(
         fresh.AccessToken.Length == 0 ? current.AccessToken : fresh.AccessToken,
         fresh.RefreshToken.Length == 0 ? current.RefreshToken : fresh.RefreshToken,
@@ -213,7 +187,6 @@ public static class ProviderTokens
         fresh.AccountId.Length == 0 ? current.AccountId : fresh.AccountId,
         fresh.Email.Length == 0 ? current.Email : fresh.Email);
 
-    /// <summary>Fills a missing expiry and email from the access token's JWT claims.</summary>
     public static AuthTokens WithJwtExpiry(this AuthTokens tokens)
     {
         var result = tokens;
@@ -227,7 +200,6 @@ public static class ProviderTokens
 
 public static class ProviderClients
 {
-    /// <summary>The client for <paramref name="provider"/>, or null for Codex, Claude Code and Grok Build.</summary>
     public static ProviderClient? For(UsageProvider provider) => provider.Id switch
     {
         "antigravity" => new AntigravityClient(),
@@ -256,9 +228,6 @@ public static class ProviderClients
     };
 }
 
-// ---------------------------------------------------------------------- Shared flows
-
-/// <summary>RFC 8628 device flow with form-encoded requests (GitHub, Kimi, xAI, WorkOS).</summary>
 public abstract class StandardDeviceClient(UsageProvider provider) : ProviderClient(provider)
 {
     protected abstract string DeviceUrl { get; }
@@ -315,8 +284,6 @@ public abstract class StandardDeviceClient(UsageProvider provider) : ProviderCli
     }
 }
 
-// ---------------------------------------------------------------------- GitHub Copilot
-
 public sealed class CopilotClient() : StandardDeviceClient(UsageProvider.Copilot)
 {
     protected override string DeviceUrl => "https://github.com/login/device/code";
@@ -353,8 +320,6 @@ public sealed class CopilotClient() : StandardDeviceClient(UsageProvider.Copilot
     }
 }
 
-// ---------------------------------------------------------------------- Kimi Code
-
 public sealed class KimiClient() : StandardDeviceClient(UsageProvider.Kimi)
 {
     protected override string DeviceUrl => "https://auth.kimi.com/api/oauth/device_authorization";
@@ -387,8 +352,6 @@ public sealed class KimiClient() : StandardDeviceClient(UsageProvider.Kimi)
         return NonEmpty(ProviderUsageParsers.Kimi(response.Body, context.Now()));
     }
 }
-
-// ---------------------------------------------------------------------- WorkOS (Factory, Cline)
 
 internal static class WorkOs
 {
@@ -443,7 +406,6 @@ public sealed class ClineClient() : StandardDeviceClient(UsageProvider.Cline)
     protected override string TokenUrl => WorkOs.Token;
     protected override string ClientId => "client_01K3A541FN8TA3EPPHTD2325AR";
 
-    /// <summary>Cline swaps the WorkOS session for its own tokens.</summary>
     public override async Task<AuthTokens> FinishDeviceAsync(SignInAttempt attempt, DeviceTokens tokens, ProviderContext context,
         CancellationToken cancellationToken)
     {
@@ -452,7 +414,6 @@ public sealed class ClineClient() : StandardDeviceClient(UsageProvider.Cline)
             ["accessToken"] = tokens.AccessToken,
             ["refreshToken"] = tokens.RefreshToken,
         }), cancellationToken).ConfigureAwait(false);
-        // Fall back to the WorkOS token; the usage call retries it with Cline's prefix.
         if (!response.Ok) return tokens.Stored(context.Now(), "workos").WithJwtExpiry();
         return DeviceAuth.ParseTokens(response.Body, context.Now()).Stored(context.Now()).WithJwtExpiry();
     }
@@ -475,7 +436,6 @@ public sealed class ClineClient() : StandardDeviceClient(UsageProvider.Cline)
 
     public override async Task<ProviderFetch> FetchAsync(AuthTokens tokens, ProviderContext context, CancellationToken cancellationToken)
     {
-        // Cline's own clients send the session as "workos:<token>"; a pasted key goes as is.
         const string url = "https://api.cline.bot/api/v1/users/me/plan/usage-limits";
         var bearer = tokens.IsApiKey || tokens.AccessToken.StartsWith("workos:", StringComparison.Ordinal)
             ? tokens.AccessToken : "workos:" + tokens.AccessToken;
@@ -483,8 +443,6 @@ public sealed class ClineClient() : StandardDeviceClient(UsageProvider.Cline)
         return NonEmpty(ProviderUsageParsers.Cline(response.Body, context.Now()));
     }
 }
-
-// ---------------------------------------------------------------------- Grok
 
 public sealed class GrokClient() : StandardDeviceClient(UsageProvider.Grok)
 {
@@ -508,8 +466,6 @@ public sealed class GrokClient() : StandardDeviceClient(UsageProvider.Grok)
         return NonEmpty(ProviderUsageParsers.Grok(response.Body, context.Now()));
     }
 }
-
-// ---------------------------------------------------------------------- Windsurf
 
 public sealed class CodeiumClient(UsageProvider provider, string ideName) : ProviderClient(provider)
 {
@@ -557,8 +513,6 @@ public sealed class CodeiumClient(UsageProvider provider, string ideName) : Prov
     }
 }
 
-// ---------------------------------------------------------------------- Augment
-
 public sealed class AugmentClient() : ProviderClient(UsageProvider.Augment)
 {
     private const string ClientId = "auggie-cli-json-paste";
@@ -604,7 +558,6 @@ public sealed class AugmentClient() : ProviderClient(UsageProvider.Augment)
         return stored;
     }
 
-    /// <summary>Only https tenants under augmentcode.com receive the code.</summary>
     public static bool IsAugmentTenant(string tenant) =>
         tenant.StartsWith("https://", StringComparison.Ordinal)
         && Uri.TryCreate(tenant, UriKind.Absolute, out var uri)
@@ -621,12 +574,6 @@ public sealed class AugmentClient() : ProviderClient(UsageProvider.Augment)
     }
 }
 
-// ---------------------------------------------------------------------- OpenCode Free
-
-/// <summary>
-/// No account and no network call: see <see cref="OpenCodeFree"/> for why only the daily reset is
-/// shown. Connecting saves a placeholder so the provider counts as set up everywhere else.
-/// </summary>
 public sealed class OpenCodeFreeClient() : ProviderClient(UsageProvider.OpencodeFree)
 {
     public const string Placeholder = "opencode-free";
@@ -637,8 +584,6 @@ public sealed class OpenCodeFreeClient() : ProviderClient(UsageProvider.Opencode
     public override Task<ProviderFetch> FetchAsync(AuthTokens tokens, ProviderContext context, CancellationToken cancellationToken) =>
         Task.FromResult(new ProviderFetch(OpenCodeFree.Snapshot(DateTimeOffset.UtcNow)));
 }
-
-// ---------------------------------------------------------------------- OpenCode Go
 
 public sealed class OpenCodeGoClient() : ProviderClient(UsageProvider.OpencodeGo)
 {
@@ -656,7 +601,6 @@ public sealed class OpenCodeGoClient() : ProviderClient(UsageProvider.OpencodeGo
         var parsed = DeviceAuth.ParseDeviceCode(response.Body);
         if (!response.Ok || !parsed.IsValid)
             throw new ProviderException(ProviderHttp.ServerMessage(response.Body, $"OpenCode could not start sign-in (HTTP {response.Status})."));
-        // OpenCode answers with site-relative pages ("/console/device").
         var code = parsed with
         {
             VerificationUri = DeviceAuth.Absolute("https://opencode.ai", parsed.VerificationUri),
@@ -704,8 +648,6 @@ public sealed class OpenCodeGoClient() : ProviderClient(UsageProvider.OpencodeGo
     }
 }
 
-// ---------------------------------------------------------------------- MiniMax
-
 public sealed class MiniMaxClient() : ProviderClient(UsageProvider.MiniMax)
 {
     private const string ClientId = "78257093-7e40-4613-99e0-527b14b39113";
@@ -723,8 +665,6 @@ public sealed class MiniMaxClient() : ProviderClient(UsageProvider.MiniMax)
             ("code_challenge_method", "S256"),
             ("state", attempt.State)), cancellationToken).ConfigureAwait(false);
         var parsed = DeviceAuth.ParseDeviceCode(response.Body);
-        // MiniMax polls with the user code itself, gives the interval in milliseconds and the
-        // expiry as an epoch-milliseconds time ("expired_in").
         var body = ProviderJson.Object(response.Body);
         var intervalMillis = ProviderJson.Int(body, "interval", 2000);
         var expiresAt = ProviderUsageParsers.EpochSeconds(ProviderJson.Get(body, "expired_in"));
@@ -774,8 +714,6 @@ public sealed class MiniMaxClient() : ProviderClient(UsageProvider.MiniMax)
     }
 }
 
-// ---------------------------------------------------------------------- Z.ai
-
 public sealed class ZaiClient() : ProviderClient(UsageProvider.Zai)
 {
     public override async Task<ProviderFetch> FetchAsync(AuthTokens tokens, ProviderContext context, CancellationToken cancellationToken)
@@ -795,8 +733,6 @@ public sealed class ZaiClient() : ProviderClient(UsageProvider.Zai)
         return NonEmpty(ProviderUsageParsers.Zai(response.Body, context.Now()));
     }
 }
-
-// ---------------------------------------------------------------------- Kiro (AWS Builder ID)
 
 public sealed class KiroClient() : ProviderClient(UsageProvider.Kiro)
 {
@@ -845,7 +781,6 @@ public sealed class KiroClient() : ProviderClient(UsageProvider.Kiro)
     public override Task<AuthTokens> FinishDeviceAsync(SignInAttempt attempt, DeviceTokens tokens, ProviderContext context,
         CancellationToken cancellationToken)
     {
-        // The refresh needs the registered client, so it rides along in the id-token slot.
         var client = new JsonObject { ["clientId"] = attempt.ExtraValue("clientId"), ["clientSecret"] = attempt.ExtraValue("clientSecret") };
         return Task.FromResult(tokens.Stored(context.Now()) with { IdToken = client.ToJsonString(), AccountId = "" });
     }
@@ -871,7 +806,6 @@ public sealed class KiroClient() : ProviderClient(UsageProvider.Kiro)
 
     public override async Task<ProviderFetch> FetchAsync(AuthTokens tokens, ProviderContext context, CancellationToken cancellationToken)
     {
-        // The AWS JSON protocol call kiro-cli makes; Builder ID accounts send no profile.
         var response = Check(await SendAsync(context, "kiro_usage",
             ProviderRequest.Post("https://codewhisperer.us-east-1.amazonaws.com/")
                 .Bearer(tokens.AccessToken)
@@ -880,8 +814,6 @@ public sealed class KiroClient() : ProviderClient(UsageProvider.Kiro)
         return NonEmpty(ProviderUsageParsers.Kiro(response.Body, context.Now()));
     }
 }
-
-// ---------------------------------------------------------------------- Amp
 
 public sealed class AmpClient() : ProviderClient(UsageProvider.Amp)
 {
@@ -894,9 +826,6 @@ public sealed class AmpClient() : ProviderClient(UsageProvider.Amp)
     }
 }
 
-// ---------------------------------------------------------------------- OpenRouter
-
-/// <summary>Browser sign-in through a local callback (as on Android), or a pasted key.</summary>
 public sealed class OpenRouterClient() : ProviderClient(UsageProvider.OpenRouter)
 {
     public override string? LoopbackAuthUrl(string redirectUri, SignInAttempt attempt) => "https://openrouter.ai/auth?" + ProviderRequest.Query(
@@ -923,23 +852,12 @@ public sealed class OpenRouterClient() : ProviderClient(UsageProvider.OpenRouter
     {
         var key = Check(await SendAsync(context, "openrouter_key",
             ProviderRequest.Get("https://openrouter.ai/api/v1/key").Bearer(tokens.AccessToken), cancellationToken).ConfigureAwait(false), "usage");
-        // Only management keys can read credits; the key limit still shows.
         var credits = await TrySendAsync(context, "openrouter_credits",
             ProviderRequest.Get("https://openrouter.ai/api/v1/credits").Bearer(tokens.AccessToken), cancellationToken).ConfigureAwait(false);
         return NonEmpty(ProviderUsageParsers.OpenRouter(key.Body, credits is { Ok: true } ? credits.Body : "", context.Now()));
     }
 }
 
-// ---------------------------------------------------------------------- Antigravity (Google)
-
-/// <summary>
-/// Antigravity's Google OAuth client. As on Android, the id and secret are supplied when the app is
-/// built (the release workflows pass the <c>ANTIGRAVITY_CLIENT_ID</c> and
-/// <c>ANTIGRAVITY_CLIENT_SECRET</c> repository secrets) and never live in the repo. A developer
-/// build can set the same two environment variables with a <c>CODEX_METER_</c> prefix at run time.
-/// The secret only ever goes to Google's token endpoint, from this device; Google treats an
-/// installed app's secret as not confidential, so it protects nothing beyond the PKCE sign-in.
-/// </summary>
 public static class AntigravityOAuth
 {
     public const string AuthorizeUrl = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -967,7 +885,6 @@ public sealed class AntigravityClient() : ProviderClient(UsageProvider.Antigravi
 {
     private const string Prod = "https://cloudcode-pa.googleapis.com";
     private const string Daily = "https://daily-cloudcode-pa.googleapis.com";
-    // Cloud Code leaves the Gemini group out of the quota summary for older Hub versions.
     private static readonly string UserAgent = "antigravity/hub/2.24.0 "
         + (OperatingSystem.IsMacOS() ? "darwin" : "linux") + "/"
         + (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "arm64" : "amd64");
@@ -1021,15 +938,11 @@ public sealed class AntigravityClient() : ProviderClient(UsageProvider.Antigravi
         var parsed = DeviceAuth.ParseTokens(response.Body, context.Now());
         if (!response.Ok || parsed.AccessToken.Length == 0)
             throw new ProviderException($"Google sign-in refresh failed (HTTP {response.Status}).");
-        // Google doesn't send a new refresh token on refresh; the old one stays.
         return tokens with { AccessToken = parsed.AccessToken, ExpiresAt = context.Now().AddSeconds(Math.Max(60, parsed.ExpiresInSeconds)) };
     }
 
     public override async Task<ProviderFetch> FetchAsync(AuthTokens tokens, ProviderContext context, CancellationToken cancellationToken)
     {
-        // Same order as CodexBar (and Android): plan and project from loadCodeAssist, then the quota
-        // summary from the daily host (prod answers with stale Gemini numbers), then the older
-        // per-model quota calls.
         JsonObject Metadata() => new() { ["ideType"] = "ANTIGRAVITY", ["platform"] = "PLATFORM_UNSPECIFIED", ["pluginType"] = "GEMINI" };
         var assist = await PostAsync(context, "antigravity_plan", Prod + "/v1internal:loadCodeAssist", tokens,
             new JsonObject { ["metadata"] = Metadata() }, cancellationToken).ConfigureAwait(false);
@@ -1051,12 +964,10 @@ public sealed class AntigravityClient() : ProviderClient(UsageProvider.Antigravi
                         new JsonObject { ["tierId"] = tier, ["metadata"] = Metadata() }, cancellationToken).ConfigureAwait(false);
                     if (onboard.Ok) project = ProviderUsageParsers.AntigravityProject(onboard.Body);
                 }
-                catch (ProviderException) { /* Quota calls still answer without a project. */ }
+                catch (ProviderException) {  }
             }
         }
         ProviderException? last = null;
-        // The daily host has the live numbers. Its catalog fills in Gemini when the summary leaves it out.
-        // Prod is a fallback only, since it reports Gemini as unused.
         string[] calls = [Daily + "/v1internal:retrieveUserQuotaSummary", Daily + "/v1internal:fetchAvailableModels",
             Prod + "/v1internal:retrieveUserQuotaSummary", Prod + "/v1internal:fetchAvailableModels",
             Prod + "/v1internal:retrieveUserQuota"];
@@ -1088,14 +999,11 @@ public sealed class AntigravityClient() : ProviderClient(UsageProvider.Antigravi
         return NonEmpty(ProviderUsageParsers.Antigravity("{}", plan, context.Now()));
     }
 
-    // Cloud Code only serves quota to the Antigravity Hub client family.
     private static Task<HttpPayload> PostAsync(ProviderContext context, string operation, string url, AuthTokens tokens,
         JsonObject body, CancellationToken cancellationToken) =>
         SendAsync(context, operation, ProviderRequest.Post(url).Bearer(tokens.AccessToken).Header("User-Agent", UserAgent).Json(body),
             cancellationToken);
 }
-
-// ---------------------------------------------------------------------- Kilo
 
 public sealed class KiloClient() : ProviderClient(UsageProvider.Kilo)
 {
@@ -1124,8 +1032,6 @@ public sealed class KiloClient() : ProviderClient(UsageProvider.Kilo)
 
     public override async Task<ProviderFetch> FetchAsync(AuthTokens tokens, ProviderContext context, CancellationToken cancellationToken)
     {
-        // The web app's tRPC batch has the balance and Kilo Pass; the older profile balance route
-        // stays as a fallback. Mirrors Android.
         var batch = await TrySendAsync(context, "kilo_usage", ProviderRequest.Get("https://app.kilo.ai/api/trpc/user.getCreditBlocks,kiloPass.getState?"
             + ProviderRequest.Query(("batch", "1"), ("input", """{"0":{"json":null},"1":{"json":null}}"""))).Bearer(tokens.AccessToken),
             cancellationToken).ConfigureAwait(false);
@@ -1138,8 +1044,6 @@ public sealed class KiloClient() : ProviderClient(UsageProvider.Kilo)
         return NonEmpty(ProviderUsageParsers.Kilo(response.Body, context.Now()));
     }
 }
-
-// ---------------------------------------------------------------------- Codebuff
 
 public sealed class CodebuffClient() : ProviderClient(UsageProvider.Codebuff)
 {
@@ -1175,7 +1079,6 @@ public sealed class CodebuffClient() : ProviderClient(UsageProvider.Codebuff)
         var token = ProviderJson.String(user, "authToken");
         if (response.Ok && token.Length > 0)
             return new DevicePoll(DevicePollState.Done, new DeviceTokens(token, token, Email: ProviderJson.String(user, "email")));
-        // Codebuff answers 401 until the browser approves the login.
         return new DevicePoll(DevicePollState.Pending);
     }
 
@@ -1189,15 +1092,12 @@ public sealed class CodebuffClient() : ProviderClient(UsageProvider.Codebuff)
         var response = Check(await SendAsync(context, "codebuff_usage", ProviderRequest.Post(Base + "v1/usage").Bearer(tokens.AccessToken)
             .Json(new JsonObject { ["fingerprintId"] = tokens.AccountId, ["authToken"] = tokens.AccessToken }), cancellationToken).ConfigureAwait(false), "usage");
         var usage = ProviderUsageParsers.Codebuff(response.Body, context.Now());
-        // The weekly limit and tier are optional.
         var subscription = await TrySendAsync(context, "codebuff_subscription", ProviderRequest.Get(Base + "user/subscription").Bearer(tokens.AccessToken),
             cancellationToken).ConfigureAwait(false);
         if (subscription is { Ok: true }) usage = ProviderUsageParsers.CodebuffSubscription(usage, subscription.Body, context.Now());
         return NonEmpty(usage);
     }
 }
-
-// ---------------------------------------------------------------------- Key-only providers
 
 public sealed class SyntheticClient() : ProviderClient(UsageProvider.Synthetic)
 {
@@ -1269,7 +1169,6 @@ public sealed class WarpClient() : ProviderClient(UsageProvider.Warp)
             },
             ["query"] = Query,
         };
-        // Warp's edge rejects requests whose User-Agent isn't the app's ("Warp/…").
         var response = Check(await SendAsync(context, "warp_usage",
             ProviderRequest.Post("https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo")
                 .Bearer(tokens.AccessToken)
@@ -1285,13 +1184,6 @@ public sealed class WarpClient() : ProviderClient(UsageProvider.Warp)
     }
 }
 
-// ---------------------------------------------------------------------- Devin
-
-/// <summary>
-/// Devin's own usage page reads <c>app.devin.ai/api/&lt;org&gt;/billing/quota/usage</c> with the
-/// browser session's bearer token and the organization in <c>x-cog-org-id</c>. There is no device
-/// or API-key route for it, so the user pastes that request.
-/// </summary>
 public sealed class DevinClient() : ProviderClient(UsageProvider.Devin)
 {
     public override string? PasteUrl(SignInAttempt attempt) => "https://app.devin.ai/settings/usage";

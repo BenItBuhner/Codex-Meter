@@ -6,10 +6,6 @@ public typealias CodexRefreshSnapshot = (
     credits: ResetCreditsSnapshot
 )
 
-/// The app-facing boundary for live and local demo data.
-///
-/// Credentials deliberately do not appear in the refresh results, which keeps it
-/// straightforward to pass the resulting snapshots to the widget cache safely.
 public protocol CodexService: Sendable {
     func refresh() async throws -> CodexRefreshSnapshot
     func refreshUsage() async throws -> UsageSnapshot

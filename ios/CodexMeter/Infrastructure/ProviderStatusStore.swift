@@ -1,12 +1,10 @@
 import CodexMeterCore
 import Foundation
 
-/// Polling state for one feed URL (Grok Build and Grok share status.x.ai).
 nonisolated struct StatusFeedState: Codable, Sendable, Equatable {
     var lastAttempt: Date?
     var failures = 0
     var retryAfterUntil: Date?
-    /// A random number in [0, 1) picked per feed, so phones don't hit a feed together.
     var jitter = 0.0
 }
 
@@ -15,11 +13,6 @@ nonisolated struct ProviderStatusSnapshot: Codable, Sendable, Equatable {
     var statuses: [String: ProviderStatus] = [:]
 }
 
-/// Reads each signed-in provider's official status feed when `StatusPollPolicy` allows and keeps
-/// the result on disk, like Android's `ProviderStatusStore` and the desktop one. Only first-party
-/// feeds on `ProviderStatusSources.hosts` are asked, anonymously, with no account data. A failed
-/// fetch keeps the last status until it is older than the longest backoff, then reads "unknown",
-/// never "down".
 actor ProviderStatusStore {
     static let shared = ProviderStatusStore()
     static let fileName = "provider-status-v1.json"
@@ -62,7 +55,6 @@ actor ProviderStatusStore {
         try? data.write(to: fileURL, options: [.atomic])
     }
 
-    /// The providers' last statuses, without ones too old to trust.
     func statuses(for providers: [UsageProvider], now: Date = Date()) -> [UsageProvider: ProviderStatus] {
         let snapshot = load()
         var out: [UsageProvider: ProviderStatus] = [:]
@@ -74,14 +66,12 @@ actor ProviderStatusStore {
         return out
     }
 
-    /// Forgets a provider's status (after signing out).
     func forget(_ provider: UsageProvider) {
         var snapshot = load()
         guard snapshot.statuses.removeValue(forKey: provider.rawValue) != nil else { return }
         save(snapshot)
     }
 
-    /// Asks each due feed once for `providers`. Returns true when a shown status changed.
     @discardableResult
     func refresh(_ providers: [UsageProvider], foreground: Bool, now: Date = Date()) async -> Bool {
         var changed = false
@@ -99,7 +89,6 @@ actor ProviderStatusStore {
             guard StatusPollPolicy.shouldFetch(now: now, lastAttempt: feed.lastAttempt, failures: feed.failures,
                                                retryAfterUntil: feed.retryAfterUntil, foreground: foreground,
                                                random01: feed.jitter) else { continue }
-            // Counted before the request, so a dead network isn't asked again on every refresh.
             snapshot.feeds[url] = StatusFeedState(lastAttempt: now, failures: feed.failures,
                                                   retryAfterUntil: feed.retryAfterUntil, jitter: feed.jitter)
             save(snapshot)
@@ -132,8 +121,6 @@ actor ProviderStatusStore {
         return changed
     }
 
-    /// An anonymous GET to an official status host; nil on any failure, redirect elsewhere or
-    /// oversized body.
     private func fetch(_ url: String, now: Date) async -> (String?, Date?) {
         guard let address = URL(string: url) else { return (nil, nil) }
         var request = URLRequest(url: address)

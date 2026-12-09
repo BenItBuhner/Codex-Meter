@@ -18,9 +18,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/** Compact local-history chart showing actual, sustainable, and projected quota burn. */
 public final class UsageBurnChartView extends View {
-    /** Reports finger-scrub positions so hosts can surface point-in-time detail. */
     public interface OnScrubListener {
         void onScrub(long timeMillis, double usedPercent, boolean historicalWindow);
 
@@ -64,9 +62,6 @@ public final class UsageBurnChartView extends View {
             long observedAtMillis, UsagePace.Assessment pace) {
         this.label = label == null ? "" : label;
         this.window = window;
-        // Read the history against the window reported now: once a window resets (or Claude's
-        // 5-hour session goes idle and reports no reset time) its samples belong to the faint
-        // previous lines, not to the live axis, where they would stack into a spike at "reset".
         UsageHistory live = history == null ? null : history.withLiveWindow(window, observedAtMillis);
         this.samples = live == null ? Collections.emptyList() : live.currentWindowSamples();
         this.windows = live == null ? Collections.emptyList() : live.recentWindows(5);
@@ -87,7 +82,6 @@ public final class UsageBurnChartView extends View {
         invalidate();
     }
 
-    /** Enables finger scrubbing across the burn line for point-in-time inspection. */
     public void setScrubEnabled(boolean enabled) {
         this.scrubEnabled = enabled;
     }
@@ -96,11 +90,6 @@ public final class UsageBurnChartView extends View {
         this.scrubListener = listener;
     }
 
-    /**
-     * Highlights one recorded window and points scrubbing at it. Accepts an index into
-     * {@code recentWindows(5)} ordering (oldest first); any other value selects the
-     * current window.
-     */
     public void setSelectedWindow(int index) {
         this.selectedWindowIndex = index >= 0 && index < windows.size() - 1 ? index : -1;
         this.scrubbing = false;
@@ -119,7 +108,6 @@ public final class UsageBurnChartView extends View {
         return historicalSelection() ? windows.get(selectedWindowIndex) : samples;
     }
 
-    /** Start and end of the time axis for the actively scrubbed window. */
     private long[] activeAxis() {
         if (historicalSelection()) {
             List<UsageSample> selected = windows.get(selectedWindowIndex);
@@ -194,7 +182,6 @@ public final class UsageBurnChartView extends View {
         scrubbing = true;
         scrubTimeMillis = clamped;
         scrubPercent = percent;
-        // One gentle tick per 24th of the axis keeps scrubbing tactile without buzzing.
         long bucket = (axis[1] - axis[0]) <= 0L ? 0L
                 : (clamped - axis[0]) / Math.max(1L, (axis[1] - axis[0]) / 24L);
         if (bucket != lastHapticBucket) {
@@ -234,12 +221,9 @@ public final class UsageBurnChartView extends View {
         long resetAt = window.effectiveResetAtMillis(observedAtMillis);
         long duration = window.windowSeconds * 1000L;
         long startAt = resetAt - duration;
-        // No reset ahead means no live axis: an idle Claude session or a window whose reset has
-        // passed. Earlier windows still draw faintly, each on its own axis.
         boolean liveAxis = duration > 0L && resetAt > observedAtMillis;
 
         if (liveAxis) {
-            // Sustainable budget: reaching 100% used exactly at reset.
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(1.5f * density);
             paint.setPathEffect(budgetDash);
@@ -249,8 +233,6 @@ public final class UsageBurnChartView extends View {
         }
         paint.setStyle(Paint.Style.STROKE);
 
-        // Normalize completed windows to the same x-axis so historical burn shapes are
-        // comparable; the selected window is emphasized and drawn last.
         for (int pass = 0; pass < 2; pass++) {
             for (int index = 0; index < windows.size() - 1; index++) {
                 boolean selected = index == selectedWindowIndex;
@@ -312,9 +294,6 @@ public final class UsageBurnChartView extends View {
 
         if (pace != null && pace.available && !samples.isEmpty() && !historicalSelection()) {
             UsageSample latest = samples.get(samples.size() - 1);
-            // Project at the estimated burn rate up to whichever comes first: running out or
-            // the reset. A window that will not run out still climbs toward its projected
-            // reset level instead of drawing a flat line.
             long endAt = Math.min(resetAt, pace.estimatedExhaustionAtMillis);
             if (latest.usedPercent < 100 && endAt > latest.observedAtMillis) {
                 double endPercent = UsagePace.projectedUsedPercent(pace,

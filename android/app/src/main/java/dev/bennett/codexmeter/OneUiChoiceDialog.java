@@ -7,7 +7,6 @@ import androidx.appcompat.app.AlertDialog;
 import dev.oneuiproject.oneui.widget.RadioItemView;
 import dev.oneuiproject.oneui.widget.RadioItemViewGroup;
 
-/** OneUI-native single-choice dialog shared by app-widget configuration surfaces. */
 final class OneUiChoiceDialog {
     interface OnChoiceSelected {
         void onSelected(int position);
@@ -24,7 +23,6 @@ final class OneUiChoiceDialog {
     static void show(Context context, String title, String[] labels, int selected,
             OnChoiceSelected listener) {
         if (GlassApp.of(context) != null || AppPreferences.isMaterialExpressiveDesign(context)) {
-            // Liquid Glass and Material 3 Expressive show their own list dialog, not One UI's
             new AppDialog(context)
                     .setTitle(title)
                     .setSingleChoiceItems(labels, selected, (dialog, which) -> {

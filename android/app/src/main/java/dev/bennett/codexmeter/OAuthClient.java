@@ -14,9 +14,7 @@ import java.util.Map;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONObject;
 
-/** OpenAI's OAuth token endpoint: the code exchange after sign-in, refresh, and revoke on sign-out. */
 public final class OAuthClient {
-    /** Responses bigger than this are refused rather than read into memory. */
     private static final int MAX_BODY_BYTES = 2 * 1024 * 1024;
 
     private OAuthClient() {
@@ -67,10 +65,6 @@ public final class OAuthClient {
         }
     }
 
-    /**
-     * Reads a token response. On refresh ({@code previous} set) a field the server left out keeps
-     * its previous value, since refresh responses may omit the refresh or ID token.
-     */
     private static AuthTokens parseTokens(String body, AuthTokens previous) throws Exception {
         JSONObject json = new JSONObject(body);
         String accessToken = json.optString("access_token", "");
@@ -151,7 +145,6 @@ public final class OAuthClient {
         }
     }
 
-    /** The response body (the error stream for 4xx and 5xx), refusing more than 2 MB. */
     static String readBody(HttpURLConnection connection, int status) throws Exception {
         InputStream in = (status < 200 || status >= 400) ? connection.getErrorStream() : connection.getInputStream();
         if (in == null) {
@@ -184,7 +177,6 @@ public final class OAuthClient {
             String message = object.optString("message", "");
             if (!message.isEmpty()) return message;
         } catch (Exception ignored) {
-            // Do not surface arbitrary HTML from a proxy or gateway.
         }
         return fallback;
     }

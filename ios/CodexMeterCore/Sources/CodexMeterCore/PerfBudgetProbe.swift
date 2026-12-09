@@ -3,12 +3,6 @@ import Foundation
 import Darwin
 #endif
 
-/// Launch timing for the CI performance budgets. It does nothing unless the app is launched with
-/// `-perf-budget`; then the first screen logs one line, `codexmeter.first_frame_ms=<milliseconds
-/// since the process started>` (-1 when the kernel's start time can't be read), and writes the
-/// same line to `tmp/codexmeter-first-frame.txt` in the app's container, which the budget scripts
-/// read on the simulator. Launch steps marked with `mark(_:)` before then are logged on a second
-/// line, `codexmeter.phases=<name>:<ms> ...`, so a slow launch shows where its time went.
 @MainActor
 public enum PerfBudgetProbe {
     public static let argument = "-perf-budget"
@@ -22,20 +16,15 @@ public enum PerfBudgetProbe {
 
     public static var isEnabled: Bool { enabled }
 
-    /// Notes that launch reached `phase`, in milliseconds since the process started. Does nothing
-    /// without `-perf-budget`, or once the first frame was reported.
     public static func mark(_ phase: String) {
         guard enabled, !phasesClosed else { return }
         phases.append("\(phase):\(millisecondsSinceProcessStart() ?? -1)")
     }
 
-    /// The marked phases as the report's second line, oldest first.
     static func phasesLine() -> String {
         phasesMarker + phases.joined(separator: " ")
     }
 
-    /// Call from the first screen's `onAppear`. The report waits one main-queue turn, so it lands
-    /// after the frame that shows the screen is committed.
     public static func firstScreenAppeared() {
         guard isEnabled, !reported else { return }
         reported = true
@@ -51,7 +40,6 @@ public enum PerfBudgetProbe {
         }
     }
 
-    /// Milliseconds from this process's start (as the kernel recorded it) to `now`.
     public nonisolated static func millisecondsSinceProcessStart(now: Date = Date()) -> Int? {
         var info = kinfo_proc()
         var size = MemoryLayout<kinfo_proc>.stride
