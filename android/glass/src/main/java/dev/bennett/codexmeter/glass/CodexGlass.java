@@ -434,7 +434,7 @@ public final class CodexGlass {
         // merges away into it; Done runs it backwards. Pull the page down to refresh. More's list
         // has no sections, so its bar keeps only Settings.
         boolean hasEdit = sections != null && !moreRoot;
-        List<El> trailing = R.useMemo(R.deps(version, selected, edit, hasEdit), () -> {
+        List<El> trailing = R.useMemo(R.deps(version, selected, edit, hasEdit, pushed), () -> {
             List<El> out = new ArrayList<>();
             if (hasEdit) {
                 out.add(edit
@@ -442,6 +442,24 @@ public final class CodexGlass {
                                 "glass", GlassStyles.tinted(t.accent, 0.92), "color", "#ffffff", "onPress", toggleEdit))
                         : GlassButton(P.of("key", "edit", "id", "edit", "label", "Edit", "h", 44, "padX", 14,
                                 "onPress", toggleEdit)));
+            }
+            if (pushed && !(edit && hasEdit)) {
+                List<GlassModel.MenuItem> items = new ArrayList<>();
+                if (hasEdit) {
+                    out.clear();
+                    items.add(new GlassModel.MenuItem("Edit", "squarePencil", null, toggleEdit));
+                }
+                for (GlassSource.MenuEntry entry : src.menu()) {
+                    if (entry != null && entry.menu != null) {
+                        items.add(GlassModel.MenuItem.header(entry.label));
+                        items.addAll(entry.menu);
+                        items.add(null);
+                    } else if (entry != null) {
+                        items.add(new GlassModel.MenuItem(entry.label, entry.icon, null, entry.onSelect));
+                    }
+                }
+                out.add(pullDown(new GlassModel.Action("More", "ellipsis", false, null), items));
+                return out;
             }
             if (!edit || !hasEdit) {
                 for (GlassSource.MenuEntry entry : src.menu()) {
@@ -583,9 +601,10 @@ public final class CodexGlass {
                 // backdrop (a second fade over just the bar) instead of only the soft fade.
                 EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", fade)),
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
-                GlassNavBar(P.of("key", navKey(t), "title", barTitle, "titleVisible", fade,
+                GlassNavBar(P.of("key", navKey(t), "title", barTitle,
+                        "titleVisible", fade && navTitleShows(barTitle, trailingWidth(hasEdit, edit, pushed, src.menu()), pushed, t.W),
                         "trailing", trailing, "onBack", pushed ? back : null)
-                        .with(navTitleInsets(barTitle, trailingWidth(hasEdit, edit, src.menu()), pushed, t.W))),
+                        .with(navTitleInsets(barTitle, trailingWidth(hasEdit, edit, pushed, src.menu()), pushed, t.W))),
                 kitTabs.size() >= 2 ? GlassTabBar(P.of(
                         "key", tabKey.toString(),
                         "tabs", kitTabs,
@@ -1175,7 +1194,10 @@ public final class CodexGlass {
 
     /** About how wide a nav bar button is, in dp: a 44dp icon button, or a label with its padding. */
     /** About how wide the dashboard bar's buttons are: Edit (or Done's ✓) and the menu's buttons. */
-    static double trailingWidth(boolean hasEdit, boolean edit, List<GlassSource.MenuEntry> menu) {
+    static double trailingWidth(boolean hasEdit, boolean edit, boolean pushed, List<GlassSource.MenuEntry> menu) {
+        if (pushed && !(edit && hasEdit)) {
+            return buttonWidth(null);
+        }
         double w = hasEdit ? buttonWidth(edit ? null : "Edit") : 0;
         if (!(edit && hasEdit)) {
             for (GlassSource.MenuEntry entry : menu) {
@@ -1187,18 +1209,42 @@ public final class CodexGlass {
         return w;
     }
 
+    static final double TITLE_SIZE = 17;
+    static final double TITLE_MIN_SIZE = 14;
+
     /**
-     * Where the bar's small title may draw, as UINavigationBar lays it out: centred on the bar while
-     * it fits between the buttons on both sides, otherwise in the space left between Back and the
-     * buttons on the right, ending with … when even that is too narrow. It never runs under the glass.
+     * Where the bar's small title draws and how large: centred on the bar while it fits between the
+     * buttons on both sides, otherwise in the space left between Back and the buttons on the right,
+     * set smaller (down to 14 pt) when that space is a little short. It is never cut off with …:
+     * a title too long even at 14 pt is left out (see navTitleShows), and the large title names the page.
      */
     static P navTitleInsets(String title, double trailingWidth, boolean back, double width) {
         double lead = back ? 52 : 0;
         double side = Math.max(lead, trailingWidth);
         if (navTitleFits(title, trailingWidth, back, width)) {
-            return P.of("titleL", Math.max(side, 8), "titleR", Math.max(side, 8));
+            return P.of("titleL", Math.max(side, 8), "titleR", Math.max(side, 8), "titleSize", TITLE_SIZE);
         }
-        return P.of("titleL", lead + 8, "titleR", trailingWidth);
+        return P.of("titleL", lead + 8, "titleR", trailingWidth,
+                "titleSize", navTitleSize(title, trailingWidth, back, width));
+    }
+
+    /** The largest size from 17 down to 14 pt, in half points, at which the title fits beside the buttons. */
+    static double navTitleSize(String title, double trailingWidth, boolean back, double width) {
+        double room = width - 32 - (back ? 52 : 0) - 8 - trailingWidth - 8;
+        double need = title == null ? 0 : title.length() * 9.5;
+        if (need <= room) {
+            return TITLE_SIZE;
+        }
+        return Math.max(TITLE_MIN_SIZE, Math.floor(TITLE_SIZE * room / need * 2) / 2);
+    }
+
+    /** Whether the small title fits whole at some size; a title that would be cut off is not shown. */
+    static boolean navTitleShows(String title, double trailingWidth, boolean back, double width) {
+        if (title == null || title.isEmpty()) {
+            return true;
+        }
+        double room = width - 32 - (back ? 52 : 0) - 8 - trailingWidth - 8;
+        return title.length() * 9.5 * TITLE_MIN_SIZE / TITLE_SIZE <= room;
     }
 
     static double buttonWidth(String label) {

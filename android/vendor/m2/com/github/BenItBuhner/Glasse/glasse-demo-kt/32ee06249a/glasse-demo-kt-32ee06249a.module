@@ -3,7 +3,7 @@
   "component": {
     "group": "com.github.BenItBuhner.Glasse",
     "module": "glasse-demo-kt",
-    "version": "bfe609ae19",
+    "version": "32ee06249a",
     "attributes": {
       "org.gradle.status": "release"
     }
@@ -30,14 +30,14 @@
           "group": "com.github.BenItBuhner.Glasse",
           "module": "glasskit",
           "version": {
-            "requires": "bfe609ae19"
+            "requires": "32ee06249a"
           }
         },
         {
           "group": "com.github.BenItBuhner.Glasse",
           "module": "glasse-assets",
           "version": {
-            "requires": "bfe609ae19"
+            "requires": "32ee06249a"
           }
         },
         {
@@ -50,8 +50,8 @@
       ],
       "files": [
         {
-          "name": "glasse-demo-kt-bfe609ae19.jar",
-          "url": "glasse-demo-kt-bfe609ae19.jar",
+          "name": "glasse-demo-kt-32ee06249a.jar",
+          "url": "glasse-demo-kt-32ee06249a.jar",
           "size": 171919,
           "sha512": "89eaa36e3578c2c73ef41ecd41884e74e27eb6a72e002c353047d6da4c70cc1101c668122003665646a51da6022545141edb0f548613084752eb5ae32fe7ab20",
           "sha256": "7ac85d0666a6766faf38e2e8647cf67bf62537be8690e7261f630da2a70f21b9",
@@ -76,14 +76,14 @@
           "group": "com.github.BenItBuhner.Glasse",
           "module": "glasskit",
           "version": {
-            "requires": "bfe609ae19"
+            "requires": "32ee06249a"
           }
         },
         {
           "group": "com.github.BenItBuhner.Glasse",
           "module": "glasse-assets",
           "version": {
-            "requires": "bfe609ae19"
+            "requires": "32ee06249a"
           }
         },
         {
@@ -96,8 +96,8 @@
       ],
       "files": [
         {
-          "name": "glasse-demo-kt-bfe609ae19.jar",
-          "url": "glasse-demo-kt-bfe609ae19.jar",
+          "name": "glasse-demo-kt-32ee06249a.jar",
+          "url": "glasse-demo-kt-32ee06249a.jar",
           "size": 171919,
           "sha512": "89eaa36e3578c2c73ef41ecd41884e74e27eb6a72e002c353047d6da4c70cc1101c668122003665646a51da6022545141edb0f548613084752eb5ae32fe7ab20",
           "sha256": "7ac85d0666a6766faf38e2e8647cf67bf62537be8690e7261f630da2a70f21b9",
