@@ -76,10 +76,10 @@ public class AppMappingsTests
             Assert.Equal(UsageProvider.Codex, TrayShows(path, "SomeHost", null, "Anthropic, PBC"));
             Assert.DoesNotContain(AppMappings.Resolve(new SettingsStore(path).Current), r => r.App == "Claude");
 
-            // Renaming a row: "Grok Build" becomes "Grok Build Nightly", still on Grok Build.
-            Change(path, s => AppMappings.Set(s, "Grok Build Nightly", GrokBuild, replacing: "Grok Build"));
-            Assert.Equal(GrokBuild, TrayShows(path, "Grok Build Nightly"));
-            Assert.Equal(UsageProvider.Codex, TrayShows(path, "Grok Build"));
+            // Renaming a row: "Cursor" becomes "Cursor Nightly", still on Grok Build.
+            Change(path, s => AppMappings.Set(s, "Cursor Nightly", GrokBuild, replacing: "Cursor"));
+            Assert.Equal(GrokBuild, TrayShows(path, "Cursor Nightly"));
+            Assert.Equal(UsageProvider.Codex, TrayShows(path, "Cursor"));
 
             // Restore defaults brings every built-in app back and drops the rest.
             Change(path, AppMappings.RestoreDefaults);

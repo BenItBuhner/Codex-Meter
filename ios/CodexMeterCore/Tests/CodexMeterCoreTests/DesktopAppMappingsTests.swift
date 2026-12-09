@@ -51,9 +51,9 @@ final class DesktopAppMappingsTests: XCTestCase {
         XCTAssertNil(shows(list, "Claude"))
         XCTAssertFalse(list.rules.contains { $0.app == "Claude" })
 
-        list.set("Grok Build Nightly", to: .grokBuild, replacing: "Grok Build")
-        XCTAssertEqual(shows(list, "Grok Build Nightly"), .grokBuild)
-        XCTAssertNil(shows(list, "Grok Build"))
+        list.set("Cursor Nightly", to: .grokBuild, replacing: "Cursor")
+        XCTAssertEqual(shows(list, "Cursor Nightly"), .grokBuild)
+        XCTAssertNil(shows(list, "Cursor"))
 
         list.restoreDefaults()
         XCTAssertFalse(list.isCustomized)
