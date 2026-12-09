@@ -10,10 +10,6 @@ on:
       - 'android/tests/fixtures/**'
       - '.github/workflows/windows-ci.yml'
   push:
-    branches: ['claude/**']
-    paths:
-      - 'windows/**'
-      - '.github/workflows/windows-ci.yml'
     # Release tags build the app and attach it to the GitHub release (path filters don't apply to tags).
     tags: ['v*']
   workflow_dispatch:

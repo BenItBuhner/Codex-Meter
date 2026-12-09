@@ -1,13 +1,6 @@
 name: v3 polish gallery
 
 on:
-  pull_request:
-    branches: [main, alpha]
-    paths:
-      - 'android/ci/record-v3-gallery.sh'
-      - '.github/workflows/v3-gallery.yml'
-      - 'android/app/src/**'
-      - 'android/glass/src/**'
   workflow_dispatch:
 
 permissions:
