@@ -7,7 +7,7 @@ import java.util.Map;
 import org.junit.Test;
 
 /**
- * Frames of a provider tab's buttons with an account switcher: Edit → Done → Edit on the Cursor tab,
+ * Frames of a provider tab's buttons with an account switcher: Edit → Done → Edit on the Grok Build tab,
  * then Settings open and closed, in the Duo column ({@code -Dcap.duo=always}) or the top bar
  * ({@code -Dcap.duo=off}). Only with {@code -Dcap.grp=<dir>}.
  */

@@ -879,7 +879,7 @@ final class GlassScreens {
             }
             List<String> ordered = DashboardSections.resolveOrder(
                     ProviderPreferences.getDashboardOrder(c, provider), sections);
-            boolean cursor = provider == UsageProvider.CURSOR;
+            boolean cursor = provider == UsageProvider.GROK_BUILD;
             for (String key : ordered) {
                 if (DashboardSections.FIVE_HOUR.equals(key)) {
                     add(items, key, "5-hour limit", "Rolling 5-hour " + provider.displayName + " window");

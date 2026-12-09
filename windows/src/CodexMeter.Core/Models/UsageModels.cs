@@ -33,7 +33,7 @@ public sealed record UsageWindow
         new(UsedPercent, WindowSeconds, ResetAfterSeconds, EffectiveResetDate(fetchedAt));
 }
 
-/// <summary>An extra metered limit: a model-only allocation, a Cursor pool, extra usage, ...</summary>
+/// <summary>An extra metered limit: a model-only allocation, a Grok Build pool, extra usage, ...</summary>
 public sealed record UsageLimit
 {
     [JsonConstructor]
@@ -191,7 +191,7 @@ public sealed record UsageSnapshot
 
     /// <summary>
     /// Included usage per plan cycle, in dollars at API prices, when the provider reports it
-    /// (Cursor's <c>planUsage.limit</c>). The Estimated value card uses it instead of a researched figure.
+    /// (Grok Build's <c>planUsage.limit</c>). The Estimated value card uses it instead of a researched figure.
     /// </summary>
     public double? IncludedValueUsd { get; init; }
 

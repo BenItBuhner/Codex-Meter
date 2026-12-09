@@ -42,7 +42,7 @@ final class ProviderEventsTests: XCTestCase {
         XCTAssertEqual(event.title, "Surprise Claude Code refill")
         XCTAssertEqual(event.detail, "Your weekly limit jumped back to 100% before its scheduled reset.")
         XCTAssertEqual(event.line, "Weekly refilled early")
-        XCTAssertNil(ProviderEvents.surpriseRefill(.cursor, labels: [], at: now), "nothing refilled, nothing said")
+        XCTAssertNil(ProviderEvents.surpriseRefill(.grokBuild, labels: [], at: now), "nothing refilled, nothing said")
     }
 
     func testOrdinaryResetUnknownResetAndFirstRefreshAreNot() {
@@ -221,7 +221,7 @@ final class ProviderEventsTests: XCTestCase {
 
     func testAUseFoundLaterFoldsInTheEarlierSurprise() throws {
         let surprise = try XCTUnwrap(ProviderEvents.surpriseRefill(.claudeCode, labels: ["Fable only"], at: now - 30 * 60))
-        let other = try XCTUnwrap(ProviderEvents.surpriseRefill(.cursor, labels: ["Monthly"], at: now - 40 * 60))
+        let other = try XCTUnwrap(ProviderEvents.surpriseRefill(.grokBuild, labels: ["Monthly"], at: now - 40 * 60))
         let uses = [ProviderEvents.Use(title: "Fable reset", scope: "Fable", fiveHour: false, weekly: false,
                                        clearsLabel: "Fable limit", at: now)]
         let use = ProviderEvents.resetUsed(.claudeCode, uses: uses, refilled: [], at: now)

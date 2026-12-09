@@ -74,7 +74,7 @@ public final class RefreshTrackerSelfTest {
         RefreshTracker.Run cursor = t.begin("cursor", 0);
         check(t.anyRunning(1), "the Priority tab spins while any provider refreshes");
         t.end(codex);
-        check(t.anyRunning(2), "still spinning while Cursor runs");
+        check(t.anyRunning(2), "still spinning while Grok Build runs");
         t.end(cursor);
         check(!t.anyRunning(3), "and stops once all are done");
         t.begin("claude_code", 0);

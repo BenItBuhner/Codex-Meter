@@ -41,7 +41,7 @@ public final class WidgetRefreshTest {
     @Test
     public void tapSchedulesARefreshOfEveryProviderTheWidgetShows() {
         ProviderPreferences.setWidgetProviders(app, WIDGET_ID,
-                Arrays.asList(UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR));
+                Arrays.asList(UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD));
 
         new WidgetRefreshReceiver().onReceive(app,
                 new Intent(app, WidgetRefreshReceiver.class)
@@ -50,14 +50,14 @@ public final class WidgetRefreshTest {
 
         JobInfo job = userRefreshJob();
         assertNotNull("the tap schedules a user refresh, not the five-minute-gated one", job);
-        assertEquals(Arrays.asList(UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR),
+        assertEquals(Arrays.asList(UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD),
                 RefreshScheduler.userRefreshTargets(job.getExtras()));
     }
 
     @Test
     public void widgetTapNeverReplacesAPendingLiveMonitorTap() {
         ProviderPreferences.setWidgetProviders(app, WIDGET_ID,
-                Collections.singletonList(UsageProvider.CURSOR));
+                Collections.singletonList(UsageProvider.GROK_BUILD));
         assertTrue(RefreshScheduler.scheduleUserRefresh(app, UsageProvider.CLAUDE_CODE));
         assertTrue(RefreshScheduler.scheduleWidgetRefresh(app,
                 ProviderPreferences.getWidgetProviders(app, WIDGET_ID)));
@@ -75,16 +75,16 @@ public final class WidgetRefreshTest {
     public void refreshFetchesReadingsYoungerThanFiveMinutes() {
         long minuteAgo = System.currentTimeMillis() - 60_000L;
         DemoMode.seed(app, UsageProvider.CLAUDE_CODE, minuteAgo);
-        DemoMode.seed(app, UsageProvider.CURSOR, minuteAgo);
+        DemoMode.seed(app, UsageProvider.GROK_BUILD, minuteAgo);
 
         // The background path leaves a one-minute-old reading alone, which is right for it.
         ClaudeUsageApi.refreshInBackgroundIfDue(app, true);
         assertEquals(minuteAgo, fetchedAt(UsageProvider.CLAUDE_CODE));
 
         UsageRefreshJobService.runUserRefresh(app,
-                Arrays.asList(UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR));
+                Arrays.asList(UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD));
         assertTrue(fetchedAt(UsageProvider.CLAUDE_CODE) > minuteAgo);
-        assertTrue(fetchedAt(UsageProvider.CURSOR) > minuteAgo);
+        assertTrue(fetchedAt(UsageProvider.GROK_BUILD) > minuteAgo);
     }
 
     @Test

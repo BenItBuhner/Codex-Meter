@@ -61,7 +61,7 @@ final class WatchSyncTests: XCTestCase {
         let usage = UsageSnapshot(planType: "pro", allowed: true, limitReached: false,
                                   fiveHour: window(10, 18_000, resetIn: 60), weekly: nil,
                                   fetchedAt: now)
-        let summary = WatchProviderSummary(id: "Cursor", name: " ", signedIn: false, usage: usage)
+        let summary = WatchProviderSummary(id: "Grok Build", name: " ", signedIn: false, usage: usage)
         XCTAssertEqual(summary.id, "cursor")
         XCTAssertEqual(summary.name, "cursor")
         XCTAssertTrue(summary.meters.isEmpty)
@@ -73,7 +73,7 @@ final class WatchSyncTests: XCTestCase {
         let payload = WatchSyncPayload(
             providers: [
                 WatchProviderSummary(id: "codex", name: "Codex", signedIn: false),
-                WatchProviderSummary(id: "cursor", name: "Cursor", signedIn: true),
+                WatchProviderSummary(id: "cursor", name: "Grok Build", signedIn: true),
                 WatchProviderSummary(id: "copilot", name: "Copilot", signedIn: true),
                 WatchProviderSummary(id: "cursor", name: "Duplicate", signedIn: true),
             ],

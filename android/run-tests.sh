@@ -99,8 +99,8 @@ javac -encoding UTF-8 -Xlint:all -Werror -cp "$JSON_JAR" -d "$OUT" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ClaudeUsageParser.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ClaudeSavedResets.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ClaudeResetAutoUse.java" \
-  "$ROOT/app/src/main/java/dev/bennett/codexmeter/CursorApi.java" \
-  "$ROOT/app/src/main/java/dev/bennett/codexmeter/CursorUsageParser.java" \
+  "$ROOT/app/src/main/java/dev/bennett/codexmeter/GrokBuildApi.java" \
+  "$ROOT/app/src/main/java/dev/bennett/codexmeter/GrokBuildUsageParser.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ProviderCatalog.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/OpenCodeFree.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/AppSessionRules.java" \

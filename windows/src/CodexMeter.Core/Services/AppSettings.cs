@@ -25,7 +25,7 @@ public sealed record AppSettings
     public bool ShowTrayIcon { get; init; } = true;
     /// <summary>Live usage: the provider the tray icon follows, or empty for automatic (first in the sidebar).</summary>
     public string LiveProvider { get; init; } = LiveUsage.AutomaticProvider;
-    /// <summary>Live usage: show the provider of the AI app in front (ChatGPT, Claude, Cursor, ...) while it's in front.</summary>
+    /// <summary>Live usage: show the provider of the AI app in front (ChatGPT, Claude, Grok Build, ...) while it's in front.</summary>
     public bool LiveFollowApps { get; init; } = true;
     /// <summary>"While using AI apps": apps the user added, or built-in ones they pointed at another service. See <see cref="AppMappings"/>.</summary>
     public List<AppMapping> LiveAppsAdded { get; init; } = [];
@@ -88,7 +88,7 @@ public sealed record AppSettings
     /// <summary>Show the Priority page first in the sidebar (Android: the Priority tab).</summary>
     public bool ShowPriority { get; init; } = true;
     /// <summary>
-    /// Service status: official status pages (OpenAI, Anthropic, Cursor, xAI) and public OpenRouter
+    /// Service status: official status pages (OpenAI, Anthropic, Grok Build, xAI) and public OpenRouter
     /// speed figures, shown on Priority and as a card on a provider's page when something is wrong.
     /// </summary>
     public bool ShowServiceStatus { get; init; } = true;

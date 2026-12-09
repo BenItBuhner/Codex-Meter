@@ -6,7 +6,7 @@ import android.os.SystemClock;
 /**
  * Usage refresh for every provider served by {@link ProviderClients}: load the stored
  * credential, renew it when it is about to expire, fetch, cache, and record history. Mirrors
- * {@link CursorUsageApi} so the dashboard, background job and widgets treat them the same.
+ * {@link GrokBuildUsageApi} so the dashboard, background job and widgets treat them the same.
  */
 public final class ProviderUsageApi {
     /** Opening a tab only re-fetches when the cached data is older than this. */
@@ -38,7 +38,7 @@ public final class ProviderUsageApi {
             try {
                 if (!SecureTokenStore.isSignedIn(context, provider)) continue;
                 UsageSnapshot cached = ProviderPreferences.loadSnapshot(context, provider);
-                if (!CursorApi.isRefreshDue(System.currentTimeMillis(),
+                if (!GrokBuildApi.isRefreshDue(System.currentTimeMillis(),
                         cached == null ? 0L : cached.fetchedAtMillis,
                         userRequested ? STALE_AFTER_MILLIS : BACKGROUND_INTERVAL_MILLIS)) {
                     continue;

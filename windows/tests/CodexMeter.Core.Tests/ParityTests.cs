@@ -34,10 +34,10 @@ public class PlanPricingTests
     }
 
     [Fact]
-    public void CursorUsesItsOwnIncludedUsage()
+    public void GrokBuildUsesItsOwnIncludedUsage()
     {
         var json = """{"billingCycleStart":"1762000000000","billingCycleEnd":"1762604800000","planUsage":{"limit":2000,"includedSpend":500}}""";
-        var snapshot = CursorUsageParser.Parse(json, "Pro", Now);
+        var snapshot = GrokBuildUsageParser.Parse(json, "Pro", Now);
         Assert.Equal(20, snapshot.IncludedValueUsd);
         var pricing = PlanPricing.ForProvider("cursor", snapshot)!;
         Assert.True(pricing.Reported);
@@ -139,10 +139,10 @@ public class PriorityAndModelsTests
         var cursor = new UsageSnapshot("Pro", true, false, null, null,
             new UsageWindow(40, 2592000, 0, Now.AddDays(2)), null, null, null, null, Now); // renews in 2 days
         var credits = new ResetCreditsSnapshot(1, [new RateLimitResetCredit("c1", "full", "available", Now.AddDays(-20), Now.AddDays(1))], Now);
-        var report = PriorityReport.Build([(UsageProvider.Codex, codex, credits), (UsageProvider.Cursor, cursor, null)], [], Now);
+        var report = PriorityReport.Build([(UsageProvider.Codex, codex, credits), (UsageProvider.GrokBuild, cursor, null)], [], Now);
         Assert.Equal("Codex 5-hour", Assert.Single(report.Watch).Title);
         Assert.Equal("Codex weekly", Assert.Single(report.UsedUp).Title);
-        Assert.Equal(["Cursor monthly renews", "Codex reset credit expires"], report.ComingUp.Select(i => i.Title).OrderBy(t => t.StartsWith("Codex")));
+        Assert.Equal(["Grok Build monthly renews", "Codex reset credit expires"], report.ComingUp.Select(i => i.Title).OrderBy(t => t.StartsWith("Codex")));
         Assert.Equal("1 limit needs watching.", report.Headline);
         Assert.True(PriorityReport.Build([], [], Now).IsEmpty);
     }
@@ -166,10 +166,10 @@ public class PriorityAndModelsTests
         // A partial response changes nothing.
         Assert.Same(state, ModelDiscovery.Observe(state, [("x/y", "y", Now)], Now.AddHours(36)).State);
 
-        var items = ModelDiscovery.Items(state, [UsageProvider.ClaudeCode, UsageProvider.Cursor], Now.AddHours(25));
+        var items = ModelDiscovery.Items(state, [UsageProvider.ClaudeCode, UsageProvider.GrokBuild], Now.AddHours(25));
         var item = Assert.Single(items);
         Assert.Equal("Anthropic model, for your Claude Code", item.Detail);
-        Assert.StartsWith("Shown for Claude Code. Tools that offer many makers' models, like Cursor or Copilot, add none.", ModelDiscovery.Note(items));
-        Assert.Empty(ModelDiscovery.Items(state, [UsageProvider.Cursor, UsageProvider.Copilot], Now.AddHours(25)));
+        Assert.StartsWith("Shown for Claude Code. Tools that offer many makers' models, like Grok Build or Copilot, add none.", ModelDiscovery.Note(items));
+        Assert.Empty(ModelDiscovery.Items(state, [UsageProvider.GrokBuild, UsageProvider.Copilot], Now.AddHours(25)));
     }
 }

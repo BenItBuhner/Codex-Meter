@@ -1,15 +1,15 @@
 import CryptoKit
 import Foundation
 
-/// Endpoints and request shapes the Cursor editor and CLI use for sign-in and the usage meter.
-/// Cursor does not document them publicly; they match open-source trackers (CodexBar,
+/// Endpoints and request shapes the Grok Build editor and CLI use for sign-in and the usage meter.
+/// Grok Build does not document them publicly; they match open-source trackers (CodexBar,
 /// quotabar, cpa-cursor-plugin) and the editor's own bundle, so everything that touches them
-/// is defensive. Mirrors Android's `CursorApi`.
+/// is defensive. Mirrors Android's `GrokBuildApi`.
 ///
 /// Sign-in needs no redirect URI: the browser opens `loginDeepControl` with a PKCE challenge
-/// and a random id, and the app polls `auth/poll` with the verifier until Cursor hands back
+/// and a random id, and the app polls `auth/poll` with the verifier until Grok Build hands back
 /// tokens.
-public enum CursorAPI {
+public enum GrokBuildAPI {
     public static let loginEndpoint = "https://cursor.com/loginDeepControl"
     public static let pollEndpoint = "https://api2.cursor.sh/auth/poll"
     public static let tokenURL = URL(string: "https://api2.cursor.sh/oauth/token")!
@@ -19,7 +19,7 @@ public enum CursorAPI {
     public static let profileURL = URL(string: "https://api2.cursor.sh/auth/full_stripe_profile")!
     /// Returns `{"email": …}` for the signed-in account; the profile above has no email.
     public static let emailURL = URL(string: "https://api2.cursor.sh/aiserver.v1.AuthService/GetEmail")!
-    /// Cursor's production auth client id, used by the editor for token refresh.
+    /// Grok Build's production auth client id, used by the editor for token refresh.
     public static let clientID = "KbZUR41cY7W6zRSdpSUJ7I7mLYBKOCmB"
 
     /// The editor polls every 500 ms; a phone does fine with one poll per second.
@@ -38,7 +38,7 @@ public enum CursorAPI {
         ]
     }
 
-    /// Cursor answers some rejected sessions with HTTP 200 and an error body, so auth failures
+    /// Grok Build answers some rejected sessions with HTTP 200 and an error body, so auth failures
     /// are recognized by body as well as by status.
     public static func isUnauthenticated(statusCode: Int, body: Data) -> Bool {
         if statusCode == 401 { return true }
@@ -66,7 +66,7 @@ public enum CursorAPI {
         return Date(timeIntervalSince1970: exp)
     }
 
-    /// Email claim when Cursor includes one in the access token.
+    /// Email claim when Grok Build includes one in the access token.
     public static func email(in jwt: String) -> String {
         let email = JSONSupport.string(claims(jwt)?["email"])
         return email.contains("@") ? email : ""
@@ -84,8 +84,8 @@ public enum CursorAPI {
     }
 }
 
-/// One browser sign-in attempt: the PKCE pair plus the id Cursor uses to match the poll.
-public struct CursorLoginRequest: Sendable, Equatable {
+/// One browser sign-in attempt: the PKCE pair plus the id Grok Build uses to match the poll.
+public struct GrokBuildLoginRequest: Sendable, Equatable {
     public let verifier: String
     public let challenge: String
     public let uuid: String
@@ -113,11 +113,11 @@ public struct CursorLoginRequest: Sendable, Equatable {
     }
 
     public var loginURL: URL {
-        URL(string: "\(CursorAPI.loginEndpoint)?challenge=\(challenge)&uuid=\(uuid)&mode=login")!
+        URL(string: "\(GrokBuildAPI.loginEndpoint)?challenge=\(challenge)&uuid=\(uuid)&mode=login")!
     }
 
     public var pollURL: URL {
-        URL(string: "\(CursorAPI.pollEndpoint)?uuid=\(uuid)&verifier=\(verifier)")!
+        URL(string: "\(GrokBuildAPI.pollEndpoint)?uuid=\(uuid)&verifier=\(verifier)")!
     }
 
     static func base64URL(_ data: Data) -> String {
@@ -129,7 +129,7 @@ public struct CursorLoginRequest: Sendable, Equatable {
 }
 
 /// Tokens from a finished poll (`accessToken`) or a refresh (`access_token`).
-public struct CursorTokenResponse: Sendable, Equatable {
+public struct GrokBuildTokenResponse: Sendable, Equatable {
     public let accessToken: String
     public let refreshToken: String
     public let authID: String

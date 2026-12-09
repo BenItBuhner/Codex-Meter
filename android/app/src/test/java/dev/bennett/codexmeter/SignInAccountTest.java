@@ -48,21 +48,21 @@ public final class SignInAccountTest {
 
     @Test
     public void anotherAccountForgetsTheOldNumbersEmailAndHistory() {
-        seed(UsageProvider.CURSOR);
-        ProviderPreferences.clearProvider(app, UsageProvider.CURSOR);
-        assertNull(ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR));
-        assertEquals("", ProviderPreferences.getEmail(app, UsageProvider.CURSOR));
-        assertTrue(ProviderPreferences.loadUsageHistory(app, UsageProvider.CURSOR,
+        seed(UsageProvider.GROK_BUILD);
+        ProviderPreferences.clearProvider(app, UsageProvider.GROK_BUILD);
+        assertNull(ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD));
+        assertEquals("", ProviderPreferences.getEmail(app, UsageProvider.GROK_BUILD));
+        assertTrue(ProviderPreferences.loadUsageHistory(app, UsageProvider.GROK_BUILD,
                 UsageHistory.MONTHLY).samples.isEmpty());
     }
 
     @Test
     public void anUnknownAccountForgetsTheReadingButKeepsHistory() {
-        seed(UsageProvider.CURSOR);
-        ProviderPreferences.clearReading(app, UsageProvider.CURSOR);
-        assertNull(ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR));
-        assertEquals("", ProviderPreferences.getEmail(app, UsageProvider.CURSOR));
-        assertFalse(ProviderPreferences.loadUsageHistory(app, UsageProvider.CURSOR,
+        seed(UsageProvider.GROK_BUILD);
+        ProviderPreferences.clearReading(app, UsageProvider.GROK_BUILD);
+        assertNull(ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD));
+        assertEquals("", ProviderPreferences.getEmail(app, UsageProvider.GROK_BUILD));
+        assertFalse(ProviderPreferences.loadUsageHistory(app, UsageProvider.GROK_BUILD,
                 UsageHistory.MONTHLY).samples.isEmpty());
     }
 
@@ -118,20 +118,20 @@ public final class SignInAccountTest {
 
     /** The same path for another provider, end to end rather than one clear at a time. */
     @Test
-    public void anotherCursorAccountThroughTheSignInPathForgetsHistory() {
-        seed(UsageProvider.CURSOR);
-        SecureTokenStore.forgetPreviousAccount(app, UsageProvider.CURSOR,
+    public void anotherGrokBuildAccountThroughTheSignInPathForgetsHistory() {
+        seed(UsageProvider.GROK_BUILD);
+        SecureTokenStore.forgetPreviousAccount(app, UsageProvider.GROK_BUILD,
                 tokens("", "old@example.com"), tokens("", "new@example.com"));
-        assertNull(ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR));
-        assertTrue(ProviderPreferences.loadUsageHistory(app, UsageProvider.CURSOR,
+        assertNull(ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD));
+        assertTrue(ProviderPreferences.loadUsageHistory(app, UsageProvider.GROK_BUILD,
                 UsageHistory.MONTHLY).samples.isEmpty());
     }
 
     private void seed(UsageProvider provider) {
         DemoMode.seed(app, provider, System.currentTimeMillis());
         ProviderPreferences.setEmail(app, provider, "old@example.com");
-        // The demo seeds Cursor's monthly meter and Codex's 5-hour and weekly ones.
-        String kind = provider == UsageProvider.CURSOR ? UsageHistory.MONTHLY
+        // The demo seeds Grok Build's monthly meter and Codex's 5-hour and weekly ones.
+        String kind = provider == UsageProvider.GROK_BUILD ? UsageHistory.MONTHLY
                 : UsageHistory.FIVE_HOUR;
         assertFalse(ProviderPreferences.loadUsageHistory(app, provider, kind).samples.isEmpty());
     }

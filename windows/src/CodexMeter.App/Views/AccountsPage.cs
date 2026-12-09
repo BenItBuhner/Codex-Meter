@@ -178,7 +178,7 @@ public sealed class AccountsPage : PageBase
         }
         if (connected.Children.Count == 0)
         {
-            var empty = Cards.Text("No accounts yet. Choose Add account to connect Codex, Claude Code, Cursor, Copilot and more.", "SecondaryTextStyle");
+            var empty = Cards.Text("No accounts yet. Choose Add account to connect Codex, Claude Code, Grok Build, Copilot and more.", "SecondaryTextStyle");
             empty.Margin = new Thickness(1, 0, 0, 0);
             connected.Children.Add(empty);
         }

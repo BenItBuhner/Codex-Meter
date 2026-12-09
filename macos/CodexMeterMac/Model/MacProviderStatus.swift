@@ -103,16 +103,16 @@ extension AppModel {
                 snapshot: claude.phase == .signedOut ? nil : claude.usage
             )
         }
-        if provider == .cursor {
+        if provider == .grokBuild {
             return MacProviderStatus(
                 provider: provider,
-                isSignedIn: cursor.phase == .live,
-                isDemo: cursor.phase == .demo,
-                isRefreshing: cursor.isRefreshing,
-                plan: cursor.accountPlan,
-                email: cursor.accountEmail,
-                error: cursor.visibleError,
-                snapshot: cursor.phase == .signedOut ? nil : cursor.usage
+                isSignedIn: grokBuild.phase == .live,
+                isDemo: grokBuild.phase == .demo,
+                isRefreshing: grokBuild.isRefreshing,
+                plan: grokBuild.accountPlan,
+                email: grokBuild.accountEmail,
+                error: grokBuild.visibleError,
+                snapshot: grokBuild.phase == .signedOut ? nil : grokBuild.usage
             )
         }
         if let added = addedProviders[provider] {
@@ -158,8 +158,8 @@ extension AppModel {
             await refresh()
         } else if provider == .claudeCode {
             await claude.refresh()
-        } else if provider == .cursor {
-            await cursor.refresh()
+        } else if provider == .grokBuild {
+            await grokBuild.refresh()
         } else if let added = addedProviders[provider] {
             await added.refresh()
         }
@@ -179,8 +179,8 @@ extension AppModel {
         for provider in enabledProviders {
             if provider == .claudeCode {
                 await claude.tabOpened()
-            } else if provider == .cursor {
-                await cursor.tabOpened()
+            } else if provider == .grokBuild {
+                await grokBuild.tabOpened()
             } else if let added = addedProviders[provider] {
                 await added.tabOpened()
             }
@@ -194,8 +194,8 @@ extension AppModel {
             isShowingSignIn = true
         } else if provider == .claudeCode {
             claude.isShowingSignIn = true
-        } else if provider == .cursor {
-            cursor.isShowingSignIn = true
+        } else if provider == .grokBuild {
+            grokBuild.isShowingSignIn = true
         }
     }
 

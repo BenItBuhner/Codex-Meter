@@ -11,7 +11,7 @@ extension AppModel {
         switch provider {
         case .codex: mode == .signedOut ? nil : usage
         case .claudeCode: claude.phase == .signedOut ? nil : claude.usage
-        case .cursor: cursor.phase == .signedOut ? nil : cursor.usage
+        case .grokBuild: grokBuild.phase == .signedOut ? nil : grokBuild.usage
         default: addedProviders[provider].flatMap { $0.phase == .signedOut ? nil : $0.usage }
         }
     }
@@ -119,8 +119,8 @@ extension AppModel {
 
     /// Sample Recent activity for demo mode and the screenshot gallery.
     static func demoEvents(now: Date) -> [ProviderEvents.Event] {
-        [ProviderEvents.Event(kind: ProviderEvents.surpriseRefillKind, provider: UsageProvider.cursor.rawValue, line: "Monthly refilled early",
-                              title: "Cursor: Monthly refilled early",
+        [ProviderEvents.Event(kind: ProviderEvents.surpriseRefillKind, provider: UsageProvider.grokBuild.rawValue, line: "Monthly refilled early",
+                              title: "Grok Build: Monthly refilled early",
                               detail: "Your monthly limit is full again before its reset.",
                               at: now.addingTimeInterval(-32 * 60)),
          ProviderEvents.Event(kind: ProviderEvents.newResetsKind, provider: UsageProvider.claudeCode.rawValue,

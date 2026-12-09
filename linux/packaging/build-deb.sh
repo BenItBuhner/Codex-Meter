@@ -33,9 +33,9 @@ Recommends: gnome-keyring | kwalletmanager | keepassxc
 Section: utils
 Priority: optional
 Homepage: https://github.com/BenItBuhner/Codex-Meter
-Description: See your Codex, Claude Code and Cursor usage limits
+Description: See your Codex, Claude Code and Grok Build usage limits
  Codex Meter shows the usage limits of your coding agents: Codex 5-hour and
- weekly windows and banked resets, Claude Code limits, and Cursor usage.
+ weekly windows and banked resets, Claude Code limits, and Grok Build usage.
  Unofficial; not affiliated with OpenAI, Anthropic or Anysphere.
 CONTROL
 find "$ROOT" -type d -exec chmod 755 {} +

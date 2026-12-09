@@ -53,7 +53,7 @@ public struct CatalogModel: Sendable, Equatable {
 /// `ModelDiscovery`, limited to OpenRouter's public catalog (no key). A model shows only when an
 /// explicit allowlist ties its maker to a provider the user is signed in to (Codex to OpenAI,
 /// Claude Code to Anthropic, ...), and each row says which one. Tools that offer many makers'
-/// models, like Cursor or Copilot, add none. The first complete catalog is a silent baseline, a
+/// models, like Grok Build or Copilot, add none. The first complete catalog is a silent baseline, a
 /// model must appear in two complete responses, variants (":free", ":beta") and long-listed
 /// models are recorded but not announced, and a failed or partial fetch changes nothing.
 public enum ModelDiscovery {
@@ -194,7 +194,7 @@ public enum ModelDiscovery {
         }
         guard let last = names.last else { return cardNote }
         let shownFor = names.count == 1 ? last : names.dropLast().joined(separator: ", ") + " and " + last
-        return "Shown for \(shownFor). Tools that offer many makers' models, like Cursor or Copilot, add none. " + cardNote
+        return "Shown for \(shownFor). Tools that offer many makers' models, like Grok Build or Copilot, add none. " + cardNote
     }
 
     /// The notification text for newly confirmed models: (title, body, identifier).

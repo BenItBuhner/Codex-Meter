@@ -25,12 +25,12 @@ final class MacLiveUsageTests: XCTestCase {
     }
 
     func testTheAppInFrontWinsThenTheChosenProviderThenTheFirst() {
-        let candidates: [UsageProvider] = [.codex, .claudeCode, .cursor]
-        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .cursor, frontApp: .claudeCode, candidates: candidates), .claudeCode)
-        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .cursor, frontApp: nil, candidates: candidates), .cursor)
+        let candidates: [UsageProvider] = [.codex, .claudeCode, .grokBuild]
+        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grokBuild, frontApp: .claudeCode, candidates: candidates), .claudeCode)
+        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grokBuild, frontApp: nil, candidates: candidates), .grokBuild)
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: nil, frontApp: nil, candidates: candidates), .codex)
         // An app or choice whose provider has no usage here falls through to the next rule.
-        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .cursor, frontApp: .grok, candidates: candidates), .cursor)
+        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grokBuild, frontApp: .grok, candidates: candidates), .grokBuild)
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grok, frontApp: nil, candidates: candidates), .codex)
         XCTAssertNil(MacLiveUsage.chooseProvider(chosen: .codex, frontApp: .codex, candidates: []))
     }

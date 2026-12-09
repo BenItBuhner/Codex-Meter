@@ -14,12 +14,12 @@ import java.util.Locale;
  * and description in {@link ProviderCatalog}, and a {@link ProviderClient} registered in
  * {@link ProviderClients} that signs in and returns a {@link UsageSnapshot}. Everything else
  * (Add account picker, sign-in screen, dashboard cards, tabs, refresh, token storage) is shared.
- * Codex, Claude Code and Cursor predate that and keep their own clients.
+ * Codex, Claude Code and Grok Build predate that and keep their own clients.
  */
 public enum UsageProvider {
     CODEX("codex", "Codex", "ChatGPT", "OpenAI"),
     CLAUDE_CODE("claude_code", "Claude Code", "Claude", "Anthropic"),
-    CURSOR("cursor", "Cursor", "Cursor", "Cursor"),
+    GROK_BUILD("cursor", "Grok Build", "Grok Build", "Grok Build"),
     COPILOT("copilot", "Copilot", "GitHub", "GitHub"),
     KIMI("kimi", "Kimi Code", "Kimi", "Moonshot AI"),
     FACTORY("factory", "Factory", "Factory", "Factory"),
@@ -73,7 +73,7 @@ public enum UsageProvider {
     /** Usage cards this provider usually reports, listed in Edit dashboard before any data. */
     public List<String> usualDashboardSections() {
         List<String> sections = new ArrayList<>();
-        if (this == CURSOR) {
+        if (this == GROK_BUILD) {
             sections.add(DashboardSections.WEEKLY);
         } else if (this == CODEX || this == CLAUDE_CODE) {
             sections.add(DashboardSections.FIVE_HOUR);

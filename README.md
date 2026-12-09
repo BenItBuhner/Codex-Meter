@@ -1,7 +1,7 @@
 # Codex Meter
 
 Codex Meter is an unofficial open-source client for viewing your AI coding
-allowances: Codex, Claude Code, Cursor and 21 more providers. This repository is a **monorepo**:
+allowances: Codex, Claude Code, Grok Build and 21 more providers. This repository is a **monorepo**:
 
 | Path | Platform | Notes |
 |------|----------|--------|
@@ -9,8 +9,8 @@ allowances: Codex, Claude Code, Cursor and 21 more providers. This repository is
 | [`android/`](android/) | **Android** | Phone app + Wear companion: One UI 8.5, One UI 9, Liquid Glass and Material 3 Expressive designs, 24 providers, live usage inside AI apps, One UI dashboard, home widgets, Samsung lock/AOD, notifications, optional live usage monitor |
 | [`ios/`](ios/) | **iPhone / iPad** | Native SwiftUI + WidgetKit client for iPhone, iPad (sidebar and adaptive columns) and Apple Watch, with the same providers as Android |
 | [`macos/`](macos/) | **Mac** | Native SwiftUI app: menu bar meter, sidebar window with the shared dashboards, Settings window, and desktop widgets. Reuses the iOS sources |
-| [`windows/`](windows/) | **Windows** | Native WinUI 3 app: Mica, per-provider dashboards (Codex, Claude Code, Cursor), accounts, settings, notification-area icon and toasts |
-| [`linux/`](linux/) | **Linux** | Native GTK 4 + libadwaita app: adaptive layout, per-provider dashboards (Codex, Claude Code, Cursor), accounts, settings, tray icon, keyring storage; `.deb` and AppImage for x86-64 and ARM64 |
+| [`windows/`](windows/) | **Windows** | Native WinUI 3 app: Mica, per-provider dashboards (Codex, Claude Code, Grok Build), accounts, settings, notification-area icon and toasts |
+| [`linux/`](linux/) | **Linux** | Native GTK 4 + libadwaita app: adaptive layout, per-provider dashboards (Codex, Claude Code, Grok Build), accounts, settings, tray icon, keyring storage; `.deb` and AppImage for x86-64 and ARM64 |
 
 There is no shared backend. Each platform talks to ChatGPT/Codex endpoints
 directly and stores credentials only on-device.
@@ -35,7 +35,7 @@ Users can choose silent, notification-sound, or alarm-sound alerts for the five-
 
 ### Provider switcher (alpha)
 
-One UI bottom tabs (the stock `BottomTabLayout` from oneui-design) under the dashboard switch between usage providers. **Codex** is the default and is unchanged. **Claude Code** signs in with your Claude account (the same OAuth flow and loopback callback the Claude Code CLI uses) and shows exactly the limits Claude Code reports in `/usage`: normally the 5-hour and weekly limits, plus a model-only weekly allocation (such as Fable) when your account has one, and extra usage when it is enabled. Claude keeps its own usage history and burn-rate estimates, and any home-screen widget can show it (widget settings → Provider). Because Anthropic's usage route rate-limits polling, Claude refreshes when you open its tab (if older than 5 minutes), pull to refresh, or tap a Claude widget's refresh, and in the background at most every 30 minutes, backing off for an hour after a 429. Now Bar, Wear, lock-screen widgets, and reset alerts remain Codex-only. **Cursor** signs in through the browser login the Cursor editor uses and shows included usage for the billing cycle, plus the Auto + Composer and API model pools and on-demand spend when Cursor reports them; it refreshes when you open its tab and in the background at most every 15 minutes. First-run setup asks which providers you use and signs you in to each; upgrades start with Codex only. **Settings → Providers** lists every connected provider with its account: switch one off to hide its tab, drag them into your preferred tab order (with one on, the tabs are hidden), tap one to sign in or out, and add more with Add account. Each tab uses the service's own mark: most come from [Simple Icons](https://simpleicons.org) (CC0) or [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT), and Augment, Factory, Synthetic and Codebuff are redrawn from their official site icons. The marks are their owners' trademarks. New providers plug in through `UsageProvider` and a tab in `res/menu/provider_tabs.xml`.
+One UI bottom tabs (the stock `BottomTabLayout` from oneui-design) under the dashboard switch between usage providers. **Codex** is the default and is unchanged. **Claude Code** signs in with your Claude account (the same OAuth flow and loopback callback the Claude Code CLI uses) and shows exactly the limits Claude Code reports in `/usage`: normally the 5-hour and weekly limits, plus a model-only weekly allocation (such as Fable) when your account has one, and extra usage when it is enabled. Claude keeps its own usage history and burn-rate estimates, and any home-screen widget can show it (widget settings → Provider). Because Anthropic's usage route rate-limits polling, Claude refreshes when you open its tab (if older than 5 minutes), pull to refresh, or tap a Claude widget's refresh, and in the background at most every 30 minutes, backing off for an hour after a 429. Now Bar, Wear, lock-screen widgets, and reset alerts remain Codex-only. **Grok Build** signs in through the browser login the Grok Build editor uses and shows included usage for the billing cycle, plus the Auto + Composer and API model pools and on-demand spend when Grok Build reports them; it refreshes when you open its tab and in the background at most every 15 minutes. First-run setup asks which providers you use and signs you in to each; upgrades start with Codex only. **Settings → Providers** lists every connected provider with its account: switch one off to hide its tab, drag them into your preferred tab order (with one on, the tabs are hidden), tap one to sign in or out, and add more with Add account. Each tab uses the service's own mark: most come from [Simple Icons](https://simpleicons.org) (CC0) or [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT), and Augment, Factory, Synthetic and Codebuff are redrawn from their official site icons. The marks are their owners' trademarks. New providers plug in through `UsageProvider` and a tab in `res/menu/provider_tabs.xml`.
 
 ### Widget surfaces
 
@@ -57,7 +57,7 @@ The app includes:
 - Android Keystore AES-GCM encryption for locally stored tokens.
 - Usage and reset-credit retrieval from the ChatGPT backend routes used by Codex.
 - Optional Claude Code sign-in (Claude OAuth + PKCE, loopback callback) and usage from `api.anthropic.com/api/oauth/usage`, the route Claude Code's `/usage` reads. Claude tokens use their own Keystore key and are removed independently on sign-out.
-- Optional Cursor sign-in (the editor's PKCE `loginDeepControl` + `auth/poll` flow, no callback server) and usage from `api2.cursor.sh` `DashboardService/GetCurrentPeriodUsage`. Cursor tokens use their own Keystore key and are removed independently on sign-out.
+- Optional Grok Build sign-in (the editor's PKCE `loginDeepControl` + `auth/poll` flow, no callback server) and usage from `api2.cursor.sh` `DashboardService/GetCurrentPeriodUsage`. Grok Build tokens use their own Keystore key and are removed independently on sign-out.
 - No analytics, advertisements, WebView, or application-level relay server.
 
 ## Compatibility

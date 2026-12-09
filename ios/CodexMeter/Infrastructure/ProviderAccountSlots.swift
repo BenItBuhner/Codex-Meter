@@ -71,7 +71,7 @@ public actor ProviderAccountSlots {
         switch provider {
         case .codex: "chatgpt-tokens"
         case .claudeCode: ClaudeCodeService.keychainAccount
-        case .cursor: CursorService.keychainAccount
+        case .grokBuild: GrokBuildService.keychainAccount
         default: ProviderUsageService.keychainAccount(for: provider)
         }
     }
@@ -80,7 +80,7 @@ public actor ProviderAccountSlots {
         switch provider {
         case .codex: [AppCacheStore.defaultFileName, UsageHistoryStore.defaultFileName]
         case .claudeCode: [AppCacheStore.claudeFileName]
-        case .cursor: [AppCacheStore.cursorFileName]
+        case .grokBuild: [AppCacheStore.grokBuildFileName]
         default: [ProviderUsageService.cacheFileName(for: provider)]
         }
     }

@@ -105,7 +105,7 @@ final class DashboardSectionsTests: XCTestCase {
         XCTAssertEqual(
             DashboardSections.providerSections(
                 snapshot: nil,
-                emptyDefaults: UsageProvider.cursor.usualDashboardSections
+                emptyDefaults: UsageProvider.grokBuild.usualDashboardSections
             ),
             [DashboardSections.weekly, DashboardSections.usageHistory]
         )
@@ -117,10 +117,10 @@ final class DashboardSectionsTests: XCTestCase {
             ),
             [DashboardSections.fiveHour, DashboardSections.weekly]
         )
-        XCTAssertFalse(UsageProvider.cursor.usualDashboardSections.contains(DashboardSections.fiveHour))
+        XCTAssertFalse(UsageProvider.grokBuild.usualDashboardSections.contains(DashboardSections.fiveHour))
 
         let window = UsageWindow(usedPercent: 10, windowSeconds: 604_800)
-        let pool = UsageLimit(id: "cursor_auto", name: "Cursor models", primary: window, secondary: nil)
+        let pool = UsageLimit(id: "cursor_auto", name: "Grok Build models", primary: window, secondary: nil)
         let spend = UsageLimit(id: "cursor_on_demand", name: "On-demand ($1 of $2)", primary: window, secondary: nil)
         let monthly = UsageSnapshot(
             planType: "Pro",

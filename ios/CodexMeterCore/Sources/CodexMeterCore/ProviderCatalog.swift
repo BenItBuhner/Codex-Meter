@@ -6,7 +6,7 @@ import Foundation
 public enum ProviderCatalog {
     /// How a provider's account gets connected on a phone.
     public enum SignIn: Sendable, Equatable {
-        /// Codex, Claude Code and Cursor: their own sign-in screens.
+        /// Codex, Claude Code and Grok Build: their own sign-in screens.
         case browser
         /// Browser sign-in that returns to a local port (Android only).
         case loopback
@@ -53,8 +53,8 @@ public enum ProviderCatalog {
               signInSummary: "ChatGPT sign-in", keyURL: "", acceptsAPIKey: false, inferred: false),
         Entry(provider: .claudeCode, signIn: .browser, meters: "5-hour and weekly limits",
               signInSummary: "Claude sign-in", keyURL: "", acceptsAPIKey: false, inferred: false),
-        Entry(provider: .cursor, signIn: .browser, meters: "Included usage and extra spend",
-              signInSummary: "Cursor sign-in", keyURL: "", acceptsAPIKey: false, inferred: false),
+        Entry(provider: .grokBuild, signIn: .browser, meters: "Included usage and extra spend",
+              signInSummary: "Grok Build sign-in (formerly Cursor)", keyURL: "", acceptsAPIKey: false, inferred: false),
         Entry(provider: .copilot, signIn: .deviceCode, meters: "Monthly premium requests and chat",
               signInSummary: "GitHub sign-in", keyURL: "", acceptsAPIKey: false, inferred: false),
         Entry(provider: .kimi, signIn: .deviceCode, meters: "5-hour and weekly limits",
@@ -148,10 +148,10 @@ public enum ProviderCatalog {
         #endif
     }
 
-    /// A dashboard meter's title. Cursor's weekly and monthly meters are its included usage,
+    /// A dashboard meter's title. Grok Build's weekly and monthly meters are its included usage,
     /// so every platform names them "Included usage · Weekly" and "Included usage · Monthly".
     public static func meterTitle(_ provider: UsageProvider, _ cadence: String) -> String {
-        provider == .cursor ? "Included usage · \(cadence)" : cadence
+        provider == .grokBuild ? "Included usage · \(cadence)" : cadence
     }
 
     /// Every provider in recommended order.
@@ -165,7 +165,7 @@ public enum ProviderCatalog {
     /// to change on iOS and macOS; Android reads `ProviderCatalog.TESTED` and Windows and Linux
     /// read `UsageProvider.Tested`, and each platform's tests pin the same set.
     public static let tested: Set<UsageProvider> = [
-        .codex, .claudeCode, .cursor, .grok, .antigravity, .opencodeFree,
+        .codex, .claudeCode, .grokBuild, .grok, .antigravity, .opencodeFree,
     ]
 
     /// The header over the providers nobody has checked against a real account yet.
@@ -204,12 +204,12 @@ public enum ProviderCatalog {
 }
 
 public extension UsageProvider {
-    /// Codex, Claude Code and Cursor have their own sign-in screens and dashboards; the rest
+    /// Codex, Claude Code and Grok Build have their own sign-in screens and dashboards; the rest
     /// share one generic sign-in screen and dashboard.
     var isBuiltIn: Bool {
-        self == .codex || self == .claudeCode || self == .cursor
+        self == .codex || self == .claudeCode || self == .grokBuild
     }
 
-    /// Codex, Claude Code and Cursor, in tab order.
-    static let builtIns: [UsageProvider] = [.codex, .claudeCode, .cursor]
+    /// Codex, Claude Code and Grok Build, in tab order.
+    static let builtIns: [UsageProvider] = [.codex, .claudeCode, .grokBuild]
 }

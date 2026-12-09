@@ -2,8 +2,8 @@ import Foundation
 import XCTest
 @testable import CodexMeterCore
 
-/// Mirrors the Android `testCursorUsageParsing` / `testCursorAuth` self-tests.
-final class CursorUsageParserTests: XCTestCase {
+/// Mirrors the Android `testGrokBuildUsageParsing` / `testGrokBuildAuth` self-tests.
+final class GrokBuildUsageParserTests: XCTestCase {
     private let fetchedAt = Date(timeIntervalSince1970: 1_000)
 
     private let fullBody = """
@@ -16,7 +16,7 @@ final class CursorUsageParserTests: XCTestCase {
     """
 
     func testMapsPlanPoolsAndOnDemand() throws {
-        let snapshot = try CursorUsageParser.parse(fullBody, planLabel: "Pro", fetchedAt: fetchedAt)
+        let snapshot = try GrokBuildUsageParser.parse(fullBody, planLabel: "Pro", fetchedAt: fetchedAt)
         let end = try XCTUnwrap(ClaudeUsageParser.parseResetDate("2026-11-11T00:00:00Z"))
 
         let plan = try XCTUnwrap(snapshot.monthly)
@@ -29,7 +29,7 @@ final class CursorUsageParserTests: XCTestCase {
 
         XCTAssertEqual(snapshot.additionalLimits.map(\.id),
                        ["cursor_auto", "cursor_api", "cursor_on_demand"])
-        XCTAssertEqual(snapshot.additionalLimits[0].name, "Cursor models")
+        XCTAssertEqual(snapshot.additionalLimits[0].name, "Grok Build models")
         XCTAssertEqual(snapshot.additionalLimits[0].primary?.usedPercent, 10)
         XCTAssertEqual(snapshot.additionalLimits[1].name, "Other models")
         XCTAssertEqual(snapshot.additionalLimits[1].primary?.usedPercent, 15)
@@ -43,7 +43,7 @@ final class CursorUsageParserTests: XCTestCase {
 
     func testWeeklyPlanUsesWeeklyWindowWithoutPools() throws {
         // Current plans refresh weekly: one included pool, extra spend is "Additional usage".
-        let snapshot = try CursorUsageParser.parse(
+        let snapshot = try GrokBuildUsageParser.parse(
             """
             {"billingCycleStart":"1791676800000","billingCycleEnd":"1792281600000",
              "planUsage":{"totalPercentUsed":42,"autoPercentUsed":30,"apiPercentUsed":12},
@@ -62,7 +62,7 @@ final class CursorUsageParserTests: XCTestCase {
         XCTAssertEqual(snapshot.additionalLimits[0].name, "Additional usage ($4.20 of $20)")
         XCTAssertEqual(snapshot.additionalLimits[0].primary?.usedPercent, 21)
 
-        let team = try CursorUsageParser.parse(
+        let team = try GrokBuildUsageParser.parse(
             """
             {"billingCycleStart":1791676800000,"billingCycleEnd":1792281600000,
              "planUsage":{"totalPercentUsed":5},
@@ -73,15 +73,15 @@ final class CursorUsageParserTests: XCTestCase {
         XCTAssertNotNil(team.weekly)
         XCTAssertEqual(team.additionalLimits.map(\.name), ["Team additional usage ($1 of $50)"])
 
-        XCTAssertTrue(CursorUsageParser.isWeeklyCycle(7 * 24 * 60 * 60))
-        XCTAssertTrue(CursorUsageParser.isWeeklyCycle(10 * 24 * 60 * 60))
-        XCTAssertFalse(CursorUsageParser.isWeeklyCycle(10 * 24 * 60 * 60 + 1))
-        XCTAssertFalse(CursorUsageParser.isWeeklyCycle(CursorUsageParser.defaultCycleSeconds))
-        XCTAssertFalse(CursorUsageParser.isWeeklyCycle(0))
+        XCTAssertTrue(GrokBuildUsageParser.isWeeklyCycle(7 * 24 * 60 * 60))
+        XCTAssertTrue(GrokBuildUsageParser.isWeeklyCycle(10 * 24 * 60 * 60))
+        XCTAssertFalse(GrokBuildUsageParser.isWeeklyCycle(10 * 24 * 60 * 60 + 1))
+        XCTAssertFalse(GrokBuildUsageParser.isWeeklyCycle(GrokBuildUsageParser.defaultCycleSeconds))
+        XCTAssertFalse(GrokBuildUsageParser.isWeeklyCycle(0))
     }
 
     func testComputesPercentAndFallsBackToTeamPool() throws {
-        let snapshot = try CursorUsageParser.parse(
+        let snapshot = try GrokBuildUsageParser.parse(
             """
             {"billingCycleStart":1791676800000,"billingCycleEnd":"1794355200000",
              "planUsage":{"includedSpend":2000,"limit":2000},
@@ -98,41 +98,41 @@ final class CursorUsageParserTests: XCTestCase {
     }
 
     func testLightUsageAndMissingCycle() throws {
-        let light = try CursorUsageParser.parse(#"{"planUsage":{"totalPercentUsed":0.36}}"#)
+        let light = try GrokBuildUsageParser.parse(#"{"planUsage":{"totalPercentUsed":0.36}}"#)
         XCTAssertEqual(light.monthly?.usedPercent, 1)
-        XCTAssertEqual(light.monthly?.windowSeconds, CursorUsageParser.defaultCycleSeconds)
+        XCTAssertEqual(light.monthly?.windowSeconds, GrokBuildUsageParser.defaultCycleSeconds)
         XCTAssertNil(light.monthly?.resetAt)
 
         XCTAssertTrue(light.additionalLimits.isEmpty)
 
-        let oneSided = try CursorUsageParser.parse(#"{"planUsage":{"limit":2000,"autoPercentUsed":40}}"#)
+        let oneSided = try GrokBuildUsageParser.parse(#"{"planUsage":{"limit":2000,"autoPercentUsed":40}}"#)
         XCTAssertEqual(oneSided.monthly?.usedPercent, 0)
         XCTAssertEqual(oneSided.additionalLimits.map(\.id), ["cursor_auto", "cursor_api"])
         XCTAssertEqual(oneSided.additionalLimits[1].primary?.usedPercent, 0)
 
-        let empty = try CursorUsageParser.parse(#"{"enabled":false}"#)
+        let empty = try GrokBuildUsageParser.parse(#"{"enabled":false}"#)
         XCTAssertNil(empty.monthly)
         XCTAssertTrue(empty.additionalLimits.isEmpty)
-        XCTAssertEqual(CursorUsageParser.dollars(1_250), "$12.50")
+        XCTAssertEqual(GrokBuildUsageParser.dollars(1_250), "$12.50")
     }
 
     func testPlanLabelsAndEmail() {
-        XCTAssertEqual(CursorUsageParser.planLabel(profile: #"{"membershipType":"pro_plus"}"#), "Pro+")
-        XCTAssertEqual(CursorUsageParser.planLabel(profile: #"{"membershipType":"ultra"}"#), "Ultra")
-        XCTAssertEqual(CursorUsageParser.planLabel(profile: #"{"membershipType":"free"}"#), "Hobby")
-        XCTAssertEqual(CursorUsageParser.planLabel(profile: #"{"membership_type":"team"}"#), "Teams")
-        XCTAssertEqual(CursorUsageParser.planLabel(profile: "nope"), "")
-        XCTAssertEqual(CursorUsageParser.email(profile: Data(#"{"email":"me@example.com"}"#.utf8)),
+        XCTAssertEqual(GrokBuildUsageParser.planLabel(profile: #"{"membershipType":"pro_plus"}"#), "Pro+")
+        XCTAssertEqual(GrokBuildUsageParser.planLabel(profile: #"{"membershipType":"ultra"}"#), "Ultra")
+        XCTAssertEqual(GrokBuildUsageParser.planLabel(profile: #"{"membershipType":"free"}"#), "Hobby")
+        XCTAssertEqual(GrokBuildUsageParser.planLabel(profile: #"{"membership_type":"team"}"#), "Teams")
+        XCTAssertEqual(GrokBuildUsageParser.planLabel(profile: "nope"), "")
+        XCTAssertEqual(GrokBuildUsageParser.email(profile: Data(#"{"email":"me@example.com"}"#.utf8)),
                        "me@example.com")
     }
 
     func testLoginRequestAndTokens() throws {
-        let login = CursorLoginRequest.make()
+        let login = GrokBuildLoginRequest.make()
         XCTAssertEqual(login.verifier.count, 43)
-        XCTAssertEqual(login.challenge, CursorLoginRequest.challenge(for: login.verifier))
+        XCTAssertEqual(login.challenge, GrokBuildLoginRequest.challenge(for: login.verifier))
         // RFC 7636 appendix B test vector.
         XCTAssertEqual(
-            CursorLoginRequest.challenge(for: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+            GrokBuildLoginRequest.challenge(for: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
             "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
         )
         XCTAssertEqual(
@@ -144,16 +144,16 @@ final class CursorUsageParserTests: XCTestCase {
             "https://api2.cursor.sh/auth/poll?uuid=\(login.uuid)&verifier=\(login.verifier)"
         )
 
-        let polled = CursorTokenResponse.parse(
+        let polled = GrokBuildTokenResponse.parse(
             #"{"authId":"auth0|user_01ABC","accessToken":"a","refreshToken":"r"}"#
         )
         XCTAssertEqual(polled.accessToken, "a")
         XCTAssertEqual(polled.refreshToken, "r")
         XCTAssertEqual(polled.authID, "auth0|user_01ABC")
-        let refreshed = CursorTokenResponse.parse(#"{"access_token":"new"}"#)
+        let refreshed = GrokBuildTokenResponse.parse(#"{"access_token":"new"}"#)
         XCTAssertEqual(refreshed.refreshToken, "new")
-        XCTAssertTrue(CursorTokenResponse.parse(#"{"shouldLogout":true}"#).shouldLogout)
-        XCTAssertEqual(CursorAPI.refreshBody(refreshToken: "r")["client_id"], CursorAPI.clientID)
+        XCTAssertTrue(GrokBuildTokenResponse.parse(#"{"shouldLogout":true}"#).shouldLogout)
+        XCTAssertEqual(GrokBuildAPI.refreshBody(refreshToken: "r")["client_id"], GrokBuildAPI.clientID)
     }
 
     func testJWTClaimsAndAuthErrors() {
@@ -163,74 +163,74 @@ final class CursorUsageParserTests: XCTestCase {
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
         let jwt = "eyJhbGciOiJIUzI1NiJ9.\(payload).sig"
-        XCTAssertEqual(CursorAPI.expiry(of: jwt), Date(timeIntervalSince1970: 1_800_000_000))
-        XCTAssertEqual(CursorAPI.email(in: jwt), "a@b.co")
-        XCTAssertNil(CursorAPI.expiry(of: "not-a-jwt"))
+        XCTAssertEqual(GrokBuildAPI.expiry(of: jwt), Date(timeIntervalSince1970: 1_800_000_000))
+        XCTAssertEqual(GrokBuildAPI.email(in: jwt), "a@b.co")
+        XCTAssertNil(GrokBuildAPI.expiry(of: "not-a-jwt"))
 
-        XCTAssertTrue(CursorAPI.isUnauthenticated(statusCode: 401, body: Data()))
-        XCTAssertTrue(CursorAPI.isUnauthenticated(
+        XCTAssertTrue(GrokBuildAPI.isUnauthenticated(statusCode: 401, body: Data()))
+        XCTAssertTrue(GrokBuildAPI.isUnauthenticated(
             statusCode: 200, body: Data(#"{"error":"not_authenticated"}"#.utf8)))
-        XCTAssertFalse(CursorAPI.isUnauthenticated(
+        XCTAssertFalse(GrokBuildAPI.isUnauthenticated(
             statusCode: 200, body: Data(#"{"planUsage":{}}"#.utf8)))
         let checkpoint = Data("<html>Vercel Security Checkpoint</html>".utf8)
-        XCTAssertTrue(CursorAPI.isBotCheckpoint(statusCode: 403, body: checkpoint))
-        XCTAssertFalse(CursorAPI.isUnauthenticated(statusCode: 403, body: checkpoint))
+        XCTAssertTrue(GrokBuildAPI.isBotCheckpoint(statusCode: 403, body: checkpoint))
+        XCTAssertFalse(GrokBuildAPI.isUnauthenticated(statusCode: 403, body: checkpoint))
     }
 
     func testProviderEntry() {
-        XCTAssertEqual(UsageProvider.resolve("cursor"), .cursor)
-        XCTAssertEqual(UsageProvider.cursor.signInLabel, "Sign in with Cursor")
-        XCTAssertEqual(Array(UsageProvider.allCases.prefix(3)), [.codex, .claudeCode, .cursor])
+        XCTAssertEqual(UsageProvider.resolve("cursor"), .grokBuild)
+        XCTAssertEqual(UsageProvider.grokBuild.signInLabel, "Sign in with Grok Build")
+        XCTAssertEqual(Array(UsageProvider.allCases.prefix(3)), [.codex, .claudeCode, .grokBuild])
     }
 
     func testEnabledProviderTabs() {
         // Nothing saved: an upgrade keeps just Codex, plus providers already signed in.
         XCTAssertEqual(UsageProvider.enabled(from: nil), [.codex])
         XCTAssertEqual(UsageProvider.enabled(from: ["", "bogus"]), [.codex])
-        XCTAssertEqual(UsageProvider.enabled(from: nil, signedIn: [.cursor]), [.codex, .cursor])
+        XCTAssertEqual(UsageProvider.enabled(from: nil, signedIn: [.grokBuild]), [.codex, .grokBuild])
         XCTAssertEqual(UsageProvider.migrationDefault(signedIn: [.codex]), [.codex])
         XCTAssertEqual(
-            UsageProvider.migrationDefault(signedIn: [.cursor, .claudeCode]),
-            [.codex, .claudeCode, .cursor]
+            UsageProvider.migrationDefault(signedIn: [.grokBuild, .claudeCode]),
+            [.codex, .claudeCode, .grokBuild]
         )
-        XCTAssertEqual(UsageProvider.enabled(from: ["cursor", " CODEX "]), [.codex, .cursor])
+        XCTAssertEqual(UsageProvider.enabled(from: ["cursor", " CODEX "]), [.codex, .grokBuild])
         XCTAssertEqual(
             UsageProvider.enabled(from: ["cursor"], signedIn: [.claudeCode]),
-            [.cursor],
+            [.grokBuild],
             "a saved choice wins over sign-in state"
         )
-        XCTAssertEqual(UsageProvider.chosen([.cursor, .codex]), [.codex, .cursor])
+        XCTAssertEqual(UsageProvider.chosen([.grokBuild, .codex]), [.codex, .grokBuild])
         XCTAssertEqual(UsageProvider.chosen([]), [])
 
-        let two = UsageProvider.enabled([.codex, .claudeCode, .cursor], setting: .claudeCode, on: false)
-        XCTAssertEqual(two, [.codex, .cursor])
+        let two = UsageProvider.enabled([.codex, .claudeCode, .grokBuild], setting: .claudeCode, on: false)
+        XCTAssertEqual(two, [.codex, .grokBuild])
         let one = UsageProvider.enabled(
             UsageProvider.enabled(two, setting: .codex, on: false),
-            setting: .cursor,
+            setting: .grokBuild,
             on: false
         )
-        XCTAssertEqual(one, [.cursor], "the last provider stays on")
-        XCTAssertEqual(UsageProvider.enabled(one, setting: .claudeCode, on: true), [.claudeCode, .cursor])
+        XCTAssertEqual(one, [.grokBuild], "the last provider stays on")
+        XCTAssertEqual(UsageProvider.enabled(one, setting: .claudeCode, on: true), [.claudeCode, .grokBuild])
 
         XCTAssertEqual(UsageProvider.visibleSelection(.claudeCode, enabled: two), .codex)
-        XCTAssertEqual(UsageProvider.visibleSelection(.cursor, enabled: two), .cursor)
+        XCTAssertEqual(UsageProvider.visibleSelection(.grokBuild, enabled: two), .grokBuild)
 
         XCTAssertEqual(UsageProvider.order(from: nil), UsageProvider.allCases)
         let custom = UsageProvider.order(from: ["cursor", "bogus", "CURSOR", " codex "])
-        XCTAssertEqual(Array(custom.prefix(4)), [.cursor, .codex, .claudeCode, .copilot])
+        XCTAssertEqual(Array(custom.prefix(4)), [.grokBuild, .codex, .claudeCode, .copilot])
         XCTAssertEqual(custom.count, UsageProvider.allCases.count)
-        XCTAssertEqual(UsageProvider.inOrder(two, order: custom), [.cursor, .codex])
+        XCTAssertEqual(UsageProvider.inOrder(two, order: custom), [.grokBuild, .codex])
     }
 
     func testOnboardingSteps() {
         XCTAssertEqual(OnboardingFlow.steps(for: []), [.welcome, .providers, .done])
-        let steps = OnboardingFlow.steps(for: [.claudeCode, .cursor])
+        let steps = OnboardingFlow.steps(for: [.claudeCode, .grokBuild])
         XCTAssertEqual(
             steps,
-            [.welcome, .providers, .connect(.claudeCode), .connect(.cursor), .done]
+            [.welcome, .providers, .connect(.claudeCode), .connect(.grokBuild), .done]
         )
         XCTAssertEqual(OnboardingFlow.next(after: .providers, in: steps), .connect(.claudeCode))
-        XCTAssertEqual(OnboardingFlow.next(after: .connect(.cursor), in: steps), .done)
+        XCTAssertEqual(OnboardingFlow.next(after: .connect(.grokBuild), in: steps), .done)
         XCTAssertEqual(OnboardingFlow.next(after: .done, in: steps), .done)
         XCTAssertEqual(OnboardingFlow.previous(before: .connect(.claudeCode), in: steps), .providers)
         XCTAssertEqual(OnboardingFlow.previous(before: .welcome, in: steps), .welcome)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Screens for the alpha tester's Nov 10-14 reports, on a Samsung-sized phone (1440x3088 at 600
-# dpi, One UI's 384 dp width). Seeds the tester's account (Claude Code Pro + Cursor, no Codex)
+# dpi, One UI's 384 dp width). Seeds the tester's account (Claude Code Pro + Grok Build, no Codex)
 # through the debug-only UsagePaceDemoActivity and records each fixed screen.
 set -euo pipefail
 
@@ -63,7 +63,7 @@ for design in one_ui_9 classic; do
   open_tester "$design" history;        shot "$design-03-claude-history" 8
   scroll_down; scroll_down;             shot "$design-04-claude-history-scrolled" 3
   scroll_down; scroll_down; scroll_down; shot "$design-05-claude-history-value-card" 3
-  # 2. Cursor history: Cursor's own included usage.
+  # 2. Grok Build history: Grok Build's own included usage.
   open_tester "$design" history_cursor; shot "$design-06-cursor-history" 8
   scroll_down; scroll_down; scroll_down; scroll_down; shot "$design-07-cursor-history-value-card" 3
   # 4. Priority: new models say which provider they are for.

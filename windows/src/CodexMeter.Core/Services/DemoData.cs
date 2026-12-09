@@ -22,7 +22,7 @@ public static class DemoData
                     new UsageLimit("claude_extra_usage", "Extra usage", primary: new UsageWindow(24, 2_592_000, 0, now.AddDays(18))),
                 ], null, null, now);
         }
-        if (provider == UsageProvider.Cursor)
+        if (provider == UsageProvider.GrokBuild)
         {
             return new UsageSnapshot("Pro", true, false, null, new UsageWindow(57, 604_800, 0, now.AddDays(2).AddHours(9)), null, null,
                 [new UsageLimit("cursor_on_demand", "Additional usage ($12.50 of $50)", primary: new UsageWindow(25, 604_800, 0, now.AddDays(2).AddHours(9)))],
@@ -149,7 +149,7 @@ public static class DemoData
         : null;
 
     public static AuthTokens Account(UsageProvider provider, DateTimeOffset now) => new("demo-access", "demo-refresh", "",
-        now.AddYears(1), "demo", provider == UsageProvider.Cursor ? "alex@example.dev" : "alex@example.com");
+        now.AddYears(1), "demo", provider == UsageProvider.GrokBuild ? "alex@example.dev" : "alex@example.com");
 
     /// <summary>A second demo account ("work"), so adding and switching accounts can be shown.</summary>
     public static AuthTokens WorkAccount(UsageProvider provider, DateTimeOffset now) => new("demo-work-access", "demo-work-refresh", "",

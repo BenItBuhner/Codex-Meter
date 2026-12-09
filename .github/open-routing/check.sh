@@ -204,7 +204,7 @@ for DESIGN in "${DESIGNS[@]}"; do
   expect "Widget tap opens the app, app not running" "*MainActivity*" "$(top_activity)"
   expect "Widget tap, app not running" codex "$(selected)"
 
-  # 2. Warm: the user was on the Cursor tab with Settings › Appearance open, then went home.
+  # 2. Warm: the user was on the Grok Build tab with Settings › Appearance open, then went home.
   log_step "widget warm $DESIGN"
   demo --es open_provider cursor
   # demo force-stops the app, and a force stop cancels every PendingIntent the app made, the
@@ -230,7 +230,7 @@ for DESIGN in "${DESIGNS[@]}"; do
 
   adb shell "screenrecord --time-limit 175 --size 540x1200 /sdcard/live-$DESIGN.mp4" & REC=$!
   sleep 2
-  # 3. Live notification for Claude Code while the app sits on Cursor with Settings open.
+  # 3. Live notification for Claude Code while the app sits on Grok Build with Settings open.
   log_step "live claude $DESIGN"
   demo --es open_provider cursor
   open_settings_appearance

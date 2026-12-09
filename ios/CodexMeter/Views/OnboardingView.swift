@@ -115,7 +115,7 @@ struct OnboardingView: View {
         OnboardingHeader(
             systemImage: "gauge.with.dots.needle.67percent",
             title: "Meet Codex Meter",
-            message: "Your Codex, Claude Code, Cursor, Copilot and other AI coding limits, reset timing, and credits in one place. Next, pick the ones you use."
+            message: "Your Codex, Claude Code, Grok Build, Copilot and other AI coding limits, reset timing, and credits in one place. Next, pick the ones you use."
         )
         .accessibilityIdentifier("onboarding-welcome")
     }
@@ -289,8 +289,8 @@ struct OnboardingView: View {
             "Sign in with ChatGPT to see your Codex 5-hour and weekly limits, usage credits, and reset credits."
         case .claudeCode:
             "Sign in with your Claude account to see the 5-hour and weekly limits Claude Code reports, plus any model-only allocation."
-        case .cursor:
-            "Sign in with Cursor to see your included usage and when it refreshes, plus any extra spend on top of your plan."
+        case .grokBuild:
+            "Sign in with Grok Build to see your included usage and when it refreshes, plus any extra spend on top of your plan."
         default:
             "Sign in with the \(provider.accountName) account you use in \(provider.displayName) to see \(ProviderCatalog.platformEntry(for: provider).meters.lowercased()). Your password is only entered on \(provider.vendorName)'s own page."
         }

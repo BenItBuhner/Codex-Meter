@@ -52,7 +52,7 @@ public final class DemoModeTest {
         assertFalse(ProviderPreferences.loadUsageHistory(app, UsageProvider.CLAUDE_CODE,
                 UsageHistory.WEEKLY).samples.isEmpty());
 
-        UsageSnapshot cursor = ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR);
+        UsageSnapshot cursor = ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD);
         assertNull(cursor.fiveHour);
         assertEquals(27, cursor.monthly.usedPercent);
         assertTrue(cursor.monthly.resetAtMillis() > now);
@@ -65,7 +65,7 @@ public final class DemoModeTest {
         // With no tokens and no network on the JVM, any real request would throw here.
         assertTrue(UsageApi.refreshAndCache(app).fetchedAtMillis >= before);
         assertEquals(71, ClaudeUsageApi.refreshAndCache(app).fiveHour.usedPercent);
-        assertEquals(27, CursorUsageApi.refreshAndCache(app).monthly.usedPercent);
+        assertEquals(27, GrokBuildUsageApi.refreshAndCache(app).monthly.usedPercent);
         assertNotNull(ResetCreditApi.refreshAndCache(app));
         try {
             ResetCreditApi.consumeBestAvailable(app);
@@ -78,15 +78,15 @@ public final class DemoModeTest {
     @Test
     public void clearingTheAccountRemovesTheSampleUsage() {
         long now = System.currentTimeMillis();
-        DemoMode.seed(app, UsageProvider.CURSOR, now);
+        DemoMode.seed(app, UsageProvider.GROK_BUILD, now);
         DemoMode.seed(app, UsageProvider.CODEX, now);
         markDemo("codex,cursor");
-        assertTrue(DemoMode.isOn(app, UsageProvider.CURSOR));
+        assertTrue(DemoMode.isOn(app, UsageProvider.GROK_BUILD));
 
-        SecureTokenStore.clear(app, UsageProvider.CURSOR);
-        assertFalse(DemoMode.isOn(app, UsageProvider.CURSOR));
-        assertNull(ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR));
-        assertTrue(ProviderPreferences.loadUsageHistory(app, UsageProvider.CURSOR,
+        SecureTokenStore.clear(app, UsageProvider.GROK_BUILD);
+        assertFalse(DemoMode.isOn(app, UsageProvider.GROK_BUILD));
+        assertNull(ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD));
+        assertTrue(ProviderPreferences.loadUsageHistory(app, UsageProvider.GROK_BUILD,
                 UsageHistory.MONTHLY).samples.isEmpty());
         assertTrue("the other demo provider stays", DemoMode.isOn(app, UsageProvider.CODEX));
 

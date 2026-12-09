@@ -7,7 +7,7 @@ import java.util.Locale;
 import org.json.JSONObject;
 
 /**
- * Maps Cursor's {@code DashboardService/GetCurrentPeriodUsage} response onto the shared
+ * Maps Grok Build's {@code DashboardService/GetCurrentPeriodUsage} response onto the shared
  * {@link UsageSnapshot}, so every dashboard card works unchanged.
  *
  * <p>Observed response shape (Connect JSON, so zero-valued fields are omitted and 64-bit numbers
@@ -22,21 +22,21 @@ import org.json.JSONObject;
  *   "enabled": true
  * }
  * </pre>
- * Cursor sells two kinds of plan, and both answer with this shape:
+ * Grok Build sells two kinds of plan, and both answer with this shape:
  * <ul>
- *   <li>Current plans have one included pool for Cursor models that refreshes weekly. It
+ *   <li>Current plans have one included pool for Grok Build models that refreshes weekly. It
  *       becomes the weekly window, and spend past it is "Additional usage".
  *   <li>Legacy plans (Pro, Pro+, Ultra, Teams Standard) keep a monthly cycle with two pools,
- *       "Cursor models" and "Other models". The included total becomes the monthly window,
+ *       "Grok Build models" and "Other models". The included total becomes the monthly window,
  *       each pool a named limit, and spend past it is "On-demand".
  * </ul>
- * The cycle length tells them apart: Cursor reports the weekly refresh as the cycle.
+ * The cycle length tells them apart: Grok Build reports the weekly refresh as the cycle.
  */
-public final class CursorUsageParser {
+public final class GrokBuildUsageParser {
     public static final long DEFAULT_CYCLE_SECONDS = 30L * 24L * 60L * 60L;
     static final String LIMIT_ID_PREFIX = "cursor_";
 
-    private CursorUsageParser() {
+    private GrokBuildUsageParser() {
     }
 
     public static UsageSnapshot parse(String body, String planLabel, long fetchedAtMillis)
@@ -69,7 +69,7 @@ public final class CursorUsageParser {
             // values, so when one pool is reported the other is shown at 0%.
             if (!weekly && (!Double.isNaN(number(planUsage, "autoPercentUsed"))
                     || !Double.isNaN(number(planUsage, "apiPercentUsed")))) {
-                addPool(limits, planUsage, "autoPercentUsed", "auto", "Cursor models",
+                addPool(limits, planUsage, "autoPercentUsed", "auto", "Grok Build models",
                         cycleSeconds, resetSeconds);
                 addPool(limits, planUsage, "apiPercentUsed", "api", "Other models",
                         cycleSeconds, resetSeconds);
@@ -85,7 +85,7 @@ public final class CursorUsageParser {
         UsageSnapshot snapshot = new UsageSnapshot(planLabel == null ? "" : planLabel,
                 !limitReached, limitReached, null, weekly ? plan : null, weekly ? null : plan,
                 limits, null, -1, fetchedAtMillis);
-        // planUsage.limit is the plan's included usage at API prices, in cents: Cursor's own
+        // planUsage.limit is the plan's included usage at API prices, in cents: Grok Build's own
         // figure for what the subscription covers this cycle.
         return includedCents > 0d ? snapshot.withIncludedValueUsd(includedCents / 100d)
                 : snapshot;

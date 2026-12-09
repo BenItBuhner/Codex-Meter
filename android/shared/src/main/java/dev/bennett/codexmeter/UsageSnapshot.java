@@ -24,7 +24,7 @@ public final class UsageSnapshot {
     public final UsageWindow weekly;
     /**
      * Included usage per plan cycle, in dollars at API prices, when the provider reports it
-     * (Cursor's {@code planUsage.limit}); NaN otherwise. Value estimates use it in place of a
+     * (Grok Build's {@code planUsage.limit}); NaN otherwise. Value estimates use it in place of a
      * researched plan figure, since it is the provider's own number.
      */
     public final double includedValueUsd;

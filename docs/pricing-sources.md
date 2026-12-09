@@ -15,7 +15,7 @@ Rules:
 - Where sources disagree, the **newest dated figure** is used. The others are kept below.
 - A plan with no published or estimated figure shows **Unknown**. Nothing is extrapolated.
 - Each figure in code carries its source URL and data date.
-- Cursor is not estimated: the app shows the included usage Cursor itself reports.
+- Grok Build is not estimated: the app shows the included usage Grok Build itself reports.
 
 Last checked: **2026-11-14**.
 
@@ -89,11 +89,11 @@ Notes from BL (2026-11-14), not confirmed on an OpenAI page this session:
 Previous app figures (community estimates, undated): Plus $700, Pro 5x $3,500, Pro 20x $14,000.
 The $14,000 Pro figure is SemiAnalysis, June 2026 (via AH-B, historical).
 
-### Cursor
+### Grok Build
 
-The app shows Cursor's own `planUsage.limit` (usage included per cycle at API prices). List prices
+The app shows Grok Build's own `planUsage.limit` (usage included per cycle at API prices). List prices
 for the "x the monthly cost" row: Plus $8, Pro $20, Premium $30, Pro+ $60, Super $100,
-Ultra $200. BL has no usable dollar figure for Cursor plans.
+Ultra $200. BL has no usable dollar figure for Grok Build plans.
 
 ### Not in the app (no provider support yet)
 

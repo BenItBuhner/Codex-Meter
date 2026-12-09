@@ -87,7 +87,7 @@ struct ContentView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .appHaptics()
-        // Claude Code, Cursor and the added providers refresh on their own; keep the Live
+        // Claude Code, Grok Build and the added providers refresh on their own; keep the Live
         // Activity current when any of them lands.
         .onChange(of: model.priorityProviders.map { model.usageSnapshot(for: $0)?.fetchedAt }) {
             Task { await model.syncLiveActivity() }

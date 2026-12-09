@@ -1917,7 +1917,7 @@
     <issue
         id="UnusedResources"
         message="The resource `R.string.provider_cursor` appears to be unused"
-        errorLine1="    &lt;string name=&quot;provider_cursor&quot;>Cursor&lt;/string>"
+        errorLine1="    &lt;string name=&quot;provider_cursor&quot;>Grok Build&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"

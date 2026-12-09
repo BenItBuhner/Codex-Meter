@@ -44,6 +44,6 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>Codex Meter is not affiliated with OpenAI, Anthropic, or Cursor.</string>
+	<string>Codex Meter is not affiliated with OpenAI, Anthropic, or Grok Build.</string>
 </dict>
 </plist>

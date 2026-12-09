@@ -79,8 +79,8 @@ public final class UsageRefillSelfTest {
         check(UsageRefill.title("Claude Code").equals("Claude Code usage is back"), "title");
         check(UsageRefill.text("Claude Code", "5-hour", -1)
                 .equals("Your 5-hour limit has reset. You can use Claude Code again."), "reset copy");
-        check(UsageRefill.text("Cursor", "Monthly", 100)
-                .equals("Your monthly limit refilled to 100% left. You can use Cursor again."), "refill copy");
+        check(UsageRefill.text("Grok Build", "Monthly", 100)
+                .equals("Your monthly limit refilled to 100% left. You can use Grok Build again."), "refill copy");
     }
 
     private static void priorityOrdersUsedUpBySoonestReset() {

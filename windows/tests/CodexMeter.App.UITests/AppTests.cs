@@ -92,7 +92,7 @@ public class AppTests
         app.WaitUntil(() => app.TextOf("DashboardTitle") == "Claude Code", "Claude Code page did not open.");
         Assert.NotNull(app.Find("Meter_fiveHour"));
         app.Open("Nav_cursor");
-        app.WaitUntil(() => app.TextOf("DashboardTitle") == "Cursor", "Cursor page did not open.");
+        app.WaitUntil(() => app.TextOf("DashboardTitle") == "Grok Build", "Grok Build page did not open.");
         Assert.NotNull(app.Find("Meter_weekly"));
     }
 
@@ -106,8 +106,8 @@ public class AppTests
         if (cursor.Patterns.ExpandCollapse.TryGetPattern(out var expand)) expand.Expand(); else cursor.Click();
         app.Find("SignOut_cursor").AsButton().Invoke();
         app.Find("PrimaryButton").AsButton().Invoke();
-        app.WaitUntil(() => app.TryFind("Account_cursor", TimeSpan.FromMilliseconds(300)) is null, "Cursor stayed connected.");
-        app.WaitUntil(() => app.TryFind("Nav_cursor", TimeSpan.FromMilliseconds(300)) is null, "Cursor stayed in the sidebar.");
+        app.WaitUntil(() => app.TryFind("Account_cursor", TimeSpan.FromMilliseconds(300)) is null, "Grok Build stayed connected.");
+        app.WaitUntil(() => app.TryFind("Nav_cursor", TimeSpan.FromMilliseconds(300)) is null, "Grok Build stayed in the sidebar.");
         app.Find("AddAccountButton").AsButton().Invoke();
         Assert.NotNull(app.Find("Pick_cursor"));
     }
@@ -162,7 +162,7 @@ public class AppTests
     public void AddedAiAppCanBeSwitchedOffAndRemoved()
     {
         using var app = new AppSession("--page", "settings");
-        // The demo signs in Cursor but not Windsurf or Grok: only signed-in services' apps are listed.
+        // The demo signs in Grok Build but not Windsurf or Grok: only signed-in services' apps are listed.
         Assert.NotNull(app.Find("LiveApp_cursor"));
         Assert.Null(app.TryFind("LiveApp_windsurf", TimeSpan.FromMilliseconds(300)));
         Assert.Null(app.TryFind("LiveApp_grokbot", TimeSpan.FromMilliseconds(300)));
@@ -171,13 +171,13 @@ public class AppTests
         var text = name.ControlType == ControlType.Edit ? name : name.FindFirstDescendant(cf => cf.ByControlType(ControlType.Edit))
             ?? throw new InvalidOperationException("The app name box has no text field.");
         text.AsTextBox().Text = "Zed";
-        app.Find("LiveAppServiceBox").AsComboBox().Select("Cursor");
+        app.Find("LiveAppServiceBox").AsComboBox().Select("Grok Build");
         // Save turns on once the name box reports the text, which it does asynchronously.
         app.WaitUntil(() => app.Find("PrimaryButton").IsEnabled, "Save stayed off after typing a name.");
         app.Find("PrimaryButton").AsButton().Invoke();
         var toggle = app.Find("LiveAppToggle_zed").AsToggleButton();
         Assert.Equal(ToggleState.On, toggle.ToggleState);
-        Assert.NotNull(app.FindByName("Cursor · Added by you"));
+        Assert.NotNull(app.FindByName("Grok Build · Added by you"));
         toggle.Toggle();
         app.WaitUntil(() => app.Find("LiveAppToggle_zed").AsToggleButton().ToggleState == ToggleState.Off, "Zed stayed on.");
         Assert.True(app.Find("LiveAppsRestoreButton").IsEnabled);

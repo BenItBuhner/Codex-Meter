@@ -60,8 +60,8 @@ public final class SettingsConsolidationTest {
     public void onlyCodexAndClaudeCodeBankResets() {
         assertTrue(ResetAlertPreferences.hasResets(UsageProvider.CODEX));
         assertTrue(ResetAlertPreferences.hasResets(UsageProvider.CLAUDE_CODE));
-        assertFalse(ResetAlertPreferences.hasResets(UsageProvider.CURSOR));
-        assertNull(ProviderPreferences.loadResetCredits(app, UsageProvider.CURSOR,
+        assertFalse(ResetAlertPreferences.hasResets(UsageProvider.GROK_BUILD));
+        assertNull(ProviderPreferences.loadResetCredits(app, UsageProvider.GROK_BUILD,
                 System.currentTimeMillis()));
     }
 

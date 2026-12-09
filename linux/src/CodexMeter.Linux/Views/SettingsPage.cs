@@ -17,7 +17,7 @@ public sealed class SettingsPage : IPage
 {
     private static readonly LowUsageAutoUseMetric[] AlertFor = [LowUsageAutoUseMetric.Both, LowUsageAutoUseMetric.FiveHour, LowUsageAutoUseMetric.Weekly];
     private const string SlowdownNote = "On the Priority page only when a Codex, Claude Code or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed.";
-    private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for Codex, Anthropic for Claude Code, ...). Tools that offer many makers' models, like Cursor or Copilot, add none.";
+    private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for Codex, Anthropic for Claude Code, ...). Tools that offer many makers' models, like Grok Build or Copilot, add none.";
     private readonly AppState state;
     private readonly Adw.PreferencesPage preferences;
     private readonly Adw.PreferencesGroup providersGroup;
@@ -71,7 +71,7 @@ public sealed class SettingsPage : IPage
         dashboard.Add(Combo("Fast-usage warnings", "How readily a card warns that a window would run out before it resets.",
             UsagePace.Choices.Select(UsagePace.Label).ToArray(), (uint)Math.Max(0, Array.IndexOf(UsagePace.Choices, s.PaceSensitivity)),
             i => state.Settings.Update(x => x with { PaceSensitivity = UsagePace.Choices[i] }), "PaceSensitivityRow"));
-        dashboard.Add(Switch("Service status", "Official outages and maintenance for Codex, Claude Code, Cursor and Grok, from each status page.",
+        dashboard.Add(Switch("Service status", "Official outages and maintenance for Codex, Claude Code, Grok Build and Grok, from each status page.",
             s.ShowServiceStatus, on => state.Settings.Update(x => x with { ShowServiceStatus = on }), "ServiceStatusSwitch"));
         dashboard.Add(Switch("Model slowdown warnings", SlowdownNote,
             s.ShowSlowdowns, on => state.Settings.Update(x => x with { ShowSlowdowns = on }), "SlowdownSwitch"));

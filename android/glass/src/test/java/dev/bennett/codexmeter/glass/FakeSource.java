@@ -75,7 +75,7 @@ final class FakeSource implements GlassSource {
         List<GlassModel.Tab> out = new ArrayList<>(Arrays.asList(
                 new GlassModel.Tab("codex", "Codex", "provider_codex"),
                 new GlassModel.Tab("claude_code", "Claude", "provider_claude_code"),
-                new GlassModel.Tab("cursor", "Cursor", "provider_cursor"),
+                new GlassModel.Tab("cursor", "Grok Build", "provider_cursor"),
                 new GlassModel.Tab("copilot", "Copilot", "provider_copilot")));
         if (moreTabs) {
             // five or more: the bar shows the first three and More (iOS's rule)
@@ -140,7 +140,7 @@ final class FakeSource implements GlassSource {
         GlassModel.Card used = new GlassModel.Card(GlassModel.Card.Kind.STATS);
         used.title = "Used up";
         used.detail = used.title;
-        used.stats.add(new String[] {"Cursor · Monthly", "Resets Dec 1"});
+        used.stats.add(new String[] {"Grok Build · Monthly", "Resets Dec 1"});
         built.put("Used up", used);
         // New models: the same dismiss model as Recent activity (two-line rows, swipe or hold)
         GlassModel.Card models = new GlassModel.Card(GlassModel.Card.Kind.STATS);
@@ -557,7 +557,7 @@ final class FakeSource implements GlassSource {
         return screen.equals(dialogScreen) ? dialog : null;
     }
 
-    private final List<String> tabOrder = new ArrayList<>(Arrays.asList("Codex", "Claude Code", "Cursor", "Copilot"));
+    private final List<String> tabOrder = new ArrayList<>(Arrays.asList("Codex", "Claude Code", "Grok Build", "Copilot"));
     private int tap;
     private double opacity = 0.5;
 
@@ -696,7 +696,7 @@ final class FakeSource implements GlassSource {
         GlassModel.Section list = new GlassModel.Section("On your dashboard");
         String[] ids = {"codex", "claude_code", "cursor", "copilot"};
         String[] accounts = {null, null, null, "Not signed in"};
-        List<String> names = Arrays.asList("Codex", "Claude Code", "Cursor", "Copilot");
+        List<String> names = Arrays.asList("Codex", "Claude Code", "Grok Build", "Copilot");
         for (String name : tabOrder) {
             int i = names.indexOf(name);
             GlassModel.Row r = new GlassModel.Row(GlassModel.Row.Kind.SWITCH_LINK, name);

@@ -377,7 +377,7 @@ public struct UsageSnapshot: Codable, Sendable, Equatable {
     public let usageCredits: UsageCredits?
     public let spendControl: SpendControl?
     /// The usage the plan includes per cycle at API prices, when the provider reports it
-    /// (Cursor's `planUsage.limit`), in dollars. `nil` for every other provider.
+    /// (Grok Build's `planUsage.limit`), in dollars. `nil` for every other provider.
     public let includedValueUsd: Double?
     public let fetchedAt: Date
 

@@ -36,7 +36,7 @@ final class PriorityAndModelsTests: XCTestCase {
             fiveHour: window(used: 100, seconds: 18_000, resetsIn: 2 * 3_600),
             weekly: nil, fetchedAt: now
         )
-        let cursor = UsageSnapshot(
+        let grokBuild = UsageSnapshot(
             planType: "Pro", allowed: true, limitReached: false,
             fiveHour: nil, weekly: nil,
             monthly: window(used: 40, seconds: 30 * 86_400, resetsIn: 2 * 86_400),
@@ -48,7 +48,7 @@ final class PriorityAndModelsTests: XCTestCase {
             PriorityInput(provider: .codex, usage: codex,
                           credits: ResetCreditsSnapshot(availableCount: 1, credits: [credit], fetchedAt: now)),
             PriorityInput(provider: .claudeCode, usage: claude),
-            PriorityInput(provider: .cursor, usage: cursor),
+            PriorityInput(provider: .grokBuild, usage: grokBuild),
         ]
     }
 
@@ -61,7 +61,7 @@ final class PriorityAndModelsTests: XCTestCase {
         XCTAssertEqual(report.usedUp.map(\.title), ["Claude Code · 5-hour"])
         // 2_000_000_000 is 03:33:20 UTC; two hours on is the same day.
         XCTAssertEqual(report.usedUp[0].detail, "Resets 5:33 AM")
-        XCTAssertEqual(report.comingUp.map(\.title), ["Codex · 1 reset credit", "Cursor · Monthly limit"],
+        XCTAssertEqual(report.comingUp.map(\.title), ["Codex · 1 reset credit", "Grok Build · Monthly limit"],
                        "soonest first")
         XCTAssertEqual(report.comingUp[0].detail, "Expires in 1d 0h")
         XCTAssertEqual(report.comingUp[1].detail, "Renews in 2d 0h · 60% left")
@@ -126,7 +126,7 @@ final class PriorityAndModelsTests: XCTestCase {
                                   pageURL: "https://status.cursor.com", checkedAt: now)
         let fine = ProviderStatus(provider: "codex", state: .operational, pageURL: "https://status.openai.com", checkedAt: now)
         let report = build([
-            PriorityInput(provider: .cursor, usage: nil, status: slow),
+            PriorityInput(provider: .grokBuild, usage: nil, status: slow),
             PriorityInput(provider: .codex, usage: nil, status: fine),
             PriorityInput(provider: .claudeCode, usage: nil, status: down),
         ], slowdowns: [PriorityItem(provider: .codex, title: "GPT is slow", detail: "31 tokens/s")])
@@ -184,11 +184,11 @@ final class PriorityAndModelsTests: XCTestCase {
         let unknown = UsageSnapshot(planType: "", allowed: false, limitReached: true, fiveHour: nil,
                                     weekly: UsageWindow(usedPercent: 100, windowSeconds: 604_800), fetchedAt: now)
         let report = build([
-            PriorityInput(provider: .cursor, usage: unknown),
+            PriorityInput(provider: .grokBuild, usage: unknown),
             PriorityInput(provider: .codex, usage: later),
             PriorityInput(provider: .claudeCode, usage: soon),
         ])
-        XCTAssertEqual(report.usedUp.map(\.title), ["Claude Code · 5-hour", "Codex · Weekly", "Cursor · Weekly"])
+        XCTAssertEqual(report.usedUp.map(\.title), ["Claude Code · 5-hour", "Codex · Weekly", "Grok Build · Weekly"])
         XCTAssertEqual(report.usedUp.last?.detail, "Reset time unknown")
         let posix = Locale(identifier: "en_US_POSIX")
         XCTAssertEqual(PriorityReport.resetClock(now.addingTimeInterval(86_400), now: now, calendar: utc, locale: posix),
@@ -211,10 +211,10 @@ final class PriorityAndModelsTests: XCTestCase {
         let both = UsageSnapshot(planType: "", allowed: true, limitReached: false, fiveHour: nil,
                                  weekly: nil, monthly: window(used: 20, seconds: 30 * 86_400, resetsIn: 86_400),
                                  additionalLimits: [], fetchedAt: now)
-        XCTAssertEqual(build([PriorityInput(provider: .cursor, usage: both)]).comingUp.count, 1)
+        XCTAssertEqual(build([PriorityInput(provider: .grokBuild, usage: both)]).comingUp.count, 1)
         let usedUpMonthly = UsageSnapshot(planType: "", allowed: false, limitReached: true, fiveHour: nil, weekly: nil,
                                           monthly: window(used: 100, seconds: 30 * 86_400, resetsIn: 86_400), fetchedAt: now)
-        let report = build([PriorityInput(provider: .cursor, usage: usedUpMonthly)])
+        let report = build([PriorityInput(provider: .grokBuild, usage: usedUpMonthly)])
         XCTAssertTrue(report.comingUp.isEmpty, "a used-up monthly limit is under Used up, not Coming up")
         XCTAssertEqual(report.usedUp.count, 1)
     }
@@ -247,7 +247,7 @@ final class PriorityAndModelsTests: XCTestCase {
         let third = ModelDiscovery.observe(second.state, catalog: ModelDiscovery.parseCatalog(body), now: now.addingTimeInterval(60))
         XCTAssertEqual(third.confirmed.map(\.id), ["anthropic/claude-opus-6"], "variants and old models are not announced")
 
-        let items = ModelDiscovery.items(third.state, signedIn: [.cursor, .claudeCode], now: now.addingTimeInterval(120))
+        let items = ModelDiscovery.items(third.state, signedIn: [.grokBuild, .claudeCode], now: now.addingTimeInterval(120))
         XCTAssertEqual(items.map(\.title), ["Anthropic: Claude Opus 6"])
         XCTAssertEqual(items.first?.detail, "For Claude Code")
         XCTAssertEqual(items.first?.dismissKey, "model:anthropic/claude-opus-6")
@@ -258,7 +258,7 @@ final class PriorityAndModelsTests: XCTestCase {
         XCTAssertEqual(again.state.dismissed, ["anthropic/claude-opus-6"], "a later catalog keeps the dismissal")
         let legacy = try JSONDecoder().decode(ModelDiscoveryState.self, from: Data(#"{"baseline":true,"models":{}}"#.utf8))
         XCTAssertTrue(legacy.baseline && legacy.dismissed.isEmpty, "state saved before dismissing still loads")
-        XCTAssertTrue(ModelDiscovery.items(third.state, signedIn: [.cursor], now: now).isEmpty, "Cursor adds no makers")
+        XCTAssertTrue(ModelDiscovery.items(third.state, signedIn: [.grokBuild], now: now).isEmpty, "Grok Build adds no makers")
         XCTAssertTrue(ModelDiscovery.note(items).hasPrefix("Shown for Claude Code."))
 
         let partial = ModelDiscovery.observe(third.state, catalog: [], now: now)
@@ -321,6 +321,6 @@ final class PriorityAndModelsTests: XCTestCase {
         XCTAssertTrue(ModelSpeed.isSafeModelID("anthropic/claude-opus-5.5"))
         XCTAssertFalse(ModelSpeed.isSafeModelID("../etc/passwd"))
         XCTAssertNil(ModelSpeed.endpointsURL("openai/gpt 6"))
-        XCTAssertEqual(ModelSpeed.author(for: .cursor), nil)
+        XCTAssertEqual(ModelSpeed.author(for: .grokBuild), nil)
     }
 }

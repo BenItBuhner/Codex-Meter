@@ -696,7 +696,7 @@ public final class WidgetRenderer {
         if (!ResetAlertPreferences.hasResets(provider)) {
             available.remove(WidgetMeters.RESET_CREDITS);
         }
-        // Plans without a 5-hour limit (Claude Ultra, Cursor, Codex Free) show the long window
+        // Plans without a 5-hour limit (Claude Ultra, Grok Build, Codex Free) show the long window
         // instead of an empty 5-hour meter.
         noShortWindow = !WidgetMeters.mayHaveFiveHour(snapshot);
         if (noShortWindow) available.remove(WidgetMeters.FIVE_HOUR);

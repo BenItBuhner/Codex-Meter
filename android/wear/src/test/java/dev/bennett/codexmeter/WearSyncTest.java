@@ -119,7 +119,7 @@ public final class WearSyncTest {
         assertTrue(pushUsage(usage(40, NOW), NOW));
         assertTrue(pushProviders("cursor", NOW,
                 entry("codex", "Codex", usage(40, NOW)),
-                entry("cursor", "Cursor", usage(80, NOW)),
+                entry("cursor", "Grok Build", usage(80, NOW)),
                 entry("copilot", "Copilot", usage(10, NOW))));
         // Before the watch picks one, it shows the phone's selected tab.
         assertEquals("cursor", WearPreferences.selectedProviderId(app));
@@ -143,15 +143,15 @@ public final class WearSyncTest {
 
     @Test
     public void anOlderProviderListIsIgnored() throws JSONException {
-        assertTrue(pushProviders("cursor", NOW, entry("cursor", "Cursor", usage(80, NOW))));
-        assertFalse(pushProviders("cursor", NOW - 1L, entry("cursor", "Cursor", usage(1, NOW - 1L))));
+        assertTrue(pushProviders("cursor", NOW, entry("cursor", "Grok Build", usage(80, NOW))));
+        assertFalse(pushProviders("cursor", NOW - 1L, entry("cursor", "Grok Build", usage(1, NOW - 1L))));
         assertEquals(80, WearPreferences.loadSnapshot(app).fiveHour.usedPercent);
     }
 
     @Test
     public void aSignedOutProviderShowsNoUsageAndItsError() throws JSONException {
         assertTrue(pushProviders("cursor", NOW,
-                new WearProvidersState.Entry("cursor", "Cursor", false, usage(80, NOW), "Sign in again")));
+                new WearProvidersState.Entry("cursor", "Grok Build", false, usage(80, NOW), "Sign in again")));
         assertNull(WearPreferences.loadSnapshot(app));
         assertFalse(WearPreferences.isSelectedSignedIn(app));
         assertEquals("Sign in again", WearPreferences.selectedError(app));

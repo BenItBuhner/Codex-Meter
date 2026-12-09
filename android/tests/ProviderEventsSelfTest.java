@@ -56,7 +56,7 @@ public final class ProviderEventsSelfTest {
         check(e.title.equals("Surprise Claude Code refill"), e.title);
         check(e.detail.equals("Your weekly limit jumped back to 100% before its scheduled reset."), e.detail);
         check(e.line.equals("Weekly refilled early"), e.line);
-        check(ProviderEvents.surpriseRefill(UsageProvider.CURSOR, new ArrayList<String>(), NOW) == null,
+        check(ProviderEvents.surpriseRefill(UsageProvider.GROK_BUILD, new ArrayList<String>(), NOW) == null,
                 "nothing refilled, nothing said");
     }
 
@@ -255,7 +255,7 @@ public final class ProviderEventsSelfTest {
     private static void aUseFoundLaterFoldsInTheEarlierSurprise() {
         ProviderEvents.Event surprise = ProviderEvents.surpriseRefill(UsageProvider.CLAUDE_CODE,
                 Collections.singletonList("Fable only"), NOW - 30 * 60_000L);
-        ProviderEvents.Event other = ProviderEvents.surpriseRefill(UsageProvider.CURSOR,
+        ProviderEvents.Event other = ProviderEvents.surpriseRefill(UsageProvider.GROK_BUILD,
                 Collections.singletonList("Monthly"), NOW - 40 * 60_000L);
         List<ProviderEvents.Use> uses = Collections.singletonList(
                 new ProviderEvents.Use("Fable reset", "Fable", false, false, "Fable limit", NOW));

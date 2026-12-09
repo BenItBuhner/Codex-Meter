@@ -19,9 +19,9 @@ public final class ProviderStatusSelfTest {
         maintenanceInProgress();
         garbageIsUnknownNotOutage();
         unlistedProviderIsUnknown();
-        cursorPageNameIsChecked();
+        grokBuildPageNameIsChecked();
         rssActiveGrokIncident();
-        rssCursorItemsDontAffectGrok();
+        rssGrokBuildItemsDontAffectGrok();
         noFeedForAntigravity();
         roundTrip();
         pollPolicy();
@@ -48,9 +48,9 @@ public final class ProviderStatusSelfTest {
         ProviderStatus claude = ProviderStatusSources.parse(UsageProvider.CLAUDE_CODE,
                 fixture("claude-summary.json"), NOW);
         check(claude.state == ProviderStatus.State.OPERATIONAL, "Claude Code operational");
-        ProviderStatus cursor = ProviderStatusSources.parse(UsageProvider.CURSOR,
+        ProviderStatus cursor = ProviderStatusSources.parse(UsageProvider.GROK_BUILD,
                 fixture("cursor-compat-summary.json"), NOW);
-        check(cursor.state == ProviderStatus.State.OPERATIONAL, "Cursor operational via status.x.ai compat");
+        check(cursor.state == ProviderStatus.State.OPERATIONAL, "Grok Build operational via status.x.ai compat");
         ProviderStatus grok = ProviderStatusSources.parse(UsageProvider.GROK, fixture("xai-feed.xml"), NOW);
         check(grok.state == ProviderStatus.State.NO_ACTIVE_INCIDENTS,
                 "RSS with only resolved items says no active incidents, was " + grok.state);
@@ -129,10 +129,10 @@ public final class ProviderStatusSelfTest {
         check(s.state == ProviderStatus.State.UNKNOWN, "feed without Claude Code is unknown, not an outage");
     }
 
-    private static void cursorPageNameIsChecked() throws Exception {
+    private static void grokBuildPageNameIsChecked() throws Exception {
         String wrongPage = fixture("cursor-compat-summary.json").replace("\"name\":\"Cursor\"", "\"name\":\"SpaceXAI\"");
-        check(ProviderStatusSources.parse(UsageProvider.CURSOR, wrongPage, NOW).state == ProviderStatus.State.UNKNOWN,
-                "a status.x.ai page that isn't Cursor's is not used for Cursor");
+        check(ProviderStatusSources.parse(UsageProvider.GROK_BUILD, wrongPage, NOW).state == ProviderStatus.State.UNKNOWN,
+                "a status.x.ai page that isn't Grok Build's is not used for Grok Build");
     }
 
     private static String rss(String... items) {
@@ -164,7 +164,7 @@ public final class ProviderStatusSelfTest {
         check(s.issues.get(0).startedAtMillis > 0L, "pubDate parsed");
     }
 
-    private static void rssCursorItemsDontAffectGrok() {
+    private static void rssGrokBuildItemsDontAffectGrok() {
         ProviderStatus s = ProviderStatusSources.parse(UsageProvider.GROK, rss(
                 item("[Cloud Agents] Agents failing", "outage", "investigating"),
                 item("[Grok (iOS)] App crash", "disruption", "investigating")), NOW);

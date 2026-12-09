@@ -32,7 +32,8 @@ public static class AppMappings
         new("ChatGPT", UsageProvider.Codex.Id),
         new("Codex", UsageProvider.Codex.Id),
         new("Claude", UsageProvider.ClaudeCode.Id),
-        new("Cursor", UsageProvider.Cursor.Id),
+        new("Grok Build", UsageProvider.GrokBuild.Id),
+        new("Cursor", UsageProvider.GrokBuild.Id),
         new("Windsurf", UsageProvider.Windsurf.Id),
         new("Kiro", UsageProvider.Kiro.Id),
         new("Antigravity", UsageProvider.Antigravity.Id),
@@ -150,7 +151,7 @@ public static class AppMappings
 /// <summary>
 /// Finds the service of the app in front from a set of <see cref="AppRule"/>s. A name matches a rule
 /// when, without case, spaces or separators, it equals the rule's app or its leading words do
-/// ("Cursor Helper", "Grok Desktop"). It never matches a name that merely contains a rule's app,
+/// ("Grok Build Helper", "Grok Desktop"). It never matches a name that merely contains a rule's app,
 /// so "Claudette" or "Precursor" stay unmatched. A switched-off app matches nothing, and stops the
 /// fallbacks too, so turning off "Claude" isn't undone by its publisher being Anthropic.
 /// </summary>
@@ -163,7 +164,7 @@ public sealed class AppMatcher
     private static readonly Dictionary<string, UsageProvider> KnownCompanies = new(StringComparer.Ordinal)
     {
         ["anthropic"] = UsageProvider.ClaudeCode,
-        ["anysphere"] = UsageProvider.Cursor,
+        ["anysphere"] = UsageProvider.GrokBuild,
         // SpaceXSI, which signs its Windows apps "SpaceXAI", and xAI before it.
         ["spacexai"] = UsageProvider.Grok,
         ["spacexsi"] = UsageProvider.Grok,

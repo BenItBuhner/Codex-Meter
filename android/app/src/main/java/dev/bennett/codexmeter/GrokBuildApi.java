@@ -9,15 +9,15 @@ import java.util.UUID;
 import org.json.JSONObject;
 
 /**
- * Endpoints and request shapes the Cursor editor and CLI use for sign-in and the usage meter.
- * Cursor does not document them publicly; they match open-source trackers (CodexBar, quotabar,
+ * Endpoints and request shapes the Grok Build editor and CLI use for sign-in and the usage meter.
+ * Grok Build does not document them publicly; they match open-source trackers (CodexBar, quotabar,
  * cpa-cursor-plugin) and the editor's own bundle, so everything that touches them is defensive.
  *
  * <p>Sign-in needs no redirect URI: the browser opens {@code loginDeepControl} with a PKCE
- * challenge and a random id, and the app polls {@code auth/poll} with the verifier until Cursor
+ * challenge and a random id, and the app polls {@code auth/poll} with the verifier until Grok Build
  * hands back tokens.
  */
-public final class CursorApi {
+public final class GrokBuildApi {
     public static final String LOGIN_URL = "https://cursor.com/loginDeepControl";
     public static final String POLL_URL = "https://api2.cursor.sh/auth/poll";
     public static final String TOKEN_URL = "https://api2.cursor.sh/oauth/token";
@@ -27,22 +27,22 @@ public final class CursorApi {
     /** Connect RPC that returns the signed-in account's email; the profile above has none. */
     public static final String EMAIL_URL =
             "https://api2.cursor.sh/aiserver.v1.AuthService/GetEmail";
-    /** Cursor's production auth client id, used by the editor for token refresh. */
+    /** Grok Build's production auth client id, used by the editor for token refresh. */
     public static final String CLIENT_ID = "KbZUR41cY7W6zRSdpSUJ7I7mLYBKOCmB";
 
     /** The editor polls every 500 ms; a phone does fine with one poll per second. */
     public static final long POLL_INTERVAL_MILLIS = 1000L;
     /** Give up on a sign-in the user never finished after five minutes. */
     public static final long POLL_TIMEOUT_MILLIS = 5L * 60L * 1000L;
-    /** Background refresh spacing; Cursor's meter only moves as you use the editor. */
+    /** Background refresh spacing; Grok Build's meter only moves as you use the editor. */
     public static final long BACKGROUND_INTERVAL_MILLIS = 15L * 60L * 1000L;
     /** Access tokens last about 60 days; refresh when fewer than this many remain. */
     public static final long REFRESH_MARGIN_MILLIS = 7L * 24L * 60L * 60L * 1000L;
 
-    private CursorApi() {
+    private GrokBuildApi() {
     }
 
-    /** One browser sign-in attempt: the PKCE pair plus the id Cursor uses to match the poll. */
+    /** One browser sign-in attempt: the PKCE pair plus the id Grok Build uses to match the poll. */
     public static final class LoginRequest {
         public final String verifier;
         public final String challenge;
@@ -128,7 +128,7 @@ public final class CursorApi {
         return exp > 0L ? exp * 1000L : 0L;
     }
 
-    /** Email claim when Cursor includes one in the access token. */
+    /** Email claim when Grok Build includes one in the access token. */
     public static String email(String jwt) {
         JSONObject claims = claims(jwt);
         String email = claims == null ? "" : claims.optString("email", "");
@@ -136,7 +136,7 @@ public final class CursorApi {
     }
 
     /**
-     * Background-refresh pacing. Cursor has no published rate limit, so this only keeps the
+     * Background-refresh pacing. Grok Build has no published rate limit, so this only keeps the
      * job from calling the route more often than the meter can move.
      */
     public static boolean isRefreshDue(long now, long fetchedAt, long minIntervalMillis) {
@@ -144,7 +144,7 @@ public final class CursorApi {
     }
 
     /**
-     * Cursor answers some rejected sessions with HTTP 200 and an error body, so auth failures
+     * Grok Build answers some rejected sessions with HTTP 200 and an error body, so auth failures
      * are recognized by body as well as by status.
      */
     public static boolean isUnauthenticated(int status, String body) {

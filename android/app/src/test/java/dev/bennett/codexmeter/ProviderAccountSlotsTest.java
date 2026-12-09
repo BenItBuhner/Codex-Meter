@@ -55,44 +55,44 @@ public final class ProviderAccountSlotsTest {
 
     @Test
     public void anotherSignInSetsTheFirstAccountAsideWithItsNumbers() {
-        DemoMode.seed(app, UsageProvider.CURSOR, System.currentTimeMillis());
-        ProviderPreferences.setEmail(app, UsageProvider.CURSOR, "first@example.com");
-        String plan = ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR).planType;
+        DemoMode.seed(app, UsageProvider.GROK_BUILD, System.currentTimeMillis());
+        ProviderPreferences.setEmail(app, UsageProvider.GROK_BUILD, "first@example.com");
+        String plan = ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD).planType;
 
-        SecureTokenStore.forgetPreviousAccount(app, UsageProvider.CURSOR,
+        SecureTokenStore.forgetPreviousAccount(app, UsageProvider.GROK_BUILD,
                 tokens("", "first@example.com"), tokens("", "second@example.com"));
 
         // The new account starts clean...
-        assertNull(ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR));
+        assertNull(ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD));
         // ...and the first one is listed, with its email and plan.
-        List<ProviderAccountSlots.Account> accounts = ProviderAccountSlots.accounts(app, UsageProvider.CURSOR);
+        List<ProviderAccountSlots.Account> accounts = ProviderAccountSlots.accounts(app, UsageProvider.GROK_BUILD);
         assertEquals(1, accounts.size());
         assertEquals("first@example.com", accounts.get(0).label);
         assertEquals(plan, accounts.get(0).plan);
         assertFalse(accounts.get(0).active);
-        assertTrue(ProviderAccountSlots.hasOthers(app, UsageProvider.CURSOR));
+        assertTrue(ProviderAccountSlots.hasOthers(app, UsageProvider.GROK_BUILD));
     }
 
     @Test
     public void signingBackInBringsTheFirstAccountsHistoryBack() {
-        DemoMode.seed(app, UsageProvider.CURSOR, System.currentTimeMillis());
-        ProviderPreferences.setEmail(app, UsageProvider.CURSOR, "first@example.com");
-        int samples = ProviderPreferences.loadUsageHistory(app, UsageProvider.CURSOR,
+        DemoMode.seed(app, UsageProvider.GROK_BUILD, System.currentTimeMillis());
+        ProviderPreferences.setEmail(app, UsageProvider.GROK_BUILD, "first@example.com");
+        int samples = ProviderPreferences.loadUsageHistory(app, UsageProvider.GROK_BUILD,
                 UsageHistory.MONTHLY).samples.size();
         assertTrue(samples > 0);
 
-        SecureTokenStore.forgetPreviousAccount(app, UsageProvider.CURSOR,
+        SecureTokenStore.forgetPreviousAccount(app, UsageProvider.GROK_BUILD,
                 tokens("", "first@example.com"), tokens("", "second@example.com"));
-        ProviderPreferences.setEmail(app, UsageProvider.CURSOR, "second@example.com");
-        SecureTokenStore.forgetPreviousAccount(app, UsageProvider.CURSOR,
+        ProviderPreferences.setEmail(app, UsageProvider.GROK_BUILD, "second@example.com");
+        SecureTokenStore.forgetPreviousAccount(app, UsageProvider.GROK_BUILD,
                 tokens("", "second@example.com"), tokens("", "first@example.com"));
 
-        assertNotNull(ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR));
-        assertEquals(samples, ProviderPreferences.loadUsageHistory(app, UsageProvider.CURSOR,
+        assertNotNull(ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD));
+        assertEquals(samples, ProviderPreferences.loadUsageHistory(app, UsageProvider.GROK_BUILD,
                 UsageHistory.MONTHLY).samples.size());
-        assertEquals("first@example.com", ProviderPreferences.getEmail(app, UsageProvider.CURSOR));
+        assertEquals("first@example.com", ProviderPreferences.getEmail(app, UsageProvider.GROK_BUILD));
         // Only the second account is set aside now.
-        List<ProviderAccountSlots.Account> accounts = ProviderAccountSlots.accounts(app, UsageProvider.CURSOR);
+        List<ProviderAccountSlots.Account> accounts = ProviderAccountSlots.accounts(app, UsageProvider.GROK_BUILD);
         assertEquals(1, accounts.size());
         assertEquals("second@example.com", accounts.get(0).label);
     }
@@ -112,11 +112,11 @@ public final class ProviderAccountSlotsTest {
 
     @Test
     public void theSameAccountAgainChangesNothing() {
-        DemoMode.seed(app, UsageProvider.CURSOR, System.currentTimeMillis());
-        SecureTokenStore.forgetPreviousAccount(app, UsageProvider.CURSOR,
+        DemoMode.seed(app, UsageProvider.GROK_BUILD, System.currentTimeMillis());
+        SecureTokenStore.forgetPreviousAccount(app, UsageProvider.GROK_BUILD,
                 tokens("", "first@example.com"), tokens("", "First@Example.com"));
-        assertTrue(ProviderAccountSlots.accounts(app, UsageProvider.CURSOR).isEmpty());
-        assertNotNull(ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR));
+        assertTrue(ProviderAccountSlots.accounts(app, UsageProvider.GROK_BUILD).isEmpty());
+        assertNotNull(ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD));
     }
 
     @Test

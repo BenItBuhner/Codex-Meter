@@ -43,8 +43,8 @@ public class TrayTests
     {
         var state = await DemoStateAsync();
         state.Settings.Update(s => s with { EnabledProviders = ["codex", "claude_code", "cursor"], LiveProvider = "cursor" });
-        Assert.Equal(UsageProvider.Cursor, TrayIcon.Current(state)?.Provider);
-        Assert.StartsWith("Cursor · ", TrayIcon.SummaryLines(state)[0]);
+        Assert.Equal(UsageProvider.GrokBuild, TrayIcon.Current(state)?.Provider);
+        Assert.StartsWith("Grok Build · ", TrayIcon.SummaryLines(state)[0]);
         state.Settings.Update(s => s with { LiveProvider = "" });
         Assert.Equal(UsageProvider.Codex, TrayIcon.Current(state)?.Provider);
     }
@@ -63,10 +63,10 @@ public class TrayTests
         Assert.Equal(UsageProvider.Codex, Shows(grokBot));
         Assert.Equal(UsageProvider.Codex, Shows(zed));
 
-        state.Settings.Update(s => AppMappings.Set(s, "Grok Bot", UsageProvider.Cursor));
+        state.Settings.Update(s => AppMappings.Set(s, "Grok Bot", UsageProvider.GrokBuild));
         state.Settings.Update(s => AppMappings.Set(s, "zed", UsageProvider.ClaudeCode));
-        Assert.Equal(UsageProvider.Cursor, Shows(grokBot));
-        Assert.StartsWith("Cursor · ", TrayIcon.SummaryLines(state, TrayIcon.FrontApp(state, grokBot))[0]);
+        Assert.Equal(UsageProvider.GrokBuild, Shows(grokBot));
+        Assert.StartsWith("Grok Build · ", TrayIcon.SummaryLines(state, TrayIcon.FrontApp(state, grokBot))[0]);
         // Matched by the window instance when the process name doesn't match.
         Assert.Equal(UsageProvider.ClaudeCode, Shows(zed));
 

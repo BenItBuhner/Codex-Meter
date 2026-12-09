@@ -364,7 +364,7 @@ final class SamsungLockWidgetSupport {
             }
         }
         if (snapshot != null) {
-            // Drop meters this provider doesn't report (Cursor has no five-hour window), so a
+            // Drop meters this provider doesn't report (Grok Build has no five-hour window), so a
             // dial never sits at "—" next to real data.
             ArrayList<String> reported = new ArrayList<>();
             for (String key : usageKeys) {

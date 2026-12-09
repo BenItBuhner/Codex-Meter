@@ -7,10 +7,10 @@ using CodexMeter.Core.Providers;
 namespace CodexMeter.Core.Services;
 
 /// <summary>
-/// Cursor sign-in (the editor's PKCE <c>loginDeepControl</c> page plus <c>auth/poll</c>; no
+/// Grok Build sign-in (the editor's PKCE <c>loginDeepControl</c> page plus <c>auth/poll</c>; no
 /// callback server) and <c>DashboardService/GetCurrentPeriodUsage</c>, the in-editor usage meter.
 /// </summary>
-public sealed class CursorService(ProviderContext context) : ProviderService(UsageProvider.Cursor, context)
+public sealed class GrokBuildService(ProviderContext context) : ProviderService(UsageProvider.GrokBuild, context)
 {
     public const string LoginUrl = "https://cursor.com/loginDeepControl";
     public const string PollUrl = "https://api2.cursor.sh/auth/poll";
@@ -53,7 +53,7 @@ public sealed class CursorService(ProviderContext context) : ProviderService(Usa
                         failures = 0; // Still waiting for the user to approve.
                         break;
                     case 403:
-                        throw new ProviderException("Cursor refused this sign-in. Start again from the app.");
+                        throw new ProviderException("Grok Build refused this sign-in. Start again from the app.");
                     default:
                         failures++;
                         break;
@@ -64,7 +64,7 @@ public sealed class CursorService(ProviderContext context) : ProviderService(Usa
                 failures++;
             }
             if (failures >= 5)
-                throw new ProviderException("Cursor sign-in could not be confirmed. Check your connection and try again.");
+                throw new ProviderException("Grok Build sign-in could not be confirmed. Check your connection and try again.");
             await Task.Delay(PollInterval, cancellationToken).ConfigureAwait(false);
         }
     }
@@ -98,7 +98,7 @@ public sealed class CursorService(ProviderContext context) : ProviderService(Usa
             email.Length == 0 ? previous?.Email ?? "" : email);
     }
 
-    /// <summary>Cursor answers some rejected sessions with HTTP 200 and an error body.</summary>
+    /// <summary>Grok Build answers some rejected sessions with HTTP 200 and an error body.</summary>
     public static bool IsUnauthenticated(int status, string body)
     {
         if (status == 401) return true;
@@ -121,9 +121,9 @@ public sealed class CursorService(ProviderContext context) : ProviderService(Usa
         }, null)).ConfigureAwait(false);
         var response = ParseTokenResponse(payload.Body);
         if (response.ShouldLogout || payload.Status == 401)
-            throw new ProviderException("Your Cursor sign-in expired. Sign in with Cursor again.", signedOut: true);
+            throw new ProviderException("Your Grok Build sign-in expired. Sign in with Grok Build again.", signedOut: true);
         if (!payload.Ok || response.Access.Length == 0)
-            throw new ProviderException(ProviderHttp.ServerMessage(payload.Body, $"Cursor sign-in refresh failed (HTTP {payload.Status})."));
+            throw new ProviderException(ProviderHttp.ServerMessage(payload.Body, $"Grok Build sign-in refresh failed (HTTP {payload.Status})."));
         var refreshed = MakeTokens(response, previous);
         await SaveTokensAsync(refreshed).ConfigureAwait(false);
         return refreshed;
@@ -152,7 +152,7 @@ public sealed class CursorService(ProviderContext context) : ProviderService(Usa
             usage = await SendAsync(PostRequest(UsageUrl, new Dictionary<string, string>(), tokens.AccessToken)).ConfigureAwait(false);
         }
         if (IsUnauthenticated(usage.Status, usage.Body))
-            throw new ProviderException("Cursor rejected the saved sign-in. Sign in with Cursor again.", signedOut: true);
+            throw new ProviderException("Grok Build rejected the saved sign-in. Sign in with Grok Build again.", signedOut: true);
         if (!usage.Ok) throw new ProviderException(UsageErrorMessage(usage));
 
         var plan = "";
@@ -163,30 +163,30 @@ public sealed class CursorService(ProviderContext context) : ProviderService(Usa
             var profile = await SendAsync(request).ConfigureAwait(false);
             if (profile.Ok)
             {
-                plan = CursorUsageParser.PlanLabel(profile.Body);
-                var email = CursorUsageParser.Email(profile.Body);
+                plan = GrokBuildUsageParser.PlanLabel(profile.Body);
+                var email = GrokBuildUsageParser.Email(profile.Body);
                 if (email.Length > 0 && email != tokens.Email) await SaveTokensAsync(tokens with { Email = email }).ConfigureAwait(false);
             }
         }
         catch (ProviderException) { }
         if (plan.Length == 0) plan = (await CachedAsync().ConfigureAwait(false))?.Usage?.PlanType ?? "";
 
-        var snapshot = CursorUsageParser.Parse(usage.Body, plan, Now);
+        var snapshot = GrokBuildUsageParser.Parse(usage.Body, plan, Now);
         if (snapshot.Weekly is null && snapshot.Monthly is null && snapshot.AdditionalLimits.Count == 0)
-            throw new ProviderException("Cursor returned no recognizable usage data.");
+            throw new ProviderException("Grok Build returned no recognizable usage data.");
         return snapshot;
     }
 
     public static string UsageErrorMessage(HttpPayload payload)
     {
         if (IsBotCheckpoint(payload.Status, payload.Body))
-            return "Cursor's bot protection blocked the usage check. Try again in a few minutes.";
+            return "Grok Build's bot protection blocked the usage check. Try again in a few minutes.";
         return payload.Status switch
         {
-            403 => "Cursor denied usage access for this account.",
-            404 => "The Cursor usage endpoint is unavailable or has changed.",
-            429 => "Cursor is rate-limiting usage checks. Try again in a few minutes.",
-            _ => ProviderHttp.ServerMessage(payload.Body, $"Cursor usage refresh failed (HTTP {payload.Status})."),
+            403 => "Grok Build denied usage access for this account.",
+            404 => "The Grok Build usage endpoint is unavailable or has changed.",
+            429 => "Grok Build is rate-limiting usage checks. Try again in a few minutes.",
+            _ => ProviderHttp.ServerMessage(payload.Body, $"Grok Build usage refresh failed (HTTP {payload.Status})."),
         };
     }
 }

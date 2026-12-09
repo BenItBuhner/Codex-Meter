@@ -14,8 +14,8 @@ struct DashboardView: View {
                 codexDashboard
             case .claudeCode:
                 ClaudeDashboardView()
-            case .cursor:
-                CursorDashboardView()
+            case .grokBuild:
+                GrokBuildDashboardView()
             default:
                 AddedProviderDashboardView(provider: provider)
             }
@@ -107,7 +107,7 @@ struct DashboardView: View {
     }
 }
 
-/// A provider's mark (OpenAI, Claude, Cursor, GitHub…) from the asset catalog, drawn as a template so
+/// A provider's mark (OpenAI, Claude, Grok Build, GitHub…) from the asset catalog, drawn as a template so
 /// it tints like an SF Symbol in tab bars and settings rows.
 struct ProviderMark: View {
     let provider: UsageProvider
@@ -127,7 +127,7 @@ extension UsageProvider {
         switch self {
         case .codex: "ProviderCodex"
         case .claudeCode: "ProviderClaude"
-        case .cursor: "ProviderCursor"
+        case .grokBuild: "ProviderCursor"
         case .opencodeFree: "Provider-opencode_go"
         default: "Provider-\(rawValue)"
         }

@@ -452,7 +452,7 @@ private struct HistoryInsightsCard: View {
     }
 }
 
-/// The Estimated value card: Codex shows it in usage history, Claude Code and Cursor on their
+/// The Estimated value card: Codex shows it in usage history, Claude Code and Grok Build on their
 /// dashboards. Rows come from `PlanPricing.summaryRows`, so every platform shows the same lines.
 struct ValueEstimatesCard: View {
     let usage: UsageSnapshot?

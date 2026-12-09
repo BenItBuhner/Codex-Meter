@@ -432,7 +432,7 @@ public sealed class DashboardPage : IPage
         return confirm;
     }
 
-    /// <summary>Estimated value of the plan the user is on (Codex, Claude Pro/Max/Ultra, or Cursor's own figure).</summary>
+    /// <summary>Estimated value of the plan the user is on (Codex, Claude Pro/Max/Ultra, or Grok Build's own figure).</summary>
     private static Gtk.Widget ValueCard(PlanPricing pricing, UsageSnapshot usage)
     {
         var panel = Gtk.Box.New(Gtk.Orientation.Vertical, 6);

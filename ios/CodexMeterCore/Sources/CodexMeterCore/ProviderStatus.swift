@@ -105,7 +105,7 @@ public struct ProviderStatus: Codable, Sendable, Equatable {
         return URL(string: incident ?? pageURL)
     }
 
-    // MARK: Statuspage summary.json (OpenAI, Claude, Cursor)
+    // MARK: Statuspage summary.json (OpenAI, Claude, Grok Build)
 
     /// Reads a Statuspage-compatible `/api/v2/summary.json`. Only components whose name contains
     /// one of `componentNames` (ignoring case) count. An unresolved incident that lists a matching
@@ -314,8 +314,8 @@ public struct ProviderStatus: Codable, Sendable, Equatable {
 /// - Codex: OpenAI's page has no plain "Codex" component, only "Codex in ChatGPT Desktop"; any
 ///   component naming Codex counts.
 /// - Claude Code: only Claude Code, not the Claude API or claude.ai.
-/// - Cursor: status.cursor.com redirects to status.x.ai's compat summary, whose page is named
-///   "Cursor"; the page name is checked before it's trusted.
+/// - Grok Build: status.cursor.com redirects to status.x.ai's compat summary, whose page is named
+///   "Grok Build"; the page name is checked before it's trusted.
 /// - Grok: the SpaceXAI RSS incident feed's Grok components.
 /// - Antigravity: Google has no Antigravity status, and Gemini or Cloud status is not it.
 public enum ProviderStatusSources {
@@ -342,9 +342,9 @@ public enum ProviderStatusSources {
         case .claudeCode:
             Source(feedURL: "https://status.claude.com/api/v2/summary.json", pageURL: "https://status.claude.com",
                    format: .statuspageJSON, expectedPageName: "Claude", components: ["Claude Code"])
-        case .cursor:
+        case .grokBuild:
             Source(feedURL: "https://status.x.ai/api/compat/summary.json", pageURL: "https://status.cursor.com",
-                   format: .statuspageJSON, expectedPageName: "Cursor",
+                   format: .statuspageJSON, expectedPageName: "Cursor|Grok Build",
                    components: ["IDE", "CLI", "Cloud Agents", "Third-party models"])
         case .grok:
             Source(feedURL: "https://status.x.ai/feed.xml", pageURL: "https://status.x.ai", format: .rss,
@@ -370,17 +370,19 @@ public enum ProviderStatusSources {
                                            pageURL: source.pageURL, now: now)
     }
 
+    /// `expected` lists the accepted page names, separated by `|`.
     static func pageNameMatches(_ body: String?, _ expected: String) -> Bool {
         guard let data = body?.data(using: .utf8),
               let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let page = root["page"] as? [String: Any], let name = page["name"] as? String else { return false }
-        return name.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(expected) == .orderedSame
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return expected.split(separator: "|").contains { trimmed.caseInsensitiveCompare(String($0)) == .orderedSame }
     }
 }
 
 /// When to ask a status feed again: about every 5 minutes while the app is open, every 30 minutes
 /// from background work, with jitter, exponential backoff after failures, and the feed's
-/// Retry-After honoured. Feeds are shared by several providers (Cursor and Grok both live on
+/// Retry-After honoured. Feeds are shared by several providers (Grok Build and Grok both live on
 /// status.x.ai), so callers key this by feed URL. Same numbers as Android's `StatusPollPolicy`.
 public enum StatusPollPolicy {
     public static let foregroundInterval: TimeInterval = 5 * 60

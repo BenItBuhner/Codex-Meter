@@ -30,7 +30,7 @@ public sealed record ModelDiscoveryState
 /// <c>ModelDiscovery</c> limited to OpenRouter's public catalog (no key). A model shows only when
 /// an explicit allowlist ties its maker to a provider the user is signed in to (Codex → OpenAI,
 /// Claude Code → Anthropic, ...), and each row says which one, as changed for the tester report
-/// (PR #227). Tools that offer many makers' models, like Cursor or Copilot, add none.
+/// (PR #227). Tools that offer many makers' models, like Grok Build or Copilot, add none.
 /// Safeguards as on Android: the first complete catalog is a silent baseline, a model must
 /// appear in two complete responses, variants (":free", ":beta") and long-listed models are
 /// recorded but not announced, and a failed or partial fetch changes nothing.
@@ -159,7 +159,7 @@ public static class ModelDiscovery
         var names = items.Select(i => i.Provider.DisplayName).Distinct().ToList();
         if (names.Count == 0) return CardNote;
         var shownFor = names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
-        return $"Shown for {shownFor}. Tools that offer many makers' models, like Cursor or Copilot, add none. " + CardNote;
+        return $"Shown for {shownFor}. Tools that offer many makers' models, like Grok Build or Copilot, add none. " + CardNote;
     }
 }
 

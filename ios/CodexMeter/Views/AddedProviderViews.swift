@@ -5,7 +5,7 @@ import UIKit
 #endif
 
 // The tab, sign-in screen and Add account picker for providers added through Settings →
-// Accounts (Copilot, Kimi, Z.ai and the rest). Codex, Claude Code and Cursor keep their own.
+// Accounts (Copilot, Kimi, Z.ai and the rest). Codex, Claude Code and Grok Build keep their own.
 
 // MARK: Dashboard
 

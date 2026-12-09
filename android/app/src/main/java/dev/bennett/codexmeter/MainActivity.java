@@ -816,13 +816,13 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             return;
         }
         if (target == UsageProvider.CLAUDE_CODE ? ClaudeUsageApi.isStale(this)
-                : target == UsageProvider.CURSOR ? CursorUsageApi.isStale(this)
+                : target == UsageProvider.GROK_BUILD ? GrokBuildUsageApi.isStale(this)
                 : ProviderUsageApi.handles(target) && ProviderUsageApi.isStale(this, target)) {
             refreshProvider(target, "tab");
         }
     }
 
-    /** The large title names the selected provider ("Codex", "Cursor"), matching iOS. */
+    /** The large title names the selected provider ("Codex", "Grok Build"), matching iOS. */
     private void applyProviderTitle() {
         if (this.header == null) {
             return;
@@ -1178,7 +1178,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         group.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    /** A label and its value on one line ("Cursor · Monthly", "Resets Dec 1"). */
+    /** A label and its value on one line ("Grok Build · Monthly", "Resets Dec 1"). */
     private LinearLayout valueRow(String title, String value) {
         LinearLayout row = Ui.horizontal(this, Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(Ui.dp(this, 54));
@@ -2087,7 +2087,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         });
     }
 
-    /** "Explore demo": sample usage for the signed-out Codex, Claude Code and Cursor tabs. */
+    /** "Explore demo": sample usage for the signed-out Codex, Claude Code and Grok Build tabs. */
     public void enterDemo() {
         try {
             List<UsageProvider> demo = DemoMode.enter(this);
@@ -2227,8 +2227,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 } else {
                     UsageLimit limit = limitsByKey.get(key);
                     if (limit == null) continue;
-                    // Cursor's pools all share the billing cycle, so the name says enough.
-                    boolean cadence = target != UsageProvider.CURSOR;
+                    // Grok Build's pools all share the billing cycle, so the name says enough.
+                    boolean cadence = target != UsageProvider.GROK_BUILD;
                     if (limit.primary != null) {
                         addDashboardCard(column, buildMetricCard(cadence
                                         ? limitTitle(limit) + " · " + cadenceLabel(limit.primary)
@@ -2295,7 +2295,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         TextView title = Ui.text(this, target.displayName, 18, Ui.mainText(this.dark));
         title.setTypeface(Ui.mediumTypeface(this));
         card.addView(title);
-        String limits = target == UsageProvider.CURSOR
+        String limits = target == UsageProvider.GROK_BUILD
                 ? " usage and when it refreshes, plus any extra spend on top of your plan."
                 : target == UsageProvider.CLAUDE_CODE
                         ? " 5-hour and weekly limits, plus any model-only allocation your plan "
@@ -2326,8 +2326,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             try {
                 if (target == UsageProvider.CLAUDE_CODE) {
                     ClaudeUsageApi.refreshAndCache(applicationContext);
-                } else if (target == UsageProvider.CURSOR) {
-                    CursorUsageApi.refreshAndCache(applicationContext);
+                } else if (target == UsageProvider.GROK_BUILD) {
+                    GrokBuildUsageApi.refreshAndCache(applicationContext);
                 } else if (ProviderUsageApi.handles(target)) {
                     ProviderUsageApi.refreshAndCache(applicationContext, target);
                 }

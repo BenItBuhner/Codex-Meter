@@ -41,7 +41,7 @@ public static class WhatsNew
         return
         [
             new("providers", "Every AI service in one place",
-                "Claude Code, Cursor, Copilot, Grok, OpenRouter and more join Codex, each with its own page."),
+                "Claude Code, Grok Build, Copilot, Grok, OpenRouter and more join Codex, each with its own page."),
             new("priority", "Priority",
                 "One page for what needs you now: limits to watch, used up, coming up, outages and new models."),
             new("resets", "Saved resets",

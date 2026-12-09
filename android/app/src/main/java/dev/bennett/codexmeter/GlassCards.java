@@ -319,7 +319,7 @@ final class GlassCards {
                     if (limit == null) {
                         continue;
                     }
-                    boolean cadence = target != UsageProvider.CURSOR;
+                    boolean cadence = target != UsageProvider.GROK_BUILD;
                     if (limit.primary != null) {
                         out.add(meter(a, target, cadence ? MainActivity.limitTitle(limit) + " · "
                                 + MainActivity.cadenceLabel(limit.primary) : limit.displayName(),
@@ -496,7 +496,7 @@ final class GlassCards {
     private static Card exploreDemo(MainActivity a) {
         Card c = new Card(Card.Kind.UPDATE);
         c.title = "Just looking?";
-        c.summary = "See Codex, Claude Code and Cursor with sample usage. Nothing is sent "
+        c.summary = "See Codex, Claude Code and Grok Build with sample usage. Nothing is sent "
                 + "anywhere, and signing in replaces the sample data.";
         c.button = "Explore demo";
         c.onPress = a::enterDemo;
@@ -523,7 +523,7 @@ final class GlassCards {
                     + "Sign in with the ChatGPT account you use in Codex. Your tokens stay encrypted on this device.";
             c.button = ProviderPreferences.isSignInPending(a, target) ? "Continue sign-in" : "Sign in with ChatGPT";
         } else {
-            String limits = target == UsageProvider.CURSOR
+            String limits = target == UsageProvider.GROK_BUILD
                     ? " usage and when it refreshes, plus any extra spend on top of your plan."
                     : target == UsageProvider.CLAUDE_CODE
                             ? " 5-hour and weekly limits, plus any model-only allocation your plan has."

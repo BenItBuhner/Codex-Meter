@@ -1,7 +1,7 @@
 import Foundation
 
-/// Maps Cursor's `DashboardService/GetCurrentPeriodUsage` response onto the shared
-/// `UsageSnapshot`. Mirrors Android's `CursorUsageParser`.
+/// Maps Grok Build's `DashboardService/GetCurrentPeriodUsage` response onto the shared
+/// `UsageSnapshot`. Mirrors Android's `GrokBuildUsageParser`.
 ///
 /// Observed response shape (Connect JSON, so zero-valued fields are omitted and 64-bit numbers
 /// may arrive as strings; money is in cents, percents are already 0–100):
@@ -17,16 +17,16 @@ import Foundation
 /// }
 /// ```
 ///
-/// Cursor sells two kinds of plan, and both answer with this shape:
+/// Grok Build sells two kinds of plan, and both answer with this shape:
 ///
-/// - Current plans have one included pool for Cursor models that refreshes weekly. It becomes
+/// - Current plans have one included pool for Grok Build models that refreshes weekly. It becomes
 ///   the weekly window, and spend past it is "Additional usage".
 /// - Legacy plans (Pro, Pro+, Ultra, Teams Standard) keep a monthly cycle with two pools,
-///   "Cursor models" and "Other models". The included total becomes the monthly window, each
+///   "Grok Build models" and "Other models". The included total becomes the monthly window, each
 ///   pool a named limit, and spend past it is "On-demand".
 ///
-/// The cycle length tells them apart: Cursor reports the weekly refresh as the cycle.
-public enum CursorUsageParser {
+/// The cycle length tells them apart: Grok Build reports the weekly refresh as the cycle.
+public enum GrokBuildUsageParser {
     public static let defaultCycleSeconds: Int64 = 30 * 24 * 60 * 60
     public static let limitIDPrefix = "cursor_"
 
@@ -70,7 +70,7 @@ public enum CursorUsageParser {
             // Only legacy monthly plans split usage into two pools. Connect JSON drops zero
             // values, so when one pool is reported the other is shown at 0%.
             let pools = [
-                ("autoPercentUsed", "auto", "Cursor models"),
+                ("autoPercentUsed", "auto", "Grok Build models"),
                 ("apiPercentUsed", "api", "Other models")
             ]
             let hasPools = !weekly && pools.contains { number(planUsage[$0.0]) != nil }
@@ -109,7 +109,7 @@ public enum CursorUsageParser {
             weekly: weekly ? plan : nil,
             monthly: weekly ? nil : plan,
             additionalLimits: limits,
-            // planUsage.limit is the plan's included usage at API prices, in cents: Cursor's own
+            // planUsage.limit is the plan's included usage at API prices, in cents: Grok Build's own
             // figure for what the subscription covers this cycle.
             includedValueUsd: includedCents.map { $0 / 100 },
             fetchedAt: fetchedAt

@@ -43,7 +43,8 @@ public struct DesktopAppList: Codable, Equatable, Sendable {
         .init(app: "ChatGPT", providerID: UsageProvider.codex.rawValue),
         .init(app: "Codex", providerID: UsageProvider.codex.rawValue),
         .init(app: "Claude", providerID: UsageProvider.claudeCode.rawValue),
-        .init(app: "Cursor", providerID: UsageProvider.cursor.rawValue),
+        .init(app: "Grok Build", providerID: UsageProvider.grokBuild.rawValue),
+        .init(app: "Cursor", providerID: UsageProvider.grokBuild.rawValue),
         .init(app: "Windsurf", providerID: UsageProvider.windsurf.rawValue),
         .init(app: "Kiro", providerID: UsageProvider.kiro.rawValue),
         .init(app: "Antigravity", providerID: UsageProvider.antigravity.rawValue),
@@ -167,7 +168,7 @@ public struct DesktopAppList: Codable, Equatable, Sendable {
 }
 
 /// Finds the provider of the app in front. A name matches a rule when, without case, spaces or
-/// separators, it equals the rule's app or its leading words do ("Cursor Helper", "Grok Desktop");
+/// separators, it equals the rule's app or its leading words do ("Grok Build Helper", "Grok Desktop");
 /// it never matches a name that merely contains one, so "Claudette" stays unmatched. A switched-off
 /// app matches nothing and stops the other names from matching.
 public struct DesktopAppMatcher: Sendable {

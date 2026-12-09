@@ -38,7 +38,7 @@ final class WhatsNew {
     /** Every brand-new 3.0 feature on Android, most important first. */
     static final List<Feature> FEATURES = Collections.unmodifiableList(Arrays.asList(
             new Feature("providers", "Every AI service in one place",
-                    "Claude Code, Cursor, Copilot, Grok, OpenRouter and more join Codex, each with "
+                    "Claude Code, Grok Build, Copilot, Grok, OpenRouter and more join Codex, each with "
                             + "its own tab."),
             new Feature("priority", "Priority",
                     "One tab for what needs you now: limits to watch, used up, coming up, outages "

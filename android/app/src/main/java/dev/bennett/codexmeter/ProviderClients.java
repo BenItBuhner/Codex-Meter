@@ -11,7 +11,7 @@ import org.json.JSONObject;
 
 /**
  * The sign-in and usage routes for every provider added through the Add account picker.
- * Codex, Claude Code and Cursor keep their own classes and are not here.
+ * Codex, Claude Code and Grok Build keep their own classes and are not here.
  *
  * <p>Client ids, endpoints and headers are the ones each provider's own CLI or editor sends.
  * Synthetic and v0 document their usage routes, Chutes publishes its API source, and the rest
@@ -22,7 +22,7 @@ public final class ProviderClients {
     private ProviderClients() {
     }
 
-    /** The client for {@code provider}, or null for Codex, Claude Code and Cursor. */
+    /** The client for {@code provider}, or null for Codex, Claude Code and Grok Build. */
     public static ProviderClient get(UsageProvider provider) {
         switch (provider) {
             case COPILOT:
@@ -155,8 +155,8 @@ public final class ProviderClients {
     /** Fills a missing expiry from the access token's JWT {@code exp} claim. */
     static AuthTokens withJwtExpiry(AuthTokens tokens) {
         if (tokens.expiresAtMillis > 0) return tokens;
-        long exp = CursorApi.expiresAtMillis(tokens.accessToken);
-        String email = tokens.email.isEmpty() ? CursorApi.email(tokens.accessToken) : tokens.email;
+        long exp = GrokBuildApi.expiresAtMillis(tokens.accessToken);
+        String email = tokens.email.isEmpty() ? GrokBuildApi.email(tokens.accessToken) : tokens.email;
         return new AuthTokens(tokens.accessToken, tokens.refreshToken, tokens.idToken, exp,
                 tokens.accountId, email);
     }
@@ -375,7 +375,7 @@ public final class ProviderClients {
                 throws Exception {
             AuthTokens stored = withJwtExpiry(tokens.toAuthTokens(now(), ""));
             if (stored.email.isEmpty() && !tokens.idToken.isEmpty()) {
-                String email = CursorApi.email(tokens.idToken);
+                String email = GrokBuildApi.email(tokens.idToken);
                 stored = new AuthTokens(stored.accessToken, stored.refreshToken, stored.idToken,
                         stored.expiresAtMillis, stored.accountId, email);
             }

@@ -600,7 +600,7 @@ public final class SettingsActivity extends AppCompatActivity {
             add.setKey("account_add");
             add.setTitle("Add account");
             if (accounts.getPreferenceCount() == 0) {
-                add.setSummary("Codex, Claude Code, Cursor, Copilot and more");
+                add.setSummary("Codex, Claude Code, Grok Build, Copilot and more");
             }
             add.setIcon(tinted(context, R.drawable.ic_oui_add, dark));
             add.setOnPreferenceClickListener(preference -> {

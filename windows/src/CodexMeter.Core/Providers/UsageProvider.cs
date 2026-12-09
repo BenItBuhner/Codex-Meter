@@ -5,7 +5,7 @@ public enum SignInStyle
 {
     /// <summary>Browser sign-in that returns to a local loopback port (Codex, Claude Code, OpenRouter).</summary>
     Loopback,
-    /// <summary>Browser approval the app polls for (Cursor).</summary>
+    /// <summary>Browser approval the app polls for (Grok Build).</summary>
     BrowserPoll,
     /// <summary>The app shows a short code, the user approves it on the provider's site, the app polls.</summary>
     DeviceCode,
@@ -46,8 +46,8 @@ public sealed record UsageProvider(string Id, string DisplayName, string Account
         "5-hour and weekly limits, reset credits", "ChatGPT sign-in");
     public static readonly UsageProvider ClaudeCode = new("claude_code", "Claude Code", "Claude", "Anthropic",
         SignInStyle.Loopback, "5-hour and weekly limits", "Claude sign-in");
-    public static readonly UsageProvider Cursor = new("cursor", "Cursor", "Cursor", "Cursor", SignInStyle.BrowserPoll,
-        "Included usage and extra spend", "Cursor sign-in");
+    public static readonly UsageProvider GrokBuild = new("cursor", "Grok Build", "Grok Build", "Grok Build", SignInStyle.BrowserPoll,
+        "Included usage and extra spend", "Grok Build sign-in (formerly Cursor)");
 
     // Added through Accounts → Add account; the same ids, sign-in flows and routes as Android and iOS.
     public static readonly UsageProvider Copilot = new("copilot", "Copilot", "GitHub", "GitHub", SignInStyle.DeviceCode,
@@ -116,20 +116,20 @@ public sealed record UsageProvider(string Id, string DisplayName, string Account
     /// <summary>Every provider, in recommended order (the order the Add account dialog lists them).</summary>
     public static IReadOnlyList<UsageProvider> All { get; } =
     [
-        Codex, ClaudeCode, Cursor, Copilot, Kimi, Factory, Grok, Antigravity, Devin, Windsurf, Augment, Cline,
+        Codex, ClaudeCode, GrokBuild, Copilot, Kimi, Factory, Grok, Antigravity, Devin, Windsurf, Augment, Cline,
         OpencodeGo, OpencodeFree, MiniMax, Zai, Kiro, Amp, OpenRouter, Kilo, Codebuff, Synthetic, Chutes, V0, Warp,
     ];
 
-    /// <summary>Codex, Claude Code and Cursor: their own services, dashboards and sign-in flows.</summary>
-    public static IReadOnlyList<UsageProvider> BuiltIns { get; } = [Codex, ClaudeCode, Cursor];
+    /// <summary>Codex, Claude Code and Grok Build: their own services, dashboards and sign-in flows.</summary>
+    public static IReadOnlyList<UsageProvider> BuiltIns { get; } = [Codex, ClaudeCode, GrokBuild];
 
-    public bool IsBuiltIn => this == Codex || this == ClaudeCode || this == Cursor;
+    public bool IsBuiltIn => this == Codex || this == ClaudeCode || this == GrokBuild;
 
     /// <summary>
-    /// A dashboard meter's title. Cursor's weekly and monthly meters are its included usage, so
+    /// A dashboard meter's title. Grok Build's weekly and monthly meters are its included usage, so
     /// every platform names them "Included usage · Weekly" and "Included usage · Monthly".
     /// </summary>
-    public string MeterTitle(string cadence) => this == Cursor ? "Included usage · " + cadence : cadence;
+    public string MeterTitle(string cadence) => this == GrokBuild ? "Included usage · " + cadence : cadence;
 
     public string SignInLabel => SignIn switch
     {

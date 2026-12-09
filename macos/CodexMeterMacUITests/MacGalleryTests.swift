@@ -54,7 +54,7 @@ final class MacGalleryTests: XCTestCase {
 
     private func tour(appearance: String, prefix: String) {
         // A user's own "While using AI apps" entry, as Settings → Menu Bar stores it.
-        let apps = #"{"added":[{"app":"Grok Bot","providerID":"cursor"}],"off":[],"removed":[]}"#
+        let apps = #"{"added":[{"app":"Grok Bot","providerID":"grokBuild"}],"off":[],"removed":[]}"#
         let app = MacUITestSupport.launch(
             MacUITestSupport.demo + ["-codex-meter.mac.menu-bar-apps-v1", apps],
             appearance: appearance
@@ -109,7 +109,7 @@ final class MacGalleryTests: XCTestCase {
             if MacUITestSupport.click(app.buttons["Menu Bar"], timeout: 4) {
                 MacUITestSupport.settle(0.8)
                 capture("\(prefix)-07-settings-menu-bar", app)
-                // The AI apps list, with Grok Bot pointed at Cursor (seeded at launch).
+                // The AI apps list, with Grok Bot pointed at Grok Build (seeded at launch).
                 let settingsScroll = app.windows.firstMatch.scrollViews.firstMatch
                 if settingsScroll.exists {
                     settingsScroll.scroll(byDeltaX: 0, deltaY: -500)

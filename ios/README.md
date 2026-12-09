@@ -74,16 +74,16 @@ images from Simple Icons, CC0; the marks are their owners' trademarks).
 Settings → Providers turns tabs on or off (all on by default, at least one
 stays on) and reorders them by dragging; with only one on, the tab bar is
 hidden. Each provider has its own Edit dashboard layout (card order and
-visibility): Codex keeps its original settings keys, and Claude Code and Cursor
+visibility): Codex keeps its original settings keys, and Claude Code and Grok Build
 store theirs under their provider id, listing only the cards that provider
 reports. UI tests can narrow and order the tabs in memory with
 `-ui-testing-providers cursor,codex`.
 
-## Cursor tab
+## Grok Build tab
 
-The third tab shows **Cursor** usage.
+The third tab shows **Grok Build** usage.
 
-- Sign-in uses the Cursor editor's browser login: the app opens
+- Sign-in uses the Grok Build editor's browser login: the app opens
   `https://cursor.com/loginDeepControl` with a PKCE challenge in Safari and
   polls `https://api2.cursor.sh/auth/poll` until the user approves, so there is
   no code to paste and no callback URL.
@@ -91,17 +91,17 @@ The third tab shows **Cursor** usage.
   (the route behind the editor's usage meter). Current plans have one included
   pool that refreshes weekly ("Included usage · Weekly") plus "Additional usage"
   spend. Legacy plans (Pro, Pro+, Ultra, Teams Standard) keep a monthly cycle
-  ("Included usage · Monthly") with "Cursor models" and "Other models" pools
+  ("Included usage · Monthly") with "Grok Build models" and "Other models" pools
   and "On-demand" spend. A billing cycle of ten days or less marks a current
   weekly plan. Spend is shown in dollars. The plan badge comes from
   `/auth/full_stripe_profile`.
 - Tokens are refreshed through `https://api2.cursor.sh/oauth/token` before the
-  JWT `exp` (Cursor access tokens last about 60 days).
-- Cursor tokens use their own Keychain item (`cursor-tokens`) and cache file
+  JWT `exp` (Grok Build access tokens last about 60 days).
+- Grok Build tokens use their own Keychain item (`cursor-tokens`) and cache file
   (`cursor-cache-v1.json`). Parsing and request shapes live in `CodexMeterCore`
-  (`CursorUsageParser`, `CursorAPI`) and are covered by `swift test`.
+  (`GrokBuildUsageParser`, `GrokBuildAPI`) and are covered by `swift test`.
 
-These Cursor routes are undocumented and may change without notice; Codex Meter
+These Grok Build routes are undocumented and may change without notice; Codex Meter
 is not affiliated with Anysphere.
 
 ## Requirements

@@ -38,7 +38,7 @@ public class ReorderTest {
         if (out != null) {
             c.shot(out + "/page-tabs-dragged.png");
         }
-        assertEquals(Arrays.asList("Claude Code", "Cursor", "Codex", "Copilot"), src.tabOrderView());
+        assertEquals(Arrays.asList("Claude Code", "Grok Build", "Codex", "Copilot"), src.tabOrderView());
     }
 
     @Test
@@ -55,7 +55,7 @@ public class ReorderTest {
         }
         c.host.up(x, y + ReorderTestRows.step);
         c.run(1200);
-        assertEquals(Arrays.asList("Claude Code", "Cursor", "Codex", "Copilot"), src.tabOrderView());
+        assertEquals(Arrays.asList("Claude Code", "Grok Build", "Codex", "Copilot"), src.tabOrderView());
     }
 }
 
