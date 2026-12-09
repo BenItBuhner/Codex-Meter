@@ -61,6 +61,7 @@ import com.benitbuhner.glasse.kit.PopupItem;
 import com.benitbuhner.glasse.kit.R;
 import com.benitbuhner.glasse.kit.Ref;
 import com.benitbuhner.glasse.kit.State;
+import com.benitbuhner.glasse.core.Clock;
 import com.benitbuhner.glasse.core.Ticker;
 import com.benitbuhner.glasse.kit.TopTab;
 import com.benitbuhner.glasse.port.Sk;
@@ -916,7 +917,7 @@ public final class CodexGlass {
                 return () -> U;
             }
             Function0<Unit> stop = Ticker.tick(dt -> {
-                phase.set(WaveEdge.phaseAt(System.nanoTime() / 1_000_000L, fast));
+                phase.set(WaveEdge.phaseAt((long) Clock.now(), fast));
                 return true;
             });
             return () -> {
