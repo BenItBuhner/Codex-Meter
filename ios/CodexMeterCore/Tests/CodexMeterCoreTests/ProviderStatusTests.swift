@@ -110,7 +110,7 @@ final class ProviderStatusTests: XCTestCase {
         let body = #"{"page":{"name":"Claude"},"components":[{"name":"claude.ai","status":"major_outage"}],"incidents":[]}"#
         XCTAssertEqual(try parse(.claudeCode, body).state, .unknown, "a feed without Claude Code is unknown")
         let wrongPage = try fixture("cursor-compat-summary.json")
-            .replacingOccurrences(of: #""name":"GrokBuild""#, with: #""name":"SpaceXAI""#)
+            .replacingOccurrences(of: #""name":"Cursor""#, with: #""name":"SpaceXAI""#)
         XCTAssertEqual(try parse(.grokBuild, wrongPage).state, .unknown, "a status.x.ai page that isn't Grok Build's")
     }
 
