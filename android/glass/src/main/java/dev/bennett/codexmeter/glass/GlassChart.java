@@ -221,7 +221,10 @@ final class GlassChart {
         return bottom - Math.max(0, Math.min(100, percent)) / 100 * (bottom - top);
     }
 
-    /** Drag across the chart to read out a moment; lifting the finger clears it. */
+    /**
+     * Drag across the chart to read out a moment; lifting the finger clears it. A horizontal control:
+     * a vertical drag that starts on the chart scrolls the page.
+     */
     private static final class ScrubGesture implements Gesture {
         private final State<Double> scrub;
         private double width;
@@ -254,6 +257,11 @@ final class GlassChart {
         @Override
         public boolean getNoSwipe() {
             return true;
+        }
+
+        @Override
+        public String getAxis() {
+            return "x";
         }
 
         private void set(double x) {
