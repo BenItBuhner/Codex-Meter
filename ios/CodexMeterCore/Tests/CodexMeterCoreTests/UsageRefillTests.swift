@@ -42,8 +42,8 @@ final class UsageRefillTests: XCTestCase {
 
     func testCopy() {
         XCTAssertEqual(UsageRefill.title("Claude Code"), "Claude Code usage is back")
-        XCTAssertEqual(UsageRefill.text("Cursor", label: "Monthly", left: 100),
-                       "Your monthly limit refilled to 100% left. You can use Cursor again.")
+        XCTAssertEqual(UsageRefill.text("Grok Build", label: "Monthly", left: 100),
+                       "Your monthly limit refilled to 100% left. You can use Grok Build again.")
         XCTAssertEqual(UsageRefill.text("Kimi Code", label: "Daily", left: nil),
                        "Your daily limit has reset. You can use Kimi Code again.")
         XCTAssertEqual(UsageRefill.text("Warp", label: "", left: nil), "Your usage limit has reset. You can use Warp again.")

@@ -130,8 +130,8 @@ public final class OAuthService extends Service {
         boolean credentialsCommitted = false;
         long started = android.os.SystemClock.elapsedRealtime();
         final UsageProvider flowProvider = provider;
-        if (flowProvider == UsageProvider.CURSOR) {
-            runCursorFlow(started);
+        if (flowProvider == UsageProvider.GROK_BUILD) {
+            runGrokBuildFlow(started);
             return;
         }
         ProviderClient client = ProviderClients.get(flowProvider);
@@ -263,29 +263,29 @@ public final class OAuthService extends Service {
     }
 
     /**
-     * Cursor's login page needs no callback: the browser approves a PKCE challenge and the app
+     * Grok Build's login page needs no callback: the browser approves a PKCE challenge and the app
      * polls for the tokens, so no local server is opened.
      */
-    private void runCursorFlow(long started) {
-        final UsageProvider flowProvider = UsageProvider.CURSOR;
+    private void runGrokBuildFlow(long started) {
+        final UsageProvider flowProvider = UsageProvider.GROK_BUILD;
         boolean credentialsCommitted = false;
         try {
-            CursorApi.LoginRequest login = CursorApi.newLoginRequest();
+            GrokBuildApi.LoginRequest login = GrokBuildApi.newLoginRequest();
             String authUrl = login.loginUrl();
             AppPreferences.setOAuthPending(this, true, authUrl);
             updateNotification("Complete sign-in in your browser", authUrl);
             broadcastReady(authUrl);
-            AuthTokens tokens = CursorUsageApi.pollForTokens(this, login, this::cancelled);
-            updateNotification("Securing your Cursor session…", null);
+            AuthTokens tokens = GrokBuildUsageApi.pollForTokens(this, login, this::cancelled);
+            updateNotification("Securing your Grok Build session…", null);
             SecureTokenStore.saveSignIn(this, flowProvider, tokens);
             credentialsCommitted = true;
             AppPreferences.setOAuthPending(this, false, "");
             broadcastResult(true, "Signed in successfully.");
-            updateNotification("Loading Cursor usage…", null);
+            updateNotification("Loading Grok Build usage…", null);
             try {
-                CursorUsageApi.refreshAndCache(this);
+                GrokBuildUsageApi.refreshAndCache(this);
             } catch (Exception refreshError) {
-                // refreshAndCache already recorded the error on the Cursor tab.
+                // refreshAndCache already recorded the error on the Grok Build tab.
             }
             RefreshScheduler.schedulePeriodic(this);
             safeWidgetUpdate();

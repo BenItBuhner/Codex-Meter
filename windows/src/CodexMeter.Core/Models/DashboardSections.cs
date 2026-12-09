@@ -13,7 +13,7 @@ public static class DashboardSections
     public const string SpendControl = "spend_control";
     public const string UsageHistory = "usage_history";
     public const string ResetCredits = "reset_credits";
-    /// <summary>Estimated value of the plan's allowance (only for plans with a figure: Codex, Claude, Cursor).</summary>
+    /// <summary>Estimated value of the plan's allowance (only for plans with a figure: Codex, Claude, Grok Build).</summary>
     public const string ValueEstimate = "value_estimate";
 
     private const string LimitPrefix = "limit:";

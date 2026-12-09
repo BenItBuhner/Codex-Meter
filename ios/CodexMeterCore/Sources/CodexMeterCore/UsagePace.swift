@@ -104,7 +104,7 @@ public enum UsagePace {
         let estimatedRemaining = max(0, exhaustionAt.timeIntervalSince(now))
         let estimatedTotal = baseline.observedDuration + remainingAtObservation
         let policy = policy(for: sensitivity, windowDuration: TimeInterval(window.windowSeconds))
-        let accelerated = sensitivity != .off
+        let accelerated = sensitivity != .off && window.usedPercent < 100
             && remainingAtObservation * 100
                 <= resetAt.timeIntervalSince(observedAt) * Double(policy.maximumCoveragePercent)
 
@@ -204,7 +204,7 @@ public enum UsagePace {
         }
         let exhaustionAt = observedAt.addingTimeInterval(estimatedRemainingAtObservation)
         let actualRemainingAtObservation = resetAt.timeIntervalSince(observedAt)
-        let accelerated = sensitivity != .off
+        let accelerated = sensitivity != .off && window.usedPercent < 100
             && estimatedRemainingAtObservation * 100
                 <= actualRemainingAtObservation * Double(policy.maximumCoveragePercent)
 

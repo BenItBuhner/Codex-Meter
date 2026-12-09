@@ -437,7 +437,7 @@ public sealed class DashboardPage : PageBase
         return card;
     }
 
-    /// <summary>Estimated value of the plan the user is on (Codex, Claude Pro/Max/Ultra, or Cursor's own figure).</summary>
+    /// <summary>Estimated value of the plan the user is on (Codex, Claude Pro/Max/Ultra, or Grok Build's own figure).</summary>
     private static Border ValueCard(PlanPricing pricing, UsageSnapshot usage)
     {
         var panel = new StackPanel { Spacing = 6 };

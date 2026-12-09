@@ -65,16 +65,16 @@ public sealed class PageTests(UiHost host)
             Tree.Require(page.Page, "Account_cursor");
             Assert.Contains("cursor", NavTags(window));
 
-            var dialog = page.ConfirmSignOut(UsageProvider.Cursor);
+            var dialog = page.ConfirmSignOut(UsageProvider.GrokBuild);
             await UiHost.Settle();
             var signOut = Tree.All(dialog).OfType<Gtk.Button>().Single(b => b.GetLabel() == "_Sign Out");
             signOut.Activate();
-            await UiHost.Until(() => !state[UsageProvider.Cursor].SignedIn && Tree.Named(page.Page, "Account_cursor") is null);
+            await UiHost.Until(() => !state[UsageProvider.GrokBuild].SignedIn && Tree.Named(page.Page, "Account_cursor") is null);
 
-            Assert.False(state[UsageProvider.Cursor].SignedIn);
+            Assert.False(state[UsageProvider.GrokBuild].SignedIn);
             Assert.Null(Tree.Named(page.Page, "SignOut_cursor"));
             Assert.DoesNotContain("cursor", NavTags(window));
-            Assert.DoesNotContain(UsageProvider.Cursor, state.EnabledProviders);
+            Assert.DoesNotContain(UsageProvider.GrokBuild, state.EnabledProviders);
             // The others stay connected.
             Tree.Require(page.Page, "Account_codex");
             Tree.Require(page.Page, "SignOut_claude_code");
@@ -103,7 +103,7 @@ public sealed class PageTests(UiHost host)
     [Fact]
     public Task SettingsListsOnlySignedInServices() => host.RunAsync(async () =>
     {
-        // Codex and Claude Code connected; Cursor and every added service signed out.
+        // Codex and Claude Code connected; Grok Build and every added service signed out.
         var signedOut = UsageProvider.All.Select(p => p.Id).Where(id => id is not ("codex" or "claude_code"));
         var state = await States.DemoAsync(signedOut, enabled: ["codex", "claude_code", "cursor"]);
         var window = await OpenAsync(host, state, "settings");
@@ -119,7 +119,7 @@ public sealed class PageTests(UiHost host)
             var shown = AppMappings.Shown(AppMappings.Resolve(state.Settings.Current), state.SignedIn).ToList();
             Assert.All(shown, rule => Assert.Contains(rule.Provider, state.SignedIn));
             Assert.Equal(shown.Select(r => "LiveApp_" + r.Key), apps);
-            Assert.DoesNotContain(AppMappings.Resolve(state.Settings.Current), r => r.Provider == UsageProvider.Cursor && apps.Contains("LiveApp_" + r.Key));
+            Assert.DoesNotContain(AppMappings.Resolve(state.Settings.Current), r => r.Provider == UsageProvider.GrokBuild && apps.Contains("LiveApp_" + r.Key));
 
             // The Add/Edit app picker offers the same connected services.
             var settings = Assert.IsType<SettingsPage>(page);
@@ -162,7 +162,7 @@ public sealed class PageTests(UiHost host)
             Assert.Null(Tree.Named(page.Page, "ResetsRow_codex"));
             Assert.Null(Tree.Named(page.Page, "ResetsRow_claude_code"));
             Assert.Null(Tree.Named(page.Page, "AutoUseExpiringSwitch"));
-            Assert.Equal(["Automatic", "Cursor"], Items(Tree.Require(page.Page, "LiveProviderBox")));
+            Assert.Equal(["Automatic", "Grok Build"], Items(Tree.Require(page.Page, "LiveProviderBox")));
         }
         finally { window.Window.Destroy(); }
     });

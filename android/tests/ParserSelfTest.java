@@ -67,7 +67,6 @@ public final class ParserSelfTest {
         testText();
         testUpdateChannel();
         testReleaseChecksums();
-        testReleaseNotesMarkdown();
         testReleaseUpdatePolicy();
         testUpdateCheckFrequency();
         testDiagnosticSanitizer();
@@ -76,8 +75,8 @@ public final class ParserSelfTest {
         testWidgetProviders();
         testClaudeUsageParsing();
         testClaudeOAuthRequests();
-        testCursorUsageParsing();
-        testCursorAuth();
+        testGrokBuildUsageParsing();
+        testGrokBuildAuth();
         System.out.println("All parser, updater, OAuth, onboarding, and widget-option self-tests passed.");
     }
 
@@ -174,6 +173,10 @@ public final class ParserSelfTest {
                 fastWeekly, now, now, UsagePace.BALANCED);
         check(fast.available, "weekly pace is available after a meaningful sample");
         check(fast.accelerated, "15% of a weekly quota in one hour is accelerated");
+        UsageWindow usedUp = new UsageWindow(100, TimeUnit.DAYS.toSeconds(7), 0L,
+                (now - hour + week) / 1000L);
+        check(!UsagePace.assess(usedUp, now, now, UsagePace.BALANCED).accelerated,
+                "a used-up limit is not running out early: it already ran out");
         check(Math.abs(fast.estimatedTotalMillis - TimeUnit.MINUTES.toMillis(400))
                         < TimeUnit.MINUTES.toMillis(1),
                 "15 percent per hour projects roughly 6 hours 40 minutes total");
@@ -1196,10 +1199,10 @@ public final class ParserSelfTest {
 
     private static void testDashboardSectionOrder() {
         // Providers other than Codex list only what they report, then usage history.
-        check(DashboardSections.providerSections(null, UsageProvider.CURSOR.usualDashboardSections())
+        check(DashboardSections.providerSections(null, UsageProvider.GROK_BUILD.usualDashboardSections())
                         .equals(Arrays.asList(DashboardSections.WEEKLY,
                                 DashboardSections.USAGE_HISTORY)),
-                "Cursor's editor lists included usage and history before any data");
+                "Grok Build's editor lists included usage and history before any data");
         check(DashboardSections.providerSections(null,
                         UsageProvider.CLAUDE_CODE.usualDashboardSections())
                         .equals(Arrays.asList(DashboardSections.FIVE_HOUR,
@@ -1331,11 +1334,15 @@ public final class ParserSelfTest {
 
     private static void testCelebrationDetection() {
         long firstFetch = 1_000_000L;
-        UsageSnapshot previous = snapshot(2, 1, 3600L, firstFetch);
+        UsageSnapshot previous = snapshot(8, 3, 3600L, firstFetch);
         UsageSnapshot earlyFull = snapshot(0, 0, 7200L, firstFetch + 1000L);
         int both = CelebrationDetector.detectUnexpectedRefills(previous, earlyFull);
         check(both == (CelebrationDetector.FIVE_HOUR | CelebrationDetector.WEEKLY),
-                "98% and 99% remaining refills both celebrate");
+                "92% and 97% remaining refills both celebrate");
+        UsageSnapshot barelyTouched = snapshot(2, 1, 3600L, firstFetch);
+        check(CelebrationDetector.detectUnexpectedRefills(barelyTouched, earlyFull) == 0,
+                "a point or two of wobble back to 0% is not a refill");
+        check(!RefillGuard.suspect(barelyTouched, earlyFull), "and it is saved without a hold");
 
         UsageSnapshot fullyUsed = snapshot(100, 50, 3600L, firstFetch);
         UsageSnapshot weeklyOnlyFull = snapshot(0, 0, 7200L, firstFetch + 2000L);
@@ -2527,52 +2534,6 @@ public final class ParserSelfTest {
                 "duplicate APK checksum rejected");
     }
 
-    private static void testReleaseNotesMarkdown() {
-        String html = ReleaseNotesMarkdown.toHtml("### Fixed\n\n"
-                + "- Improved reset-duration contrast (#23).\n"
-                + "- Restored in-app update discovery (#24).\n\n"
-                + "### Development\n\n"
-                + "- Centralized production GitHub release URLs (#24).\n\n"
-                + "**Full Changelog**: https://github.com/example/Codex-Meter/compare/v2.2.0...v2.3.0 "
-                + "<!-- pragma: allowlist secret -->");
-        check(html.contains("<p><b>Fixed</b></p>"), "markdown heading rendered");
-        check(html.contains("<ul>"), "markdown list opened");
-        check(html.contains("<li>Improved reset-duration contrast (#23).</li>"),
-                "markdown bullet rendered");
-        check(html.contains("<li>Restored in-app update discovery (#24).</li>"),
-                "second markdown bullet rendered");
-        check(html.contains("<p><b>Development</b></p>"), "second markdown heading rendered");
-        check(html.contains("<b>Full Changelog</b>"), "markdown bold rendered");
-        check(html.contains("<a href=\"https://github.com/example/Codex-Meter/compare/v2.2.0...v2.3.0\">"),
-                "markdown autolink rendered");
-        check(!html.contains("pragma"), "html comments stripped from release notes");
-        check(!html.contains("###"), "raw heading markers removed");
-        check(!html.contains("- Improved"), "raw bullet markers removed");
-
-        String linked = ReleaseNotesMarkdown.toHtml("See [the release](https://github.com/example/x).");
-        check(linked.contains("<a href=\"https://github.com/example/x\">the release</a>"),
-                "markdown link rendered");
-        check(ReleaseNotesMarkdown.toHtml("").isEmpty(), "empty notes stay empty");
-        check(ReleaseNotesMarkdown.toHtml("[bad](javascript:alert(1))")
-                        .contains("javascript:alert(1)"),
-                "unsafe markdown links stay plain text");
-        check(!ReleaseNotesMarkdown.toHtml("[bad](javascript:alert(1))").contains("<a "),
-                "unsafe markdown links are not anchored");
-
-        String redactedNotes = "**Full Changelog**: https://github.com/[REDACTED]/Codex-Meter"
-                + "/compare/v2.6.9...v2.6.10";
-        String repaired = ReleaseNotesMarkdown.toHtml(redactedNotes);
-        String expectedHref = GitHubReleaseSource.REPOSITORY_URL
-                + "/compare/v2.6.9...v2.6.10";
-        check(repaired.contains("<a href=\"" + expectedHref + "\">"),
-                "redacted changelog owner rewritten to canonical repository");
-        check(!repaired.contains("[REDACTED]"),
-                "redacted changelog owner placeholder removed from rendered notes");
-        check(ReleaseNotesMarkdown.repairRedactedRepositoryLinks(redactedNotes)
-                        .startsWith("**Full Changelog**: " + GitHubReleaseSource.REPOSITORY_URL),
-                "redacted repository link repair is reusable");
-    }
-
     private static void testReleaseUpdatePolicy() {
         check(ReleaseUpdatePolicy.isIrreversible("2.2.0"),
                 "pre-2.3.0 release is irreversible");
@@ -2785,41 +2746,41 @@ public final class ParserSelfTest {
                 claudePro.withPlanType("pro")).planLabel.equals("Pro 200"),
                 "Codex Pro prices as Pro 200");
 
-        // Cursor reports its own included usage: planUsage.limit, in cents.
+        // Grok Build reports its own included usage: planUsage.limit, in cents.
         String weeklyBody = "{\"billingCycleStart\":\"" + now + "\",\"billingCycleEnd\":\""
                 + (now + TimeUnit.DAYS.toMillis(7)) + "\",\"planUsage\":{\"includedSpend\":1250,"
                 + "\"limit\":5000,\"totalPercentUsed\":25}}";
-        UsageSnapshot cursorWeekly = CursorUsageParser.parse(weeklyBody, "Premium", now);
-        check(cursorWeekly.includedValueUsd == 50d, "Cursor included usage is read in dollars");
-        UsageSnapshot restored = UsageSnapshot.fromJson(cursorWeekly.toJson());
+        UsageSnapshot grokBuildWeekly = GrokBuildUsageParser.parse(weeklyBody, "Premium", now);
+        check(grokBuildWeekly.includedValueUsd == 50d, "Grok Build included usage is read in dollars");
+        UsageSnapshot restored = UsageSnapshot.fromJson(grokBuildWeekly.toJson());
         check(restored.includedValueUsd == 50d, "included usage survives a save and load");
         check(restored.withPlanType("Pro+").includedValueUsd == 50d,
                 "renaming the plan keeps the included usage");
-        PlanPricing cursor = PlanPricing.forProvider(PlanPricing.CURSOR, cursorWeekly);
-        check(cursor != null && cursor.reported && "Cursor Premium · $30/month".equals(cursor.title()),
-                "Cursor card uses the reported plan and its price");
+        PlanPricing cursor = PlanPricing.forProvider(PlanPricing.GROK_BUILD, grokBuildWeekly);
+        check(cursor != null && cursor.reported && "Grok Build Premium · $30/month".equals(cursor.title()),
+                "Grok Build card uses the reported plan and its price");
         boolean included = false;
         boolean fiveHour = false;
         boolean used = false;
-        for (String[] row : cursor.summaryRows(cursorWeekly)) {
+        for (String[] row : cursor.summaryRows(grokBuildWeekly)) {
             included |= "Included usage".equals(row[0]) && "$50/week".equals(row[1]);
             fiveHour |= "5-hour allowance".equals(row[0]);
             used |= "Value used this week".equals(row[0]) && "≈ $13".equals(row[1]);
         }
-        check(included, "Cursor shows its weekly included usage");
+        check(included, "Grok Build shows its weekly included usage");
         check(!fiveHour, "no 5-hour row for a plan without a 5-hour limit");
         check(used, "25% of $50 is about $13 used");
         String monthlyBody = "{\"billingCycleStart\":\"" + now + "\",\"billingCycleEnd\":\""
                 + (now + TimeUnit.DAYS.toMillis(30)) + "\",\"planUsage\":{\"limit\":2000,"
                 + "\"totalPercentUsed\":10}}";
-        PlanPricing legacy = PlanPricing.forProvider(PlanPricing.CURSOR,
-                CursorUsageParser.parse(monthlyBody, "Pro", now));
-        check(legacy != null && legacy.monthlyValueUsd == 20d, "legacy Cursor Pro includes $20/month");
-        check(PlanPricing.forProvider(PlanPricing.CURSOR, CursorUsageParser.parse(
+        PlanPricing legacy = PlanPricing.forProvider(PlanPricing.GROK_BUILD,
+                GrokBuildUsageParser.parse(monthlyBody, "Pro", now));
+        check(legacy != null && legacy.monthlyValueUsd == 20d, "legacy Grok Build Pro includes $20/month");
+        check(PlanPricing.forProvider(PlanPricing.GROK_BUILD, GrokBuildUsageParser.parse(
                 "{\"planUsage\":{\"totalPercentUsed\":10}}", "Pro", now)) == null,
-                "no Cursor card without Cursor's own figure");
+                "no Grok Build card without Grok Build's own figure");
         System.out.println("Plan pricing per provider: Claude Pro $1,200/mo, Max $7,224, Ultra $13,200;"
-                + " Cursor from its own included usage; nothing for other providers.");
+                + " Grok Build from its own included usage; nothing for other providers.");
     }
 
     private static void testUsageStats() {
@@ -2929,13 +2890,13 @@ public final class ParserSelfTest {
     }
 
     private static void testWidgetProviders() {
-        java.util.List<UsageProvider> order = java.util.Arrays.asList(UsageProvider.CURSOR,
+        java.util.List<UsageProvider> order = java.util.Arrays.asList(UsageProvider.GROK_BUILD,
                 UsageProvider.CODEX, UsageProvider.CLAUDE_CODE);
         check(WidgetProviders.parse("claude_code").equals(
                 java.util.Arrays.asList(UsageProvider.CLAUDE_CODE)),
                 "a single saved widget provider parses as one item");
         check(WidgetProviders.parse(" cursor,codex,cursor,bogus ").equals(
-                java.util.Arrays.asList(UsageProvider.CURSOR, UsageProvider.CODEX)),
+                java.util.Arrays.asList(UsageProvider.GROK_BUILD, UsageProvider.CODEX)),
                 "widget providers keep order and skip duplicates and unknown ids");
         check(WidgetProviders.parse(null).isEmpty() && WidgetProviders.parse(" ").isEmpty(),
                 "no saved widget providers parses empty");
@@ -2945,18 +2906,18 @@ public final class ParserSelfTest {
         java.util.List<UsageProvider> one = java.util.Arrays.asList(UsageProvider.CODEX);
         check(WidgetProviders.toggled(one, UsageProvider.CODEX, false, order, 3).equals(one),
                 "the last widget provider can't be turned off");
-        check(WidgetProviders.toggled(one, UsageProvider.CURSOR, true, order, 3).equals(
-                java.util.Arrays.asList(UsageProvider.CURSOR, UsageProvider.CODEX)),
+        check(WidgetProviders.toggled(one, UsageProvider.GROK_BUILD, true, order, 3).equals(
+                java.util.Arrays.asList(UsageProvider.GROK_BUILD, UsageProvider.CODEX)),
                 "turning a widget provider on follows tab order");
         java.util.List<UsageProvider> two = java.util.Arrays.asList(UsageProvider.CODEX,
                 UsageProvider.CLAUDE_CODE);
-        check(WidgetProviders.toggled(two, UsageProvider.CURSOR, true, order, 2).equals(two),
+        check(WidgetProviders.toggled(two, UsageProvider.GROK_BUILD, true, order, 2).equals(two),
                 "wide lock widgets refuse a third provider");
         check(WidgetProviders.fallback(order, java.util.Arrays.asList(UsageProvider.CODEX,
-                UsageProvider.CURSOR)) == UsageProvider.CODEX,
+                UsageProvider.GROK_BUILD)) == UsageProvider.CODEX,
                 "unsaved widgets stay on Codex while it's signed in");
         check(WidgetProviders.fallback(order, java.util.Arrays.asList(UsageProvider.CLAUDE_CODE,
-                UsageProvider.CURSOR)) == UsageProvider.CURSOR,
+                UsageProvider.GROK_BUILD)) == UsageProvider.GROK_BUILD,
                 "unsaved widgets without Codex follow tab order");
         check(WidgetProviders.fallback(order, java.util.Collections.emptyList())
                 == UsageProvider.CODEX, "unsaved widgets with nobody signed in show Codex");
@@ -2966,7 +2927,7 @@ public final class ParserSelfTest {
                 WidgetMeters.FIVE_HOUR, WidgetMeters.WEEKLY)),
                 "multi-provider rows take both usage meters when they fit");
         check(WidgetProviders.metersFor(both, false, true, 1).equals(java.util.Arrays.asList(
-                WidgetMeters.WEEKLY)), "Cursor rows skip the missing five-hour window");
+                WidgetMeters.WEEKLY)), "Grok Build rows skip the missing five-hour window");
         check(WidgetProviders.metersFor(java.util.Arrays.asList(WidgetMeters.FIVE_HOUR), false,
                 true, 1).equals(java.util.Arrays.asList(WidgetMeters.WEEKLY)),
                 "a provider without the chosen meter falls back to its long window");
@@ -2977,7 +2938,7 @@ public final class ParserSelfTest {
                 && WidgetProviders.metersPerProvider(2, 2) == 1,
                 "providers get two rows only when all of them fit twice");
         check("Codex + Claude Code".equals(WidgetProviders.summary(two))
-                && "Cursor + 2 more".equals(WidgetProviders.summary(order)),
+                && "Grok Build + 2 more".equals(WidgetProviders.summary(order)),
                 "widget provider summary");
         check("CLAUDE".equals(WidgetProviders.shortTag(UsageProvider.CLAUDE_CODE)),
                 "lock labels use short provider tags");
@@ -2986,21 +2947,21 @@ public final class ParserSelfTest {
             check(!tag.isEmpty() && tag.length() <= 6, "every provider has a short lock tag");
         }
         check(WidgetProviders.lockDefault(order, java.util.Arrays.asList(UsageProvider.CODEX,
-                UsageProvider.CURSOR, UsageProvider.CLAUDE_CODE), 2).equals(
-                java.util.Arrays.asList(UsageProvider.CURSOR, UsageProvider.CODEX)),
+                UsageProvider.GROK_BUILD, UsageProvider.CLAUDE_CODE), 2).equals(
+                java.util.Arrays.asList(UsageProvider.GROK_BUILD, UsageProvider.CODEX)),
                 "unsaved wide lock widgets show the first two signed-in tabs");
         check(WidgetProviders.lockDefault(order, java.util.Arrays.asList(UsageProvider.CLAUDE_CODE),
                 2).equals(java.util.Arrays.asList(UsageProvider.CLAUDE_CODE)),
                 "unsaved lock widgets show only signed-in providers");
         check(WidgetProviders.lockDefault(order, java.util.Arrays.asList(UsageProvider.CODEX,
-                UsageProvider.CURSOR), 1).equals(java.util.Arrays.asList(UsageProvider.CURSOR)),
+                UsageProvider.GROK_BUILD), 1).equals(java.util.Arrays.asList(UsageProvider.GROK_BUILD)),
                 "unsaved tiny lock widgets show the first signed-in tab");
         check(WidgetProviders.lockDefault(order, java.util.Collections.emptyList(), 2).equals(
-                java.util.Arrays.asList(UsageProvider.CURSOR)),
+                java.util.Arrays.asList(UsageProvider.GROK_BUILD)),
                 "unsaved lock widgets with nobody signed in show the first tab");
         check(WidgetProviders.metersFor(java.util.Arrays.asList(WidgetMeters.FIVE_HOUR),
                 false, true, 1).equals(java.util.Arrays.asList(WidgetMeters.WEEKLY)),
-                "Cursor lock gauges show the long window instead of an empty 5-hour dial");
+                "Grok Build lock gauges show the long window instead of an empty 5-hour dial");
         java.util.List<String> all = WidgetMeters.defaultVisible();
         check(WidgetProviders.homeMetersFor(all, true, true, true, 4).equals(all),
                 "a stacked Codex row can show next reset and reset credits too");
@@ -3021,8 +2982,8 @@ public final class ParserSelfTest {
                 "widget settings never list zero providers");
         check(WidgetProviders.choices(order, java.util.Collections.emptyList(),
                 java.util.Collections.emptyList()).size() == 1
-                && WidgetProviders.choices(order, java.util.Arrays.asList(UsageProvider.CURSOR),
-                java.util.Collections.emptyList()).equals(java.util.Arrays.asList(UsageProvider.CURSOR)),
+                && WidgetProviders.choices(order, java.util.Arrays.asList(UsageProvider.GROK_BUILD),
+                java.util.Collections.emptyList()).equals(java.util.Arrays.asList(UsageProvider.GROK_BUILD)),
                 "providers nobody signed in to stay out of widget settings");
         check(WidgetMeters.offeredKeys(true, true).equals(all)
                 && WidgetMeters.offeredKeys(false, false).equals(java.util.Arrays.asList(
@@ -3060,43 +3021,43 @@ public final class ParserSelfTest {
         List<UsageProvider> codexOnly = Arrays.asList(UsageProvider.CODEX);
         check(UsageProvider.migrationDefault(null).equals(codexOnly),
                 "an upgrade with no saved choice shows only Codex");
-        check(UsageProvider.migrationDefault(Arrays.asList(UsageProvider.CURSOR,
+        check(UsageProvider.migrationDefault(Arrays.asList(UsageProvider.GROK_BUILD,
                 UsageProvider.CODEX)).equals(Arrays.asList(UsageProvider.CODEX,
-                UsageProvider.CURSOR)), "an upgrade keeps providers it already signed in to");
+                UsageProvider.GROK_BUILD)), "an upgrade keeps providers it already signed in to");
         check(UsageProvider.enabledFromIds(null, codexOnly).equals(codexOnly),
                 "no saved choice -> the fallback");
         check(UsageProvider.enabledFromIds(Arrays.asList("", "bogus"), codexOnly)
                 .equals(codexOnly), "unreadable choice -> the fallback");
         check(UsageProvider.enabledFromIds(Arrays.asList("cursor", " CODEX "), codexOnly)
-                .equals(Arrays.asList(UsageProvider.CODEX, UsageProvider.CURSOR)),
+                .equals(Arrays.asList(UsageProvider.CODEX, UsageProvider.GROK_BUILD)),
                 "enabled tabs keep enum order");
         List<UsageProvider> firstThree = Arrays.asList(UsageProvider.CODEX,
-                UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR);
+                UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD);
         List<UsageProvider> two = UsageProvider.withEnabled(firstThree, UsageProvider.CLAUDE_CODE,
                 false);
-        check(two.equals(Arrays.asList(UsageProvider.CODEX, UsageProvider.CURSOR)),
+        check(two.equals(Arrays.asList(UsageProvider.CODEX, UsageProvider.GROK_BUILD)),
                 "turning a provider off removes only its tab");
         List<UsageProvider> one = UsageProvider.withEnabled(
                 UsageProvider.withEnabled(two, UsageProvider.CODEX, false),
-                UsageProvider.CURSOR, false);
-        check(one.equals(Arrays.asList(UsageProvider.CURSOR)),
+                UsageProvider.GROK_BUILD, false);
+        check(one.equals(Arrays.asList(UsageProvider.GROK_BUILD)),
                 "the last provider can't be turned off");
         check(UsageProvider.withEnabled(one, UsageProvider.CLAUDE_CODE, true)
-                .equals(Arrays.asList(UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR)),
+                .equals(Arrays.asList(UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD)),
                 "turning a provider back on restores its place");
         check(UsageProvider.visibleSelection(UsageProvider.CLAUDE_CODE, two)
                 == UsageProvider.CODEX, "a hidden selected tab falls back to the first one on");
-        check(UsageProvider.visibleSelection(UsageProvider.CURSOR, two) == UsageProvider.CURSOR,
+        check(UsageProvider.visibleSelection(UsageProvider.GROK_BUILD, two) == UsageProvider.GROK_BUILD,
                 "a visible selected tab stays selected");
         check(UsageProvider.orderFromIds(null).equals(all), "default tab order is enum order");
         List<UsageProvider> custom = UsageProvider.orderFromIds(
                 Arrays.asList("cursor", "bogus", "CURSOR", " codex "));
-        check(custom.subList(0, 3).equals(Arrays.asList(UsageProvider.CURSOR, UsageProvider.CODEX,
+        check(custom.subList(0, 3).equals(Arrays.asList(UsageProvider.GROK_BUILD, UsageProvider.CODEX,
                 UsageProvider.CLAUDE_CODE)) && custom.size() == all.size()
                 && custom.get(3) == UsageProvider.COPILOT,
                 "saved order first, duplicates and unknown ids skipped, the rest appended");
         check(UsageProvider.inOrder(two, custom)
-                .equals(Arrays.asList(UsageProvider.CURSOR, UsageProvider.CODEX)),
+                .equals(Arrays.asList(UsageProvider.GROK_BUILD, UsageProvider.CODEX)),
                 "enabled tabs follow the chosen order");
         System.out.println("Usage providers: Codex default, stable ids, and enabled tabs verified.");
     }
@@ -3344,10 +3305,10 @@ public final class ParserSelfTest {
         System.out.println("Claude Code OAuth: authorize URL, code exchange, refresh verified.");
     }
 
-    private static void testCursorUsageParsing() throws Exception {
-        check(UsageProvider.fromId("cursor") == UsageProvider.CURSOR, "Cursor provider id");
-        check("Sign in with Cursor".equals(UsageProvider.CURSOR.signInLabel()),
-                "Cursor sign-in label");
+    private static void testGrokBuildUsageParsing() throws Exception {
+        check(UsageProvider.fromId("cursor") == UsageProvider.GROK_BUILD, "Grok Build provider id");
+        check("Sign in with Grok Build".equals(UsageProvider.GROK_BUILD.signInLabel()),
+                "Grok Build sign-in label");
         String body = "{\"billingCycleStart\":\"1791676800000\","
                 + "\"billingCycleEnd\":\"2026-11-11T00:00:00Z\","
                 + "\"planUsage\":{\"totalSpend\":500,\"includedSpend\":400,\"bonusSpend\":100,"
@@ -3357,59 +3318,59 @@ public final class ParserSelfTest {
                 + "\"individualUsed\":300,\"individualRemaining\":700,"
                 + "\"pooledLimit\":\"20000\",\"pooledUsed\":5000,\"limitType\":\"team\"},"
                 + "\"enabled\":true,\"serverTimeOffsetMs\":123}";
-        UsageSnapshot snapshot = CursorUsageParser.parse(body, "Pro", 1_000L);
+        UsageSnapshot snapshot = GrokBuildUsageParser.parse(body, "Pro", 1_000L);
         long end = java.time.OffsetDateTime.parse("2026-11-11T00:00:00Z").toEpochSecond();
         check(snapshot.monthly != null && snapshot.monthly.usedPercent == 25,
-                "Cursor totalPercentUsed is the included-usage window");
+                "Grok Build totalPercentUsed is the included-usage window");
         check(snapshot.monthly.resetAtEpochSeconds == end,
-                "Cursor ISO billingCycleEnd is the reset");
+                "Grok Build ISO billingCycleEnd is the reset");
         check(snapshot.monthly.windowSeconds == end - 1_791_676_800L,
-                "Cursor window spans the billing cycle");
+                "Grok Build window spans the billing cycle");
         check(snapshot.fiveHour == null && snapshot.weekly == null,
-                "Cursor has no 5-hour or weekly window");
-        check(snapshot.longWindowIsMonthly(), "Cursor widgets fall back to the monthly window");
+                "Grok Build has no 5-hour or weekly window");
+        check(snapshot.longWindowIsMonthly(), "Grok Build widgets fall back to the monthly window");
         check(snapshot.additionalLimits.size() == 3,
-                "Cursor legacy plan: two model pools and on-demand");
-        check("Cursor models".equals(snapshot.additionalLimits.get(0).name)
+                "Grok Build legacy plan: two model pools and on-demand");
+        check("Grok Build models".equals(snapshot.additionalLimits.get(0).name)
                         && snapshot.additionalLimits.get(0).primary.usedPercent == 10,
-                "Cursor models pool percent");
+                "Grok Build models pool percent");
         check("Other models".equals(snapshot.additionalLimits.get(1).name)
                         && snapshot.additionalLimits.get(1).primary.usedPercent == 15,
                 "Other models pool percent");
         UsageLimit onDemand = snapshot.additionalLimits.get(2);
         check("On-demand ($3 of $10)".equals(onDemand.name)
                         && onDemand.primary.usedPercent == 30 && !onDemand.limitReached,
-                "Cursor individual on-demand cap wins over the team pool, in dollars");
-        check(!snapshot.limitReached && snapshot.allowed, "Cursor snapshot not limited");
+                "Grok Build individual on-demand cap wins over the team pool, in dollars");
+        check(!snapshot.limitReached && snapshot.allowed, "Grok Build snapshot not limited");
         check(UsageSnapshot.fromJson(snapshot.toJson()).monthly.usedPercent == 25,
-                "Cursor snapshot survives the cache round-trip");
+                "Grok Build snapshot survives the cache round-trip");
 
-        UsageSnapshot computed = CursorUsageParser.parse(
+        UsageSnapshot computed = GrokBuildUsageParser.parse(
                 "{\"billingCycleStart\":1791676800000,\"billingCycleEnd\":\"1794355200000\","
                         + "\"planUsage\":{\"includedSpend\":2000,\"limit\":2000},"
                         + "\"spendLimitUsage\":{\"pooledLimit\":\"5000\",\"pooledUsed\":\"5000\"}}",
                 "", 1L);
         check(computed.monthly.usedPercent == 100 && computed.monthly.resetAtEpochSeconds
                         == 1_794_355_200L,
-                "Cursor percent from includedSpend/limit with epoch-ms strings");
+                "Grok Build percent from includedSpend/limit with epoch-ms strings");
         check(computed.additionalLimits.size() == 1
                         && "Team on-demand ($50 of $50)".equals(computed.additionalLimits.get(0).name)
                         && computed.additionalLimits.get(0).limitReached,
-                "Cursor team pool on-demand fallback");
-        check(computed.limitReached, "Cursor plan and on-demand both spent -> limited");
-        UsageSnapshot light = CursorUsageParser.parse(
+                "Grok Build team pool on-demand fallback");
+        check(computed.limitReached, "Grok Build plan and on-demand both spent -> limited");
+        UsageSnapshot light = GrokBuildUsageParser.parse(
                 "{\"planUsage\":{\"totalPercentUsed\":0.36}}", "", 1L);
         check(light.monthly.usedPercent == 1
-                        && light.monthly.windowSeconds == CursorUsageParser.DEFAULT_CYCLE_SECONDS,
-                "Cursor fractional usage shows at least 1% and defaults to a 30-day cycle");
-        check(light.additionalLimits.isEmpty(), "Cursor plans without pools show no pool cards");
-        UsageSnapshot oneSided = CursorUsageParser.parse(
+                        && light.monthly.windowSeconds == GrokBuildUsageParser.DEFAULT_CYCLE_SECONDS,
+                "Grok Build fractional usage shows at least 1% and defaults to a 30-day cycle");
+        check(light.additionalLimits.isEmpty(), "Grok Build plans without pools show no pool cards");
+        UsageSnapshot oneSided = GrokBuildUsageParser.parse(
                 "{\"planUsage\":{\"limit\":2000,\"autoPercentUsed\":40}}", "", 1L);
         check(oneSided.monthly.usedPercent == 0 && oneSided.additionalLimits.size() == 2
                         && oneSided.additionalLimits.get(1).primary.usedPercent == 0,
-                "Cursor omitted zero pool and zero spend still show as 0%");
+                "Grok Build omitted zero pool and zero spend still show as 0%");
         // Current plans: one included pool that refreshes weekly, no pool split.
-        UsageSnapshot weeklyPlan = CursorUsageParser.parse(
+        UsageSnapshot weeklyPlan = GrokBuildUsageParser.parse(
                 "{\"billingCycleStart\":\"1791676800000\",\"billingCycleEnd\":\"1792281600000\","
                         + "\"planUsage\":{\"totalPercentUsed\":100,\"autoPercentUsed\":100},"
                         + "\"spendLimitUsage\":{\"individualLimit\":2000,\"individualUsed\":500}}",
@@ -3417,75 +3378,75 @@ public final class ParserSelfTest {
         check(weeklyPlan.weekly != null && weeklyPlan.monthly == null
                         && weeklyPlan.weekly.usedPercent == 100
                         && weeklyPlan.weekly.windowSeconds == 7L * 24L * 3600L,
-                "Cursor weekly cycle is the weekly window");
+                "Grok Build weekly cycle is the weekly window");
         check(weeklyPlan.additionalLimits.size() == 1
                         && "Additional usage ($5 of $20)".equals(
                                 weeklyPlan.additionalLimits.get(0).name),
-                "Cursor current plan shows no model pools and calls extra spend additional usage");
-        UsageSnapshot empty = CursorUsageParser.parse("{\"enabled\":false}", "", 1L);
+                "Grok Build current plan shows no model pools and calls extra spend additional usage");
+        UsageSnapshot empty = GrokBuildUsageParser.parse("{\"enabled\":false}", "", 1L);
         check(empty.monthly == null && empty.additionalLimits.isEmpty(),
-                "Cursor response without usage yields no windows");
-        check("$12.50".equals(CursorUsageParser.dollars(1250)), "Cursor cents to dollars");
+                "Grok Build response without usage yields no windows");
+        check("$12.50".equals(GrokBuildUsageParser.dollars(1250)), "Grok Build cents to dollars");
 
-        check("Pro+".equals(CursorUsageParser.planLabel("{\"membershipType\":\"pro_plus\"}")),
-                "Cursor Pro+ plan");
-        check("Ultra".equals(CursorUsageParser.planLabel("{\"membershipType\":\"ultra\"}")),
-                "Cursor Ultra plan");
-        check("Hobby".equals(CursorUsageParser.planLabel("{\"membershipType\":\"free\"}")),
-                "Cursor free plan is Hobby");
-        check("Teams".equals(CursorUsageParser.planLabel("{\"membership_type\":\"team\"}")),
-                "Cursor team plan");
-        check("".equals(CursorUsageParser.planLabel("nope")), "bad Cursor profile -> no badge");
-        check("me@example.com".equals(CursorUsageParser.email("{\"email\":\"me@example.com\"}")),
-                "Cursor profile email");
-        System.out.println("Cursor usage: billing cycle, model pools, on-demand, plans verified.");
+        check("Pro+".equals(GrokBuildUsageParser.planLabel("{\"membershipType\":\"pro_plus\"}")),
+                "Grok Build Pro+ plan");
+        check("Ultra".equals(GrokBuildUsageParser.planLabel("{\"membershipType\":\"ultra\"}")),
+                "Grok Build Ultra plan");
+        check("Hobby".equals(GrokBuildUsageParser.planLabel("{\"membershipType\":\"free\"}")),
+                "Grok Build free plan is Hobby");
+        check("Teams".equals(GrokBuildUsageParser.planLabel("{\"membership_type\":\"team\"}")),
+                "Grok Build team plan");
+        check("".equals(GrokBuildUsageParser.planLabel("nope")), "bad Grok Build profile -> no badge");
+        check("me@example.com".equals(GrokBuildUsageParser.email("{\"email\":\"me@example.com\"}")),
+                "Grok Build profile email");
+        System.out.println("Grok Build usage: billing cycle, model pools, on-demand, plans verified.");
     }
 
-    private static void testCursorAuth() throws Exception {
-        CursorApi.LoginRequest login = CursorApi.newLoginRequest();
-        check(login.verifier.length() == 43, "Cursor verifier is 32 bytes base64url");
-        check(login.challenge.equals(CursorApi.challengeFor(login.verifier)),
-                "Cursor challenge is SHA-256 of the verifier");
+    private static void testGrokBuildAuth() throws Exception {
+        GrokBuildApi.LoginRequest login = GrokBuildApi.newLoginRequest();
+        check(login.verifier.length() == 43, "Grok Build verifier is 32 bytes base64url");
+        check(login.challenge.equals(GrokBuildApi.challengeFor(login.verifier)),
+                "Grok Build challenge is SHA-256 of the verifier");
         // RFC 7636 appendix B test vector.
         check("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM".equals(
-                        CursorApi.challengeFor("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")),
-                "Cursor S256 challenge matches RFC 7636");
+                        GrokBuildApi.challengeFor("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")),
+                "Grok Build S256 challenge matches RFC 7636");
         check(login.loginUrl().equals("https://cursor.com/loginDeepControl?challenge="
                         + login.challenge + "&uuid=" + login.uuid + "&mode=login"),
-                "Cursor login URL");
+                "Grok Build login URL");
         check(login.pollUrl().equals("https://api2.cursor.sh/auth/poll?uuid=" + login.uuid
-                + "&verifier=" + login.verifier), "Cursor poll URL");
+                + "&verifier=" + login.verifier), "Grok Build poll URL");
         String payload = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(
                 "{\"sub\":\"auth0|user_01ABC\",\"exp\":1800000000,\"email\":\"a@b.co\"}"
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         String jwt = "eyJhbGciOiJIUzI1NiJ9." + payload + ".sig";
-        check(CursorApi.expiresAtMillis(jwt) == 1_800_000_000_000L, "Cursor JWT exp");
-        check("a@b.co".equals(CursorApi.email(jwt)), "Cursor JWT email");
-        check(CursorApi.expiresAtMillis("not-a-jwt") == 0L, "bad Cursor JWT -> no expiry");
-        CursorApi.Tokens polled = CursorApi.parseTokens(
+        check(GrokBuildApi.expiresAtMillis(jwt) == 1_800_000_000_000L, "Grok Build JWT exp");
+        check("a@b.co".equals(GrokBuildApi.email(jwt)), "Grok Build JWT email");
+        check(GrokBuildApi.expiresAtMillis("not-a-jwt") == 0L, "bad Grok Build JWT -> no expiry");
+        GrokBuildApi.Tokens polled = GrokBuildApi.parseTokens(
                 "{\"authId\":\"auth0|user_01ABC\",\"accessToken\":\"a\",\"refreshToken\":\"r\"}");
         check("a".equals(polled.accessToken) && "r".equals(polled.refreshToken)
-                && "auth0|user_01ABC".equals(polled.authId), "Cursor poll tokens");
-        CursorApi.Tokens refreshed = CursorApi.parseTokens("{\"access_token\":\"new\"}");
+                && "auth0|user_01ABC".equals(polled.authId), "Grok Build poll tokens");
+        GrokBuildApi.Tokens refreshed = GrokBuildApi.parseTokens("{\"access_token\":\"new\"}");
         check("new".equals(refreshed.accessToken) && "new".equals(refreshed.refreshToken),
-                "Cursor refresh reuses the access token as refresh token, like the editor");
-        check(CursorApi.parseTokens("{\"shouldLogout\":true}").shouldLogout,
-                "Cursor shouldLogout is read");
-        check(CursorApi.refreshBody("r").contains("\"client_id\":\"" + CursorApi.CLIENT_ID + "\""),
-                "Cursor refresh body carries the client id");
-        check(CursorApi.isUnauthenticated(401, ""), "Cursor 401 is unauthenticated");
-        check(CursorApi.isUnauthenticated(200, "{\"error\":\"not_authenticated\"}"),
-                "Cursor 200 with auth error body is unauthenticated");
-        check(!CursorApi.isUnauthenticated(200, "{\"planUsage\":{}}"), "Cursor usage is not an auth error");
-        check(CursorApi.isBotCheckpoint(403, "<html>Vercel Security Checkpoint</html>")
-                        && !CursorApi.isUnauthenticated(403, "<html>Vercel Security Checkpoint</html>"),
-                "Cursor bot checkpoint is not a sign-in failure");
+                "Grok Build refresh reuses the access token as refresh token, like the editor");
+        check(GrokBuildApi.parseTokens("{\"shouldLogout\":true}").shouldLogout,
+                "Grok Build shouldLogout is read");
+        check(GrokBuildApi.refreshBody("r").contains("\"client_id\":\"" + GrokBuildApi.CLIENT_ID + "\""),
+                "Grok Build refresh body carries the client id");
+        check(GrokBuildApi.isUnauthenticated(401, ""), "Grok Build 401 is unauthenticated");
+        check(GrokBuildApi.isUnauthenticated(200, "{\"error\":\"not_authenticated\"}"),
+                "Grok Build 200 with auth error body is unauthenticated");
+        check(!GrokBuildApi.isUnauthenticated(200, "{\"planUsage\":{}}"), "Grok Build usage is not an auth error");
+        check(GrokBuildApi.isBotCheckpoint(403, "<html>Vercel Security Checkpoint</html>")
+                        && !GrokBuildApi.isUnauthenticated(403, "<html>Vercel Security Checkpoint</html>"),
+                "Grok Build bot checkpoint is not a sign-in failure");
         long minute = 60_000L;
-        check(!CursorApi.isRefreshDue(100 * minute, 90 * minute,
-                CursorApi.BACKGROUND_INTERVAL_MILLIS), "Cursor background refresh waits");
-        check(CursorApi.isRefreshDue(100 * minute, 80 * minute,
-                CursorApi.BACKGROUND_INTERVAL_MILLIS), "Cursor background refresh runs");
-        System.out.println("Cursor auth: PKCE poll login, JWT expiry, refresh verified.");
+        check(!GrokBuildApi.isRefreshDue(100 * minute, 90 * minute,
+                GrokBuildApi.BACKGROUND_INTERVAL_MILLIS), "Grok Build background refresh waits");
+        check(GrokBuildApi.isRefreshDue(100 * minute, 80 * minute,
+                GrokBuildApi.BACKGROUND_INTERVAL_MILLIS), "Grok Build background refresh runs");
+        System.out.println("Grok Build auth: PKCE poll login, JWT expiry, refresh verified.");
     }
 
     private static void check(boolean condition, String name) {

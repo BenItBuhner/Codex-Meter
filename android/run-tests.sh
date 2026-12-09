@@ -87,7 +87,6 @@ javac -encoding UTF-8 -Xlint:all -Werror -cp "$JSON_JAR" -d "$OUT" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/GitHubReleaseParser.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/UpdateChannel.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ReleaseIntegrity.java" \
-  "$ROOT/app/src/main/java/dev/bennett/codexmeter/ReleaseNotesMarkdown.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ReleaseUpdatePolicy.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/UpdateCheckFrequency.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/DiagnosticSanitizer.java" \
@@ -99,8 +98,8 @@ javac -encoding UTF-8 -Xlint:all -Werror -cp "$JSON_JAR" -d "$OUT" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ClaudeUsageParser.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ClaudeSavedResets.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ClaudeResetAutoUse.java" \
-  "$ROOT/app/src/main/java/dev/bennett/codexmeter/CursorApi.java" \
-  "$ROOT/app/src/main/java/dev/bennett/codexmeter/CursorUsageParser.java" \
+  "$ROOT/app/src/main/java/dev/bennett/codexmeter/GrokBuildApi.java" \
+  "$ROOT/app/src/main/java/dev/bennett/codexmeter/GrokBuildUsageParser.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ProviderCatalog.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/OpenCodeFree.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/AppSessionRules.java" \
@@ -113,7 +112,6 @@ javac -encoding UTF-8 -Xlint:all -Werror -cp "$JSON_JAR" -d "$OUT" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ModelDiscovery.java" \
   "$ROOT/tests/ModelDiscoverySelfTest.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/PriorityView.java" \
-  "$ROOT/app/src/main/java/dev/bennett/codexmeter/PrioritySummaryRules.java" \
   "$ROOT/tests/PriorityViewSelfTest.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/PriorityNote.java" \
   "$ROOT/tests/PriorityNoteSelfTest.java" \
@@ -121,6 +119,10 @@ javac -encoding UTF-8 -Xlint:all -Werror -cp "$JSON_JAR" -d "$OUT" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ProviderEvents.java" \
   "$ROOT/tests/ProviderEventsSelfTest.java" \
   "$ROOT/tests/RefillGuardSelfTest.java" \
+  "$ROOT/app/src/main/java/dev/bennett/codexmeter/ScrubClaim.java" \
+  "$ROOT/tests/ScrubClaimSelfTest.java" \
+  "$ROOT/app/src/main/java/dev/bennett/codexmeter/ReleaseNotes.java" \
+  "$ROOT/tests/ReleaseNotesSelfTest.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ProviderStatus.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ProviderStatusSources.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/StatusPollPolicy.java" \
@@ -146,6 +148,8 @@ java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.PriorityNoteSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.UsageRefillSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.ProviderEventsSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.RefillGuardSelfTest
+java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.ScrubClaimSelfTest
+java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.ReleaseNotesSelfTest
 
 javac -encoding UTF-8 -Xlint:all -Werror -d "$OUT" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/DesignIds.java" \

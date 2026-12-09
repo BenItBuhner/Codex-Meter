@@ -158,8 +158,14 @@ final class ExpressiveChartView extends View {
         canvas.drawPath(path, paint);
     }
 
-    // ACTION_DOWN starts a scrub and then moves to the touch point.
-    @SuppressWarnings("fallthrough")
+    private final ScrubClaim claim = new ScrubClaim();
+    private final Runnable held = () -> {
+        if (claim.held() == ScrubClaim.State.SCRUBBING) {
+            getParent().requestDisallowInterceptTouchEvent(true);
+            scrubTo(claim.downX());
+        }
+    };
+
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent e) {
@@ -168,22 +174,21 @@ final class ExpressiveChartView extends View {
         }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                getParent().requestDisallowInterceptTouchEvent(true);
-                // fall through
+                claim.down(e.getX(), e.getY());
+                postDelayed(held, ScrubClaim.HOLD_MS);
+                return true;
             case MotionEvent.ACTION_MOVE:
-                scrub = Math.max(0, Math.min(1, (e.getX() - left()) / Math.max(1, right() - left())));
-                int bucket = (int) (scrub * 24);
-                if (bucket != lastBucket) {
-                    lastBucket = bucket;
-                    AppHaptics.tick(this);
+                float slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                if (claim.move(e.getX(), e.getY(), slop) == ScrubClaim.State.SCRUBBING) {
+                    removeCallbacks(held);
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                    scrubTo(e.getX());
                 }
-                if (readout != null) {
-                    readout.on(chart.scrub.at(window, scrub));
-                }
-                invalidate();
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
+                removeCallbacks(held);
+                claim.end();
                 scrub = -1;
                 lastBucket = -1;
                 if (readout != null) {
@@ -194,6 +199,19 @@ final class ExpressiveChartView extends View {
             default:
                 return true;
         }
+    }
+
+    private void scrubTo(float touchX) {
+        scrub = Math.max(0, Math.min(1, (touchX - left()) / Math.max(1, right() - left())));
+        int bucket = (int) (scrub * 24);
+        if (bucket != lastBucket) {
+            lastBucket = bucket;
+            AppHaptics.tick(this);
+        }
+        if (readout != null) {
+            readout.on(chart.scrub.at(window, scrub));
+        }
+        invalidate();
     }
 
     private static int alpha(int color, float a) {

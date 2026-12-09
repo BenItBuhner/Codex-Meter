@@ -93,8 +93,8 @@ public final class ProviderAccountSlots {
                 return UsageApi.NETWORK_LOCK;
             case CLAUDE_CODE:
                 return ClaudeUsageApi.LOCK;
-            case CURSOR:
-                return CursorUsageApi.LOCK;
+            case GROK_BUILD:
+                return GrokBuildUsageApi.LOCK;
             default:
                 return ProviderUsageApi.LOCK;
         }

@@ -65,37 +65,37 @@ final class PlanPricingProviderTests: XCTestCase {
         XCTAssertEqual(pro100.title, "Pro 100 · $100/month")
     }
 
-    func testCursorReportsItsOwnIncludedUsage() throws {
+    func testGrokBuildReportsItsOwnIncludedUsage() throws {
         let start = Int64(now.timeIntervalSince1970 * 1_000)
         let weeklyEnd = start + 7 * 86_400_000
         let weeklyBody = """
         {"billingCycleStart":"\(start)","billingCycleEnd":"\(weeklyEnd)",\
         "planUsage":{"includedSpend":1250,"limit":5000,"totalPercentUsed":25}}
         """
-        let weekly = try CursorUsageParser.parse(weeklyBody, planLabel: "Premium", fetchedAt: now)
+        let weekly = try GrokBuildUsageParser.parse(weeklyBody, planLabel: "Premium", fetchedAt: now)
         XCTAssertEqual(weekly.includedValueUsd, 50)
         let restored = try JSONDecoder().decode(UsageSnapshot.self, from: JSONEncoder().encode(weekly))
         XCTAssertEqual(restored.includedValueUsd, 50)
 
-        let cursor = try XCTUnwrap(PlanPricing.forProvider(.cursor, snapshot: weekly))
-        XCTAssertTrue(cursor.reported)
-        XCTAssertEqual(cursor.title, "Cursor Premium · $30/month")
-        let rows = cursor.summaryRows(for: weekly)
+        let grokBuild = try XCTUnwrap(PlanPricing.forProvider(.grokBuild, snapshot: weekly))
+        XCTAssertTrue(grokBuild.reported)
+        XCTAssertEqual(grokBuild.title, "Grok Build Premium · $30/month")
+        let rows = grokBuild.summaryRows(for: weekly)
         XCTAssertEqual(value(rows, "Included usage"), "$50/week")
         XCTAssertNil(value(rows, "5-hour allowance"))
         XCTAssertEqual(value(rows, "Value used this week"), "≈ $13")
-        XCTAssertEqual(cursor.basis, "Cursor's own figure for the usage your plan includes at API prices; not a billing statement.")
+        XCTAssertEqual(grokBuild.basis, "Grok Build's own figure for the usage your plan includes at API prices; not a billing statement.")
 
         let monthlyEnd = start + 30 * 86_400_000
         let monthlyBody = """
         {"billingCycleStart":"\(start)","billingCycleEnd":"\(monthlyEnd)",\
         "planUsage":{"limit":2000,"totalPercentUsed":10}}
         """
-        let legacy = try CursorUsageParser.parse(monthlyBody, planLabel: "Pro", fetchedAt: now)
-        XCTAssertEqual(PlanPricing.forProvider(.cursor, snapshot: legacy)?.monthlyValueUsd, 20)
+        let legacy = try GrokBuildUsageParser.parse(monthlyBody, planLabel: "Pro", fetchedAt: now)
+        XCTAssertEqual(PlanPricing.forProvider(.grokBuild, snapshot: legacy)?.monthlyValueUsd, 20)
 
-        let noFigure = try CursorUsageParser.parse(#"{"planUsage":{"totalPercentUsed":10}}"#, planLabel: "Pro", fetchedAt: now)
+        let noFigure = try GrokBuildUsageParser.parse(#"{"planUsage":{"totalPercentUsed":10}}"#, planLabel: "Pro", fetchedAt: now)
         XCTAssertNil(noFigure.includedValueUsd)
-        XCTAssertNil(PlanPricing.forProvider(.cursor, snapshot: noFigure))
+        XCTAssertNil(PlanPricing.forProvider(.grokBuild, snapshot: noFigure))
     }
 }

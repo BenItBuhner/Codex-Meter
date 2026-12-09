@@ -4,7 +4,7 @@ import Foundation
 /// The refill guard (`RefillGuard`) for one provider tab: a reading that shows a limit refilled
 /// well before its reset is held, the last real numbers stay on screen, and the provider is asked
 /// again after `RefillGuard.confirmDelay`. Codex keeps its own copy in `AppModel`; this one is
-/// shared by Claude Code, Cursor and the added providers, like Android's `RefillHold`.
+/// shared by Claude Code, Grok Build and the added providers, like Android's `RefillHold`.
 @MainActor
 final class RefillHoldState {
     private(set) var heldSince: Date?

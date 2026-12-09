@@ -314,7 +314,7 @@ extension WatchSyncPayload {
                                           secondary: nil)],
             fetchedAt: now.addingTimeInterval(-600)
         )
-        let cursor = UsageSnapshot(
+        let grokBuild = UsageSnapshot(
             planType: "pro", allowed: true, limitReached: false,
             fiveHour: nil, weekly: nil,
             monthly: window(27, 2_592_000, resetIn: 11 * 1_440),
@@ -332,7 +332,7 @@ extension WatchSyncPayload {
                 WatchProviderSummary(id: "codex", name: "Codex", signedIn: true, usage: codex),
                 WatchProviderSummary(id: "claude_code", name: "Claude Code", signedIn: true,
                                      usage: claude),
-                WatchProviderSummary(id: "cursor", name: "Cursor", signedIn: true, usage: cursor),
+                WatchProviderSummary(id: "cursor", name: "Grok Build", signedIn: true, usage: grokBuild),
                 WatchProviderSummary(id: "copilot", name: "Copilot", signedIn: true,
                                      usage: copilot),
                 WatchProviderSummary(id: "kimi", name: "Kimi Code", signedIn: false, usage: nil),

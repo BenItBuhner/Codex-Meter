@@ -1,7 +1,7 @@
 import CodexMeterCore
 import Foundation
 
-/// Polling state for one feed URL (Cursor and Grok share status.x.ai).
+/// Polling state for one feed URL (Grok Build and Grok share status.x.ai).
 nonisolated struct StatusFeedState: Codable, Sendable, Equatable {
     var lastAttempt: Date?
     var failures = 0

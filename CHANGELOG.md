@@ -4,7 +4,18 @@
 
 ### Changed
 
+- **Cursor is now Grok Build**, as SpaceX renamed it. Sign-ins, history and settings carry over. All platforms.
+- **Liquid Glass moves like iOS 26.4.** Menus open and close at an iPhone's pace, and content blurs progressively under the top and bottom bars as you scroll. Also brings Glassé's latest Duo column touch and hover work. Android.
+- **Usage history says what each line is** in every design. Android (One UI, Classic), iOS.
+- **What's new is one tappable line.** It shows the number of changes and opens to a short list of only the changes for your device. All platforms.
+- **Priority's "Your name" and "Written summary" settings are gone.** They never showed anything. Android.
 - **Filip Bukovina is in the credits everywhere.** He built the iPhone and iPad app; About now lists him on Android, Windows and Linux too (it already did on iPhone and Mac), and the README has a Contributors section. Windows and Linux About now list every contributor. Android, Windows, Linux.
+
+### Fixed
+
+- **A used-up limit says "Limit reached"**, not "Running out early". All platforms.
+- **No more false "reset early" on a barely used limit.** A limit under 3% used that reads 0% again is ignored, and an early refill is double-checked after two minutes. Seen with Antigravity. All platforms.
+- **Scrolling over the usage history chart scrolls the page.** The chart reads out a moment when you drag sideways or hold. Android, iPhone, Mac.
 
 ## 2.9.0-alpha.43 — 2026-12-04
 

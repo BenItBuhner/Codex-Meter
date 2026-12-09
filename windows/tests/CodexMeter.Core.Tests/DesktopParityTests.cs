@@ -140,7 +140,7 @@ public sealed class DesktopParityTests
             },
         };
         Assert.Equal(["anthropic/claude-fable-5", "anthropic/claude-old"], ModelSpeedStore.TrackedModels(catalog, UsageProvider.ClaudeCode).Select(m => m.Id));
-        Assert.Empty(ModelSpeedStore.TrackedModels(catalog, UsageProvider.Cursor));
+        Assert.Empty(ModelSpeedStore.TrackedModels(catalog, UsageProvider.GrokBuild));
 
         var slowNow = false;
         var http = new FakeHttp().On("GET", "https://openrouter.ai/api/v1/models/", (request, _) =>
@@ -173,7 +173,7 @@ public sealed class DesktopParityTests
         [
             (UsageProvider.ClaudeCode, outage, []),
             (UsageProvider.Codex, degraded, [new ModelSlowdown("GPT-9", "GPT-9 is running slower than usual", "detail", 3)]),
-            (UsageProvider.Cursor, ProviderStatus.Unknown("cursor", "", Now), []),
+            (UsageProvider.GrokBuild, ProviderStatus.Unknown("cursor", "", Now), []),
         ]);
         var service = Assert.Single(report.Service);
         Assert.Equal("Claude Code: partial outage", service.Title);
@@ -455,6 +455,7 @@ public sealed class DesktopParityTests
         Assert.True(UsagePace.Assess(window, Now, Now).IsAccelerated);
         Assert.True(UsagePace.Assess(window, Now, Now, PaceSensitivity.Sensitive).IsAccelerated);
         Assert.False(UsagePace.Assess(window, Now, Now, PaceSensitivity.Relaxed).IsAccelerated);
+        Assert.False(UsagePace.Assess(new UsageWindow(100, 18_000, 13_500, null), Now, Now).IsAccelerated);
         var off = UsagePace.Assess(window, Now, Now, PaceSensitivity.Off);
         Assert.True(off.IsAvailable);
         Assert.False(off.IsAccelerated);

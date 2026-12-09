@@ -7,7 +7,7 @@ namespace CodexMeter.Core.Tests;
 
 public class LiveUsageTests
 {
-    private static readonly UsageProvider Codex = UsageProvider.Codex, Claude = UsageProvider.ClaudeCode, Cursor = UsageProvider.Cursor;
+    private static readonly UsageProvider Codex = UsageProvider.Codex, Claude = UsageProvider.ClaudeCode, GrokBuild = UsageProvider.GrokBuild;
     private static readonly DateTimeOffset Now = new(2026, 11, 3, 12, 0, 0, TimeSpan.Zero);
 
     private static UsageWindow Window(int used, long seconds, TimeSpan? resetIn = null) =>
@@ -20,12 +20,12 @@ public class LiveUsageTests
     [Fact]
     public void ProviderFollowsTheAppInFrontThenTheChoiceThenTheSidebar()
     {
-        IReadOnlyList<UsageProvider> candidates = [Cursor, Codex, Claude];
-        Assert.Equal(Cursor, LiveUsage.ChooseProvider(LiveUsage.AutomaticProvider, null, candidates));
+        IReadOnlyList<UsageProvider> candidates = [GrokBuild, Codex, Claude];
+        Assert.Equal(GrokBuild, LiveUsage.ChooseProvider(LiveUsage.AutomaticProvider, null, candidates));
         Assert.Equal(Codex, LiveUsage.ChooseProvider("codex", null, candidates));
         Assert.Equal(Claude, LiveUsage.ChooseProvider("codex", Claude, candidates));
         // A chosen or front provider without usage to show is skipped.
-        Assert.Equal(Cursor, LiveUsage.ChooseProvider("copilot", UsageProvider.Copilot, candidates));
+        Assert.Equal(GrokBuild, LiveUsage.ChooseProvider("copilot", UsageProvider.Copilot, candidates));
         Assert.Null(LiveUsage.ChooseProvider("codex", Claude, []));
     }
 
@@ -36,7 +36,7 @@ public class LiveUsageTests
     [InlineData("cursor", "cursor")]
     [InlineData(" Windsurf ", "windsurf")]
     [InlineData("claude.exe", "claude_code")]
-    [InlineData("Cursor.exe", "cursor")]
+    [InlineData("Grok Build.exe", "cursor")]
     // The SpaceXSI Grok app's process is "Grok Bot", with a space.
     [InlineData("Grok Bot", "grok")]
     [InlineData("Grok Bot.exe", "grok")]
@@ -45,7 +45,7 @@ public class LiveUsageTests
     [InlineData("grok-bot", "grok")]
     [InlineData("Grok", "grok")]
     [InlineData("Grok Desktop", "grok")]
-    [InlineData("Cursor Helper", "cursor")]
+    [InlineData("Grok Build Helper", "cursor")]
     [InlineData("explorer", null)]
     [InlineData(".exe", null)]
     [InlineData("Claudette", null)]
@@ -67,7 +67,7 @@ public class LiveUsageTests
     [InlineData("SomeHost", null, "Anthropic, PBC", "claude_code")]
     [InlineData("SomeHost", "Claude", null, "claude_code")]
     // The process name wins over the publisher.
-    [InlineData("Cursor", "Something", "Anthropic", "cursor")]
+    [InlineData("Grok Build", "Something", "Anthropic", "cursor")]
     [InlineData("notepad", "Notepad", "Microsoft Corporation", null)]
     [InlineData("SomeHost", null, "Anthropic Fans Club", null)]
     [InlineData(null, null, null, null)]
@@ -75,9 +75,9 @@ public class LiveUsageTests
         Assert.Equal(provider, LiveUsage.ProviderForApp(process, product, company)?.Id);
 
     [Fact]
-    public void FocusedGrokBotLeadsTheTrayOverClaudeCodeAndCursor()
+    public void FocusedGrokBotLeadsTheTrayOverClaudeCodeAndGrokBuild()
     {
-        IReadOnlyList<UsageProvider> candidates = [Claude, Cursor, UsageProvider.Grok];
+        IReadOnlyList<UsageProvider> candidates = [Claude, GrokBuild, UsageProvider.Grok];
         var front = LiveUsage.ProviderForApp("Grok Bot", "Grok Bot", "SpaceXAI");
         Assert.Equal(UsageProvider.Grok, LiveUsage.ChooseProvider(LiveUsage.AutomaticProvider, front, candidates));
     }

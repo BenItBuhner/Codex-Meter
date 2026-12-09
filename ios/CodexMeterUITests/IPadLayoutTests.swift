@@ -62,7 +62,7 @@ final class IPadLayoutTests: XCTestCase {
         }
 
         // ⌘1…⌘4 follow the tab order; ⌘R refreshes the visible tab without leaving it.
-        XCTAssertTrue(UITestSupport.press("3", in: app, until: app.navigationBars["Cursor"]), "⌘3 opens Cursor")
+        XCTAssertTrue(UITestSupport.press("3", in: app, until: app.navigationBars["Grok Build"]), "⌘3 opens Grok Build")
         XCTAssertTrue(app.staticTexts["Included usage · Weekly"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
         capture("04-landscape-cursor")
@@ -97,8 +97,8 @@ final class IPadLayoutTests: XCTestCase {
         capture("10-portrait-codex")
         assertSideBySide(app.staticTexts["5-hour"], app.staticTexts["Weekly"], "Portrait iPad shows two columns")
 
-        selectTab("Cursor", shortcut: "3", in: app)
-        XCTAssertTrue(app.navigationBars["Cursor"].waitForExistence(timeout: 5))
+        selectTab("Grok Build", shortcut: "3", in: app)
+        XCTAssertTrue(app.navigationBars["Grok Build"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
         capture("11-portrait-cursor")
 

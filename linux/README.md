@@ -11,7 +11,7 @@ KDE Plasma, Cinnamon, Xfce and other desktops.
 ## What it does
 
 - **A dashboard per service**: 24 services, the same list as the phone apps (Codex, Claude Code,
-  Cursor, Copilot, Kimi, Z.ai, OpenRouter and others), each with its own page in the sidebar. Meters
+  Grok Build, Copilot, Kimi, Z.ai, OpenRouter and others), each with its own page in the sidebar. Meters
   show 5-hour, weekly and monthly windows, per-model limits, included usage and spend, each with a
   ring, the reset time (countdown, date or both) and an optional pace estimate.
 - **Usage history**: a chart of the current window against your typical path, with pace vs. typical,
@@ -28,7 +28,7 @@ KDE Plasma, Cinnamon, Xfce and other desktops.
   others): shows your remaining percentage (turning amber, then red), a tooltip with every provider,
   and a menu to open, refresh or quit. Desktop notifications announce resets and low allowance.
   While an AI app is in front (read from X11, or XWayland on Wayland), it shows that app's service;
-  Settings → AI apps lets you add any app (Grok Bot showing Cursor, say), re-point, remove or switch
+  Settings → AI apps lets you add any app (Grok Bot showing Grok Build, say), re-point, remove or switch
   off each one, as on Android.
 - **In-app updates** (Settings → Updates): Stable or Alpha channel, automatic checks and a
   notification once per version, like Android. The download is checked against the release's

@@ -172,12 +172,12 @@ public sealed class AppStateTests
     public async Task MovingAProviderReordersTheSidebar()
     {
         var state = await States.DemoAsync(enabled: ["codex", "claude_code", "cursor"]);
-        Assert.Equal([UsageProvider.Codex, UsageProvider.ClaudeCode, UsageProvider.Cursor], state.EnabledProviders);
-        state.Move(UsageProvider.Cursor, -2);
-        Assert.Equal([UsageProvider.Cursor, UsageProvider.Codex, UsageProvider.ClaudeCode], state.EnabledProviders);
+        Assert.Equal([UsageProvider.Codex, UsageProvider.ClaudeCode, UsageProvider.GrokBuild], state.EnabledProviders);
+        state.Move(UsageProvider.GrokBuild, -2);
+        Assert.Equal([UsageProvider.GrokBuild, UsageProvider.Codex, UsageProvider.ClaudeCode], state.EnabledProviders);
         // Past the end stays at the end.
-        state.Move(UsageProvider.Cursor, 99);
-        Assert.Equal(UsageProvider.Cursor, state.SidebarCandidates[^1]);
+        state.Move(UsageProvider.GrokBuild, 99);
+        Assert.Equal(UsageProvider.GrokBuild, state.SidebarCandidates[^1]);
     }
 
     [Fact]

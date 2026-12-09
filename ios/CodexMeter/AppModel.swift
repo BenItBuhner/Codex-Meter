@@ -109,8 +109,8 @@ final class AppModel {
 
     /// Claude Code tab state. Independent of the Codex session below.
     let claude: ClaudeUsageModel
-    /// Cursor tab state. Independent of the Codex and Claude sessions.
-    let cursor: CursorUsageModel
+    /// Grok Build tab state. Independent of the Codex and Claude sessions.
+    let grokBuild: GrokBuildUsageModel
     /// Tab and sign-in state for every provider added through Settings → Providers → Add account
     /// (Copilot, Kimi, Z.ai and the rest), keyed by provider. Each is independent.
     let addedProviders: [UsageProvider: ProviderUsageModel]
@@ -218,11 +218,11 @@ final class AppModel {
         defaults: UserDefaults = .standard,
         refreshEngagementStore: RefreshEngagementStore? = nil,
         claude: ClaudeUsageModel? = nil,
-        cursor: CursorUsageModel? = nil,
+        grokBuild: GrokBuildUsageModel? = nil,
         preview: Bool = false
     ) {
         self.claude = claude ?? ClaudeUsageModel(preview: preview)
-        self.cursor = cursor ?? CursorUsageModel(preview: preview)
+        self.grokBuild = grokBuild ?? GrokBuildUsageModel(preview: preview)
         var addedProviders: [UsageProvider: ProviderUsageModel] = [:]
         for provider in UsageProvider.allCases where !provider.isBuiltIn && ProviderCatalog.isAvailableHere(provider) {
             addedProviders[provider] = ProviderUsageModel(provider: provider)
@@ -496,7 +496,7 @@ final class AppModel {
 
     func leaveDemo() async {
         await claude.leaveDemo()
-        await cursor.leaveDemo()
+        await grokBuild.leaveDemo()
         for added in addedProviders.values {
             await added.leaveDemo()
         }
@@ -514,7 +514,7 @@ final class AppModel {
         DiagnosticLog.info("process", "sign_out")
         if mode == .demo {
             await claude.leaveDemo()
-            await cursor.leaveDemo()
+            await grokBuild.leaveDemo()
             for added in addedProviders.values {
                 await added.leaveDemo()
             }
@@ -773,8 +773,8 @@ final class AppModel {
             // Claude is never refreshed in the background; foregrounding the visible tab
             // re-checks only when its data is older than five minutes.
             await claude.tabOpened()
-        } else if selectedProvider == .cursor {
-            await cursor.tabOpened()
+        } else if selectedProvider == .grokBuild {
+            await grokBuild.tabOpened()
         } else if let added = addedProviders[selectedProvider] {
             await added.tabOpened()
         }
@@ -855,7 +855,7 @@ final class AppModel {
         switch provider {
         case .codex: mode == .live
         case .claudeCode: claude.phase == .live
-        case .cursor: cursor.phase == .live
+        case .grokBuild: grokBuild.phase == .live
         default: addedProviders[provider]?.phase == .live
         }
     }
@@ -864,7 +864,7 @@ final class AppModel {
         switch provider {
         case .codex: accountEmail
         case .claudeCode: claude.accountEmail
-        case .cursor: cursor.accountEmail
+        case .grokBuild: grokBuild.accountEmail
         default: addedProviders[provider]?.accountEmail ?? ""
         }
     }
@@ -873,7 +873,7 @@ final class AppModel {
         switch provider {
         case .codex: accountPlan
         case .claudeCode: claude.accountPlan
-        case .cursor: cursor.accountPlan
+        case .grokBuild: grokBuild.accountPlan
         default: addedProviders[provider]?.accountPlan ?? ""
         }
     }
@@ -886,7 +886,7 @@ final class AppModel {
             await signOut()
             forgetActivity(.codex)
         case .claudeCode: await claude.signOut()
-        case .cursor: await cursor.signOut()
+        case .grokBuild: await grokBuild.signOut()
         default:
             await addedProviders[provider]?.signOut()
             setProvider(provider, enabled: false)
@@ -922,7 +922,7 @@ final class AppModel {
     /// default, then decide whether this is a fresh install that needs first-run setup.
     private func resolveProviderSetup() async {
         await claude.loadIfNeeded()
-        await cursor.loadIfNeeded()
+        await grokBuild.loadIfNeeded()
         for added in addedProviders.values {
             await added.loadIfNeeded()
         }
@@ -953,7 +953,7 @@ final class AppModel {
 #endif
         let completed = defaults.bool(forKey: Self.onboardingCompleteDefaultsKey)
         let hasExistingSetup = mode != .signedOut || usage != nil
-            || claude.phase != .signedOut || cursor.phase != .signedOut
+            || claude.phase != .signedOut || grokBuild.phase != .signedOut
             || addedProviders.values.contains { $0.phase != .signedOut }
         if OnboardingFlow.shouldShow(completed: completed, hasExistingSetup: hasExistingSetup) {
             isShowingOnboarding = true
@@ -999,7 +999,7 @@ final class AppModel {
         DiagnosticLog.info("process", "whats_new_finished")
     }
 
-    /// "Explore demo" from setup: Codex, Claude Code and Cursor get tabs with local demo data.
+    /// "Explore demo" from setup: Codex, Claude Code and Grok Build get tabs with local demo data.
     func finishOnboardingWithDemo() async {
         if !hasProviderChoice {
             chooseProviders(UsageProvider.builtIns)
@@ -1063,15 +1063,15 @@ final class AppModel {
         DiagnosticLog.info("process", "provider_selected", details: ["provider": provider.rawValue])
     }
 
-    /// The Codex demo also shows demo Claude and Cursor data, unless a real session exists there.
+    /// The Codex demo also shows demo Claude and Grok Build data, unless a real session exists there.
     private func enterProviderDemosIfSignedOut() async {
         await claude.loadIfNeeded()
         if claude.phase == .signedOut {
             claude.enterDemo()
         }
-        await cursor.loadIfNeeded()
-        if cursor.phase == .signedOut {
-            cursor.enterDemo()
+        await grokBuild.loadIfNeeded()
+        if grokBuild.phase == .signedOut {
+            grokBuild.enterDemo()
         }
         // Added providers only show demo data when their tab is on.
         for provider in enabledProviders {

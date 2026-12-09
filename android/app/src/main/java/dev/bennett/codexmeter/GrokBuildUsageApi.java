@@ -10,16 +10,16 @@ import java.util.function.BooleanSupplier;
 import javax.net.ssl.HttpsURLConnection;
 
 /**
- * Cursor sign-in and usage refresh, using the routes the Cursor editor and CLI call for login
+ * Grok Build sign-in and usage refresh, using the routes the Grok Build editor and CLI call for login
  * and the in-editor usage meter.
  */
-public final class CursorUsageApi {
-    private static final UsageProvider PROVIDER = UsageProvider.CURSOR;
+public final class GrokBuildUsageApi {
+    private static final UsageProvider PROVIDER = UsageProvider.GROK_BUILD;
     /** Opening the tab only re-fetches when the cached data is older than this. */
     public static final long STALE_AFTER_MILLIS = 5L * 60L * 1000L;
     static final Object LOCK = new Object();
 
-    private CursorUsageApi() {
+    private GrokBuildUsageApi() {
     }
 
     /** Called from the shared refresh job. Never throws, so other providers always refresh. */
@@ -27,9 +27,9 @@ public final class CursorUsageApi {
         try {
             if (!SecureTokenStore.isSignedIn(context, PROVIDER)) return;
             UsageSnapshot cached = ProviderPreferences.loadSnapshot(context, PROVIDER);
-            if (!CursorApi.isRefreshDue(System.currentTimeMillis(),
+            if (!GrokBuildApi.isRefreshDue(System.currentTimeMillis(),
                     cached == null ? 0L : cached.fetchedAtMillis,
-                    userRequested ? STALE_AFTER_MILLIS : CursorApi.BACKGROUND_INTERVAL_MILLIS)) {
+                    userRequested ? STALE_AFTER_MILLIS : GrokBuildApi.BACKGROUND_INTERVAL_MILLIS)) {
                 return;
             }
             refreshAndCache(context);
@@ -52,28 +52,28 @@ public final class CursorUsageApi {
         try {
             synchronized (LOCK) {
                 AuthTokens tokens = usableTokens(context);
-                Response usage = request(context, "cursor_usage", CursorApi.USAGE_URL, "{}",
+                Response usage = request(context, "cursor_usage", GrokBuildApi.USAGE_URL, "{}",
                         tokens.accessToken);
-                if (CursorApi.isUnauthenticated(usage.status, usage.body)) {
+                if (GrokBuildApi.isUnauthenticated(usage.status, usage.body)) {
                     DiagnosticLog.warn(context, "auth", "cursor_token_rejected_refreshing");
                     tokens = refresh(context, tokens);
                     SecureTokenStore.save(context, PROVIDER, tokens);
-                    usage = request(context, "cursor_usage", CursorApi.USAGE_URL, "{}",
+                    usage = request(context, "cursor_usage", GrokBuildApi.USAGE_URL, "{}",
                             tokens.accessToken);
                 }
-                if (CursorApi.isUnauthenticated(usage.status, usage.body)) {
-                    throw new Exception("Cursor rejected the saved sign-in. Sign in with Cursor again.");
+                if (GrokBuildApi.isUnauthenticated(usage.status, usage.body)) {
+                    throw new Exception("Grok Build rejected the saved sign-in. Sign in with Grok Build again.");
                 }
                 if (usage.status < 200 || usage.status >= 300) {
                     throw new Exception(usageError(usage));
                 }
                 String plan = "";
                 try {
-                    Response profile = request(context, "cursor_profile", CursorApi.PROFILE_URL,
+                    Response profile = request(context, "cursor_profile", GrokBuildApi.PROFILE_URL,
                             null, tokens.accessToken);
                     if (profile.status >= 200 && profile.status < 300) {
-                        plan = CursorUsageParser.planLabel(profile.body);
-                        String email = CursorUsageParser.email(profile.body);
+                        plan = GrokBuildUsageParser.planLabel(profile.body);
+                        String email = GrokBuildUsageParser.email(profile.body);
                         if (!email.isEmpty()) ProviderPreferences.setEmail(context, PROVIDER, email);
                     }
                 } catch (Exception profileError) {
@@ -87,11 +87,11 @@ public final class CursorUsageApi {
                     UsageSnapshot previous = ProviderPreferences.loadSnapshot(context, PROVIDER);
                     if (previous != null) plan = previous.planType;
                 }
-                UsageSnapshot snapshot = CursorUsageParser.parse(usage.body, plan,
+                UsageSnapshot snapshot = GrokBuildUsageParser.parse(usage.body, plan,
                         System.currentTimeMillis());
                 if (snapshot.weekly == null && snapshot.monthly == null
                         && snapshot.additionalLimits.isEmpty()) {
-                    throw new Exception("Cursor returned no recognizable usage data.");
+                    throw new Exception("Grok Build returned no recognizable usage data.");
                 }
                 UsageSnapshot saved = ProviderPreferences.loadSnapshot(context, PROVIDER);
                 if (RefillHold.shouldHold(context, PROVIDER, saved, snapshot)) {
@@ -118,19 +118,19 @@ public final class CursorUsageApi {
     }
 
     private static String usageError(Response response) {
-        if (CursorApi.isBotCheckpoint(response.status, response.body)) {
-            return "Cursor's bot protection blocked the usage check. Try again in a few minutes.";
+        if (GrokBuildApi.isBotCheckpoint(response.status, response.body)) {
+            return "Grok Build's bot protection blocked the usage check. Try again in a few minutes.";
         }
         switch (response.status) {
             case 403:
-                return "Cursor denied usage access for this account.";
+                return "Grok Build denied usage access for this account.";
             case 404:
-                return "The Cursor usage endpoint is unavailable or has changed.";
+                return "The Grok Build usage endpoint is unavailable or has changed.";
             case 429:
-                return "Cursor is rate-limiting usage checks. Try again in a few minutes.";
+                return "Grok Build is rate-limiting usage checks. Try again in a few minutes.";
             default:
                 return OAuthClient.readError(response.body,
-                        "Cursor usage refresh failed (HTTP " + response.status + ").");
+                        "Grok Build usage refresh failed (HTTP " + response.status + ").");
         }
     }
 
@@ -138,10 +138,10 @@ public final class CursorUsageApi {
         DemoMode.requireRealAccount(context, PROVIDER);
         AuthTokens tokens = SecureTokenStore.load(context, PROVIDER);
         if (tokens == null) {
-            throw new Exception("Sign in with Cursor first.");
+            throw new Exception("Sign in with Grok Build first.");
         }
         if (tokens.expiresAtMillis > 0L && tokens.expiresAtMillis
-                <= System.currentTimeMillis() + CursorApi.REFRESH_MARGIN_MILLIS) {
+                <= System.currentTimeMillis() + GrokBuildApi.REFRESH_MARGIN_MILLIS) {
             DiagnosticLog.info(context, "auth", "cursor_token_refresh_due");
             try {
                 tokens = refresh(context, tokens);
@@ -157,26 +157,26 @@ public final class CursorUsageApi {
     }
 
     static AuthTokens refresh(Context context, AuthTokens current) throws Exception {
-        Response response = request(context, "cursor_token_refresh", CursorApi.TOKEN_URL,
-                CursorApi.refreshBody(current.refreshToken), null);
-        CursorApi.Tokens parsed = CursorApi.parseTokens(response.body);
+        Response response = request(context, "cursor_token_refresh", GrokBuildApi.TOKEN_URL,
+                GrokBuildApi.refreshBody(current.refreshToken), null);
+        GrokBuildApi.Tokens parsed = GrokBuildApi.parseTokens(response.body);
         if (parsed.shouldLogout || response.status == 401) {
-            throw new Exception("Your Cursor sign-in expired. Sign in with Cursor again.");
+            throw new Exception("Your Grok Build sign-in expired. Sign in with Grok Build again.");
         }
         if (response.status < 200 || response.status >= 300 || parsed.accessToken.isEmpty()) {
             throw new Exception(OAuthClient.readError(response.body,
-                    "Cursor sign-in refresh failed (HTTP " + response.status + ")."));
+                    "Grok Build sign-in refresh failed (HTTP " + response.status + ")."));
         }
         return current.mergeRefresh(toAuthTokens(parsed));
     }
 
     /**
-     * Polls until the user finishes the browser sign-in. Cursor answers 404 while it waits and
+     * Polls until the user finishes the browser sign-in. Grok Build answers 404 while it waits and
      * 200 with tokens once the login page is approved.
      */
-    public static AuthTokens pollForTokens(Context context, CursorApi.LoginRequest login,
+    public static AuthTokens pollForTokens(Context context, GrokBuildApi.LoginRequest login,
             BooleanSupplier cancelled) throws Exception {
-        long deadline = SystemClock.elapsedRealtime() + CursorApi.POLL_TIMEOUT_MILLIS;
+        long deadline = SystemClock.elapsedRealtime() + GrokBuildApi.POLL_TIMEOUT_MILLIS;
         int failures = 0;
         DiagnosticLog.info(context, "auth", "cursor_poll_started");
         while (!cancelled.getAsBoolean()) {
@@ -187,7 +187,7 @@ public final class CursorUsageApi {
                 // The verifier is a one-time secret, so the poll is never logged with its URL.
                 Response response = request(null, "cursor_poll", login.pollUrl(), null, null);
                 if (response.status == 200) {
-                    CursorApi.Tokens parsed = CursorApi.parseTokens(response.body);
+                    GrokBuildApi.Tokens parsed = GrokBuildApi.parseTokens(response.body);
                     if (!parsed.accessToken.isEmpty()) {
                         AuthTokens tokens = toAuthTokens(parsed);
                         if (!tokens.email.isEmpty()) {
@@ -197,7 +197,7 @@ public final class CursorUsageApi {
                     }
                     failures++;
                 } else if (response.status == 403) {
-                    throw new Exception("Cursor refused this sign-in. Start again from the app.");
+                    throw new Exception("Grok Build refused this sign-in. Start again from the app.");
                 } else if (response.status != 404) {
                     failures++;
                 } else {
@@ -207,28 +207,28 @@ public final class CursorUsageApi {
                 failures++;
             }
             if (failures >= 5) {
-                throw new Exception("Cursor sign-in could not be confirmed. Check your connection "
+                throw new Exception("Grok Build sign-in could not be confirmed. Check your connection "
                         + "and try again.");
             }
-            Thread.sleep(CursorApi.POLL_INTERVAL_MILLIS);
+            Thread.sleep(GrokBuildApi.POLL_INTERVAL_MILLIS);
         }
         throw new Exception("Sign-in cancelled.");
     }
 
-    static AuthTokens toAuthTokens(CursorApi.Tokens parsed) {
-        long expires = CursorApi.expiresAtMillis(parsed.accessToken);
+    static AuthTokens toAuthTokens(GrokBuildApi.Tokens parsed) {
+        long expires = GrokBuildApi.expiresAtMillis(parsed.accessToken);
         if (expires <= 0L) expires = System.currentTimeMillis() + 24L * 60L * 60L * 1000L;
         return new AuthTokens(parsed.accessToken, parsed.refreshToken, "", expires,
-                parsed.authId, CursorApi.email(parsed.accessToken));
+                parsed.authId, GrokBuildApi.email(parsed.accessToken));
     }
 
     /** Saves the account email so Settings → Accounts can show it like other providers. */
     private static void fetchEmail(Context context, String accessToken) {
         try {
-            Response response = request(context, "cursor_email", CursorApi.EMAIL_URL, "{}",
+            Response response = request(context, "cursor_email", GrokBuildApi.EMAIL_URL, "{}",
                     accessToken);
             if (response.status >= 200 && response.status < 300) {
-                String email = CursorUsageParser.email(response.body);
+                String email = GrokBuildUsageParser.email(response.body);
                 if (!email.isEmpty()) ProviderPreferences.setEmail(context, PROVIDER, email);
             }
         } catch (Exception emailError) {

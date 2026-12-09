@@ -20,7 +20,7 @@
     <string name="lock_widget_dials_square_name">Codex · Gauges · Square</string>
     <string name="lock_widget_dials_wide_description">Two usage gauges: two meters from one provider, or one each from two providers</string>
     <string name="lock_widget_dials_wide_name">Gauges</string>
-    <string name="lock_widget_five_hour_description">One usage gauge for Codex, Claude Code or Cursor on the lock screen and AOD</string>
+    <string name="lock_widget_five_hour_description">One usage gauge for Codex, Claude Code or Grok Build on the lock screen and AOD</string>
     <string name="lock_widget_five_hour_name">Gauge</string>
     <string name="lock_widget_graphic_preview_description">Usage preview</string>
     <string name="lock_widget_rings_square_description">Compact circular Codex allowance rings for supported Samsung lock screens</string>
@@ -84,7 +84,7 @@
     </plurals>
     <string name="provider_codex">Codex</string>
     <string name="provider_claude_code">Claude Code</string>
-    <string name="provider_cursor">Cursor</string>
+    <string name="provider_cursor">Grok Build</string>
     <string name="oneui9_more_providers">More</string>
     <string name="expressive_edit">Edit</string>
     <string name="expressive_accounts">Accounts</string>

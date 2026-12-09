@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Every Settings page in every design, on a Samsung-sized phone (1440x3088 at 600 dpi), light
-# and dark. Seeds Claude Code Pro, Cursor and Codex Pro through the debug-only
+# and dark. Seeds Claude Code Pro, Grok Build and Codex Pro through the debug-only
 # UsagePaceDemoActivity, so Reset credits shows both providers' sections.
 set -euo pipefail
 

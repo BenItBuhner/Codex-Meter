@@ -45,19 +45,19 @@ public final class LowAllowanceAlertsTest {
     }
 
     @Test
-    public void aLowCursorMonthAlertsOnceNamingCursor() {
-        ProviderPreferences.saveSnapshot(app, UsageProvider.CURSOR, monthly(80));
+    public void aLowGrokBuildMonthAlertsOnceNamingGrokBuild() {
+        ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(80));
         assertEquals(1, notifications.size());
         Notification posted = notifications.getAllNotifications().get(0);
-        assertEquals("Monthly Cursor usage is low",
+        assertEquals("Monthly Grok Build usage is low",
                 posted.extras.getString(Notification.EXTRA_TITLE));
-        ProviderPreferences.saveSnapshot(app, UsageProvider.CURSOR, monthly(85));
+        ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(85));
         assertEquals("the same window alerts once", 1, notifications.size());
     }
 
     @Test
-    public void aCursorMonthAboveTheLevelStaysQuiet() {
-        ProviderPreferences.saveSnapshot(app, UsageProvider.CURSOR, monthly(40));
+    public void aGrokBuildMonthAboveTheLevelStaysQuiet() {
+        ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(40));
         assertTrue(notifications.getAllNotifications().isEmpty());
     }
 
@@ -65,7 +65,7 @@ public final class LowAllowanceAlertsTest {
     public void theFiveHourOnlyChoiceSkipsMonthlyPlans() {
         ResetAlertPreferences.save(app, ResetAlertPreferences.STYLE_NOTIFICATION,
                 ResetAlertPreferences.METRIC_FIVE_HOUR, 25);
-        ProviderPreferences.saveSnapshot(app, UsageProvider.CURSOR, monthly(90));
+        ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(90));
         assertTrue(notifications.getAllNotifications().isEmpty());
     }
 }

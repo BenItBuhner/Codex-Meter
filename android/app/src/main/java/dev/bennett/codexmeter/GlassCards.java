@@ -319,7 +319,7 @@ final class GlassCards {
                     if (limit == null) {
                         continue;
                     }
-                    boolean cadence = target != UsageProvider.CURSOR;
+                    boolean cadence = target != UsageProvider.GROK_BUILD;
                     if (limit.primary != null) {
                         out.add(meter(a, target, cadence ? MainActivity.limitTitle(limit) + " · "
                                 + MainActivity.cadenceLabel(limit.primary) : limit.displayName(),
@@ -378,14 +378,17 @@ final class GlassCards {
         c.detail = detail;
         UsagePace.Assessment pace = UsagePacePreferences.assess(a, provider, snapshot, window, now);
         String estimate = UsageFormat.estimatedRemaining(pace);
-        c.fast = pace != null && pace.accelerated;
         String left = estimate.replace("Est. ", "");
-        if (c.fast) {
-            c.paceLabel = "Running out early";
-            c.pace = left.isEmpty() ? null : left + " left";
-            if (c.pace == null) {
-                c.summary = c.paceLabel + ".";
-                c.paceLabel = null;
+        if (percent <= 0) {
+            c.fast = true;
+            c.summary = "Limit reached";
+        } else if (pace != null && pace.accelerated) {
+            c.fast = true;
+            if (left.isEmpty()) {
+                c.summary = "Running out early";
+            } else {
+                c.paceLabel = "Running out early";
+                c.pace = left + " left";
             }
         } else if (!left.isEmpty()) {
             c.paceLabel = "At this pace it lasts";
@@ -493,7 +496,7 @@ final class GlassCards {
     private static Card exploreDemo(MainActivity a) {
         Card c = new Card(Card.Kind.UPDATE);
         c.title = "Just looking?";
-        c.summary = "See Codex, Claude Code and Cursor with sample usage. Nothing is sent "
+        c.summary = "See Codex, Claude Code and Grok Build with sample usage. Nothing is sent "
                 + "anywhere, and signing in replaces the sample data.";
         c.button = "Explore demo";
         c.onPress = a::enterDemo;
@@ -520,7 +523,7 @@ final class GlassCards {
                     + "Sign in with the ChatGPT account you use in Codex. Your tokens stay encrypted on this device.";
             c.button = ProviderPreferences.isSignInPending(a, target) ? "Continue sign-in" : "Sign in with ChatGPT";
         } else {
-            String limits = target == UsageProvider.CURSOR
+            String limits = target == UsageProvider.GROK_BUILD
                     ? " usage and when it refreshes, plus any extra spend on top of your plan."
                     : target == UsageProvider.CLAUDE_CODE
                             ? " 5-hour and weekly limits, plus any model-only allocation your plan has."

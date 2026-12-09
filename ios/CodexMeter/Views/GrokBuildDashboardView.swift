@@ -1,30 +1,30 @@
 import CodexMeterCore
 import SwiftUI
 
-/// The Cursor tab: sign-in when signed out, otherwise the included-usage meter plus any pool and
-/// extra-spend cards, in the order chosen in Cursor's own Edit dashboard.
-struct CursorDashboardView: View {
+/// The Grok Build tab: sign-in when signed out, otherwise the included-usage meter plus any pool and
+/// extra-spend cards, in the order chosen in Grok Build's own Edit dashboard.
+struct GrokBuildDashboardView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
-        @Bindable var cursor = model.cursor
+        @Bindable var grokBuild = model.grokBuild
 
         ScrollView {
             LazyVStack(spacing: AppChrome.sectionSpacing) {
-                if cursor.phase == .signedOut {
-                    CursorSignedOutView()
+                if grokBuild.phase == .signedOut {
+                    GrokBuildSignedOutView()
                         .frame(maxWidth: AppChrome.signedOutMaxWidth)
                 } else {
-                    if cursor.phase == .demo {
+                    if grokBuild.phase == .demo {
                         StatusBanner(
-                            message: "Demo data — no Cursor requests",
+                            message: "Demo data — no Grok Build requests",
                             systemImage: "sparkles",
                             tint: .blue
                         )
                     }
 
-                    if let error = cursor.visibleError {
+                    if let error = grokBuild.visibleError {
                         StatusBanner(
                             message: error,
                             systemImage: "exclamationmark.triangle.fill",
@@ -32,14 +32,14 @@ struct CursorDashboardView: View {
                         )
                     }
 
-                    if let usage = cursor.usage {
-                        CursorStatusStrip(usage: usage, isCached: cursor.isUsingCachedData)
-                        ProviderDashboardCards(provider: .cursor, usage: usage)
+                    if let usage = grokBuild.usage {
+                        GrokBuildStatusStrip(usage: usage, isCached: grokBuild.isUsingCachedData)
+                        ProviderDashboardCards(provider: .grokBuild, usage: usage)
                     } else {
-                        CursorEmptyUsageCard()
+                        GrokBuildEmptyUsageCard()
                     }
 
-                    CursorPrivacyFootnote()
+                    GrokBuildPrivacyFootnote()
                 }
             }
             .frame(maxWidth: AppChrome.contentMaxWidth)
@@ -48,27 +48,27 @@ struct CursorDashboardView: View {
             .padding(.vertical, 18)
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle("Cursor")
+        .navigationTitle("Grok Build")
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                if cursor.phase != .signedOut {
+                if grokBuild.phase != .signedOut {
                     NavigationLink {
-                        DashboardEditView(provider: .cursor)
+                        DashboardEditView(provider: .grokBuild)
                     } label: {
                         Label("Edit dashboard", systemImage: "slider.horizontal.3")
                     }
 
                     Button {
-                        Task { await model.cursor.refresh() }
+                        Task { await model.grokBuild.refresh() }
                     } label: {
-                        if cursor.isRefreshing {
+                        if grokBuild.isRefreshing {
                             ProgressView()
                         } else {
                             Label("Refresh", systemImage: "arrow.clockwise")
                         }
                     }
-                    .disabled(cursor.isRefreshing)
-                    .accessibilityLabel(cursor.isRefreshing ? "Refreshing Cursor usage" : "Refresh Cursor usage")
+                    .disabled(grokBuild.isRefreshing)
+                    .accessibilityLabel(grokBuild.isRefreshing ? "Refreshing Grok Build usage" : "Refresh Grok Build usage")
                 }
 
                 Button {
@@ -77,30 +77,30 @@ struct CursorDashboardView: View {
                     Label("Settings", systemImage: "gearshape")
                 }
                 // The account button sits at the far right, like Android's dashboards.
-                if cursor.phase != .signedOut {
-                    AccountMenu(provider: .cursor)
+                if grokBuild.phase != .signedOut {
+                    AccountMenu(provider: .grokBuild)
                 }
             }
         }
         .refreshable {
-            await model.cursor.refresh()
+            await model.grokBuild.refresh()
         }
         .task {
-            await model.cursor.tabOpened()
+            await model.grokBuild.tabOpened()
         }
-        .sheet(isPresented: $cursor.isShowingSignIn, onDismiss: {
-            if model.cursor.phase == .signedOut {
-                model.cursor.cancelSignIn()
+        .sheet(isPresented: $grokBuild.isShowingSignIn, onDismiss: {
+            if model.grokBuild.phase == .signedOut {
+                model.grokBuild.cancelSignIn()
             }
         }, content: {
             NavigationStack {
-                CursorSignInView()
+                GrokBuildSignInView()
             }
         })
     }
 }
 
-private struct CursorStatusStrip: View {
+private struct GrokBuildStatusStrip: View {
     let usage: UsageSnapshot
     let isCached: Bool
 
@@ -128,7 +128,7 @@ private struct CursorStatusStrip: View {
             }
 
             if usage.limitReached {
-                Label("Cursor's included usage is used up until it refreshes.", systemImage: "exclamationmark.circle.fill")
+                Label("Grok Build's included usage is used up until it refreshes.", systemImage: "exclamationmark.circle.fill")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.orange)
             }
@@ -138,27 +138,27 @@ private struct CursorStatusStrip: View {
     }
 }
 
-private struct CursorEmptyUsageCard: View {
+private struct GrokBuildEmptyUsageCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let cursor = model.cursor
+        let grokBuild = model.grokBuild
 
         VStack(alignment: .leading, spacing: 10) {
-            if cursor.isRefreshing {
+            if grokBuild.isRefreshing {
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text("Loading Cursor usage…")
+                    Text("Loading Grok Build usage…")
                 }
                 .font(.headline)
             } else {
-                Label("No Cursor usage loaded yet", systemImage: "rectangle.slash")
+                Label("No Grok Build usage loaded yet", systemImage: "rectangle.slash")
                     .font(.headline)
                 Text("Pull to refresh or tap Refresh.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Button("Refresh now") {
-                    Task { await model.cursor.refresh() }
+                    Task { await model.grokBuild.refresh() }
                 }
                 .buttonStyle(.bordered)
             }
@@ -169,7 +169,7 @@ private struct CursorEmptyUsageCard: View {
     }
 }
 
-private struct CursorSignedOutView: View {
+private struct GrokBuildSignedOutView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -181,17 +181,17 @@ private struct CursorSignedOutView: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 8) {
-                Text("Your Cursor usage at a glance")
+                Text("Your Grok Build usage at a glance")
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
-                Text("Connect your Cursor account to see how much included usage is left and when it refreshes, plus any extra spend on top of your plan.")
+                Text("Connect your Grok Build account to see how much included usage is left and when it refreshes, plus any extra spend on top of your plan.")
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
 
             VStack(spacing: 12) {
-                Button(UsageProvider.cursor.signInLabel) {
-                    model.cursor.isShowingSignIn = true
+                Button(UsageProvider.grokBuild.signInLabel) {
+                    model.grokBuild.isShowingSignIn = true
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -208,7 +208,7 @@ private struct CursorSignedOutView: View {
             }
             .frame(maxWidth: 420)
 
-            Label("Signing in to Cursor does not affect your other accounts.", systemImage: "person.2")
+            Label("Signing in to Grok Build does not affect your other accounts.", systemImage: "person.2")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -219,10 +219,10 @@ private struct CursorSignedOutView: View {
     }
 }
 
-private struct CursorPrivacyFootnote: View {
+private struct GrokBuildPrivacyFootnote: View {
     var body: some View {
         Label {
-            Text("Cursor tokens stay in Keychain, separate from your other accounts. Requests go directly to Cursor, only when this tab opens with data older than five minutes or when you refresh.")
+            Text("Grok Build tokens stay in Keychain, separate from your other accounts. Requests go directly to Grok Build, only when this tab opens with data older than five minutes or when you refresh.")
         } icon: {
             Image(systemName: "lock.shield.fill")
                 .foregroundStyle(.tint)
@@ -235,16 +235,16 @@ private struct CursorPrivacyFootnote: View {
     }
 }
 
-/// Cursor's browser sign-in: approve the login on cursor.com and Codex Meter picks up the
-/// tokens on its own. Nothing to paste; the password is entered only on Cursor's page.
-struct CursorSignInView: View {
+/// Grok Build's browser sign-in: approve the login on cursor.com and Codex Meter picks up the
+/// tokens on its own. Nothing to paste; the password is entered only on Grok Build's page.
+struct GrokBuildSignInView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var browserURL: URL?
     @State private var showingBrowser = false
 
     var body: some View {
-        let cursor = model.cursor
+        let grokBuild = model.grokBuild
 
         ScrollView {
             VStack(spacing: 24) {
@@ -256,14 +256,14 @@ struct CursorSignInView: View {
                         .accessibilityHidden(true)
 
                     VStack(spacing: 8) {
-                        Text(UsageProvider.cursor.signInLabel)
+                        Text(UsageProvider.grokBuild.signInLabel)
                             .font(.title2.bold())
-                        Text("Codex Meter uses the same sign-in as the Cursor editor. Log in on cursor.com and approve the request; this screen finishes on its own. Your password is never visible to this app.")
+                        Text("Codex Meter uses the same sign-in as the Grok Build editor. Log in on cursor.com and approve the request; this screen finishes on its own. Your password is never visible to this app.")
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     }
 
-                    if cursor.isWaitingForBrowser {
+                    if grokBuild.isWaitingForBrowser {
                         HStack(spacing: 10) {
                             ProgressView()
                             Text("Waiting for you to approve in the browser…")
@@ -271,14 +271,14 @@ struct CursorSignInView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
 
-                        Button("Open Cursor sign-in again") {
-                            browserURL = cursor.login?.loginURL
+                        Button("Open Grok Build sign-in again") {
+                            browserURL = grokBuild.login?.loginURL
                             showingBrowser = browserURL != nil
                         }
                         .font(.footnote)
                     } else {
-                        Button("Open Cursor sign-in") {
-                            browserURL = model.cursor.beginSignIn()
+                        Button("Open Grok Build sign-in") {
+                            browserURL = model.grokBuild.beginSignIn()
                             showingBrowser = true
                         }
                         .buttonStyle(.borderedProminent)
@@ -289,7 +289,7 @@ struct CursorSignInView: View {
                 .frame(maxWidth: .infinity)
                 .cardSurface()
 
-                if let error = cursor.authenticationError {
+                if let error = grokBuild.authenticationError {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
                         .foregroundStyle(.red)
@@ -302,12 +302,12 @@ struct CursorSignInView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle("Connect Cursor")
+        .navigationTitle("Connect Grok Build")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {
-                    model.cursor.cancelSignIn()
+                    model.grokBuild.cancelSignIn()
                     dismiss()
                 }
             }

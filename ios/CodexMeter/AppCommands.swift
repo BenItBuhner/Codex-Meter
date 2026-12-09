@@ -10,7 +10,7 @@ extension AppModel {
         switch selectedProvider {
         case .codex: mode != .signedOut
         case .claudeCode: claude.phase != .signedOut
-        case .cursor: cursor.phase != .signedOut
+        case .grokBuild: grokBuild.phase != .signedOut
         default: addedProviders[selectedProvider].map { $0.phase != .signedOut } ?? false
         }
     }
@@ -19,7 +19,7 @@ extension AppModel {
         switch selectedProvider {
         case .codex: isRefreshing
         case .claudeCode: claude.isRefreshing
-        case .cursor: cursor.isRefreshing
+        case .grokBuild: grokBuild.isRefreshing
         default: addedProviders[selectedProvider]?.isRefreshing ?? false
         }
     }
@@ -30,7 +30,7 @@ extension AppModel {
         switch selectedProvider {
         case .codex: await refresh()
         case .claudeCode: await claude.refresh()
-        case .cursor: await cursor.refresh()
+        case .grokBuild: await grokBuild.refresh()
         default: await addedProviders[selectedProvider]?.refresh()
         }
     }

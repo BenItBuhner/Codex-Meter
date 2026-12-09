@@ -115,7 +115,7 @@ struct MacMenuBarSettingsView: View {
                     Text(model.settings.refreshMode == .automatic ? "Automatic" : "Every \(model.settings.refreshMinutes) min or at the next reset")
                 }
             } footer: {
-                Text("On the Mac, Codex Meter refreshes on its own while it runs, at the interval in General → Refresh or when a limit resets, whichever is sooner. Claude Code and Cursor refresh when you open their dashboard or the menu bar panel.")
+                Text("On the Mac, Codex Meter refreshes on its own while it runs, at the interval in General → Refresh or when a limit resets, whichever is sooner. Claude Code and Grok Build refresh when you open their dashboard or the menu bar panel.")
             }
         }
     }
@@ -178,14 +178,14 @@ struct MacAIAppsSection: View {
                 Button("Add App…") {
                     let connected = model.macConnectedProviders
                     editing = MacAppEdit(original: nil, name: "",
-                                         provider: UsageProvider.allCases.first(where: connected.contains) ?? .cursor)
+                                         provider: UsageProvider.allCases.first(where: connected.contains) ?? .grokBuild)
                 }
                 .accessibilityIdentifier("settings-apps-add")
             }
         } header: {
             Text("AI apps")
         } footer: {
-            Text("While one of these apps is active, the menu bar shows its provider. Apps are matched by name, like Grok Bot for Cursor.")
+            Text("While one of these apps is active, the menu bar shows its provider. Apps are matched by name, like Grok Bot for Grok Build.")
         }
         .sheet(item: $editing) { edit in
             MacAppEditSheet(edit: edit, choices: UsageProvider.allCases.filter {

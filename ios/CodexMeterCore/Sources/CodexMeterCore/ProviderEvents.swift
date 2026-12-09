@@ -135,7 +135,7 @@ public enum ProviderEvents {
 
     private static func refilledEarly(_ previous: UsageSnapshot, _ before: UsageWindow?, _ after: UsageWindow?,
                                       _ observedAt: Date) -> Bool {
-        guard let before, let after, before.usedPercent > 0, after.usedPercent == 0,
+        guard let before, RefillGuard.refilled(before: before, after: after),
               let due = before.effectiveResetDate(relativeTo: previous.fetchedAt) else { return false }
         return RefillGuard.wellBeforeReset(due, observedAt: observedAt)
     }

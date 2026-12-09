@@ -2,6 +2,7 @@ package dev.bennett.codexmeter.glass;
 
 import com.benitbuhner.glasse.core.GlassStyle;
 import com.benitbuhner.glasse.core.GlassStyles;
+import com.benitbuhner.glasse.ui.Look;
 
 /**
  * The Liquid Glass look the screens draw: iOS 27-inspired, with softer diffusion, darker edges,
@@ -28,6 +29,9 @@ public final class GlassLook {
     static final double CLEAREST_TINT_ALPHA = 0.02;
     static final double FULL_TINT_ALPHA = 0.82;
 
+    /** Glassé's motion and scroll edge preset: iOS 26.4's quick menus and the progressive edge blur. */
+    static final String VERSION = "ios26.4";
+
     private static volatile Options current = new Options(DEFAULT_TINT);
 
     public static Options current() {
@@ -37,6 +41,9 @@ public final class GlassLook {
     /** Makes {@code options} the look of every glass surface drawn from now on. */
     public static void apply(Options options) {
         current = options;
+        if (!VERSION.equals(Look.getVersion())) {
+            Look.setGlassVersion(VERSION);
+        }
         GlassStyles.setDefaults(style(options));
     }
 

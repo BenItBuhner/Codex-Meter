@@ -209,7 +209,7 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         return n == 0 ? "Nothing right now" : n == 1 ? "1 item now" : n + " items now";
     }
 
-    /** Claude Code, Cursor, and future providers: only the cards that provider reports. */
+    /** Claude Code, Grok Build, and future providers: only the cards that provider reports. */
     private void buildProviderItems() {
         UsageSnapshot snapshot = ProviderPreferences.loadSnapshot(this, provider);
         List<UsageLimit> limits = snapshot == null
@@ -222,7 +222,7 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         }
         List<String> ordered = DashboardSections.resolveOrder(
                 ProviderPreferences.getDashboardOrder(this, provider), sections);
-        boolean cursor = provider == UsageProvider.CURSOR;
+        boolean cursor = provider == UsageProvider.GROK_BUILD;
         for (String key : ordered) {
             if (DashboardSections.FIVE_HOUR.equals(key)) {
                 items.add(new SectionItem(key, "5-hour limit",

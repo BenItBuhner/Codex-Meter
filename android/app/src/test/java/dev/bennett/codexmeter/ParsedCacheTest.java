@@ -21,20 +21,20 @@ public final class ParsedCacheTest {
 
     @Test
     public void unchangedSnapshotIsParsedOnce() {
-        ProviderPreferences.saveSnapshot(app, UsageProvider.CURSOR,
+        ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD,
                 new UsageSnapshot("Pro", true, false, null, null, 1_000L));
-        UsageSnapshot first = ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR);
-        assertSame(first, ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR));
+        UsageSnapshot first = ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD);
+        assertSame(first, ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD));
     }
 
     @Test
     public void savedSnapshotReplacesTheCachedOne() {
-        ProviderPreferences.saveSnapshot(app, UsageProvider.CURSOR,
+        ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD,
                 new UsageSnapshot("Pro", true, false, null, null, 1_000L));
-        UsageSnapshot before = ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR);
-        ProviderPreferences.saveSnapshot(app, UsageProvider.CURSOR,
+        UsageSnapshot before = ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD);
+        ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD,
                 new UsageSnapshot("Ultra", true, false, null, null, 2_000L));
-        UsageSnapshot after = ProviderPreferences.loadSnapshot(app, UsageProvider.CURSOR);
+        UsageSnapshot after = ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD);
         assertNotSame(before, after);
         assertEquals("Ultra", after.planType);
         assertEquals(2_000L, after.fetchedAtMillis);

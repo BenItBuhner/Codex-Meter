@@ -91,7 +91,7 @@ public actor WidgetSnapshotCache {
     }
 }
 
-/// Publishes the Claude Code, Cursor and added providers' usage for widgets set to show them.
+/// Publishes the Claude Code, Grok Build and added providers' usage for widgets set to show them.
 /// Codex publishes from its own services. Only the sanitized widget schema is written.
 @MainActor
 enum ProviderWidgetPublisher {

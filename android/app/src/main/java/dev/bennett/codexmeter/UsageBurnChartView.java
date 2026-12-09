@@ -135,6 +135,16 @@ public final class UsageBurnChartView extends View {
         return new long[]{startAt, resetAt};
     }
 
+    private final ScrubClaim claim = new ScrubClaim();
+    private final Runnable held = () -> {
+        List<UsageSample> active = activeSamples();
+        long[] axis = activeAxis();
+        if (!active.isEmpty() && axis != null && claim.held() == ScrubClaim.State.SCRUBBING) {
+            getParent().requestDisallowInterceptTouchEvent(true);
+            updateScrub(claim.downX(), active, axis);
+        }
+    };
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (!scrubEnabled) return super.onTouchEvent(event);
@@ -143,12 +153,21 @@ public final class UsageBurnChartView extends View {
         if (active.isEmpty() || axis == null) return super.onTouchEvent(event);
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                claim.down(event.getX(), event.getY());
+                postDelayed(held, ScrubClaim.HOLD_MS);
+                return true;
             case MotionEvent.ACTION_MOVE:
-                getParent().requestDisallowInterceptTouchEvent(true);
-                updateScrub(event.getX(), active, axis);
+                float slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                if (claim.move(event.getX(), event.getY(), slop) == ScrubClaim.State.SCRUBBING) {
+                    removeCallbacks(held);
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                    updateScrub(event.getX(), active, axis);
+                }
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
+                removeCallbacks(held);
+                claim.end();
                 scrubbing = false;
                 lastHapticBucket = Long.MIN_VALUE;
                 if (scrubListener != null) scrubListener.onScrubEnd();

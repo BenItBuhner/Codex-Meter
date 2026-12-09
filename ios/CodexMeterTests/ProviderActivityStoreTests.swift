@@ -36,11 +36,11 @@ final class ProviderActivityStoreTests: XCTestCase {
     func testASurpriseRefillIsKeptForPriorityUntilDismissed() throws {
         let before = snapshot(weeklyUsed: 80, resetsAt: now + 3 * day, at: now - hour)
         let after = snapshot(weeklyUsed: 0, resetsAt: now + 7 * day, at: now)
-        let event = try XCTUnwrap(store.usageSaved(.cursor, previous: before, current: after))
+        let event = try XCTUnwrap(store.usageSaved(.grokBuild, previous: before, current: after))
         XCTAssertEqual(event.kind, ProviderEvents.surpriseRefillKind)
         XCTAssertEqual(store.recent(now: now).map(\.key), [event.key])
 
-        XCTAssertNil(store.usageSaved(.cursor, previous: after, current: after), "the same reading again says nothing")
+        XCTAssertNil(store.usageSaved(.grokBuild, previous: after, current: after), "the same reading again says nothing")
         store.dismiss(keys: [event.key])
         XCTAssertTrue(store.recent(now: now).isEmpty)
         XCTAssertTrue(store.recent(now: now + 2 * day).isEmpty)
@@ -48,9 +48,9 @@ final class ProviderActivityStoreTests: XCTestCase {
 
     func testNoPreviousReadingOrAnOnTimeResetIsNotASurprise() {
         let after = snapshot(weeklyUsed: 0, resetsAt: now + 7 * day, at: now)
-        XCTAssertNil(store.usageSaved(.cursor, previous: nil, current: after), "first reading after launch")
+        XCTAssertNil(store.usageSaved(.grokBuild, previous: nil, current: after), "first reading after launch")
         let due = snapshot(weeklyUsed: 90, resetsAt: now + 60, at: now - hour)
-        XCTAssertNil(store.usageSaved(.cursor, previous: due, current: after), "within the on-time tolerance")
+        XCTAssertNil(store.usageSaved(.grokBuild, previous: due, current: after), "within the on-time tolerance")
     }
 
     func testARefillRightAfterTheUserSpentAResetIsTheirs() {
@@ -105,16 +105,16 @@ final class ProviderActivityStoreTests: XCTestCase {
     func testUsageBackIsScheduledForTheResetAndCancelledOnceItPassed() throws {
         let reset = now + 2 * hour
         let usedUp = snapshot(weeklyUsed: 100, resetsAt: reset, at: now)
-        let first = store.usageBack(.cursor, snapshot: usedUp, now: now)
-        let id = ProviderActivityStore.backIdentifier(.cursor, 1)
-        XCTAssertEqual(first, [.schedule(id: id, title: "Cursor usage is back",
-                                         body: "Your weekly limit has reset. You can use Cursor again.", at: reset)])
-        XCTAssertEqual(store.usageBack(.cursor, snapshot: usedUp, now: now + 60), [], "armed once")
+        let first = store.usageBack(.grokBuild, snapshot: usedUp, now: now)
+        let id = ProviderActivityStore.backIdentifier(.grokBuild, 1)
+        XCTAssertEqual(first, [.schedule(id: id, title: "Grok Build usage is back",
+                                         body: "Your weekly limit has reset. You can use Grok Build again.", at: reset)])
+        XCTAssertEqual(store.usageBack(.grokBuild, snapshot: usedUp, now: now + 60), [], "armed once")
 
         let back = snapshot(weeklyUsed: 0, resetsAt: reset + 7 * day, at: reset + 60)
-        XCTAssertEqual(store.usageBack(.cursor, snapshot: back, now: reset + 60), [.cancel(id: id)],
+        XCTAssertEqual(store.usageBack(.grokBuild, snapshot: back, now: reset + 60), [.cancel(id: id)],
                        "the scheduled request already said so")
-        XCTAssertEqual(store.usageBack(.cursor, snapshot: back, now: reset + 120), [])
+        XCTAssertEqual(store.usageBack(.grokBuild, snapshot: back, now: reset + 120), [])
     }
 
     func testUsageBackEarlyIsSaidAtOnce() {
@@ -129,12 +129,12 @@ final class ProviderActivityStoreTests: XCTestCase {
 
     func testSignOutForgetsEverything() {
         let before = snapshot(weeklyUsed: 80, resetsAt: now + 3 * day, at: now - hour)
-        _ = store.usageSaved(.cursor, previous: before, current: snapshot(weeklyUsed: 0, resetsAt: now + 7 * day, at: now))
-        _ = store.usageBack(.cursor, snapshot: snapshot(weeklyUsed: 100, resetsAt: now + day, at: now), now: now)
-        let ids = store.clear(.cursor)
+        _ = store.usageSaved(.grokBuild, previous: before, current: snapshot(weeklyUsed: 0, resetsAt: now + 7 * day, at: now))
+        _ = store.usageBack(.grokBuild, snapshot: snapshot(weeklyUsed: 100, resetsAt: now + day, at: now), now: now)
+        let ids = store.clear(.grokBuild)
         XCTAssertEqual(ids.count, 3)
         XCTAssertTrue(store.recent(now: now).isEmpty)
-        XCTAssertEqual(store.usageBack(.cursor, snapshot: snapshot(weeklyUsed: 10, resetsAt: now + day, at: now), now: now),
+        XCTAssertEqual(store.usageBack(.grokBuild, snapshot: snapshot(weeklyUsed: 10, resetsAt: now + day, at: now), now: now),
                        [], "nothing is armed after sign-out")
     }
 

@@ -32,7 +32,7 @@ public enum WhatsNew {
     public static func features(for platform: Platform) -> [Feature] {
         var list = [
             Feature(id: "providers", symbol: "square.grid.2x2", title: "Every AI service in one place",
-                    body: "Claude Code, Cursor, Copilot, Grok, OpenRouter and more join Codex, each with its own tab."),
+                    body: "Claude Code, Grok Build, Copilot, Grok, OpenRouter and more join Codex, each with its own tab."),
             Feature(id: "priority", symbol: "flag", title: "Priority",
                     body: "One tab for what needs you now: limits to watch, used up, coming up, outages and new models."),
             Feature(id: "resets", symbol: "arrow.counterclockwise", title: "Saved resets",

@@ -157,8 +157,8 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
             await Delay(500);
         }
 
-        // Settings → AI apps, with Grok Bot pointed at Cursor as a user would, then the Add an App dialog.
-        state.Settings.Update(s => Core.Formatting.AppMappings.Set(s, "Grok Bot", Core.Providers.UsageProvider.Cursor));
+        // Settings → AI apps, with Grok Bot pointed at Grok Build as a user would, then the Add an App dialog.
+        state.Settings.Update(s => Core.Formatting.AppMappings.Set(s, "Grok Bot", Core.Providers.UsageProvider.GrokBuild));
         window.Navigate("settings");
         await Delay(900);
         if (window.CurrentPage is SettingsPage settings && Find(settings.Page, "LiveAppsGroup") is { } apps)
@@ -168,7 +168,7 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
             settings.Scroller.GetVadjustment().SetValue(Math.Max(0, y - 24));
             await Delay(600);
             failures += Capture($"{name}-{shot:00}-ai-apps.png") ? 0 : 1;
-            var add = settings.EditLiveApp(null, "Grok Bot", Core.Providers.UsageProvider.Cursor);
+            var add = settings.EditLiveApp(null, "Grok Bot", Core.Providers.UsageProvider.GrokBuild);
             await Delay(900);
             failures += Capture($"{name}-{shot:00}-ai-apps-dialog.png") ? 0 : 1;
             add.ForceClose();

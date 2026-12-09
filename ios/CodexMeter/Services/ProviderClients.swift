@@ -5,7 +5,7 @@ import Foundation
 // A port of Android's `ProviderClient` / `ProviderClients`: client ids, endpoints and headers are
 // the ones each provider's own CLI or editor sends. Synthetic and v0 document their usage routes;
 // the rest are confirmed against the providers' open-source clients and trackers. Codex,
-// Claude Code and Cursor keep their own services.
+// Claude Code and Grok Build keep their own services.
 
 // MARK: HTTP
 
@@ -307,11 +307,11 @@ extension AuthTokens {
     /// Fills a missing expiry and email from the access token's JWT claims.
     func withJWTExpiry() -> AuthTokens {
         var result = self
-        if expiresAt == providerNeverExpires, let expiry = CursorAPI.expiry(of: accessToken) {
+        if expiresAt == providerNeverExpires, let expiry = GrokBuildAPI.expiry(of: accessToken) {
             result = result.with(expiresAt: expiry)
         }
         if result.email.isEmpty {
-            let email = CursorAPI.email(in: accessToken)
+            let email = GrokBuildAPI.email(in: accessToken)
             if !email.isEmpty { result = result.with(email: email) }
         }
         return result
@@ -319,10 +319,10 @@ extension AuthTokens {
 }
 
 nonisolated enum ProviderClients {
-    /// The client for `provider`, or nil for Codex, Claude Code and Cursor.
+    /// The client for `provider`, or nil for Codex, Claude Code and Grok Build.
     static func client(for provider: UsageProvider) -> (any ProviderClient)? {
         switch provider {
-        case .codex, .claudeCode, .cursor: nil
+        case .codex, .claudeCode, .grokBuild: nil
         case .copilot: CopilotClient()
         case .kimi: KimiClient()
         case .factory: FactoryClient()
@@ -587,7 +587,7 @@ nonisolated struct GrokClient: StandardDeviceClient {
     func finishDevice(_ session: ProviderSignInSession, tokens: DeviceAuth.Tokens, http: URLSession) async throws -> AuthTokens {
         var stored = tokens.stored().withJWTExpiry()
         if stored.email.isEmpty, !tokens.idToken.isEmpty {
-            stored = stored.with(email: CursorAPI.email(in: tokens.idToken))
+            stored = stored.with(email: GrokBuildAPI.email(in: tokens.idToken))
         }
         return stored
     }

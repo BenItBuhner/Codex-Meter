@@ -30,7 +30,7 @@ public class WhatsNewShotsTest {
         Path logo = Paths.get("../../ios/CodexMeter/Assets.xcassets/AppLogo.imageset/AppLogo.png");
         intro.logo = Files.exists(logo) ? Files.readAllBytes(logo) : null;
         String[][] features = {
-            {"grid", "Every AI service in one place", "Claude Code, Cursor, Copilot, Grok, OpenRouter and more join Codex, each with its own tab."},
+            {"grid", "Every AI service in one place", "Claude Code, Grok Build, Copilot, Grok, OpenRouter and more join Codex, each with its own tab."},
             {"flag", "Priority", "One tab for what needs you now: limits to watch, used up, coming up, outages and new models."},
             {"paintbrush", "Four designs", "Liquid Glass, One UI 9, Material 3 Expressive and One UI 8.5, in Settings › Appearance."},
             {"refresh", "Saved resets", "Claude Code resets and Codex reset credits, used for you before they expire or when you run low."},

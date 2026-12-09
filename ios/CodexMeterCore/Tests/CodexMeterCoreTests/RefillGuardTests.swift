@@ -39,6 +39,16 @@ final class RefillGuardTests: XCTestCase {
                        RefillGuard.Verdict(hold: true, heldSince: late))
     }
 
+    func testWobbleOnAnUntouchedLimitIsNotARefill() {
+        let after = snapshot(fiveHour(0, now.addingTimeInterval(5 * 3600)), at: now)
+        XCTAssertFalse(RefillGuard.suspect(
+            previous: snapshot(fiveHour(2, now.addingTimeInterval(3 * 3600)), at: now.addingTimeInterval(-300)),
+            current: after))
+        XCTAssertTrue(RefillGuard.suspect(
+            previous: snapshot(fiveHour(3, now.addingTimeInterval(3 * 3600)), at: now.addingTimeInterval(-300)),
+            current: after))
+    }
+
     func testFlukeThatRevertsIsSavedWithNoSurprise() {
         let before = snapshot(fiveHour(60, now.addingTimeInterval(3 * 3600)), at: now.addingTimeInterval(-300))
         let real = snapshot(fiveHour(61, now.addingTimeInterval(3 * 3600)), at: now.addingTimeInterval(45))

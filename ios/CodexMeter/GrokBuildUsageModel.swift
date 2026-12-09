@@ -2,12 +2,12 @@ import CodexMeterCore
 import Observation
 import SwiftUI
 
-/// State for the Cursor tab. Independent from the Codex and Claude sessions: its own Keychain
+/// State for the Grok Build tab. Independent from the Codex and Claude sessions: its own Keychain
 /// item, cache file, and sign-out. Usage is fetched when the tab opens with data older than
 /// five minutes or on an explicit refresh.
 @MainActor
 @Observable
-final class CursorUsageModel {
+final class GrokBuildUsageModel {
     enum Phase: Equatable {
         case signedOut
         case live
@@ -23,7 +23,7 @@ final class CursorUsageModel {
     var isShowingSignIn = false
 
     // Sign-in sheet state.
-    var login: CursorLoginRequest?
+    var login: GrokBuildLoginRequest?
     var authenticationError: String?
     var isWaitingForBrowser = false
 
@@ -33,12 +33,12 @@ final class CursorUsageModel {
     @ObservationIgnored var onSignedOut: (@MainActor () -> Void)?
     @ObservationIgnored private let refillHold = RefillHoldState()
 
-    private let service: CursorService
+    private let service: GrokBuildService
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var signInTask: Task<Void, Never>?
     @ObservationIgnored private var demoRefreshCount = 0
 
-    init(service: CursorService = CursorService(), preview: Bool = false) {
+    init(service: GrokBuildService = GrokBuildService(), preview: Bool = false) {
         self.service = service
         if preview {
             loadTask = Task {}
@@ -95,14 +95,14 @@ final class CursorUsageModel {
         loadTask = nil
         await loadIfNeeded()
         if phase == .live {
-            ProviderWidgetPublisher.publish(.cursor, demo: false, usage: usage)
+            ProviderWidgetPublisher.publish(.grokBuild, demo: false, usage: usage)
             await tabOpened()
         } else {
-            ProviderWidgetPublisher.publishSignedOut(.cursor)
+            ProviderWidgetPublisher.publishSignedOut(.grokBuild)
         }
     }
 
-    /// Called whenever the Cursor tab becomes visible.
+    /// Called whenever the Grok Build tab becomes visible.
     func tabOpened() async {
         await loadIfNeeded()
         switch phase {
@@ -111,7 +111,7 @@ final class CursorUsageModel {
         case .demo:
             if usage == nil { showDemo() }
         case .live:
-            if usage == nil || usage?.isStale(at: .now, maxAge: CursorService.staleAfter) == true {
+            if usage == nil || usage?.isStale(at: .now, maxAge: GrokBuildService.staleAfter) == true {
                 await refresh()
             }
         }
@@ -142,8 +142,8 @@ final class CursorUsageModel {
                 return
             }
             usage = snapshot
-            ProviderWidgetPublisher.publish(.cursor, demo: false, usage: snapshot)
-            onUsageSaved?(.cursor, previous, snapshot)
+            ProviderWidgetPublisher.publish(.grokBuild, demo: false, usage: snapshot)
+            onUsageSaved?(.grokBuild, previous, snapshot)
             visibleError = nil
             isUsingCachedData = false
             if let tokens = try? await service.currentTokens() {
@@ -160,7 +160,7 @@ final class CursorUsageModel {
             DiagnosticLog.error("refresh", "cursor_usage_refresh_failed", error: error)
             visibleError = error.localizedDescription
             isUsingCachedData = usage != nil
-            if (error as? CursorServiceError) == .signedOut {
+            if (error as? GrokBuildServiceError) == .signedOut {
                 clearState()
             }
         }
@@ -171,7 +171,7 @@ final class CursorUsageModel {
     /// Starts a fresh login attempt, begins polling for its tokens, and returns the URL to open.
     func beginSignIn() -> URL {
         signInTask?.cancel()
-        let request = CursorLoginRequest.make()
+        let request = GrokBuildLoginRequest.make()
         login = request
         authenticationError = nil
         isWaitingForBrowser = true
@@ -180,7 +180,7 @@ final class CursorUsageModel {
         return request.loginURL
     }
 
-    private func waitForTokens(_ request: CursorLoginRequest) async {
+    private func waitForTokens(_ request: GrokBuildLoginRequest) async {
         do {
             let tokens = try await service.signIn(request: request)
             guard login == request else { return }
@@ -216,27 +216,27 @@ final class CursorUsageModel {
         DiagnosticLog.info("process", "cursor_sign_out")
         await service.signOut()
         clearState()
-        ProviderWidgetPublisher.publishSignedOut(.cursor)
+        ProviderWidgetPublisher.publishSignedOut(.grokBuild)
     }
 
     // MARK: Demo
 
-    /// Mirrors the Codex demo: local data only, never contacts Cursor.
+    /// Mirrors the Codex demo: local data only, never contacts Grok Build.
     func enterDemo() {
         demoRefreshCount = 0
         showDemo()
     }
 
-    /// Leaving the Codex demo also leaves the Cursor demo, then restores any real session.
+    /// Leaving the Codex demo also leaves the Grok Build demo, then restores any real session.
     func leaveDemo() async {
         guard phase == .demo else { return }
         clearState()
         loadTask = nil
         await loadIfNeeded()
         if phase == .live {
-            ProviderWidgetPublisher.publish(.cursor, demo: false, usage: usage)
+            ProviderWidgetPublisher.publish(.grokBuild, demo: false, usage: usage)
         } else {
-            ProviderWidgetPublisher.publishSignedOut(.cursor)
+            ProviderWidgetPublisher.publishSignedOut(.grokBuild)
         }
     }
 
@@ -246,7 +246,7 @@ final class CursorUsageModel {
         visibleError = nil
         isUsingCachedData = false
         usage = Self.demoSnapshot(at: .now, refreshCount: demoRefreshCount)
-        ProviderWidgetPublisher.publish(.cursor, demo: true, usage: usage)
+        ProviderWidgetPublisher.publish(.grokBuild, demo: true, usage: usage)
     }
 
     private func clearState() {
@@ -260,7 +260,7 @@ final class CursorUsageModel {
         isUsingCachedData = false
     }
 
-    /// A current Cursor plan: one included pool that refreshes weekly, plus additional usage.
+    /// A current Grok Build plan: one included pool that refreshes weekly, plus additional usage.
     static func demoSnapshot(at now: Date, refreshCount: Int = 0) -> UsageSnapshot {
         let cycle: Int64 = 7 * 24 * 60 * 60
         let reset = now.addingTimeInterval(4 * 24 * 60 * 60 + 4 * 60 * 60)
@@ -276,7 +276,7 @@ final class CursorUsageModel {
             monthly: nil,
             additionalLimits: [
                 UsageLimit(
-                    id: CursorUsageParser.limitIDPrefix + "on_demand",
+                    id: GrokBuildUsageParser.limitIDPrefix + "on_demand",
                     name: "Additional usage ($4.20 of $20)",
                     primary: window(21),
                     secondary: nil

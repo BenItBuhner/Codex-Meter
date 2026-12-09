@@ -213,7 +213,7 @@ public sealed class AccountsPage : IPage
         {
             var empty = Adw.ActionRow.New();
             empty.SetTitle("No accounts yet");
-            empty.SetSubtitle("Use Add Account to connect Codex, Claude Code, Cursor or another service.");
+            empty.SetSubtitle("Use Add Account to connect Codex, Claude Code, Grok Build or another service.");
             connected.Add(empty);
         }
         preferences.Add(connected);

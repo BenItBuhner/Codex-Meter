@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.benitbuhner.glasse.core.GlassStyle;
 import com.benitbuhner.glasse.demo.Capture;
+import com.benitbuhner.glasse.ui.Look;
 import com.benitbuhner.glasse.ui.ScreenMaker;
 import java.util.LinkedHashMap;
 import org.junit.After;
@@ -27,6 +28,15 @@ public class LookShotsTest {
     @Test
     public void theLookSetsMaterialDefaults() {
         assertNotNull(GlassLook.style(new GlassLook.Options(GlassLook.DEFAULT_TINT)));
+    }
+
+    @Test
+    public void theLookMovesLikeIos264AndBlursTheScrollEdges() {
+        Look.setGlassVersion("wwdc25");
+        GlassLook.apply(new GlassLook.Options(GlassLook.DEFAULT_TINT));
+        assertEquals("ios26.4", Look.getVersion());
+        assertEquals("ios26.4", Look.glassLook().getMenuMorph());
+        assertEquals("progressive", Look.glassLook().getEdgeEffect());
     }
 
     @Test

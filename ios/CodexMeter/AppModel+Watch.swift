@@ -19,10 +19,10 @@ extension AppModel {
                 WatchProviderSummary(id: provider.rawValue, name: provider.displayName,
                                      signedIn: claude.phase != .signedOut, usage: claude.usage,
                                      lastError: claude.visibleError)
-            case .cursor:
+            case .grokBuild:
                 WatchProviderSummary(id: provider.rawValue, name: provider.displayName,
-                                     signedIn: cursor.phase != .signedOut, usage: cursor.usage,
-                                     lastError: cursor.visibleError)
+                                     signedIn: grokBuild.phase != .signedOut, usage: grokBuild.usage,
+                                     lastError: grokBuild.visibleError)
             default:
                 WatchProviderSummary(id: provider.rawValue, name: provider.displayName,
                                      signedIn: (addedProviders[provider]?.phase ?? .signedOut) != .signedOut,
@@ -37,7 +37,7 @@ extension AppModel {
     func refreshForWatch() async {
         await refresh()
         if isSignedIn(.claudeCode) { await claude.tabOpened() }
-        if isSignedIn(.cursor) { await cursor.tabOpened() }
+        if isSignedIn(.grokBuild) { await grokBuild.tabOpened() }
         for (provider, model) in addedProviders where isSignedIn(provider) {
             await model.tabOpened()
         }

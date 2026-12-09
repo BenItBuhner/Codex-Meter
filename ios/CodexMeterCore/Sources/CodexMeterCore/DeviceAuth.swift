@@ -142,12 +142,12 @@ public enum DeviceAuth {
     public static func randomToken(bytes count: Int) -> String {
         var generator = SystemRandomNumberGenerator()
         let bytes = (0 ..< count).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
-        return CursorLoginRequest.base64URL(Data(bytes))
+        return GrokBuildLoginRequest.base64URL(Data(bytes))
     }
 
     /// `base64url(SHA-256(verifier))`.
     public static func s256(_ verifier: String) -> String {
-        CursorLoginRequest.challenge(for: verifier)
+        GrokBuildLoginRequest.challenge(for: verifier)
     }
 
     /// Pulls the useful part out of whatever the user pasted: a bare token, a JSON object, or a

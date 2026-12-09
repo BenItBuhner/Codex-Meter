@@ -29,7 +29,7 @@ public sealed class ProviderHub
         {
             [UsageProvider.Codex.Id] = new CodexService(context),
             [UsageProvider.ClaudeCode.Id] = new ClaudeCodeService(context),
-            [UsageProvider.Cursor.Id] = new CursorService(context),
+            [UsageProvider.GrokBuild.Id] = new GrokBuildService(context),
         };
         foreach (var provider in UsageProvider.All)
         {

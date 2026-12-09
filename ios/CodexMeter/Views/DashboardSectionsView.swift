@@ -507,7 +507,7 @@ private struct ResetCreditsDashboardCard: View {
     }
 }
 
-/// Claude Code, Cursor and added providers' cards, in the order and visibility chosen in that provider's own
+/// Claude Code, Grok Build and added providers' cards, in the order and visibility chosen in that provider's own
 /// Edit dashboard.
 struct ProviderDashboardCards: View {
     let provider: UsageProvider
@@ -521,7 +521,7 @@ struct ProviderDashboardCards: View {
         var limitWindow: AdditionalLimitWindow?
     }
 
-    /// The plan's value estimate, for Claude Code and Cursor (Codex shows it in history).
+    /// The plan's value estimate, for Claude Code and Grok Build (Codex shows it in history).
     private var pricing: PlanPricing? {
         provider == .codex ? nil : PlanPricing.forProvider(provider, snapshot: usage)
     }
@@ -537,11 +537,11 @@ struct ProviderDashboardCards: View {
         )
     }
 
-    /// Cursor pools are one card each; other providers' extra limits split into a card per
+    /// Grok Build pools are one card each; other providers' extra limits split into a card per
     /// window so they can share rows with the usage windows on iPad.
     private var cells: [Cell] {
         keys.flatMap { key -> [Cell] in
-            guard provider != .cursor,
+            guard provider != .grokBuild,
                   let limit = usage.additionalLimits.first(where: { DashboardSections.limitKey($0) == key })
             else { return [Cell(id: key, key: key)] }
             return AdditionalLimitWindow.windows(of: limit, keyPrefix: key).map {
@@ -597,7 +597,7 @@ struct ProviderDashboardCards: View {
                 title: LocalizedStringKey(ProviderCatalog.meterTitle(provider, "Weekly")),
                 systemImage: "calendar",
                 window: usage.weekly,
-                accent: provider == .cursor ? .indigo : .brown,
+                accent: provider == .grokBuild ? .indigo : .brown,
                 fetchedAt: usage.fetchedAt
             )
         case DashboardSections.monthly:
@@ -616,8 +616,8 @@ struct ProviderDashboardCards: View {
             ClaudeSavedResetsCard()
         default:
             if let limit = usage.additionalLimits.first(where: { DashboardSections.limitKey($0) == key }) {
-                if provider == .cursor {
-                    CursorLimitCard(limit: limit, fetchedAt: usage.fetchedAt)
+                if provider == .grokBuild {
+                    GrokBuildLimitCard(limit: limit, fetchedAt: usage.fetchedAt)
                 } else {
                     AdditionalLimitCards(limit: limit, fetchedAt: usage.fetchedAt)
                 }
@@ -626,14 +626,14 @@ struct ProviderDashboardCards: View {
     }
 }
 
-/// A Cursor pool or spend cap. The name alone is the title: every Cursor limit shares the
+/// A Grok Build pool or spend cap. The name alone is the title: every Grok Build limit shares the
 /// included usage's cycle, so a cadence suffix would only repeat it, and long titles truncate.
-private struct CursorLimitCard: View {
+private struct GrokBuildLimitCard: View {
     let limit: UsageLimit
     let fetchedAt: Date
 
     private var isSpend: Bool {
-        limit.id == CursorUsageParser.limitIDPrefix + "on_demand"
+        limit.id == GrokBuildUsageParser.limitIDPrefix + "on_demand"
     }
 
     var body: some View {

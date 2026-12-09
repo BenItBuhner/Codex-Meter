@@ -53,16 +53,16 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.tap(app.buttons["Cancel"])
         XCTAssertTrue(app.buttons["Sign in with Claude"].waitForExistence(timeout: 5))
 
-        UITestSupport.tap(app.buttons["Cursor"])
-        XCTAssertTrue(app.buttons["Sign in with Cursor"].waitForExistence(timeout: 5))
+        UITestSupport.tap(app.buttons["Grok Build"])
+        XCTAssertTrue(app.buttons["Sign in with Grok Build"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
         capture("02d-cursor-signed-out")
-        UITestSupport.tap(app.buttons["Sign in with Cursor"])
-        XCTAssertTrue(app.navigationBars["Connect Cursor"].waitForExistence(timeout: 5))
+        UITestSupport.tap(app.buttons["Sign in with Grok Build"])
+        XCTAssertTrue(app.navigationBars["Connect Grok Build"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
         capture("02e-cursor-sign-in")
         UITestSupport.tap(app.buttons["Cancel"])
-        XCTAssertTrue(app.buttons["Sign in with Cursor"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Sign in with Grok Build"].waitForExistence(timeout: 5))
         UITestSupport.tap(app.buttons["Codex"])
         XCTAssertTrue(app.buttons["Explore demo"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.5)
@@ -78,8 +78,8 @@ final class DemoGalleryTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Weekly"].waitForExistence(timeout: 5))
         UITestSupport.settle(1.0)
         capture("03b-claude-code-demo")
-        UITestSupport.tap(app.buttons["Cursor"])
-        XCTAssertTrue(app.navigationBars["Cursor"].waitForExistence(timeout: 5))
+        UITestSupport.tap(app.buttons["Grok Build"])
+        XCTAssertTrue(app.navigationBars["Grok Build"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Included usage · Weekly"].waitForExistence(timeout: 5))
         UITestSupport.settle(1.0)
         capture("03c-cursor-demo")
@@ -293,13 +293,13 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(0.8)
 
         // Settings → Providers narrows and orders the tabs: two providers keep the bar (in the
-        // chosen order, Cursor first here), and one hides it.
+        // chosen order, Grok Build first here), and one hides it.
         app.terminate()
         app.launchArguments = ["-ui-testing-demo", "-ui-testing-providers", "cursor,codex"]
         app.launch()
-        XCTAssertTrue(app.buttons["Cursor"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Grok Build"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["Claude Code"].exists)
-        UITestSupport.tap(app.buttons["Cursor"])
+        UITestSupport.tap(app.buttons["Grok Build"])
         XCTAssertTrue(app.staticTexts["Included usage · Weekly"].waitForExistence(timeout: 5))
         UITestSupport.settle(1.0)
         capture("17-providers-two-tabs")
@@ -307,7 +307,7 @@ final class DemoGalleryTests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-ui-testing-demo", "-ui-testing-providers", "cursor"]
         app.launch()
-        XCTAssertTrue(app.navigationBars["Cursor"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.navigationBars["Grok Build"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["Included usage · Weekly"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Codex"].exists)
         UITestSupport.settle(1.0)

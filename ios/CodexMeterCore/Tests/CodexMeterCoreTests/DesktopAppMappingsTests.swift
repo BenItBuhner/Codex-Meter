@@ -13,11 +13,11 @@ final class DesktopAppMappingsTests: XCTestCase {
         XCTAssertEqual(shows(list, "Grok Bot"), .grok)
         XCTAssertNil(shows(list, "Zed"))
 
-        list.set("Grok Bot", to: .cursor)
+        list.set("Grok Bot", to: .grokBuild)
         list.set("Zed", to: .claudeCode)
-        XCTAssertEqual(shows(list, "Grok Bot"), .cursor)
-        XCTAssertEqual(shows(list, "GrokBot.app"), .cursor)
-        XCTAssertEqual(shows(list, "Grok Bot Helper"), .cursor)
+        XCTAssertEqual(shows(list, "Grok Bot"), .grokBuild)
+        XCTAssertEqual(shows(list, "GrokBot.app"), .grokBuild)
+        XCTAssertEqual(shows(list, "Grok Bot Helper"), .grokBuild)
         XCTAssertEqual(shows(list, "Zed"), .claudeCode)
         XCTAssertEqual(shows(list, "Grok"), .grok)
 
@@ -26,11 +26,11 @@ final class DesktopAppMappingsTests: XCTestCase {
         // A switched-off app isn't brought back by its other names.
         XCTAssertNil(shows(list, "Grok Bot", "Grok"))
         list.setOn("Grok Bot", true)
-        XCTAssertEqual(shows(list, "Grok Bot"), .cursor)
+        XCTAssertEqual(shows(list, "Grok Bot"), .grokBuild)
 
         let rules = DesktopAppList(json: list.json).rules
         let grokBot = rules.first { $0.app == "Grok Bot" }
-        XCTAssertEqual(grokBot?.provider, .cursor)
+        XCTAssertEqual(grokBot?.provider, .grokBuild)
         XCTAssertEqual(grokBot?.originalProvider, .grok)
         XCTAssertEqual(rules.last?.app, "Zed")
         XCTAssertEqual(rules.last?.isBuiltIn, false)
@@ -39,7 +39,7 @@ final class DesktopAppMappingsTests: XCTestCase {
     func testSettingsListsOnlySignedInProvidersAndTheUsersOwnApps() {
         var list = DesktopAppList()
         list.set("Zed", to: .kimi)
-        list.set("Grok Bot", to: .cursor)
+        list.set("Grok Bot", to: .grokBuild)
         XCTAssertEqual(list.shownRules(signedIn: [.claudeCode]).map(\.app), ["Claude", "Grok Bot", "Zed"])
         XCTAssertEqual(list.shownRules(signedIn: []).map(\.app), ["Grok Bot", "Zed"])
         XCTAssertEqual(list.shownRules(signedIn: Set(UsageProvider.allCases)).count, list.rules.count)
@@ -51,8 +51,8 @@ final class DesktopAppMappingsTests: XCTestCase {
         XCTAssertNil(shows(list, "Claude"))
         XCTAssertFalse(list.rules.contains { $0.app == "Claude" })
 
-        list.set("Cursor Nightly", to: .cursor, replacing: "Cursor")
-        XCTAssertEqual(shows(list, "Cursor Nightly"), .cursor)
+        list.set("Cursor Nightly", to: .grokBuild, replacing: "Cursor")
+        XCTAssertEqual(shows(list, "Cursor Nightly"), .grokBuild)
         XCTAssertNil(shows(list, "Cursor"))
 
         list.restoreDefaults()
@@ -63,7 +63,7 @@ final class DesktopAppMappingsTests: XCTestCase {
 
     func testPointingABuiltInAppBackClearsTheEditAndDamagedValuesFallBack() {
         var list = DesktopAppList()
-        list.set("Grok Bot", to: .cursor)
+        list.set("Grok Bot", to: .grokBuild)
         list.set("grok bot", to: .grok)
         XCTAssertFalse(list.isCustomized)
         XCTAssertEqual(DesktopAppList(json: "not json"), DesktopAppList())

@@ -8,12 +8,12 @@ using CodexMeter.Core.Providers;
 namespace CodexMeter.App.Services;
 
 /// <summary>
-/// Notices when an AI app (ChatGPT, Codex, Claude, Cursor, ...) comes to the front, so the tray
+/// Notices when an AI app (ChatGPT, Codex, Claude, Grok Build, ...) comes to the front, so the tray
 /// icon can show that provider while you use it: the desktop version of Android's "While using AI
 /// apps". It listens for Windows' foreground-change event, so nothing polls, and reads only the
 /// process name of the window in front and its executable's ProductName and CompanyName. Those
 /// catch apps whose process name isn't the provider's, like SpaceXSI's Grok ("Grok Bot",
-/// published by SpaceXAI), Cursor (Anysphere) and Claude (Anthropic).
+/// published by SpaceXAI), Grok Build (Anysphere) and Claude (Anthropic).
 /// </summary>
 public sealed partial class ForegroundApp : IDisposable
 {

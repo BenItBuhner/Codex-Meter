@@ -10,8 +10,8 @@ struct AboutView: View {
 
     private static let diagnosticTaps = 7
 
-    static let tagline = "An unofficial native app for keeping an eye on your AI coding limits: Codex, Claude Code, Cursor and more, all in one place."
-    static let disclaimer = "Codex Meter is not affiliated with or endorsed by OpenAI, Anthropic, Cursor or any other provider it shows. Product names are trademarks of their owners. Account routes used by this app may change without notice."
+    static let tagline = "An unofficial native app for keeping an eye on your AI coding limits: Codex, Claude Code, Grok Build and more, all in one place."
+    static let disclaimer = "Codex Meter is not affiliated with or endorsed by OpenAI, Anthropic, SpaceX or any other provider it shows. Product names are trademarks of their owners. Account routes used by this app may change without notice."
 
     struct Credit: Identifiable {
         let id: String
@@ -163,7 +163,7 @@ struct PrivacyPolicyView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Privacy policy")
                     .font(.largeTitle.bold())
-                Text("Codex Meter has no analytics, advertising, account system, or relay server. Sign-in and usage requests go directly to each provider you connect (such as OpenAI, Anthropic or Cursor), only when needed for the feature you selected.")
+                Text("Codex Meter has no analytics, advertising, account system, or relay server. Sign-in and usage requests go directly to each provider you connect (such as OpenAI, Anthropic or Grok Build), only when needed for the feature you selected.")
                 Text("Public data")
                     .font(.title3.bold())
                 Text("Priority reads the providers' official status pages and OpenRouter's public model list without any account data, so it can show outages, slowdowns and new models.")

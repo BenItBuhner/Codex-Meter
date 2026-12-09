@@ -168,7 +168,7 @@ public final class UsagePaceDemoActivity extends Activity {
                         ? new Intent(this, UsageHistoryActivity.class)
                                 .putExtra(UsageHistoryActivity.EXTRA_PROVIDER, "history".equals(open)
                                         ? UsageProvider.CLAUDE_CODE.id : "history_codex".equals(open)
-                                        ? UsageProvider.CODEX.id : UsageProvider.CURSOR.id)
+                                        ? UsageProvider.CODEX.id : UsageProvider.GROK_BUILD.id)
                         : "reset".equals(open)
                         ? ResetCreditActivity.intent(this, UsageProvider.CLAUDE_CODE)
                         : new Intent(this, MainActivity.class)
@@ -330,9 +330,9 @@ public final class UsagePaceDemoActivity extends Activity {
     }
 
     /**
-     * The alpha tester's account (Nov 10-14 reports): Claude Code on Pro plus Cursor, no Codex.
+     * The alpha tester's account (Nov 10-14 reports): Claude Code on Pro plus Grok Build, no Codex.
      * Claude's 5-hour session went idle 12 minutes ago after a window with 35 samples (the
-     * reported reset spike), the weekly window is 38% used, Cursor reports $20 of included usage,
+     * reported reset spike), the weekly window is 38% used, Grok Build reports $20 of included usage,
      * and OpenRouter listed a new Anthropic model next to a new Gemini one.
      *
      * <p>"claude_plan" swaps the Claude badge (for example "Ultra"), and "codex_plan" adds a
@@ -349,7 +349,7 @@ public final class UsagePaceDemoActivity extends Activity {
         long weeklyReset = now + TimeUnit.DAYS.toMillis(3) + TimeUnit.HOURS.toMillis(4);
         SecureTokenStore.clear(this);
         AppPreferences.clearSnapshot(this);
-        for (UsageProvider p : new UsageProvider[] {UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR}) {
+        for (UsageProvider p : new UsageProvider[] {UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD}) {
             SecureTokenStore.save(this, p, new AuthTokens("debug-demo-access", "debug-demo-refresh",
                     "", Long.MAX_VALUE, "debug-demo-account", "demo@codexmeter.local"));
             ProviderPreferences.setRateLimitedAt(this, p, now);
@@ -384,10 +384,10 @@ public final class UsagePaceDemoActivity extends Activity {
             weekly = weekly.append(new UsageWindow(i, weekSeconds, 0L, weeklyReset / 1000L), observed);
         }
         ProviderPreferences.saveUsageHistory(this, UsageProvider.CLAUDE_CODE, weekly);
-        // Cursor: a legacy Pro month with $20 of included usage, 27% used.
+        // Grok Build: a legacy Pro month with $20 of included usage, 27% used.
         long cycleStart = now - TimeUnit.DAYS.toMillis(19);
         long cycleEnd = cycleStart + TimeUnit.DAYS.toMillis(30);
-        ProviderPreferences.saveSnapshot(this, UsageProvider.CURSOR, CursorUsageParser.parse(
+        ProviderPreferences.saveSnapshot(this, UsageProvider.GROK_BUILD, GrokBuildUsageParser.parse(
                 "{\"billingCycleStart\":\"" + cycleStart + "\",\"billingCycleEnd\":\"" + cycleEnd
                         + "\",\"planUsage\":{\"includedSpend\":540,\"limit\":2000,"
                         + "\"totalPercentUsed\":27,\"autoPercentUsed\":20,\"apiPercentUsed\":7}}",
@@ -398,9 +398,9 @@ public final class UsagePaceDemoActivity extends Activity {
                     TimeUnit.DAYS.toSeconds(30), 0L, cycleEnd / 1000L),
                     cycleStart + i * TimeUnit.DAYS.toMillis(1) - (i == 19 ? minute : 0));
         }
-        ProviderPreferences.saveUsageHistory(this, UsageProvider.CURSOR, monthly);
+        ProviderPreferences.saveUsageHistory(this, UsageProvider.GROK_BUILD, monthly);
         java.util.List<UsageProvider> enabled = new java.util.ArrayList<>(Arrays.asList(
-                UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR));
+                UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD));
         if (codexPlan != null && !codexPlan.isEmpty()) {
             SecureTokenStore.save(this, UsageProvider.CODEX, new AuthTokens("debug-demo-access",
                     "debug-demo-refresh", "", Long.MAX_VALUE, "debug-demo-account",
@@ -420,7 +420,7 @@ public final class UsagePaceDemoActivity extends Activity {
         }
         ProviderPreferences.setEnabledProviders(this, enabled);
         ProviderPreferences.setSelected(this, UsageProvider.CLAUDE_CODE);
-        // New models: an Anthropic launch (shown, for Claude Code) and a Gemini one (Cursor's
+        // New models: an Anthropic launch (shown, for Claude Code) and a Gemini one (Grok Build's
         // catalog covers no makers, so it stays hidden).
         ModelDiscovery.State state = new ModelDiscovery.State();
         java.util.List<ModelDiscovery.Model> base = Arrays.asList(
@@ -513,7 +513,7 @@ public final class UsagePaceDemoActivity extends Activity {
         PriorityPrefs.setViewEnabled(this, true);
     }
 
-    /** Signs Claude Code and Cursor in with demo usage, so the dashboard shows provider tabs. */
+    /** Signs Claude Code and Grok Build in with demo usage, so the dashboard shows provider tabs. */
     private void seedProviders(long now) throws Exception {
         long nowSeconds = now / 1000L;
         String claude = "{\"plan_type\":\"max\",\"allowed\":true,\"limit_reached\":false,"
@@ -526,16 +526,16 @@ public final class UsagePaceDemoActivity extends Activity {
                         ? 100 : 27, 2592000, nowSeconds + 11 * 86400) + ","
                 + "\"fetched_at\":" + (now - 900000) + "}";
         seedProvider(UsageProvider.CLAUDE_CODE, claude);
-        seedProvider(UsageProvider.CURSOR, cursor);
+        seedProvider(UsageProvider.GROK_BUILD, cursor);
         if (getIntent().getBooleanExtra("demo_more_tabs", false)) {
             // Five providers: the tab bar shows the first three and More (Antigravity, Grok).
             seedProvider(UsageProvider.ANTIGRAVITY, cursor);
             seedProvider(UsageProvider.GROK, cursor);
             ProviderPreferences.setEnabledProviders(this, Arrays.asList(UsageProvider.CLAUDE_CODE,
-                    UsageProvider.CURSOR, UsageProvider.CODEX, UsageProvider.ANTIGRAVITY, UsageProvider.GROK));
+                    UsageProvider.GROK_BUILD, UsageProvider.CODEX, UsageProvider.ANTIGRAVITY, UsageProvider.GROK));
         } else {
             ProviderPreferences.setEnabledProviders(this, Arrays.asList(UsageProvider.CODEX,
-                    UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR));
+                    UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD));
         }
         if (getIntent().getBooleanExtra("demo_opencode_free", false)) {
             // OpenCode Free's no-account sign-in and its local snapshot: the reset card only.

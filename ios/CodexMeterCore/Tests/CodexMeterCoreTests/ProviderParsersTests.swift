@@ -25,16 +25,16 @@ final class ProviderParsersTests: XCTestCase {
             XCTAssertFalse(entry.signInSummary.isEmpty)
             if entry.signIn == .apiKey { XCTAssertTrue(entry.acceptsAPIKey, provider.rawValue) }
         }
-        XCTAssertEqual(Array(order.prefix(7)), [.codex, .claudeCode, .cursor, .copilot, .kimi, .factory, .grok])
+        XCTAssertEqual(Array(order.prefix(7)), [.codex, .claudeCode, .grokBuild, .copilot, .kimi, .factory, .grok])
         // Every route is confirmed, so no provider carries the experimental note.
         for provider in order {
             XCTAssertFalse(ProviderCatalog.entry(for: provider).inferred, provider.rawValue)
         }
         XCTAssertEqual(ProviderCatalog.entry(for: .devin).signInSummary, "Devin session")
         XCTAssertEqual(ProviderCatalog.entry(for: .windsurf).signInSummary, "Windsurf token")
-        XCTAssertEqual(ProviderCatalog.meterTitle(.cursor, "Weekly"), "Included usage · Weekly")
+        XCTAssertEqual(ProviderCatalog.meterTitle(.grokBuild, "Weekly"), "Included usage · Weekly")
         XCTAssertEqual(ProviderCatalog.meterTitle(.copilot, "Weekly"), "Weekly")
-        XCTAssertEqual(ProviderCatalog.entry(for: .cursor).meters, "Included usage and extra spend")
+        XCTAssertEqual(ProviderCatalog.entry(for: .grokBuild).meters, "Included usage and extra spend")
         XCTAssertFalse(ProviderCatalog.entry(for: .codex).usesSignInScreen)
         XCTAssertTrue(ProviderCatalog.entry(for: .copilot).usesSignInScreen)
     }
@@ -45,11 +45,11 @@ final class ProviderParsersTests: XCTestCase {
             "devin", "windsurf", "augment", "cline", "opencode_go", "opencode_free", "minimax", "zai", "kiro", "amp",
             "openrouter", "kilo", "codebuff", "synthetic", "chutes", "v0", "warp"
         ])
-        XCTAssertTrue(UsageProvider.copilot.isBuiltIn == false && UsageProvider.cursor.isBuiltIn)
+        XCTAssertTrue(UsageProvider.copilot.isBuiltIn == false && UsageProvider.grokBuild.isBuiltIn)
     }
 
     func testPickerHidesConnectedAndSearches() {
-        let picker = ProviderCatalog.pickerProviders(connected: [UsageProvider.codex, .cursor], query: "")
+        let picker = ProviderCatalog.pickerProviders(connected: [UsageProvider.codex, .grokBuild], query: "")
         XCTAssertFalse(picker.contains(.codex))
         XCTAssertEqual(picker.first, .claudeCode)
         // Antigravity needs a local callback that iOS can't host, so iOS leaves it out.
@@ -64,14 +64,14 @@ final class ProviderParsersTests: XCTestCase {
 
     func testPickerSplitsTestedFromUntested() {
         // Same six as Android's ProviderCatalog.TESTED and Windows' UsageProvider.Tested.
-        XCTAssertEqual(ProviderCatalog.tested, [.codex, .claudeCode, .cursor, .grok, .antigravity, .opencodeFree])
+        XCTAssertEqual(ProviderCatalog.tested, [.codex, .claudeCode, .grokBuild, .grok, .antigravity, .opencodeFree])
         let groups = ProviderCatalog.splitByTesting(ProviderCatalog.recommendedOrder)
-        XCTAssertEqual(groups.tested, [.codex, .claudeCode, .cursor, .grok, .antigravity, .opencodeFree])
+        XCTAssertEqual(groups.tested, [.codex, .claudeCode, .grokBuild, .grok, .antigravity, .opencodeFree])
         XCTAssertEqual(groups.untested.first, .copilot)
         XCTAssertEqual(groups.tested.count + groups.untested.count, UsageProvider.allCases.count)
         // Search reaches both groups.
         XCTAssertEqual(ProviderCatalog.splitByTesting(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "github")).untested, [.copilot])
-        XCTAssertEqual(ProviderCatalog.splitByTesting(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "grok")).tested, [.grok])
+        XCTAssertEqual(ProviderCatalog.splitByTesting(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "supergrok")).tested, [.grok])
         XCTAssertEqual(ProviderCatalog.untestedHeader, "Untested")
     }
 
@@ -526,7 +526,7 @@ final class ProviderParsersTests: XCTestCase {
     }
 
     func testBuiltInsAndWidgetFiles() {
-        XCTAssertEqual(UsageProvider.builtIns, [.codex, .claudeCode, .cursor])
+        XCTAssertEqual(UsageProvider.builtIns, [.codex, .claudeCode, .grokBuild])
         XCTAssertTrue(UsageProvider.builtIns.allSatisfy(\.isBuiltIn))
         XCTAssertFalse(UsageProvider.copilot.isBuiltIn)
         // Codex keeps the original widget file so existing widgets keep working.

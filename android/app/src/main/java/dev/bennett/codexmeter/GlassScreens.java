@@ -388,15 +388,6 @@ final class GlassScreens {
         return png(bitmap);
     }
 
-    static String plainNotes(String markdown) {
-        String html = ReleaseNotesMarkdown.toHtml(markdown);
-        if (html.isEmpty()) {
-            return "";
-        }
-        CharSequence text = Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT);
-        return text.toString().trim();
-    }
-
     void openUrl(String url, String failure) {
         try {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
@@ -879,7 +870,7 @@ final class GlassScreens {
             }
             List<String> ordered = DashboardSections.resolveOrder(
                     ProviderPreferences.getDashboardOrder(c, provider), sections);
-            boolean cursor = provider == UsageProvider.CURSOR;
+            boolean cursor = provider == UsageProvider.GROK_BUILD;
             for (String key : ordered) {
                 if (DashboardSections.FIVE_HOUR.equals(key)) {
                     add(items, key, "5-hour limit", "Rolling 5-hour " + provider.displayName + " window");
@@ -1014,12 +1005,6 @@ final class GlassScreens {
             if (irreversible) {
                 detail.append(ReleaseUpdatePolicy.irreversibleSummary())
                         .append(". Update manually from the GitHub release page.");
-            }
-            if (!release.notes.isEmpty()) {
-                if (detail.length() > 0) {
-                    detail.append("\n\n");
-                }
-                detail.append("What’s new\n").append(plainNotes(release.notes));
             }
             card.detail = detail.length() == 0 ? null : detail.toString();
             if (irreversible) {

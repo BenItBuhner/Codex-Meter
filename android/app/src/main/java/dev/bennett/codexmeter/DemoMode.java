@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
- * "Explore demo": Codex, Claude Code and Cursor tabs filled with local sample usage, for someone
+ * "Explore demo": Codex, Claude Code and Grok Build tabs filled with local sample usage, for someone
  * who wants to see the app before signing in (the Apple apps' demo mode). Only providers that are
  * signed out get demo data, so a real account is never overwritten. A demo provider holds marked
  * placeholder tokens, so every screen, widget and the watch treat it as signed in; its refreshes
@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
 public final class DemoMode {
     /** The providers demo mode fills, in tab order. */
     public static final List<UsageProvider> PROVIDERS = Collections.unmodifiableList(Arrays.asList(
-            UsageProvider.CODEX, UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR));
+            UsageProvider.CODEX, UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD));
     static final String ACCESS_TOKEN = "codex-meter-demo";
     static final String EMAIL = "Demo account";
     static final String NO_NETWORK_MESSAGE =
@@ -190,7 +190,7 @@ public final class DemoMode {
             seedHistory(context, provider, UsageHistory.WEEKLY, week, weeklyReset,
                     new int[][] {{5, 9, 14, 22, 30, 38}, {15, 34, 52, 78, 95, 100}},
                     new int[] {9, 17, 24, 30, 34}, now);
-        } else if (provider == UsageProvider.CURSOR) {
+        } else if (provider == UsageProvider.GROK_BUILD) {
             long month = TimeUnit.DAYS.toSeconds(30);
             long monthlyReset = now + 11 * day;
             ProviderPreferences.saveSnapshot(context, provider, new UsageSnapshot("Pro", true,

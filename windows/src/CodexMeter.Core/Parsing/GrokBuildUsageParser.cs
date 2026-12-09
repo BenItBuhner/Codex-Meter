@@ -5,11 +5,11 @@ using CodexMeter.Core.Models;
 namespace CodexMeter.Core.Parsing;
 
 /// <summary>
-/// Maps Cursor's <c>DashboardService/GetCurrentPeriodUsage</c> onto <see cref="UsageSnapshot"/>.
+/// Maps Grok Build's <c>DashboardService/GetCurrentPeriodUsage</c> onto <see cref="UsageSnapshot"/>.
 /// Current plans refresh weekly (one included pool); legacy plans keep a monthly cycle with
-/// "Cursor models" and "Other models" pools. A port of iOS <c>CursorUsageParser</c>.
+/// "Grok Build models" and "Other models" pools. A port of iOS <c>GrokBuildUsageParser</c>.
 /// </summary>
-public static class CursorUsageParser
+public static class GrokBuildUsageParser
 {
     public const long DefaultCycleSeconds = 30 * 24 * 60 * 60;
     public const string LimitIdPrefix = "cursor_";
@@ -39,7 +39,7 @@ public static class CursorUsageParser
             if (percent is { } p) plan = new UsageWindow(RoundPercent(p), cycleSeconds, 0, resetAt);
 
             (string Key, string Id, string Name)[] pools =
-                [("autoPercentUsed", "auto", "Cursor models"), ("apiPercentUsed", "api", "Other models")];
+                [("autoPercentUsed", "auto", "Grok Build models"), ("apiPercentUsed", "api", "Other models")];
             var hasPools = !weekly && pools.Any(pool => Number(Json.Get(planUsage, pool.Key)) is not null);
             if (hasPools)
             {

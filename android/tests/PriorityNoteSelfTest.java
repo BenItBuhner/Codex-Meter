@@ -54,7 +54,7 @@ public final class PriorityNoteSelfTest {
         check("Fable reset used".equals(lines[0]), "first line is what happened: " + lines[0]);
         check("Claude Code · 32m ago".equals(lines[1]), "second line is provider and when: " + lines[1]);
         // a note that doesn't start with its provider keeps title over value
-        String[] other = new PriorityNote(UsageProvider.CURSOR, "Something", "now", "k2").lines();
+        String[] other = new PriorityNote(UsageProvider.GROK_BUILD, "Something", "now", "k2").lines();
         check("Something".equals(other[0]) && "now".equals(other[1]), "other notes keep title over value");
     }
 

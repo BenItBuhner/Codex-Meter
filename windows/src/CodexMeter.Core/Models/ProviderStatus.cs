@@ -77,7 +77,7 @@ public sealed record ProviderStatus(string ProviderId, ServiceState State, IRead
         Issues.FirstOrDefault(i => i.Title.Length > 0)?.Title
         ?? (State == ServiceState.Unknown ? "Couldn't read the official status page." : "");
 
-    // ---- Statuspage-style summary.json (OpenAI, Claude, Cursor) ---------------------------------
+    // ---- Statuspage-style summary.json (OpenAI, Claude, Grok Build) ---------------------------------
 
     /// <summary>
     /// Reads a Statuspage-compatible <c>/api/v2/summary.json</c>. Only components whose name contains
@@ -260,8 +260,8 @@ public sealed record StatusSource(string FeedUrl, string PageUrl, StatusFeedForm
 /// <summary>
 /// Official status feeds, as on Android (<c>ProviderStatusSources</c>). First-party feeds only; no
 /// scraping of status pages or third-party outage sites. Codex counts any OpenAI component naming
-/// Codex; Claude Code counts only Claude Code (not the API or claude.ai); Cursor's
-/// status.cursor.com summary now redirects to status.x.ai's compat feed named "Cursor", so that is
+/// Codex; Claude Code counts only Claude Code (not the API or claude.ai); Grok Build's
+/// status.cursor.com summary now redirects to status.x.ai's compat feed named "Grok Build", so that is
 /// requested directly and the page name is still checked; Grok reads SpaceXSI's RSS incident feed.
 /// Antigravity has no dedicated feed (Google Cloud or Gemini status isn't Antigravity status).
 /// </summary>
@@ -271,8 +271,8 @@ public static class ProviderStatusSources
         StatusFeedFormat.StatuspageJson, "OpenAI", ["Codex"]);
     private static readonly StatusSource ClaudeSource = new("https://status.claude.com/api/v2/summary.json", "https://status.claude.com",
         StatusFeedFormat.StatuspageJson, "Claude", ["Claude Code"]);
-    private static readonly StatusSource CursorSource = new("https://status.x.ai/api/compat/summary.json", "https://status.cursor.com",
-        StatusFeedFormat.StatuspageJson, "Cursor", ["IDE", "CLI", "Cloud Agents", "Third-party models"]);
+    private static readonly StatusSource GrokBuildSource = new("https://status.x.ai/api/compat/summary.json", "https://status.cursor.com",
+        StatusFeedFormat.StatuspageJson, "Cursor|Grok Build", ["IDE", "CLI", "Cloud Agents", "Third-party models"]);
     private static readonly StatusSource GrokSource = new("https://status.x.ai/feed.xml", "https://status.x.ai", StatusFeedFormat.Rss, "",
         ["Grok Bot", "grok.com", "Grok (Build)", "Global (api.x.ai)", "US (us.api.x.ai)"]);
 
@@ -284,7 +284,7 @@ public static class ProviderStatusSources
     {
         "codex" => CodexSource,
         "claude_code" => ClaudeSource,
-        "cursor" => CursorSource,
+        "cursor" => GrokBuildSource,
         "grok" => GrokSource,
         _ => null,
     };
@@ -299,15 +299,16 @@ public static class ProviderStatusSources
         return ProviderStatus.ParseSummary(provider.Id, body, source.Components, source.PageUrl, now);
     }
 
+    /// <summary><paramref name="expected"/> lists the accepted page names, separated by <c>|</c>.</summary>
     public static bool PageNameMatches(string? body, string expected) =>
         Json.Obj(Json.Get(Json.TryParseObject(body), "page")) is { } page
-        && string.Equals(Json.Str(Json.Get(page, "name")).Trim(), expected, StringComparison.OrdinalIgnoreCase);
+        && expected.Split('|').Contains(Json.Str(Json.Get(page, "name")).Trim(), StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
 /// When to ask a status feed again, as on Android (<c>StatusPollPolicy</c>): about every 5 minutes
 /// while the window is open and 30 from the tray, with jitter, exponential backoff after failures,
-/// and Retry-After honoured. Cursor and Grok share status.x.ai, so this is keyed by feed URL.
+/// and Retry-After honoured. Grok Build and Grok share status.x.ai, so this is keyed by feed URL.
 /// </summary>
 public static class StatusPollPolicy
 {

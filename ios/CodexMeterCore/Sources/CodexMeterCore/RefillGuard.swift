@@ -10,11 +10,20 @@ public enum RefillGuard {
     /// A reset this close to its scheduled time is the scheduled reset arriving a little early.
     public static let onTimeTolerance: TimeInterval = 5 * 60
     /// How long after a held reading the provider is asked again.
-    public static let confirmDelay: TimeInterval = 45
+    public static let confirmDelay: TimeInterval = 120
     /// A second suspect reading this long after the first confirms the refill.
-    public static let minConfirmGap: TimeInterval = 30
+    public static let minConfirmGap: TimeInterval = 90
     /// A hold this old confirms nothing; the next suspect reading starts a new one.
     public static let holdExpires: TimeInterval = 30 * 60
+    /// A limit with less than this used that reads 0% again was never really touched: providers
+    /// such as Antigravity wobble by a point or two. Neither a refill to announce nor one to hold.
+    public static let minRefillUsedPercent = 3
+
+    /// True when a limit with real usage reads as untouched again.
+    public static func refilled(before: UsageWindow?, after: UsageWindow?) -> Bool {
+        guard let before, let after else { return false }
+        return before.usedPercent >= minRefillUsedPercent && after.usedPercent == 0
+    }
 
     public struct Verdict: Equatable, Sendable {
         public let hold: Bool
@@ -68,7 +77,7 @@ public enum RefillGuard {
         observedAt: Date
     ) -> Bool {
         guard let before, let after else { return false }
-        let refilled = before.usedPercent > 0 && after.usedPercent == 0
+        let refilled = refilled(before: before, after: after)
         let back = before.windowSeconds > 0 && before.remainingPercent <= 0 && after.remainingPercent > 0
         guard refilled || back else { return false }
         guard let due = before.effectiveResetDate(relativeTo: previous.fetchedAt) else { return back }

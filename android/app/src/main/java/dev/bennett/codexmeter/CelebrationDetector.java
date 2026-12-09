@@ -76,8 +76,7 @@ public final class CelebrationDetector {
 
     private static boolean isUnexpectedRefill(UsageSnapshot previous, UsageWindow oldWindow,
             UsageWindow newWindow, long observedAtMillis) {
-        if (oldWindow == null || newWindow == null
-                || oldWindow.usedPercent <= 0 || newWindow.usedPercent != 0) {
+        if (!RefillGuard.refilled(oldWindow, newWindow)) {
             return false;
         }
         return wellBeforeReset(expectedResetMillis(previous, oldWindow), observedAtMillis);
