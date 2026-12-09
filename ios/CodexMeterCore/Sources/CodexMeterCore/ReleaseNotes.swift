@@ -4,14 +4,14 @@ import Foundation
 /// to this platform. The changelog writes each change as `- **Title.** Detail. Android, Mac.`; the
 /// trailing platform list is read and dropped. The same rules as Android's ReleaseNotes.
 public enum ReleaseNotes {
-    private static let item = try! NSRegularExpression(pattern: #"^(?:[-*+]|\d+[.)])\s+(.*)$"#)
-    private static let heading = try! NSRegularExpression(pattern: #"^#{1,6}\s+"#)
-    private static let link = try! NSRegularExpression(pattern: #"\[([^\]]+)\]\([^)\s]+\)"#)
-    private static let comment = try! NSRegularExpression(pattern: "<!--.*?-->", options: .dotMatchesLineSeparators)
-    private static let pullRequest = try! NSRegularExpression(pattern: #"\s*\(#\d+\)"#)
-    private static let changelogLink = try! NSRegularExpression(pattern: #"^\**full changelog"#, options: .caseInsensitive)
-    private static let spaces = try! NSRegularExpression(pattern: #"\s+"#)
-    private static let platforms = try! NSRegularExpression(
+    private static let item = BuiltInPattern.compile(pattern: #"^(?:[-*+]|\d+[.)])\s+(.*)$"#)
+    private static let heading = BuiltInPattern.compile(pattern: #"^#{1,6}\s+"#)
+    private static let link = BuiltInPattern.compile(pattern: #"\[([^\]]+)\]\([^)\s]+\)"#)
+    private static let comment = BuiltInPattern.compile(pattern: "<!--.*?-->", options: .dotMatchesLineSeparators)
+    private static let pullRequest = BuiltInPattern.compile(pattern: #"\s*\(#\d+\)"#)
+    private static let changelogLink = BuiltInPattern.compile(pattern: #"^\**full changelog"#, options: .caseInsensitive)
+    private static let spaces = BuiltInPattern.compile(pattern: #"\s+"#)
+    private static let platforms = BuiltInPattern.compile(
         pattern: #"(?:^|(?<=[.!?"”)*])\s+)((?:(?:All platforms|Android|Wear OS|iOS|iPhone|iPad|Apple Watch|Mac|macOS|Windows|Linux|Liquid Glass|One UI(?: 9(?:\.5)?)?|Material 3 Expressive|Classic)(?:,\s*|\s+and\s+|,\s+and\s+)?)+)\.?$"#)
 
     /// The changes in `markdown` that apply to any of `platforms`, one line each.
