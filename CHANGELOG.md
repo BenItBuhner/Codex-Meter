@@ -1,12 +1,13 @@
 # Changelog
 
-## Unreleased
+## 2.9.0-alpha.44 — 2026-12-09
 
 ### Changed
 
 - **Cursor is now Grok Build**, as SpaceX renamed it. Sign-ins, history and settings carry over. All platforms.
 - **Liquid Glass moves like iOS 26.4.** Menus open and close at an iPhone's pace, and content blurs progressively under the top and bottom bars as you scroll. Also brings Glassé's latest Duo column touch and hover work. Android.
-- **Usage history says what each line is** in every design. Android (One UI, Classic), iOS.
+- **Liquid Glass page titles are centered and never cut off.** On a page with Back, Edit, Accounts and Settings fold into one menu. Android.
+- **Usage history says what each line is** in every design. Android, iOS.
 - **What's new is one tappable line.** It shows the number of changes and opens to a short list of only the changes for your device. All platforms.
 - **Priority's "Your name" and "Written summary" settings are gone.** They never showed anything. Android.
 - **Filip Bukovina is in the credits everywhere.** He built the iPhone and iPad app; About now lists him on Android, Windows and Linux too (it already did on iPhone and Mac), and the README has a Contributors section. Windows and Linux About now list every contributor. Android, Windows, Linux.
