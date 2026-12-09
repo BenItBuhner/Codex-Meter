@@ -60,6 +60,6 @@ public static class Style
         provider.LoadFromString(Css);
         var display = Gdk.Display.GetDefault();
         if (display is not null)
-            Gtk.StyleContext.AddProviderForDisplay(display, provider, 600 );
+            Gtk.StyleContext.AddProviderForDisplay(display, provider, 600);
     }
 }

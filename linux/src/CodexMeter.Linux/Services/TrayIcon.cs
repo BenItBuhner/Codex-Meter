@@ -54,7 +54,7 @@ public sealed class TrayIcon : IDisposable
             connection.AddMethodHandler(new Handler(this, MenuPath));
             busName = $"org.kde.StatusNotifierItem-{Environment.ProcessId}-1";
             await CallAsync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName", "su",
-                (ref MessageWriter w) => { w.WriteString(busName); w.WriteUInt32(4 ); });
+                (ref MessageWriter w) => { w.WriteString(busName); w.WriteUInt32(4); });
             await connection.AddMatchAsync(
                 new MatchRule
                 {

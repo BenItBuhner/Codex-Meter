@@ -143,7 +143,7 @@ public sealed class TrayIcon : IDisposable
     {
         try
         {
-            var size = GetSystemMetricsForDpi(49 , GetDpiForSystem());
+            var size = GetSystemMetricsForDpi(49, GetDpiForSystem());
             return size is >= 16 and <= 64 ? size : 32;
         }
         catch (EntryPointNotFoundException)

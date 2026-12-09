@@ -97,7 +97,7 @@ public sealed class TrayFlyout : IDisposable
             presenter.SetBorderAndTitleBar(true, false);
         }
         var round = 2;
-        DwmSetWindowAttribute(Handle, 33 , ref round, sizeof(int));
+        DwmSetWindowAttribute(Handle, 33, ref round, sizeof(int));
         window.Activated += (_, args) =>
         {
             if (args.WindowActivationState == WindowActivationState.Deactivated) Hide();
