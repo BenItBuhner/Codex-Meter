@@ -174,6 +174,10 @@ public final class ParserSelfTest {
                 fastWeekly, now, now, UsagePace.BALANCED);
         check(fast.available, "weekly pace is available after a meaningful sample");
         check(fast.accelerated, "15% of a weekly quota in one hour is accelerated");
+        UsageWindow usedUp = new UsageWindow(100, TimeUnit.DAYS.toSeconds(7), 0L,
+                (now - hour + week) / 1000L);
+        check(!UsagePace.assess(usedUp, now, now, UsagePace.BALANCED).accelerated,
+                "a used-up limit is not running out early: it already ran out");
         check(Math.abs(fast.estimatedTotalMillis - TimeUnit.MINUTES.toMillis(400))
                         < TimeUnit.MINUTES.toMillis(1),
                 "15 percent per hour projects roughly 6 hours 40 minutes total");

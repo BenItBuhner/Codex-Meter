@@ -378,14 +378,17 @@ final class GlassCards {
         c.detail = detail;
         UsagePace.Assessment pace = UsagePacePreferences.assess(a, provider, snapshot, window, now);
         String estimate = UsageFormat.estimatedRemaining(pace);
-        c.fast = pace != null && pace.accelerated;
         String left = estimate.replace("Est. ", "");
-        if (c.fast) {
-            c.paceLabel = "Running out early";
-            c.pace = left.isEmpty() ? null : left + " left";
-            if (c.pace == null) {
-                c.summary = c.paceLabel + ".";
-                c.paceLabel = null;
+        if (percent <= 0) {
+            c.fast = true;
+            c.summary = "Limit reached";
+        } else if (pace != null && pace.accelerated) {
+            c.fast = true;
+            if (left.isEmpty()) {
+                c.summary = "Running out early";
+            } else {
+                c.paceLabel = "Running out early";
+                c.pace = left + " left";
             }
         } else if (!left.isEmpty()) {
             c.paceLabel = "At this pace it lasts";

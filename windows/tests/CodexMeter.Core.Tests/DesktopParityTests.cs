@@ -455,6 +455,7 @@ public sealed class DesktopParityTests
         Assert.True(UsagePace.Assess(window, Now, Now).IsAccelerated);
         Assert.True(UsagePace.Assess(window, Now, Now, PaceSensitivity.Sensitive).IsAccelerated);
         Assert.False(UsagePace.Assess(window, Now, Now, PaceSensitivity.Relaxed).IsAccelerated);
+        Assert.False(UsagePace.Assess(new UsageWindow(100, 18_000, 13_500, null), Now, Now).IsAccelerated);
         var off = UsagePace.Assess(window, Now, Now, PaceSensitivity.Off);
         Assert.True(off.IsAvailable);
         Assert.False(off.IsAccelerated);
