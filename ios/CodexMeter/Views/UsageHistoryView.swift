@@ -624,10 +624,15 @@ private struct UsageBurnChart: View {
                     Rectangle()
                         .fill(.clear)
                         .contentShape(Rectangle())
+                        // A short hold starts the scrub, so a vertical drag that begins on the
+                        // chart still scrolls the page.
                         .gesture(
-                            DragGesture(minimumDistance: 0)
+                            LongPressGesture(minimumDuration: 0.15)
+                                .sequenced(before: DragGesture(minimumDistance: 0))
                                 .onChanged { value in
-                                    handleDrag(at: value.location, proxy: proxy, geometry: geometry)
+                                    if case let .second(true, drag?) = value {
+                                        handleDrag(at: drag.location, proxy: proxy, geometry: geometry)
+                                    }
                                 }
                                 .onEnded { _ in
                                     onScrubEnd?()
