@@ -1,3 +1,4 @@
+import CodexMeterCore
 import SwiftUI
 
 /// Settings → Updates: the same options as Android's Updates page and the Windows and Linux apps.
@@ -24,11 +25,15 @@ struct MacUpdatesSettingsView: View {
                     LabeledContent("Release notes") {
                         Link("What's new in \(release.version)", destination: release.pageURL)
                     }
-                    if !release.notes.isEmpty {
-                        Text(release.notes.split(separator: "\n").prefix(6).joined(separator: "\n"))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(6)
+                    let changes = ReleaseNotes.lines(release.notes, platforms: ["Mac", "macOS"])
+                    if !changes.isEmpty {
+                        DisclosureGroup(ReleaseNotes.countLabel(changes.count)) {
+                            Text(changes.map { "• " + $0 }.joined(separator: "\n"))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .accessibilityIdentifier("updates-notes")
                     }
                 }
                 if let reason = updater.swapBlockedReason, updater.available != nil {

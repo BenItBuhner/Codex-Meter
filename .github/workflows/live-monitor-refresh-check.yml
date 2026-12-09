@@ -3,7 +3,7 @@ name: Live monitor refresh check
 # Taps Refresh on the live monitor notification, from the notification shade the way a user
 # would, and checks that the provider the monitor shows really asks its service for usage. Runs
 # with the app in the background, after its process is killed, and with battery use set to
-# Restricted, for Codex, Claude Code and Cursor. The seeded usage is minutes old, like a monitor
+# Restricted, for Codex, Claude Code and Grok Build. The seeded usage is minutes old, like a monitor
 # a background refresh just updated. Records the run and uploads it.
 on:
   workflow_dispatch:
@@ -205,7 +205,7 @@ jobs:
 
           run claude-background claude_code "Claude Code" claude_usage_refresh_started background
           run codex-background codex "Codex" usage_refresh_started background
-          run cursor-background cursor "Cursor" cursor_usage_refresh_started background
+          run cursor-background cursor "Grok Build" cursor_usage_refresh_started background
           run claude-killed claude_code "Claude Code" claude_usage_refresh_started killed
           run claude-restricted claude_code "Claude Code" claude_usage_refresh_started restricted
           adb shell am set-standby-bucket $PKG active || true

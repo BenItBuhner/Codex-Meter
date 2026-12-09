@@ -61,3 +61,12 @@ A stable release (3.0.0 first) ships only when every item below holds on the com
 - Keep Android code under `android/` and Apple code under `ios/` or `macos/`. Don't port Samsung One UI patterns or Android update installers to Apple platforms.
 - New `ios/` files join the Mac build automatically. Keep shared views free of iOS-only APIs where a Mac equivalent exists; map the rest in `macos/Shared/IOSCompatibility.swift`, and use `#if os(iOS)` only for code with no Mac meaning.
 - There's no emulator in cloud VMs. Validate Android changes with the checks above; signed APKs land in `android/dist/`.
+
+## Changelog entries
+
+The apps show these to users, filtered by platform, so write for them:
+
+- One line per change: `- **What changed.** One short sentence if it needs one. Android, Windows.`
+- End with the platforms or designs it applies to, or `All platforms.` The apps read that list and hide the rest.
+- Only what a user would notice. No refactors, tests, CI, PR numbers or internal names.
+

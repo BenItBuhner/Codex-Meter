@@ -129,7 +129,7 @@ public final class ProvidersActivity extends AppCompatActivity {
         switch (provider) {
             case CLAUDE_CODE:
                 return R.drawable.ic_provider_claude_code;
-            case CURSOR:
+            case GROK_BUILD:
                 return R.drawable.ic_provider_cursor;
             case COPILOT:
                 return R.drawable.ic_provider_copilot;

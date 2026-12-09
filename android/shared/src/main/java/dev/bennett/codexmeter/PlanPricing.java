@@ -16,7 +16,7 @@ import java.util.Locale;
  * disagree, the newest dated figure wins. A plan with no published or estimated figure keeps its
  * card but shows the value as unknown instead of a guess.
  *
- * <p>Cursor reports its own figure: {@code planUsage.limit} is the usage the plan includes per
+ * <p>Grok Build reports its own figure: {@code planUsage.limit} is the usage the plan includes per
  * cycle at API prices ({@link UsageSnapshot#includedValueUsd}), so no estimate is needed.
  *
  * <p>Weekly figures divide the month into four allowance windows, and the 5-hour figure uses a
@@ -29,7 +29,7 @@ public final class PlanPricing {
     /** Provider ids, matching UsageProvider.id in the app. */
     public static final String CODEX = "codex";
     public static final String CLAUDE_CODE = "claude_code";
-    public static final String CURSOR = "cursor";
+    public static final String GROK_BUILD = "cursor";
 
     /** Value unknown: no published or estimated figure for the plan. */
     public static final double UNKNOWN = Double.NaN;
@@ -44,7 +44,7 @@ public final class PlanPricing {
     /** OpenAI's plan page: Pro tiers at $100, $200 and $500, weekly limits only (2026-11-14). */
     static final String OPENAI_PRICING_URL = "https://learn.chatgpt.com/docs/pricing";
 
-    static final String CURSOR_BASIS = "Cursor's own figure for the usage your plan includes "
+    static final String GROK_BUILD_BASIS = "Grok Build's own figure for the usage your plan includes "
             + "at API prices; not a billing statement.";
 
     /** One sourced figure: a month of the plan's allowance spent on one model at API prices. */
@@ -131,8 +131,8 @@ public final class PlanPricing {
                 return forPlan(snapshot.planType);
             case CLAUDE_CODE:
                 return forClaudePlan(snapshot.planType);
-            case CURSOR:
-                return forCursor(snapshot);
+            case GROK_BUILD:
+                return forGrokBuild(snapshot);
             default:
                 return null;
         }
@@ -213,21 +213,21 @@ public final class PlanPricing {
     }
 
     /**
-     * Cursor pricing from the included usage Cursor reports. Current plans refresh that pool
+     * Grok Build pricing from the included usage Grok Build reports. Current plans refresh that pool
      * weekly and legacy plans monthly; the month is four weeks here, as for every provider.
      */
-    public static PlanPricing forCursor(UsageSnapshot snapshot) {
+    public static PlanPricing forGrokBuild(UsageSnapshot snapshot) {
         if (snapshot == null || !snapshot.hasIncludedValue()) return null;
         boolean weekly = snapshot.weekly != null && snapshot.monthly == null;
         double monthlyValue = weekly ? snapshot.includedValueUsd * 4d : snapshot.includedValueUsd;
         String label = snapshot.planType == null ? "" : snapshot.planType.trim();
         return new PlanPricing("cursor_" + label.toLowerCase(Locale.US).replace(" ", "_"),
-                label.isEmpty() ? "Cursor" : "Cursor " + label, cursorMonthlyPrice(label),
-                monthlyValue, CURSOR_BASIS, true, new ArrayList<>());
+                label.isEmpty() ? "Grok Build" : "Grok Build " + label, grokBuildMonthlyPrice(label),
+                monthlyValue, GROK_BUILD_BASIS, true, new ArrayList<>());
     }
 
-    /** List prices of Cursor's individual plans; 0 when unknown (the multiple is then hidden). */
-    static double cursorMonthlyPrice(String planLabel) {
+    /** List prices of Grok Build's individual plans; 0 when unknown (the multiple is then hidden). */
+    static double grokBuildMonthlyPrice(String planLabel) {
         switch (planLabel == null ? "" : planLabel.trim().toLowerCase(Locale.US)) {
             case "plus": return 8d;
             case "pro": return 20d;

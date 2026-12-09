@@ -217,15 +217,15 @@ public class ClaudeUsageParserTests
     }
 }
 
-/// <summary>Mirrors iOS <c>CursorUsageParserTests</c>.</summary>
-public class CursorUsageParserTests
+/// <summary>Mirrors iOS <c>GrokBuildUsageParserTests</c>.</summary>
+public class GrokBuildUsageParserTests
 {
     private static readonly DateTimeOffset At = DateTimeOffset.FromUnixTimeSeconds(1_000);
 
     [Fact]
     public void MapsPlanPoolsAndOnDemand()
     {
-        var s = CursorUsageParser.Parse("""
+        var s = GrokBuildUsageParser.Parse("""
             {"billingCycleStart":"1791676800000","billingCycleEnd":"2026-11-11T00:00:00Z",
              "planUsage":{"totalSpend":500,"includedSpend":400,"bonusSpend":100,"remaining":1500,
                "limit":2000,"totalPercentUsed":25,"autoPercentUsed":10,"apiPercentUsed":15},
@@ -240,7 +240,7 @@ public class CursorUsageParserTests
         Assert.Null(s.FiveHour);
         Assert.Null(s.Weekly);
         Assert.Equal(["cursor_auto", "cursor_api", "cursor_on_demand"], s.AdditionalLimits.Select(l => l.Id));
-        Assert.Equal("Cursor models", s.AdditionalLimits[0].Name);
+        Assert.Equal("Grok Build models", s.AdditionalLimits[0].Name);
         Assert.Equal(10, s.AdditionalLimits[0].Primary!.UsedPercent);
         Assert.Equal("On-demand ($3 of $10)", s.AdditionalLimits[2].Name);
         Assert.Equal(30, s.AdditionalLimits[2].Primary!.UsedPercent);
@@ -250,7 +250,7 @@ public class CursorUsageParserTests
     [Fact]
     public void WeeklyPlanUsesWeeklyWindowWithoutPools()
     {
-        var s = CursorUsageParser.Parse("""
+        var s = GrokBuildUsageParser.Parse("""
             {"billingCycleStart":"1791676800000","billingCycleEnd":"1792281600000",
              "planUsage":{"totalPercentUsed":42,"autoPercentUsed":30,"apiPercentUsed":12},
              "spendLimitUsage":{"individualLimit":2000,"individualUsed":420}}
@@ -263,20 +263,20 @@ public class CursorUsageParserTests
         Assert.Equal("Additional usage ($4.20 of $20)", s.AdditionalLimits[0].Name);
         Assert.Equal(21, s.AdditionalLimits[0].Primary!.UsedPercent);
 
-        var team = CursorUsageParser.Parse("""
+        var team = GrokBuildUsageParser.Parse("""
             {"billingCycleStart":1791676800000,"billingCycleEnd":1792281600000,"planUsage":{"totalPercentUsed":5},
              "spendLimitUsage":{"pooledLimit":"5000","pooledUsed":100}}
             """, "", At);
         Assert.Equal(["Team additional usage ($1 of $50)"], team.AdditionalLimits.Select(l => l.Name));
-        Assert.True(CursorUsageParser.IsWeeklyCycle(10 * 86_400));
-        Assert.False(CursorUsageParser.IsWeeklyCycle(10 * 86_400 + 1));
-        Assert.False(CursorUsageParser.IsWeeklyCycle(0));
+        Assert.True(GrokBuildUsageParser.IsWeeklyCycle(10 * 86_400));
+        Assert.False(GrokBuildUsageParser.IsWeeklyCycle(10 * 86_400 + 1));
+        Assert.False(GrokBuildUsageParser.IsWeeklyCycle(0));
     }
 
     [Fact]
     public void ComputesPercentAndFallsBackToTeamPool()
     {
-        var s = CursorUsageParser.Parse("""
+        var s = GrokBuildUsageParser.Parse("""
             {"billingCycleStart":1791676800000,"billingCycleEnd":"1794355200000",
              "planUsage":{"includedSpend":2000,"limit":2000},"spendLimitUsage":{"pooledLimit":"5000","pooledUsed":"5000"}}
             """, "", At);
@@ -289,38 +289,38 @@ public class CursorUsageParserTests
     [Fact]
     public void LightUsageAndMissingCycle()
     {
-        var light = CursorUsageParser.Parse("""{"planUsage":{"totalPercentUsed":0.36}}""", "", At);
+        var light = GrokBuildUsageParser.Parse("""{"planUsage":{"totalPercentUsed":0.36}}""", "", At);
         Assert.Equal(1, light.Monthly!.UsedPercent);
-        Assert.Equal(CursorUsageParser.DefaultCycleSeconds, light.Monthly.WindowSeconds);
+        Assert.Equal(GrokBuildUsageParser.DefaultCycleSeconds, light.Monthly.WindowSeconds);
         Assert.Null(light.Monthly.ResetAt);
-        var oneSided = CursorUsageParser.Parse("""{"planUsage":{"limit":2000,"autoPercentUsed":40}}""", "", At);
+        var oneSided = GrokBuildUsageParser.Parse("""{"planUsage":{"limit":2000,"autoPercentUsed":40}}""", "", At);
         Assert.Equal(0, oneSided.Monthly!.UsedPercent);
         Assert.Equal(["cursor_auto", "cursor_api"], oneSided.AdditionalLimits.Select(l => l.Id));
-        var empty = CursorUsageParser.Parse("""{"enabled":false}""", "", At);
+        var empty = GrokBuildUsageParser.Parse("""{"enabled":false}""", "", At);
         Assert.Null(empty.Monthly);
-        Assert.Equal("$12.50", CursorUsageParser.Dollars(1_250));
-        Assert.Equal("$20", CursorUsageParser.Dollars(2_000));
+        Assert.Equal("$12.50", GrokBuildUsageParser.Dollars(1_250));
+        Assert.Equal("$20", GrokBuildUsageParser.Dollars(2_000));
     }
 
     [Fact]
     public void PlanLabelsTokensAndAuthDetection()
     {
-        Assert.Equal("Pro+", CursorUsageParser.PlanLabel("""{"membershipType":"pro_plus"}"""));
-        Assert.Equal("Hobby", CursorUsageParser.PlanLabel("""{"membershipType":"free"}"""));
-        Assert.Equal("Teams", CursorUsageParser.PlanLabel("""{"membership_type":"team"}"""));
-        Assert.Equal("", CursorUsageParser.PlanLabel("nope"));
-        Assert.Equal("me@example.com", CursorUsageParser.Email("""{"email":"me@example.com"}"""));
+        Assert.Equal("Pro+", GrokBuildUsageParser.PlanLabel("""{"membershipType":"pro_plus"}"""));
+        Assert.Equal("Hobby", GrokBuildUsageParser.PlanLabel("""{"membershipType":"free"}"""));
+        Assert.Equal("Teams", GrokBuildUsageParser.PlanLabel("""{"membership_type":"team"}"""));
+        Assert.Equal("", GrokBuildUsageParser.PlanLabel("nope"));
+        Assert.Equal("me@example.com", GrokBuildUsageParser.Email("""{"email":"me@example.com"}"""));
         Assert.Equal("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", Pkce.S256("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"));
 
-        var polled = CursorService.ParseTokenResponse("""{"authId":"auth0|user_01ABC","accessToken":"a","refreshToken":"r"}""");
+        var polled = GrokBuildService.ParseTokenResponse("""{"authId":"auth0|user_01ABC","accessToken":"a","refreshToken":"r"}""");
         Assert.Equal(("a", "r", "auth0|user_01ABC"), (polled.Access, polled.Refresh, polled.AuthId));
-        Assert.Equal("new", CursorService.ParseTokenResponse("""{"access_token":"new"}""").Refresh);
-        Assert.True(CursorService.ParseTokenResponse("""{"shouldLogout":true}""").ShouldLogout);
-        Assert.True(CursorService.IsUnauthenticated(401, ""));
-        Assert.True(CursorService.IsUnauthenticated(200, """{"code":"unauthenticated"}"""));
-        Assert.False(CursorService.IsUnauthenticated(200, """{"planUsage":{}}"""));
-        Assert.True(CursorService.IsBotCheckpoint(403, "<html>Vercel Security Checkpoint</html>"));
-        Assert.Equal($"https://cursor.com/loginDeepControl?challenge=c&uuid=u&mode=login", CursorService.BuildLoginUrl("c", "u").AbsoluteUri);
+        Assert.Equal("new", GrokBuildService.ParseTokenResponse("""{"access_token":"new"}""").Refresh);
+        Assert.True(GrokBuildService.ParseTokenResponse("""{"shouldLogout":true}""").ShouldLogout);
+        Assert.True(GrokBuildService.IsUnauthenticated(401, ""));
+        Assert.True(GrokBuildService.IsUnauthenticated(200, """{"code":"unauthenticated"}"""));
+        Assert.False(GrokBuildService.IsUnauthenticated(200, """{"planUsage":{}}"""));
+        Assert.True(GrokBuildService.IsBotCheckpoint(403, "<html>Vercel Security Checkpoint</html>"));
+        Assert.Equal($"https://cursor.com/loginDeepControl?challenge=c&uuid=u&mode=login", GrokBuildService.BuildLoginUrl("c", "u").AbsoluteUri);
     }
 }
 

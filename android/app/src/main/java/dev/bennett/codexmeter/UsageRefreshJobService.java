@@ -111,7 +111,7 @@ public final class UsageRefreshJobService extends JobService {
                         RefillHold.recheckHeld(app);
                     } else {
                         ClaudeUsageApi.refreshInBackgroundIfDue(app, "immediate".equals(this.reason));
-                        CursorUsageApi.refreshInBackgroundIfDue(app, "immediate".equals(this.reason));
+                        GrokBuildUsageApi.refreshInBackgroundIfDue(app, "immediate".equals(this.reason));
                         ProviderUsageApi.refreshAllInBackgroundIfDue(app,
                                 "immediate".equals(this.reason));
                     }
@@ -198,8 +198,8 @@ public final class UsageRefreshJobService extends JobService {
                 AppPreferences.recordRefreshSuccess(app);
             } else if (target == UsageProvider.CLAUDE_CODE) {
                 ClaudeUsageApi.refreshAndCache(app);
-            } else if (target == UsageProvider.CURSOR) {
-                CursorUsageApi.refreshAndCache(app);
+            } else if (target == UsageProvider.GROK_BUILD) {
+                GrokBuildUsageApi.refreshAndCache(app);
             } else if (target != null && ProviderUsageApi.handles(target)) {
                 ProviderUsageApi.refreshAndCache(app, target);
             }

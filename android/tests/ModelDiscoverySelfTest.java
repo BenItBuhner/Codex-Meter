@@ -23,7 +23,7 @@ public final class ModelDiscoverySelfTest {
         notLaunches();
         cardSurface();
         notificationSurface();
-        claudeAndCursorSeeNoGemini();
+        claudeAndGrokBuildSeeNoGemini();
         cadence();
         roundTrip();
         System.out.println("Model discovery: allowlist, baselines, safeguards, card, digest and cadence verified.");
@@ -69,7 +69,7 @@ public final class ModelDiscoverySelfTest {
         check(ModelDiscovery.sourcesNeeded(allow(UsageProvider.KILO)).equals(EnumSet.of(ModelDiscovery.Source.KILO)),
                 "Kilo fetches only its own catalog");
         // Coding tools that resell other makers' models unlock nothing on their own.
-        for (UsageProvider tool : new UsageProvider[] {UsageProvider.CURSOR, UsageProvider.COPILOT,
+        for (UsageProvider tool : new UsageProvider[] {UsageProvider.GROK_BUILD, UsageProvider.COPILOT,
                 UsageProvider.WINDSURF, UsageProvider.CLINE, UsageProvider.FACTORY, UsageProvider.AMP,
                 UsageProvider.CODEBUFF, UsageProvider.WARP, UsageProvider.DEVIN, UsageProvider.AUGMENT,
                 UsageProvider.KIRO}) {
@@ -80,13 +80,13 @@ public final class ModelDiscoverySelfTest {
                 "Antigravity is Google's own: Google only");
         check(!ModelDiscovery.relevant(allow(UsageProvider.ANTIGRAVITY), OR, "google-research/x"),
                 "Antigravity: exact slug only");
-        // The reported case: Claude Code plus Cursor never shows Gemini.
-        List<ModelDiscovery.Scope> claudeCursor = allow(UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR);
-        check(ModelDiscovery.relevant(claudeCursor, OR, "anthropic/claude-x"), "Claude Code + Cursor: Anthropic");
-        check(!ModelDiscovery.relevant(claudeCursor, OR, "google/gemini-4-hydrogen")
-                && !ModelDiscovery.relevant(claudeCursor, OR, "openai/gpt-6")
-                && !ModelDiscovery.relevant(claudeCursor, OR, "x-ai/grok-5"),
-                "Claude Code + Cursor: no Google, OpenAI or xAI");
+        // The reported case: Claude Code plus Grok Build never shows Gemini.
+        List<ModelDiscovery.Scope> claudeGrokBuild = allow(UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD);
+        check(ModelDiscovery.relevant(claudeGrokBuild, OR, "anthropic/claude-x"), "Claude Code + Grok Build: Anthropic");
+        check(!ModelDiscovery.relevant(claudeGrokBuild, OR, "google/gemini-4-hydrogen")
+                && !ModelDiscovery.relevant(claudeGrokBuild, OR, "openai/gpt-6")
+                && !ModelDiscovery.relevant(claudeGrokBuild, OR, "x-ai/grok-5"),
+                "Claude Code + Grok Build: no Google, OpenAI or xAI");
         // Every scope is either a whole catalog people subscribe to or exactly one maker.
         for (UsageProvider p : UsageProvider.values()) {
             List<ModelDiscovery.Scope> scopes = ModelDiscovery.scopesFor(p);
@@ -101,7 +101,7 @@ public final class ModelDiscoverySelfTest {
                 check(sc.author == null || sc.author.matches("[a-z0-9-]+"), p + " has an explicit author slug");
             }
         }
-        check(ModelDiscovery.sourcesNeeded(allow(UsageProvider.CURSOR)).isEmpty(), "Cursor alone fetches nothing");
+        check(ModelDiscovery.sourcesNeeded(allow(UsageProvider.GROK_BUILD)).isEmpty(), "Grok Build alone fetches nothing");
         check(ModelDiscovery.sourcesNeeded(allow(UsageProvider.ANTIGRAVITY)).equals(EnumSet.of(OR)),
                 "Antigravity reads OpenRouter only");
         check(ModelDiscovery.allowlist(Collections.<UsageProvider>emptyList()).isEmpty(), "none connected");
@@ -233,10 +233,10 @@ public final class ModelDiscoverySelfTest {
         check(codex.size() == 1 && codex.get(0).id.equals("openai/gpt-6"), "relevant model shown, Google hidden");
         check(ModelDiscovery.cardItems(s, allow(UsageProvider.CLAUDE_CODE), t).isEmpty(),
                 "Claude alone: nothing relevant, no card");
-        check(ModelDiscovery.cardItems(s, allow(UsageProvider.CURSOR), t).isEmpty(), "Cursor alone: no card");
-        List<ModelDiscovery.Entry> claudeCursor = ModelDiscovery.cardItems(s,
-                allow(UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR), t);
-        check(claudeCursor.isEmpty(), "Claude Code + Cursor: Gemini and GPT hidden");
+        check(ModelDiscovery.cardItems(s, allow(UsageProvider.GROK_BUILD), t).isEmpty(), "Grok Build alone: no card");
+        List<ModelDiscovery.Entry> claudeGrokBuild = ModelDiscovery.cardItems(s,
+                allow(UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD), t);
+        check(claudeGrokBuild.isEmpty(), "Claude Code + Grok Build: Gemini and GPT hidden");
         check(ModelDiscovery.cardItems(s, allow(UsageProvider.OPENROUTER), t).size() == 2, "OpenRouter: both");
         check(ModelDiscovery.cardItems(s, allow(UsageProvider.CODEX), t + ModelDiscovery.CARD_DAYS_MS).isEmpty(),
                 "leaves the card after a week");
@@ -249,10 +249,10 @@ public final class ModelDiscoverySelfTest {
     }
 
     /**
-     * The reported case, end to end on OpenRouter's real ids: someone with Claude Code and Cursor
+     * The reported case, end to end on OpenRouter's real ids: someone with Claude Code and Grok Build
      * signed in saw "New on OpenRouter: Gemini 4 Hydrogen". Only the Anthropic launch may show.
      */
-    private static void claudeAndCursorSeeNoGemini() {
+    private static void claudeAndGrokBuildSeeNoGemini() {
         ModelDiscovery.State s = new ModelDiscovery.State();
         ModelDiscovery.observe(s, OR, "public", list("anthropic/claude-5", "google/gemini-4-carbon"), true, NOW);
         ModelDiscovery.markAllNotified(s);
@@ -261,24 +261,24 @@ public final class ModelDiscoverySelfTest {
                 "openai/gpt-6");
         ModelDiscovery.observe(s, OR, "public", next, true, NOW + HOUR);
         ModelDiscovery.observe(s, OR, "public", next, true, NOW + 2 * HOUR);
-        List<ModelDiscovery.Scope> claudeCursor = allow(UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR);
-        List<ModelDiscovery.Entry> card = ModelDiscovery.cardItems(s, claudeCursor, NOW + 2 * HOUR);
+        List<ModelDiscovery.Scope> claudeGrokBuild = allow(UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD);
+        List<ModelDiscovery.Entry> card = ModelDiscovery.cardItems(s, claudeGrokBuild, NOW + 2 * HOUR);
         check(card.size() == 1 && card.get(0).id.equals("anthropic/claude-5.1"),
                 "card shows only the Anthropic launch, was " + card.size());
-        List<ModelDiscovery.Entry> digest = ModelDiscovery.takeDigest(s, claudeCursor, NOW + 2 * HOUR);
+        List<ModelDiscovery.Entry> digest = ModelDiscovery.takeDigest(s, claudeGrokBuild, NOW + 2 * HOUR);
         check(digest.size() == 1 && digest.get(0).id.equals("anthropic/claude-5.1"), "digest: Anthropic only");
         check(!ModelDiscovery.digestText(digest).contains("Gemini"), "no Gemini in the notification");
         // Every row and the footnote say why it matched, so it can't read as a broken filter.
         check(card.get(0).label().endsWith(" — Anthropic model, for your Claude Code"),
                 "row names why it matched: " + card.get(0).label());
-        check(card.get(0).matchedBy == UsageProvider.CLAUDE_CODE, "matched by Claude Code, not Cursor");
+        check(card.get(0).matchedBy == UsageProvider.CLAUDE_CODE, "matched by Claude Code, not Grok Build");
         String note = ModelDiscovery.cardNote(card);
-        check(note.startsWith("Shown for Claude Code. ") && note.contains("like Cursor or Copilot, add none")
+        check(note.startsWith("Shown for Claude Code. ") && note.contains("like Grok Build or Copilot, add none")
                 && note.contains("not verified"), "card note names the provider: " + note);
         check(ModelDiscovery.digestText(digest).contains("Shown for Claude Code."),
                 "notification names the provider");
         check(ModelDiscovery.cardItems(s, allow(UsageProvider.CLAUDE_CODE), NOW + 2 * HOUR).size() == 1,
-                "Cursor adds nothing to Claude Code");
+                "Grok Build adds nothing to Claude Code");
     }
 
     private static void notificationSurface() {

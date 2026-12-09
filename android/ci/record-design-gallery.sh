@@ -180,7 +180,7 @@ new_models_scenes() {
 # The Priority tab, first in the bar: its page top to bottom, a provider tab, and back.
 priority_scenes() {
   for THEME in light dark; do
-    # Claude Code's 5-hour and Cursor's monthly limits are used up: not under Limits to watch,
+    # Claude Code's 5-hour and Grok Build's monthly limits are used up: not under Limits to watch,
     # but listed under Used up with when each resets.
     demo --ez open_priority true --es demo_new_models relevant --ez demo_cursor_used_up true \
       --ez demo_claude_used_up true
@@ -537,7 +537,7 @@ expressive_scenes() {
   adb shell input keyevent KEYCODE_BACK; sleep 2
   tap_desc "Edit" || true; sleep 2
   tap_desc "Done" || true; sleep 2
-  { tap_desc "Claude Code" || tap_desc "Cursor"; } || true; sleep 2.5
+  { tap_desc "Claude Code" || tap_desc "Grok Build"; } || true; sleep 2.5
   { tap_desc "Codex" || true; } ; sleep 2.5
   adb shell pkill -INT screenrecord || true
   wait "$rec" 2>/dev/null || true
@@ -565,7 +565,7 @@ motion_clip() {
 
 motion_launch() { demo; sleep "$((2 * SLOW))"; }
 motion_tabs() {
-  { tap_desc "Claude Code" || tap_desc "Cursor"; } || true; sleep "$((2 * SLOW))"
+  { tap_desc "Claude Code" || tap_desc "Grok Build"; } || true; sleep "$((2 * SLOW))"
   tap_desc "Codex" || true; sleep "$((2 * SLOW))"
 }
 motion_press() {

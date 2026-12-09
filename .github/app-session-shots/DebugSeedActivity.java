@@ -9,7 +9,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Debug-only (temporary screenshot job): seeds Codex, Claude Code and Cursor sample usage,
+ * Debug-only (temporary screenshot job): seeds Codex, Claude Code and Grok Build sample usage,
  * turns on "Show in AI apps", then opens a screen. Extras: open (main|now_bar|app_sessions|none),
  * design (oneui9|classic), sessions (on|off), mode (Now Bar "Show as" value), monitor (start),
  * select (provider id of the dashboard tab the monitor follows; Codex by default)
@@ -43,7 +43,7 @@ public class DebugSeedActivity extends Activity {
             List<UsageProvider> enabled = new ArrayList<>();
             enabled.add(UsageProvider.CODEX);
             enabled.add(UsageProvider.CLAUDE_CODE);
-            enabled.add(UsageProvider.CURSOR);
+            enabled.add(UsageProvider.GROK_BUILD);
             for (UsageProvider provider : UsageProvider.values()) {
                 SecureTokenStore.clear(this, provider);
                 ProviderPreferences.clearProvider(this, provider);

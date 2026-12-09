@@ -12,7 +12,7 @@ namespace CodexMeter.Core.Services;
 // Android's and iOS's ProviderClients: client ids, endpoints and headers are the ones each
 // provider's own CLI or editor sends. Synthetic and v0 document their usage routes; the rest are
 // confirmed against the providers' open-source clients and trackers. Codex, Claude Code and
-// Cursor keep their own services.
+// Grok Build keep their own services.
 
 /// <summary>One request; headers keep insertion order. Bodies and headers are never logged.</summary>
 public sealed class ProviderRequest
@@ -227,7 +227,7 @@ public static class ProviderTokens
 
 public static class ProviderClients
 {
-    /// <summary>The client for <paramref name="provider"/>, or null for Codex, Claude Code and Cursor.</summary>
+    /// <summary>The client for <paramref name="provider"/>, or null for Codex, Claude Code and Grok Build.</summary>
     public static ProviderClient? For(UsageProvider provider) => provider.Id switch
     {
         "antigravity" => new AntigravityClient(),

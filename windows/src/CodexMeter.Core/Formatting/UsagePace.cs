@@ -60,7 +60,7 @@ public static class UsagePace
         var remainingAtObservation = elapsed * (100 - window.UsedPercent) / window.UsedPercent;
         var exhaustion = observedAt.AddSeconds(remainingAtObservation);
         var actualRemaining = (resetAt - observedAt).TotalSeconds;
-        var accelerated = sensitivity != PaceSensitivity.Off && remainingAtObservation * 100 <= actualRemaining * policy.MaxCoverage;
+        var accelerated = sensitivity != PaceSensitivity.Off && window.UsedPercent < 100 && remainingAtObservation * 100 <= actualRemaining * policy.MaxCoverage;
         return new UsagePaceAssessment(true, accelerated,
             TimeSpan.FromSeconds(Math.Max(0, (exhaustion - now).TotalSeconds)),
             TimeSpan.FromSeconds(Math.Max(0, (resetAt - now).TotalSeconds)), exhaustion);

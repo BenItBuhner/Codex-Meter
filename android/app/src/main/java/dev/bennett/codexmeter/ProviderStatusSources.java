@@ -14,8 +14,8 @@ import java.util.List;
  *       component naming Codex counts.</li>
  *   <li>Claude Code: Anthropic lists Claude Code separately from the Claude API and claude.ai; only
  *       Claude Code counts.</li>
- *   <li>Cursor: status.cursor.com/api/v2/summary.json now answers with a 301 to
- *       status.x.ai/api/compat/summary.json, whose page is named "Cursor" and lists Cursor's own
+ *   <li>Grok Build: status.cursor.com/api/v2/summary.json now answers with a 301 to
+ *       status.x.ai/api/compat/summary.json, whose page is named "Grok Build" and lists Grok Build's own
  *       components (IDE, CLI, Cloud Agents and so on). Checked on 2026-11-07. The client requests
  *       the compat URL directly and still checks the page name before trusting it.</li>
  *   <li>Grok: SpaceXSI publishes an RSS incident feed (status.x.ai/feed.xml) and no public JSON
@@ -53,9 +53,9 @@ public final class ProviderStatusSources {
     private static final Source CLAUDE_CODE = new Source(
             "https://status.claude.com/api/v2/summary.json", "https://status.claude.com",
             Format.STATUSPAGE_JSON, "Claude", "Claude Code");
-    private static final Source CURSOR = new Source(
+    private static final Source GROK_BUILD = new Source(
             "https://status.x.ai/api/compat/summary.json", "https://status.cursor.com",
-            Format.STATUSPAGE_JSON, "Cursor", "IDE", "CLI", "Cloud Agents", "Third-party models");
+            Format.STATUSPAGE_JSON, "Cursor|Grok Build", "IDE", "CLI", "Cloud Agents", "Third-party models");
     private static final Source GROK = new Source(
             "https://status.x.ai/feed.xml", "https://status.x.ai", Format.RSS, "",
             "Grok Bot", "grok.com", "Grok (Build)", "Global (api.x.ai)", "US (us.api.x.ai)");
@@ -71,8 +71,8 @@ public final class ProviderStatusSources {
                 return CODEX;
             case CLAUDE_CODE:
                 return CLAUDE_CODE;
-            case CURSOR:
-                return CURSOR;
+            case GROK_BUILD:
+                return GROK_BUILD;
             case GROK:
                 return GROK;
             default:
@@ -95,10 +95,20 @@ public final class ProviderStatusSources {
         return ProviderStatus.parseSummary(provider.id, body, source.components, source.pageUrl, now);
     }
 
+    /** {@code expected} lists the accepted page names, separated by {@code |}. */
     static boolean pageNameMatches(String body, String expected) {
         try {
             org.json.JSONObject page = new org.json.JSONObject(body).optJSONObject("page");
-            return page != null && expected.equalsIgnoreCase(page.optString("name", "").trim());
+            if (page == null) {
+                return false;
+            }
+            String name = page.optString("name", "").trim();
+            for (String accepted : expected.split("\\|")) {
+                if (accepted.equalsIgnoreCase(name)) {
+                    return true;
+                }
+            }
+            return false;
         } catch (org.json.JSONException | NullPointerException e) {
             return false;
         }

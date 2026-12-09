@@ -9,7 +9,7 @@ import Foundation
 /// newest dated figure wins. A plan with no published or estimated figure keeps its card but
 /// shows the value as unknown (`hasValue == false`) instead of a guess.
 ///
-/// Cursor reports its own figure: `planUsage.limit` is the usage the plan includes per cycle at
+/// Grok Build reports its own figure: `planUsage.limit` is the usage the plan includes per cycle at
 /// API prices (`UsageSnapshot.includedValueUsd`), so no estimate is needed.
 ///
 /// Weekly figures divide the month into four allowance windows, and the 5-hour figure uses a
@@ -26,7 +26,7 @@ public struct PlanPricing: Sendable, Equatable {
     /// OpenAI's plan page: Pro at $100, $200 and $500, weekly limits only (read 2026-11-14).
     public static let openAIPricingUrl = "https://learn.chatgpt.com/docs/pricing"
 
-    static let cursorBasis = "Cursor's own figure for the usage your plan includes at API prices; not a billing statement."
+    static let grokBuildBasis = "Grok Build's own figure for the usage your plan includes at API prices; not a billing statement."
 
     /// One sourced figure: a month of the plan's allowance spent on one model at API prices.
     public struct Estimate: Sendable, Equatable {
@@ -111,7 +111,7 @@ public struct PlanPricing: Sendable, Equatable {
         switch provider {
         case .codex: return forPlan(snapshot.planType)
         case .claudeCode: return forClaudePlan(snapshot.planType)
-        case .cursor: return forCursor(snapshot)
+        case .grokBuild: return forGrokBuild(snapshot)
         default: return nil
         }
     }
@@ -191,24 +191,24 @@ public struct PlanPricing: Sendable, Equatable {
         }
     }
 
-    /// Cursor pricing from the included usage Cursor reports. Current plans refresh that pool
+    /// Grok Build pricing from the included usage Grok Build reports. Current plans refresh that pool
     /// weekly and legacy plans monthly; the month is four weeks here, as for every provider.
-    public static func forCursor(_ snapshot: UsageSnapshot?) -> PlanPricing? {
+    public static func forGrokBuild(_ snapshot: UsageSnapshot?) -> PlanPricing? {
         guard let snapshot, let included = snapshot.includedValueUsd else { return nil }
         let weekly = snapshot.weekly != nil && snapshot.monthly == nil
         let label = snapshot.planType.trimmingCharacters(in: .whitespacesAndNewlines)
         return PlanPricing(
             planKey: "cursor_" + label.lowercased().replacingOccurrences(of: " ", with: "_"),
-            planLabel: label.isEmpty ? "Cursor" : "Cursor \(label)",
-            monthlyPriceUsd: cursorMonthlyPrice(label),
+            planLabel: label.isEmpty ? "Grok Build" : "Grok Build \(label)",
+            monthlyPriceUsd: grokBuildMonthlyPrice(label),
             monthlyValueUsd: weekly ? included * 4 : included,
-            basis: cursorBasis,
+            basis: grokBuildBasis,
             reported: true
         )
     }
 
-    /// List prices of Cursor's individual plans; 0 when unknown (the multiple is then hidden).
-    static func cursorMonthlyPrice(_ planLabel: String) -> Double {
+    /// List prices of Grok Build's individual plans; 0 when unknown (the multiple is then hidden).
+    static func grokBuildMonthlyPrice(_ planLabel: String) -> Double {
         switch planLabel.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
         case "plus": 8
         case "pro": 20

@@ -10,7 +10,7 @@ public enum DashboardSections {
     public static let spendControl = "spend_control"
     public static let usageHistory = "usage_history"
     public static let resetCredits = "reset_credits"
-    /// The Estimated value card on Claude Code and Cursor dashboards (Codex shows it in history).
+    /// The Estimated value card on Claude Code and Grok Build dashboards (Codex shows it in history).
     public static let valueEstimates = "value_estimates"
 
     private static let limitPrefix = "limit:"

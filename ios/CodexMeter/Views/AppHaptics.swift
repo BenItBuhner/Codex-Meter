@@ -7,7 +7,7 @@ private struct AppHaptics: ViewModifier {
 
     /// Changes whenever any built-in provider's usage is refreshed.
     private var refreshTrigger: [Date?] {
-        [model.usage?.fetchedAt, model.claude.usage?.fetchedAt, model.cursor.usage?.fetchedAt]
+        [model.usage?.fetchedAt, model.claude.usage?.fetchedAt, model.grokBuild.usage?.fetchedAt]
     }
 
     private var resetTrigger: [String?] {

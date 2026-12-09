@@ -1,12 +1,12 @@
 # Codex Meter for Mac
 
 Native SwiftUI app for macOS 15 Sequoia and later. It shows the same usage as the
-iPhone app (Codex, Claude Code, and Cursor) in a Mac shape:
+iPhone app (Codex, Claude Code, and Grok Build) in a Mac shape:
 
 - **Live usage in the menu bar**, like the Android live notification: a ring that fills
   with what's left of one provider's tighter window (5-hour or weekly), with the
   percentage beside it, turning orange and red as it runs low and showing the time until
-  reset once it's used up. While ChatGPT, Codex, Claude, Cursor or another AI app is in
+  reset once it's used up. While ChatGPT, Codex, Claude, Grok Build or another AI app is in
   front, it shows that provider. Click it for a panel with every provider's meters, reset
   countdowns, Refresh All (⌘R), sign-in shortcuts, and Open Codex Meter. Settings → Menu
   Bar picks ring and/or percentage, the provider, "While using AI apps", the percentage
@@ -27,7 +27,7 @@ iPhone app (Codex, Claude Code, and Cursor) in a Mac shape:
 - **Keeps running in the menu bar.** Closing the window leaves Codex Meter in the menu
   bar, where it refreshes Codex at the chosen interval or at the next reset (whichever
   is sooner), posts the same notifications, updates widgets, and auto-uses expiring
-  resets. Claude Code and Cursor refresh when their dashboard or the menu bar panel
+  resets. Claude Code and Grok Build refresh when their dashboard or the menu bar panel
   opens, as on iOS, because their usage routes rate-limit polling.
 
 Tokens stay in the Keychain and requests go straight to each provider, as on iOS.

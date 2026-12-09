@@ -23,8 +23,8 @@ struct ProviderSignInContent: View {
                 SignInView()
             case .claudeCode:
                 ClaudeSignInView()
-            case .cursor:
-                CursorSignInView()
+            case .grokBuild:
+                GrokBuildSignInView()
             default:
                 AddedProviderSignInView(provider: provider)
             }
@@ -34,7 +34,7 @@ struct ProviderSignInContent: View {
 
 extension View {
     /// Presents a provider's sign-in while `provider` is set, and closes it once that provider
-    /// is signed in. An unfinished Cursor sign-in stops polling on dismiss.
+    /// is signed in. An unfinished Grok Build sign-in stops polling on dismiss.
     func providerSignInSheet(_ provider: Binding<UsageProvider?>) -> some View {
         modifier(ProviderSignInSheetModifier(provider: provider))
     }
@@ -67,7 +67,7 @@ private struct ProviderSignInSheetModifier: ViewModifier {
             }
             .onChange(of: model.mode) { _, _ in closeIfSignedIn() }
             .onChange(of: model.claude.phase) { _, _ in closeIfSignedIn() }
-            .onChange(of: model.cursor.phase) { _, _ in closeIfSignedIn() }
+            .onChange(of: model.grokBuild.phase) { _, _ in closeIfSignedIn() }
             .onChange(of: model.connectedProviders) { _, _ in closeIfSignedIn() }
     }
 
@@ -75,7 +75,7 @@ private struct ProviderSignInSheetModifier: ViewModifier {
         switch provider {
         case .codex: model.isAuthenticating
         case .claudeCode: model.claude.isAuthenticating
-        case .cursor: false
+        case .grokBuild: false
         default: model.addedProviders[provider]?.signInStep == .checking
         }
     }
@@ -87,8 +87,8 @@ private struct ProviderSignInSheetModifier: ViewModifier {
     }
 
     private func cancelUnfinishedSignIns() {
-        if model.cursor.phase == .signedOut {
-            model.cursor.cancelSignIn()
+        if model.grokBuild.phase == .signedOut {
+            model.grokBuild.cancelSignIn()
         }
         for added in model.addedProviders.values where added.phase == .signedOut {
             added.cancelSignIn()
@@ -172,7 +172,7 @@ struct AddAccountFlow: View {
             // Backing out of an unfinished sign-in stops its polling.
             if let old, new == nil, !model.isSignedIn(old) {
                 model.addedProviders[old]?.cancelSignIn()
-                if old == .cursor { model.cursor.cancelSignIn() }
+                if old == .grokBuild { model.grokBuild.cancelSignIn() }
             }
         }
     }

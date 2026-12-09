@@ -136,15 +136,10 @@ public sealed class UpdatesSection
             notes.Content = $"What's new in {release.Version.Normalized}";
             notes.NavigateUri = new Uri(release.PageUrl);
             notes.Visibility = Visibility.Visible;
-            notesCard.Description = FirstLines(release.Notes);
+            var lines = ReleaseNotes.Lines(release.Notes, "Windows");
+            notesCard.Description = ReleaseNotes.CountLabel(lines.Count);
+            ToolTipService.SetToolTip(notesCard, lines.Count == 0 ? null : ReleaseNotes.Text(lines));
         }
-    }
-
-    private static string FirstLines(string notes)
-    {
-        var lines = notes.Split('\n').Select(l => l.Trim().TrimStart('#', '-', '*', ' ').Replace("**", "")).Where(l => l.Length > 0).Take(3);
-        var text = string.Join("\n", lines);
-        return text.Length > 300 ? text[..300] + "…" : text;
     }
 
     private async Task ActAsync()

@@ -160,14 +160,14 @@ struct DashboardEditView: View {
 }
 
 extension DashboardEditView {
-    /// Claude Code, Cursor, and later providers: only the cards that provider reports, or its
+    /// Claude Code, Grok Build, and later providers: only the cards that provider reports, or its
     /// usual cards before any data. These tabs keep no on-device history, so there is no
     /// usage-history card to arrange.
     private func rebuildProviderItems() {
         let usage: UsageSnapshot? = switch provider {
         case .codex: model.usage
         case .claudeCode: model.claude.usage
-        case .cursor: model.cursor.usage
+        case .grokBuild: model.grokBuild.usage
         default: model.addedProviders[provider]?.usage
         }
         let available = DashboardSections.providerSections(
@@ -175,11 +175,11 @@ extension DashboardEditView {
             emptyDefaults: provider.usualDashboardSections,
             includeHistory: false,
             // Shown once the plan has a figure; listed up front so it can be arranged early.
-            includeValue: provider == .claudeCode || provider == .cursor,
+            includeValue: provider == .claudeCode || provider == .grokBuild,
             includeResets: provider == .claudeCode
         )
         let limits = usage?.additionalLimits ?? []
-        let isCursor = provider == .cursor
+        let isGrokBuild = provider == .grokBuild
         let name = provider.displayName
         items = DashboardSections.resolveOrder(
             saved: model.settings.savedDashboardOrder(for: provider),
@@ -189,20 +189,20 @@ extension DashboardEditView {
             case DashboardSections.fiveHour:
                 DashboardEditItem(key: key, title: "5-hour limit", summary: "Rolling 5-hour \(name) window")
             case DashboardSections.weekly:
-                if isCursor {
+                if isGrokBuild {
                     DashboardEditItem(key: key, title: "Included usage", summary: "Your plan's included usage, refreshed weekly")
                 } else {
                     DashboardEditItem(key: key, title: "Weekly limit", summary: "Rolling 7-day \(name) window")
                 }
             case DashboardSections.monthly:
-                if isCursor {
+                if isGrokBuild {
                     DashboardEditItem(key: key, title: "Included usage", summary: "Your plan's included usage for the billing month")
                 } else {
                     DashboardEditItem(key: key, title: "Monthly limit", summary: "Monthly \(name) window")
                 }
             case DashboardSections.valueEstimates:
                 DashboardEditItem(key: key, title: "Estimated value",
-                                  summary: isCursor ? "Cursor's figure for the usage your plan includes"
+                                  summary: isGrokBuild ? "Grok Build's figure for the usage your plan includes"
                                       : "What your plan's usage would cost at API prices")
             case DashboardSections.resetCredits:
                 DashboardEditItem(key: key, title: "Reset credits",

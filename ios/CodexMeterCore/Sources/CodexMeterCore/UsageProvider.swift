@@ -8,7 +8,7 @@ import Foundation
 public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable {
     case codex = "codex"
     case claudeCode = "claude_code"
-    case cursor = "cursor"
+    case grokBuild = "cursor"
     // Added through Settings → Providers → Add account; same ids as Android.
     case copilot = "copilot"
     case kimi = "kimi"
@@ -43,7 +43,7 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         switch self {
         case .codex: "Codex"
         case .claudeCode: "Claude Code"
-        case .cursor: "Cursor"
+        case .grokBuild: "Grok Build"
         case .copilot: "Copilot"
         case .kimi: "Kimi Code"
         case .factory: "Factory"
@@ -74,7 +74,7 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         switch self {
         case .codex: "ChatGPT"
         case .claudeCode: "Claude"
-        case .cursor: "Cursor"
+        case .grokBuild: "Grok Build"
         case .copilot: "GitHub"
         case .kimi: "Kimi"
         case .factory: "Factory"
@@ -104,7 +104,7 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         switch self {
         case .codex: "OpenAI"
         case .claudeCode: "Anthropic"
-        case .cursor: "Cursor"
+        case .grokBuild: "Grok Build"
         case .copilot: "GitHub"
         case .kimi: "Moonshot AI"
         case .factory: "Factory"
@@ -130,10 +130,10 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
     }
 
     /// Usage cards this provider usually reports, listed in Edit dashboard before any data.
-    /// Cursor has one included-usage meter; the others report 5-hour and weekly windows.
+    /// Grok Build has one included-usage meter; the others report 5-hour and weekly windows.
     public var usualDashboardSections: [String] {
         switch self {
-        case .cursor: [DashboardSections.weekly]
+        case .grokBuild: [DashboardSections.weekly]
         case .opencodeFree: []
         default: [DashboardSections.fiveHour, DashboardSections.weekly]
         }

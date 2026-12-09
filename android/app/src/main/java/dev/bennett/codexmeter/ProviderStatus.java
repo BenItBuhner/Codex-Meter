@@ -147,7 +147,7 @@ public final class ProviderStatus {
         return state == State.UNKNOWN ? "Couldn't read the official status page." : "";
     }
 
-    // ---- Statuspage-style summary.json (OpenAI, Claude, Cursor) -------------------------------
+    // ---- Statuspage-style summary.json (OpenAI, Claude, Grok Build) -------------------------------
 
     /**
      * Reads a Statuspage-compatible {@code /api/v2/summary.json}. Only components whose name

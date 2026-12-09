@@ -16,10 +16,10 @@ extension AppModel {
         }
         claude.onUserReset = { ProviderActivityStore.shared.markUserReset(.claudeCode) }
         claude.onSignedOut = { [weak self] in self?.forgetActivity(.claudeCode) }
-        cursor.onUsageSaved = { [weak self] provider, previous, current in
+        grokBuild.onUsageSaved = { [weak self] provider, previous, current in
             self?.providerUsageSaved(provider, previous: previous, current: current)
         }
-        cursor.onSignedOut = { [weak self] in self?.forgetActivity(.cursor) }
+        grokBuild.onSignedOut = { [weak self] in self?.forgetActivity(.grokBuild) }
         for added in addedProviders.values {
             added.onUsageSaved = { [weak self] provider, previous, current in
                 self?.providerUsageSaved(provider, previous: previous, current: current)

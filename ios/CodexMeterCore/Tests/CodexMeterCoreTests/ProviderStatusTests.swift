@@ -24,7 +24,7 @@ final class ProviderStatusTests: XCTestCase {
         XCTAssertEqual(codex.state, .operational)
         XCTAssertFalse(codex.shouldShowCard)
         XCTAssertEqual(try parse(.claudeCode, fixture("claude-summary.json")).state, .operational)
-        XCTAssertEqual(try parse(.cursor, fixture("cursor-compat-summary.json")).state, .operational)
+        XCTAssertEqual(try parse(.grokBuild, fixture("cursor-compat-summary.json")).state, .operational)
         let grok = try parse(.grok, fixture("xai-feed.xml"))
         XCTAssertEqual(grok.state, .noActiveIncidents, "RSS with only resolved items says no active incidents")
         XCTAssertEqual(grok.headline("Grok"), "Grok: no active incidents reported")
@@ -64,12 +64,12 @@ final class ProviderStatusTests: XCTestCase {
 
     func testMajorOutageOutranksAndNamesMore() throws {
         let body = """
-            {"page":{"name":"Cursor"},"components":[{"name":"IDE","status":"degraded_performance"},\
+            {"page":{"name":"Grok Build"},"components":[{"name":"IDE","status":"degraded_performance"},\
             {"name":"CLI","status":"major_outage"},{"name":"Dashboard","status":"major_outage"}],"incidents":[]}
             """
-        let status = try parse(.cursor, body)
+        let status = try parse(.grokBuild, body)
         XCTAssertEqual(status.state, .majorOutage)
-        XCTAssertEqual(status.headline("Cursor"), "CLI and 1 more: major outage", "the worst component is named first")
+        XCTAssertEqual(status.headline("Grok Build"), "CLI and 1 more: major outage", "the worst component is named first")
         XCTAssertEqual(status.link?.absoluteString, "https://status.cursor.com")
     }
 
@@ -111,7 +111,7 @@ final class ProviderStatusTests: XCTestCase {
         XCTAssertEqual(try parse(.claudeCode, body).state, .unknown, "a feed without Claude Code is unknown")
         let wrongPage = try fixture("cursor-compat-summary.json")
             .replacingOccurrences(of: #""name":"Cursor""#, with: #""name":"SpaceXAI""#)
-        XCTAssertEqual(try parse(.cursor, wrongPage).state, .unknown, "a status.x.ai page that isn't Cursor's")
+        XCTAssertEqual(try parse(.grokBuild, wrongPage).state, .unknown, "a status.x.ai page that isn't Grok Build's")
     }
 
     private func rss(_ items: String...) -> String {

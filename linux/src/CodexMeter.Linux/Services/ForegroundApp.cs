@@ -28,7 +28,7 @@ public sealed record FrontWindow(int ProcessId, string? Command, string? Executa
 /// _NET_ACTIVE_WINDOW over X11 (through xcb, which reports errors per request rather than through a
 /// process-wide handler) every two seconds, then that window's process name and window class. Only
 /// names are read. On Wayland this sees apps that run through XWayland, which includes Electron apps
-/// like Cursor and Claude by default; elsewhere it stays quiet.
+/// like Grok Build and Claude by default; elsewhere it stays quiet.
 /// </summary>
 public sealed class ForegroundApp : IDisposable
 {
@@ -113,7 +113,7 @@ public sealed class ForegroundApp : IDisposable
         string? instance = null, windowClass = null;
         if (Xcb.Property(connection, window, wmClass) is { Length: > 0 } classBytes)
         {
-            // Two NUL-terminated strings: the instance ("cursor") and the class ("Cursor").
+            // Two NUL-terminated strings: the instance ("cursor") and the class ("Grok Build").
             var parts = Encoding.UTF8.GetString(classBytes).Split('\0', StringSplitOptions.RemoveEmptyEntries);
             instance = parts.ElementAtOrDefault(0);
             windowClass = parts.ElementAtOrDefault(1);

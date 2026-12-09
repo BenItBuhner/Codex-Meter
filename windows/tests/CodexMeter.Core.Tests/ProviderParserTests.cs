@@ -37,11 +37,11 @@ public class ProviderParserTests
         foreach (var provider in all) Assert.False(provider.Inferred, provider.Id);
         Assert.Equal("Devin session", UsageProvider.Devin.SignInSummary);
         Assert.Equal("Windsurf token", UsageProvider.Windsurf.SignInSummary);
-        Assert.Equal("Included usage · Weekly", UsageProvider.Cursor.MeterTitle("Weekly"));
+        Assert.Equal("Included usage · Weekly", UsageProvider.GrokBuild.MeterTitle("Weekly"));
         Assert.Equal("Weekly", UsageProvider.Copilot.MeterTitle("Weekly"));
-        Assert.Equal("Included usage and extra spend", UsageProvider.Cursor.Meters);
+        Assert.Equal("Included usage and extra spend", UsageProvider.GrokBuild.Meters);
         Assert.False(UsageProvider.Copilot.IsBuiltIn);
-        Assert.True(UsageProvider.Cursor.IsBuiltIn);
+        Assert.True(UsageProvider.GrokBuild.IsBuiltIn);
         Assert.Equal("Add API key", UsageProvider.Zai.SignInLabel);
         Assert.Equal("Sign in with GitHub", UsageProvider.Copilot.SignInLabel);
     }
@@ -95,7 +95,7 @@ public class ProviderParserTests
     [Fact]
     public void PickerHidesConnectedAndSearches()
     {
-        var picker = UsageProvider.PickerProviders([UsageProvider.Codex, UsageProvider.Cursor], "");
+        var picker = UsageProvider.PickerProviders([UsageProvider.Codex, UsageProvider.GrokBuild], "");
         Assert.DoesNotContain(UsageProvider.Codex, picker);
         Assert.Equal(UsageProvider.ClaudeCode, picker[0]);
         // Antigravity is offered only when the build has its Google sign-in client.
@@ -114,7 +114,7 @@ public class ProviderParserTests
     {
         // Same six as Android's ProviderCatalog.TESTED and iOS's ProviderCatalog.tested.
         Assert.Equal(
-            new[] { UsageProvider.Codex, UsageProvider.ClaudeCode, UsageProvider.Cursor, UsageProvider.Grok, UsageProvider.Antigravity, UsageProvider.OpencodeFree }.ToHashSet(),
+            new[] { UsageProvider.Codex, UsageProvider.ClaudeCode, UsageProvider.GrokBuild, UsageProvider.Grok, UsageProvider.Antigravity, UsageProvider.OpencodeFree }.ToHashSet(),
             UsageProvider.All.Where(p => p.IsTested).ToHashSet());
         Assert.False(UsageProvider.Copilot.IsTested);
         Assert.Equal("Untested", UsageProvider.UntestedHeader);

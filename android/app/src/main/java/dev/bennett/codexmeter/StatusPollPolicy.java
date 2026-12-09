@@ -7,7 +7,7 @@ import java.util.concurrent.TimeUnit;
  * When to ask a status feed again. About every 5 minutes while the app is open, every 30 minutes
  * from background work (WorkManager and JobScheduler won't run more often than every 15 anyway),
  * with jitter so devices don't hit a feed together, exponential backoff after failures, and the
- * feed's Retry-After honoured when it sends one. Feeds are shared by several providers (Cursor and
+ * feed's Retry-After honoured when it sends one. Feeds are shared by several providers (Grok Build and
  * Grok both live on status.x.ai), so callers key this by feed URL, not provider.
  */
 public final class StatusPollPolicy {

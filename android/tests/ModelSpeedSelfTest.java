@@ -125,7 +125,7 @@ public final class ModelSpeedSelfTest {
         check(anthropic.get(0).id.equals("anthropic/claude-haiku-5.5"), "newest first: " + anthropic.get(0).id);
         check(ModelSpeed.modelsBy(fixture("models.json"), "openai", 3).size() == 3, "limit");
         check(ModelSpeed.authorFor(UsageProvider.CLAUDE_CODE).equals("anthropic"), "Claude Code → anthropic");
-        check(ModelSpeed.authorFor(UsageProvider.CURSOR) == null, "Cursor has no single maker; no card");
+        check(ModelSpeed.authorFor(UsageProvider.GROK_BUILD) == null, "Grok Build has no single maker; no card");
     }
 
     private static void safeIds() {

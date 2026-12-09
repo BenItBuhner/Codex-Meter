@@ -43,14 +43,6 @@
             android:key="priority_view_ui"
             android:summary="A tab before your providers with everything that needs attention: limits running out and their pace, every other limit, official status, warnings and new models"
             android:title="Priority tab" />
-        <EditTextPreference
-            android:dialogMessage="For the greeting"
-            android:key="priority_name_ui"
-            android:title="Your name" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="priority_written_summary_ui"
-            android:title="Written summary" />
     </PreferenceCategory>
 
 </PreferenceScreen>

@@ -25,7 +25,7 @@ public sealed class SettingsPage : PageBase
 {
     private static readonly LowUsageAutoUseMetric[] AlertFor = [LowUsageAutoUseMetric.Both, LowUsageAutoUseMetric.FiveHour, LowUsageAutoUseMetric.Weekly];
     private const string SlowdownNote = "On the Priority page only when a Codex, Claude Code or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed.";
-    private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for Codex, Anthropic for Claude Code, ...). Tools that offer many makers' models, like Cursor or Copilot, add none.";
+    private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for Codex, Anthropic for Claude Code, ...). Tools that offer many makers' models, like Grok Build or Copilot, add none.";
     private readonly UpdatesSection? updates;
     /// <summary>"While using AI apps": one card per app, then Add an app. Plain cards so UI tests reach them.</summary>
     private readonly StackPanel liveApps = new() { Spacing = 4, Margin = new Thickness(32, 0, 0, 0) };
@@ -62,7 +62,7 @@ public sealed class SettingsPage : PageBase
         Body.Children.Add(Card("Fast-usage warnings", "How readily a card warns that a window would run out before it resets.", "",
             Combo("PaceSensitivityBox", UsagePace.Choices.Select(UsagePace.Label).ToArray(), Math.Max(0, Array.IndexOf(UsagePace.Choices, s.PaceSensitivity)),
                 i => Update(x => x with { PaceSensitivity = UsagePace.Choices[i] }))));
-        Body.Children.Add(Card("Service status", "Official outages and maintenance for Codex, Claude Code, Cursor and Grok, from each status page.", "",
+        Body.Children.Add(Card("Service status", "Official outages and maintenance for Codex, Claude Code, Grok Build and Grok, from each status page.", "",
             Toggle("ServiceStatusSwitch", s.ShowServiceStatus, on => Update(x => x with { ShowServiceStatus = on }))));
         Body.Children.Add(Card("Model slowdown warnings", SlowdownNote, "",
             Toggle("SlowdownSwitch", s.ShowSlowdowns, on => Update(x => x with { ShowSlowdowns = on }))));
@@ -335,7 +335,7 @@ public sealed class SettingsPage : PageBase
         AutomationProperties.SetAutomationId(add, "LiveAppAddButton");
         add.Click += (_, _) => _ = EditLiveAppAsync(null);
         buttons.Children.Add(add);
-        var addCard = Card("Add an app", "Any app or process by name, like Grok Bot showing Cursor.", "", buttons);
+        var addCard = Card("Add an app", "Any app or process by name, like Grok Bot showing Grok Build.", "", buttons);
         AutomationProperties.SetAutomationId(addCard, "LiveAppsAddCard");
         liveApps.Children.Add(addCard);
         foreach (var child in liveApps.Children.OfType<Control>()) child.IsEnabled = settings.LiveFollowApps;
@@ -683,6 +683,14 @@ public sealed class SettingsPage : PageBase
             Description = "github.com/BenItBuhner/Codex-Meter",
             Content = new HyperlinkButton { Content = "Open on GitHub", NavigateUri = new Uri("https://github.com/BenItBuhner/Codex-Meter") },
         });
+        foreach (var credit in Credits.All)
+        {
+            var link = new HyperlinkButton { Content = "Open", NavigateUri = new Uri(credit.Url) };
+            AutomationProperties.SetName(link, "Open " + credit.Name);
+            var card = new SettingsCard { Header = credit.Name, Description = credit.Role, Content = link };
+            AutomationProperties.SetAutomationId(card, "Credit_" + credit.Id);
+            about.Items.Add(card);
+        }
         return about;
     }
 }

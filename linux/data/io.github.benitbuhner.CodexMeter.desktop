@@ -2,7 +2,7 @@
 Type=Application
 Name=Codex Meter
 GenericName=Usage Meter
-Comment=See your Codex, Claude Code and Cursor usage limits
+Comment=See your Codex, Claude Code and Grok Build usage limits
 Exec=codex-meter
 Icon=io.github.benitbuhner.CodexMeter
 Terminal=false

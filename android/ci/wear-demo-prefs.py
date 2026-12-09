@@ -26,7 +26,7 @@ copilot = {"plan_type": "", "allowed": True, "limit_reached": False,
 providers = {"providers": [
     {"id": "codex", "name": "Codex", "signed_in": True, "usage": codex},
     {"id": "claude_code", "name": "Claude Code", "signed_in": True, "usage": claude},
-    {"id": "cursor", "name": "Cursor", "signed_in": True, "usage": cursor},
+    {"id": "cursor", "name": "Grok Build", "signed_in": True, "usage": cursor},
     {"id": "copilot", "name": "Copilot", "signed_in": True, "usage": copilot},
     {"id": "kimi", "name": "Kimi Code", "signed_in": False}],
     "phone_selected": "codex", "updated_at_millis": now}

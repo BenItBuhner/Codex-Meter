@@ -110,6 +110,8 @@ public final class AboutActivity extends AppCompatActivity {
                 "https://tjg.gg"));
         credits.addView(personRow(GlassScreens.ABOUT_ROBERT, GlassScreens.ABOUT_ROBERT_ROLE,
                 R.drawable.robertg761_github_avatar, true, "https://github.com/Robertg761"));
+        credits.addView(personRow(GlassScreens.ABOUT_FILIP, GlassScreens.ABOUT_FILIP_ROLE,
+                R.drawable.filip_bukovina_github_avatar, true, GlassScreens.ABOUT_FILIP_URL));
         content.addView(credits);
 
         content.addView(sectionTitle("Dependencies"));

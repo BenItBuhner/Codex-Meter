@@ -113,7 +113,7 @@ public final class WatchProvidersSelfTest {
     private static void testResolveOrder() {
         List<WearProvidersState.Entry> entries = new ArrayList<>();
         entries.add(new WearProvidersState.Entry("codex", "Codex", false, null, ""));
-        entries.add(new WearProvidersState.Entry("cursor", "Cursor", true, null, ""));
+        entries.add(new WearProvidersState.Entry("cursor", "Grok Build", true, null, ""));
         entries.add(new WearProvidersState.Entry("copilot", "Copilot", true, null, ""));
         WearProvidersState state = new WearProvidersState(entries, "copilot", NOW);
         check("cursor".equals(state.resolve("cursor").id), "the watch's own pick wins");

@@ -452,7 +452,7 @@ private struct HistoryInsightsCard: View {
     }
 }
 
-/// The Estimated value card: Codex shows it in usage history, Claude Code and Cursor on their
+/// The Estimated value card: Codex shows it in usage history, Claude Code and Grok Build on their
 /// dashboards. Rows come from `PlanPricing.summaryRows`, so every platform shows the same lines.
 struct ValueEstimatesCard: View {
     let usage: UsageSnapshot?
@@ -624,10 +624,15 @@ private struct UsageBurnChart: View {
                     Rectangle()
                         .fill(.clear)
                         .contentShape(Rectangle())
+                        // A short hold starts the scrub, so a vertical drag that begins on the
+                        // chart still scrolls the page.
                         .gesture(
-                            DragGesture(minimumDistance: 0)
+                            LongPressGesture(minimumDuration: 0.15)
+                                .sequenced(before: DragGesture(minimumDistance: 0))
                                 .onChanged { value in
-                                    handleDrag(at: value.location, proxy: proxy, geometry: geometry)
+                                    if case let .second(true, drag?) = value {
+                                        handleDrag(at: drag.location, proxy: proxy, geometry: geometry)
+                                    }
                                 }
                                 .onEnded { _ in
                                     onScrubEnd?()
@@ -654,6 +659,14 @@ private struct UsageBurnChart: View {
             }
             .font(.caption2)
             .foregroundStyle(.secondary)
+
+            if !compact {
+                Text("Solid: this window · faint: earlier windows · dashed: even pace"
+                    + (projectionPoints.isEmpty ? "" : " and projection"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if pace.isAvailable, let exhaustionAt = pace.estimatedExhaustionAt {
                 Label {

@@ -7,7 +7,7 @@
   <description>
     <p>
       Codex Meter shows the usage limits of your coding agents at a glance: Codex 5-hour and weekly
-      windows and banked resets, Claude Code's 5-hour, weekly and per-model limits, and Cursor's
+      windows and banked resets, Claude Code's 5-hour, weekly and per-model limits, and Grok Build's
       included usage and extra spend.
     </p>
     <ul>

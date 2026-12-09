@@ -196,29 +196,29 @@ public class ServiceFlowTests
     }
 
     [Fact]
-    public async Task CursorPollsUntilApprovedAndRefreshesRejectedSession()
+    public async Task GrokBuildPollsUntilApprovedAndRefreshesRejectedSession()
     {
         var now = DateTimeOffset.FromUnixTimeSeconds(1_700_000_000);
         var access = Jwt.Make($$"""{"exp":{{now.AddDays(60).ToUnixTimeSeconds()}},"email":"c@example.com"}""");
         var polls = 0;
         var http = new FakeHttp()
-            .On("GET", CursorService.PollUrl, (request, _) =>
+            .On("GET", GrokBuildService.PollUrl, (request, _) =>
             {
                 Assert.Contains("verifier=", request.RequestUri!.Query);
                 return ++polls < 3 ? (404, "") : (200, $$"""{"accessToken":"{{access}}","refreshToken":"rt","authId":"auth0|u"}""");
             })
-            .Once("POST", CursorService.UsageUrl, 200, """{"code":"unauthenticated"}""")
-            .On("POST", CursorService.UsageUrl, (request, _) =>
+            .Once("POST", GrokBuildService.UsageUrl, 200, """{"code":"unauthenticated"}""")
+            .On("POST", GrokBuildService.UsageUrl, (request, _) =>
             {
                 Assert.Equal("1", request.Headers.GetValues("Connect-Protocol-Version").Single());
                 return (200, """{"billingCycleStart":"1791676800000","billingCycleEnd":"1792281600000","planUsage":{"totalPercentUsed":42}}""");
             })
-            .On("POST", CursorService.TokenUrl, 200, $$"""{"access_token":"{{access}}"}""")
-            .On("GET", CursorService.ProfileUrl, 200, """{"membershipType":"pro"}""");
-        var service = new CursorService(http.Context(now)) { PollInterval = TimeSpan.Zero };
+            .On("POST", GrokBuildService.TokenUrl, 200, $$"""{"access_token":"{{access}}"}""")
+            .On("GET", GrokBuildService.ProfileUrl, 200, """{"membershipType":"pro"}""");
+        var service = new GrokBuildService(http.Context(now)) { PollInterval = TimeSpan.Zero };
         Uri? opened = null;
         var tokens = await service.SignInAsync(url => { opened = url; return Task.CompletedTask; }, CancellationToken.None);
-        Assert.StartsWith(CursorService.LoginUrl + "?challenge=", opened!.AbsoluteUri);
+        Assert.StartsWith(GrokBuildService.LoginUrl + "?challenge=", opened!.AbsoluteUri);
         Assert.Equal(3, polls);
         Assert.Equal(("rt", "auth0|u", "c@example.com"), (tokens.RefreshToken, tokens.AccountId, tokens.Email));
         Assert.Equal(now.AddDays(60), tokens.ExpiresAt);
@@ -229,10 +229,10 @@ public class ServiceFlowTests
     }
 
     [Fact]
-    public async Task CursorRefusedSignInStops()
+    public async Task GrokBuildRefusedSignInStops()
     {
-        var http = new FakeHttp().On("GET", CursorService.PollUrl, 403, "");
-        var service = new CursorService(http.Context()) { PollInterval = TimeSpan.Zero };
+        var http = new FakeHttp().On("GET", GrokBuildService.PollUrl, 403, "");
+        var service = new GrokBuildService(http.Context()) { PollInterval = TimeSpan.Zero };
         var error = await Assert.ThrowsAsync<ProviderException>(() => service.SignInAsync(_ => Task.CompletedTask, CancellationToken.None));
         Assert.Contains("refused", error.Message);
     }

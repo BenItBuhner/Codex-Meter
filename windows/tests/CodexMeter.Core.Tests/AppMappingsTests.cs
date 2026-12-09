@@ -7,8 +7,8 @@ namespace CodexMeter.Core.Tests;
 /// <summary>"While using AI apps" with the user's own app list, end to end through saved settings.</summary>
 public class AppMappingsTests
 {
-    private static readonly UsageProvider Claude = UsageProvider.ClaudeCode, Cursor = UsageProvider.Cursor, Grok = UsageProvider.Grok;
-    private static readonly IReadOnlyList<UsageProvider> Candidates = [Claude, Cursor, Grok, UsageProvider.Codex];
+    private static readonly UsageProvider Claude = UsageProvider.ClaudeCode, GrokBuild = UsageProvider.GrokBuild, Grok = UsageProvider.Grok;
+    private static readonly IReadOnlyList<UsageProvider> Candidates = [Claude, GrokBuild, Grok, UsageProvider.Codex];
 
     /// <summary>What the tray shows while <paramref name="process"/> is in front, with the settings saved at <paramref name="path"/>.</summary>
     private static UsageProvider? TrayShows(string path, string process, string? product = null, string? company = null)
@@ -30,12 +30,12 @@ public class AppMappingsTests
             Assert.Equal(UsageProvider.Codex, TrayShows(path, "Zed"));
             Assert.Equal(Grok, TrayShows(path, "Grok Bot", "Grok Bot", "SpaceXAI"));
 
-            // A brand-new app, and the built-in Grok Bot pointed at Cursor.
+            // A brand-new app, and the built-in Grok Bot pointed at Grok Build.
             Change(path, s => AppMappings.Set(s, "Zed", Claude));
-            Change(path, s => AppMappings.Set(s, "Grok Bot", Cursor));
+            Change(path, s => AppMappings.Set(s, "Grok Bot", GrokBuild));
             Assert.Equal(Claude, TrayShows(path, "zed.exe"));
-            Assert.Equal(Cursor, TrayShows(path, "Grok Bot", "Grok Bot", "SpaceXAI"));
-            Assert.Equal(Cursor, TrayShows(path, "GrokBot.exe"));
+            Assert.Equal(GrokBuild, TrayShows(path, "Grok Bot", "Grok Bot", "SpaceXAI"));
+            Assert.Equal(GrokBuild, TrayShows(path, "GrokBot.exe"));
             // Plain "Grok" keeps its own built-in mapping.
             Assert.Equal(Grok, TrayShows(path, "Grok"));
 
@@ -51,7 +51,7 @@ public class AppMappingsTests
 
             var rows = AppMappings.Resolve(new SettingsStore(path).Current);
             var grokBot = Assert.Single(rows, r => r.App == "Grok Bot");
-            Assert.Equal((Cursor, false, true, true), (grokBot.Provider, grokBot.On, grokBot.BuiltIn, grokBot.Edited));
+            Assert.Equal((GrokBuild, false, true, true), (grokBot.Provider, grokBot.On, grokBot.BuiltIn, grokBot.Edited));
             var zed = Assert.Single(rows, r => r.App == "Zed");
             Assert.Equal((Claude, true, false), (zed.Provider, zed.On, zed.BuiltIn));
             Assert.Equal("Zed", rows[^1].App);
@@ -76,9 +76,9 @@ public class AppMappingsTests
             Assert.Equal(UsageProvider.Codex, TrayShows(path, "SomeHost", null, "Anthropic, PBC"));
             Assert.DoesNotContain(AppMappings.Resolve(new SettingsStore(path).Current), r => r.App == "Claude");
 
-            // Renaming a row: "Cursor" becomes "Cursor Nightly", still on Cursor.
-            Change(path, s => AppMappings.Set(s, "Cursor Nightly", Cursor, replacing: "Cursor"));
-            Assert.Equal(Cursor, TrayShows(path, "Cursor Nightly"));
+            // Renaming a row: "Cursor" becomes "Cursor Nightly", still on Grok Build.
+            Change(path, s => AppMappings.Set(s, "Cursor Nightly", GrokBuild, replacing: "Cursor"));
+            Assert.Equal(GrokBuild, TrayShows(path, "Cursor Nightly"));
             Assert.Equal(UsageProvider.Codex, TrayShows(path, "Cursor"));
 
             // Restore defaults brings every built-in app back and drops the rest.
@@ -87,7 +87,7 @@ public class AppMappingsTests
             Assert.False(AppMappings.IsCustomized(settings));
             Assert.Equal(AppMappings.Defaults.Select(d => d.App), AppMappings.Resolve(settings).Select(r => r.App));
             Assert.Equal(Claude, TrayShows(path, "Claude"));
-            Assert.Equal(Cursor, TrayShows(path, "Cursor"));
+            Assert.Equal(GrokBuild, TrayShows(path, "Grok Build"));
         }
         finally
         {
@@ -98,7 +98,7 @@ public class AppMappingsTests
     [Fact]
     public void PointingABuiltInAppBackAtItsServiceClearsTheEdit()
     {
-        var settings = AppMappings.Set(new AppSettings(), "Grok Bot", Cursor);
+        var settings = AppMappings.Set(new AppSettings(), "Grok Bot", GrokBuild);
         settings = AppMappings.Set(settings, "grok bot", Grok);
         Assert.False(AppMappings.IsCustomized(settings));
         Assert.Equal(Grok, AppMatcher.For(settings).ProviderForApp("Grok Bot"));
@@ -107,12 +107,12 @@ public class AppMappingsTests
     [Fact]
     public void LongestLeadingWordsWinAndUnknownServicesAreSkipped()
     {
-        var settings = AppMappings.Set(new AppSettings(), "Grok Bot", Cursor) with
+        var settings = AppMappings.Set(new AppSettings(), "Grok Bot", GrokBuild) with
         {
             LiveAppsAdded = [new("Grok Bot", "cursor"), new("Old Tool", "no_such_service")],
         };
         var matcher = AppMatcher.For(settings);
-        Assert.Equal(Cursor, matcher.ProviderForApp("Grok Bot Helper"));
+        Assert.Equal(GrokBuild, matcher.ProviderForApp("Grok Bot Helper"));
         Assert.Equal(Grok, matcher.ProviderForApp("Grok Desktop"));
         Assert.Null(matcher.ProviderForApp("Old Tool"));
         Assert.DoesNotContain(AppMappings.Resolve(settings), r => r.App == "Old Tool");
@@ -123,7 +123,7 @@ public class AppMappingsTests
     public void SettingsListsOnlySignedInServicesAndTheUsersOwnApps()
     {
         var settings = AppMappings.Set(new AppSettings(), "Zed", UsageProvider.Kimi);
-        settings = AppMappings.Set(settings, "Grok Bot", Cursor);
+        settings = AppMappings.Set(settings, "Grok Bot", GrokBuild);
         var rules = AppMappings.Resolve(settings);
 
         var shown = AppMappings.Shown(rules, [Claude]).Select(r => r.App).ToList();
@@ -137,7 +137,7 @@ public class AppMappingsTests
     [Fact]
     public void BlankNamesAreIgnored()
     {
-        var settings = AppMappings.Set(new AppSettings(), "  ", Cursor);
+        var settings = AppMappings.Set(new AppSettings(), "  ", GrokBuild);
         Assert.False(AppMappings.IsCustomized(settings));
         Assert.Null(AppMatcher.For(settings).ProviderForApp(""));
     }

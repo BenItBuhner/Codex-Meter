@@ -19,7 +19,7 @@ public class PathDataTests
     }
 
     [Fact]
-    public void CodexClaudeAndCursorHaveMarks()
+    public void CodexClaudeAndGrokBuildHaveMarks()
     {
         Assert.True(ProviderIcons.Has("codex"));
         Assert.True(ProviderIcons.Has("claude_code"));

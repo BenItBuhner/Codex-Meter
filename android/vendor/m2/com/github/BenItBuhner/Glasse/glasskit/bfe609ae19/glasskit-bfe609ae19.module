@@ -1,0 +1,82 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.github.BenItBuhner.Glasse",
+    "module": "glasskit",
+    "version": "bfe609ae19",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "glasskit-bfe609ae19.jar",
+          "url": "glasskit-bfe609ae19.jar",
+          "size": 1029722,
+          "sha512": "98ba317a619c488617143a9cc4bb260836a5dcd417626cc18f75a57033a79e556e7a4ba1c0456b74bc306b1e340b2a84a4cefe27a3f30b2a39cad7a31d83cb3e",
+          "sha256": "9f07dd6206b020e963e2b89b13a06ba47472b744176a6523657c7263b1a85db1",
+          "sha1": "e20259a17a45c3d2b969a9fd3aead81a2c17e687",
+          "md5": "d92e6b2c7c9837b9fd3274cbd05ef988"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "glasskit-bfe609ae19.jar",
+          "url": "glasskit-bfe609ae19.jar",
+          "size": 1029722,
+          "sha512": "98ba317a619c488617143a9cc4bb260836a5dcd417626cc18f75a57033a79e556e7a4ba1c0456b74bc306b1e340b2a84a4cefe27a3f30b2a39cad7a31d83cb3e",
+          "sha256": "9f07dd6206b020e963e2b89b13a06ba47472b744176a6523657c7263b1a85db1",
+          "sha1": "e20259a17a45c3d2b969a9fd3aead81a2c17e687",
+          "md5": "d92e6b2c7c9837b9fd3274cbd05ef988"
+        }
+      ]
+    }
+  ]
+}

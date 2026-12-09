@@ -62,7 +62,7 @@ public final class UsagePace {
         long estimatedExhaustionAtMillis = safeAdd(observedAtMillis,
                 estimatedRemainingAtObservation);
         long actualRemainingAtObservation = resetAtMillis - observedAtMillis;
-        boolean accelerated = warningsEnabled(normalized)
+        boolean accelerated = warningsEnabled(normalized) && window.usedPercent < 100
                 && safeMultiply(estimatedRemainingAtObservation, 100L)
                 <= safeMultiply(actualRemainingAtObservation, policy.maximumCoveragePercent);
         long estimatedRemainingNow = Math.max(0L, estimatedExhaustionAtMillis - nowMillis);
@@ -98,7 +98,7 @@ public final class UsagePace {
         long estimatedTotal = safeAdd(baseline.observedDurationMillis, remainingAtObservation);
         Policy policy = policy(normalizeSensitivity(sensitivity),
                 safeMultiply(window.windowSeconds, 1000L));
-        boolean accelerated = warningsEnabled(sensitivity)
+        boolean accelerated = warningsEnabled(sensitivity) && window.usedPercent < 100
                 && safeMultiply(remainingAtObservation, 100L)
                 <= safeMultiply(baseline.resetAtMillis - observedAtMillis,
                         policy.maximumCoveragePercent);

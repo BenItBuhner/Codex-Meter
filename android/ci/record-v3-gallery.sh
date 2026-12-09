@@ -3,7 +3,7 @@
 # dashboard's real usage chart, Priority's one dismiss model (New models as swipeable rows), no
 # subheader under any page title, and the Material 3 Expressive ports of the pages that used to
 # open in One UI (history, reset credits, updates, About, Dashboard tabs, widget settings).
-# Seeds the alpha tester's account (Claude Code Pro + Cursor) through the debug-only
+# Seeds the alpha tester's account (Claude Code Pro + Grok Build) through the debug-only
 # UsagePaceDemoActivity, saves screenshots and short screen recordings, and fails on any crash.
 set -euo pipefail
 

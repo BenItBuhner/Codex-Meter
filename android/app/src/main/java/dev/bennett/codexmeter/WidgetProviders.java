@@ -139,7 +139,7 @@ public final class WidgetProviders {
             if (has) reported.add(key);
         }
         if (reported.isEmpty()) {
-            // Cursor has no five-hour window: fall back to the long window before a placeholder.
+            // Grok Build has no five-hour window: fall back to the long window before a placeholder.
             if (hasLongWindow) {
                 reported.add(WidgetMeters.WEEKLY);
             } else if (hasFiveHour) {
@@ -217,7 +217,7 @@ public final class WidgetProviders {
         switch (provider) {
             case CLAUDE_CODE:
                 return "CLAUDE";
-            case CURSOR:
+            case GROK_BUILD:
                 return "CURSOR";
             case CODEX:
                 return "CODEX";

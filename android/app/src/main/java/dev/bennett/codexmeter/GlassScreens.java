@@ -272,6 +272,9 @@ final class GlassScreens {
     /** About › Credits: who helped build the app beyond its creator and designer. */
     static final String ABOUT_ROBERT = "Robertg761";
     static final String ABOUT_ROBERT_ROLE = "Live usage notifications and the Now Bar";
+    static final String ABOUT_FILIP = "Filip Bukovina";
+    static final String ABOUT_FILIP_ROLE = "iPhone and iPad app";
+    static final String ABOUT_FILIP_URL = "https://github.com/FBukovina";
     /** About › Dependencies: the libraries the app is built on. */
     static final String URL_GLASSE = "https://github.com/BenItBuhner/Glasse";
     static final String URL_ONE_UI = "https://github.com/tribalfs/oneui-design";
@@ -383,15 +386,6 @@ final class GlassScreens {
         d.setBounds(0, 0, sizePx, sizePx);
         d.draw(canvas);
         return png(bitmap);
-    }
-
-    static String plainNotes(String markdown) {
-        String html = ReleaseNotesMarkdown.toHtml(markdown);
-        if (html.isEmpty()) {
-            return "";
-        }
-        CharSequence text = Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT);
-        return text.toString().trim();
     }
 
     void openUrl(String url, String failure) {
@@ -663,6 +657,7 @@ final class GlassScreens {
         private byte[] benit;
         private byte[] josh;
         private byte[] robert;
+        private byte[] filip;
 
         About(GlassScreens screens) {
             super(screens);
@@ -677,6 +672,7 @@ final class GlassScreens {
                 benit = png(c, R.drawable.benit_github_avatar, px);
                 josh = png(c, R.drawable.codex_profile_avatar, px);
                 robert = png(c, R.drawable.robertg761_github_avatar, px);
+                filip = png(c, R.drawable.filip_bukovina_github_avatar, px);
             }
             GlassModel.Page page = new GlassModel.Page(PREFIX + "about", "About");
             page.actions.add(new GlassModel.Action("GitHub", "github", false,
@@ -706,6 +702,7 @@ final class GlassScreens {
                     "https://tjg.gg"));
             credits.rows.add(person("robertg761", ABOUT_ROBERT, ABOUT_ROBERT_ROLE, robert,
                     "https://github.com/Robertg761"));
+            credits.rows.add(person("filip", ABOUT_FILIP, ABOUT_FILIP_ROLE, filip, ABOUT_FILIP_URL));
             page.sections.add(credits);
 
             // The libraries the app is built on; the services it reads usage from are its providers.
@@ -873,7 +870,7 @@ final class GlassScreens {
             }
             List<String> ordered = DashboardSections.resolveOrder(
                     ProviderPreferences.getDashboardOrder(c, provider), sections);
-            boolean cursor = provider == UsageProvider.CURSOR;
+            boolean cursor = provider == UsageProvider.GROK_BUILD;
             for (String key : ordered) {
                 if (DashboardSections.FIVE_HOUR.equals(key)) {
                     add(items, key, "5-hour limit", "Rolling 5-hour " + provider.displayName + " window");
@@ -1008,12 +1005,6 @@ final class GlassScreens {
             if (irreversible) {
                 detail.append(ReleaseUpdatePolicy.irreversibleSummary())
                         .append(". Update manually from the GitHub release page.");
-            }
-            if (!release.notes.isEmpty()) {
-                if (detail.length() > 0) {
-                    detail.append("\n\n");
-                }
-                detail.append("What’s new\n").append(plainNotes(release.notes));
             }
             card.detail = detail.length() == 0 ? null : detail.toString();
             if (irreversible) {

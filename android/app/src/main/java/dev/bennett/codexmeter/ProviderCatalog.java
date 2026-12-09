@@ -14,7 +14,7 @@ import java.util.Locale;
 public final class ProviderCatalog {
     /** How a provider's account gets connected on a phone. */
     public enum SignIn {
-        /** Codex, Claude Code and Cursor: their own browser flows in {@link OAuthService}. */
+        /** Codex, Claude Code and Grok Build: their own browser flows in {@link OAuthService}. */
         BROWSER,
         /** Browser sign-in that returns to a local port, run by {@link OAuthService}. */
         LOOPBACK,
@@ -75,8 +75,8 @@ public final class ProviderCatalog {
                     "5-hour and weekly limits, reset credits", "ChatGPT sign-in", "", false, false),
             new Entry(UsageProvider.CLAUDE_CODE, SignIn.BROWSER,
                     "5-hour and weekly limits", "Claude sign-in", "", false, false),
-            new Entry(UsageProvider.CURSOR, SignIn.BROWSER,
-                    "Included usage and extra spend", "Cursor sign-in", "", false, false),
+            new Entry(UsageProvider.GROK_BUILD, SignIn.BROWSER,
+                    "Included usage and extra spend", "Grok Build sign-in (formerly Cursor)", "", false, false),
             new Entry(UsageProvider.COPILOT, SignIn.DEVICE_CODE,
                     "Monthly premium requests and chat", "GitHub sign-in", "", false, false),
             new Entry(UsageProvider.KIMI, SignIn.DEVICE_CODE,
@@ -144,7 +144,7 @@ public final class ProviderCatalog {
      * Linux read {@code UsageProvider.Tested}, and each platform's tests pin the same set.
      */
     private static final EnumSet<UsageProvider> TESTED = EnumSet.of(
-            UsageProvider.CODEX, UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR,
+            UsageProvider.CODEX, UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD,
             UsageProvider.GROK, UsageProvider.ANTIGRAVITY, UsageProvider.OPENCODE_FREE);
 
     /** The header over the providers nobody has checked against a real account yet. */
@@ -189,12 +189,12 @@ public final class ProviderCatalog {
     }
 
     /**
-     * A dashboard meter's title. Cursor meters its included usage, so its windows read
+     * A dashboard meter's title. Grok Build meters its included usage, so its windows read
      * "Included usage · Weekly"; every other provider just names the cadence. The Apple and
      * desktop apps use the same words.
      */
     public static String meterTitle(UsageProvider provider, String cadence) {
-        return provider == UsageProvider.CURSOR ? "Included usage · " + cadence : cadence;
+        return provider == UsageProvider.GROK_BUILD ? "Included usage · " + cadence : cadence;
     }
 
     /** Every provider in recommended order. */

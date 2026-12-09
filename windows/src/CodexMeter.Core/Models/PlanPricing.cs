@@ -14,7 +14,7 @@ public sealed record PlanEstimate(string Model, double MonthlyValueUsd, string S
 /// Every figure is "monthly API value at full use": what a whole month of the plan's allowance
 /// would cost at API list prices if it all went to one model. Where sources disagree, the newest
 /// dated figure wins. A plan with no published or estimated figure keeps its card but shows the
-/// value as unknown (<see cref="Unknown"/>) instead of a guess. Cursor reports its own figure
+/// value as unknown (<see cref="Unknown"/>) instead of a guess. Grok Build reports its own figure
 /// (<c>planUsage.limit</c>). Weekly figures divide the month into four windows and the 5-hour
 /// figure is one sixth of a week. Every number is an estimate, not a billing statement.
 /// </remarks>
@@ -30,7 +30,7 @@ public sealed record PlanPricing(string PlanKey, string PlanLabel, double Monthl
     public const string BenchLeaderUrl = "https://www.benchleader.com/coding-plans";
     public const string Holter = "Adam Holter";
     public const string HolterUrl = "https://x.com/AdamHoltererer/status/2115827734223974762";
-    public const string CursorBasis = "Cursor's own figure for the usage your plan includes at API prices; not a billing statement.";
+    public const string GrokBuildBasis = "Grok Build's own figure for the usage your plan includes at API prices; not a billing statement.";
 
     private static PlanEstimate Bench(string model, double value, string date) => new(model, value, BenchLeader, BenchLeaderUrl, date);
 
@@ -62,7 +62,7 @@ public sealed record PlanPricing(string PlanKey, string PlanLabel, double Monthl
         {
             "codex" => ForCodexPlan(snapshot.PlanType),
             "claude_code" => ForClaudePlan(snapshot.PlanType),
-            "cursor" => ForCursor(snapshot),
+            "cursor" => ForGrokBuild(snapshot),
             _ => null,
         };
     }
@@ -112,18 +112,18 @@ public sealed record PlanPricing(string PlanKey, string PlanLabel, double Monthl
             _ => null,
         };
 
-    /// <summary>Cursor pricing from the included usage Cursor reports (weekly pools count four weeks a month).</summary>
-    public static PlanPricing? ForCursor(UsageSnapshot? snapshot)
+    /// <summary>Grok Build pricing from the included usage Grok Build reports (weekly pools count four weeks a month).</summary>
+    public static PlanPricing? ForGrokBuild(UsageSnapshot? snapshot)
     {
         if (snapshot?.IncludedValueUsd is not > 0 || snapshot.IncludedValueUsd is not { } included) return null;
         var weekly = snapshot.Weekly is not null && snapshot.Monthly is null;
         var label = snapshot.PlanType.Trim();
-        return new PlanPricing("cursor_" + label.ToLowerInvariant().Replace(' ', '_'), label.Length == 0 ? "Cursor" : "Cursor " + label,
-            CursorMonthlyPrice(label), weekly ? included * 4 : included, CursorBasis, true, []);
+        return new PlanPricing("cursor_" + label.ToLowerInvariant().Replace(' ', '_'), label.Length == 0 ? "Grok Build" : "Grok Build " + label,
+            GrokBuildMonthlyPrice(label), weekly ? included * 4 : included, GrokBuildBasis, true, []);
     }
 
-    /// <summary>List prices of Cursor's individual plans; 0 when unknown (the multiple is then hidden).</summary>
-    public static double CursorMonthlyPrice(string? planLabel) => planLabel?.Trim().ToLowerInvariant() switch
+    /// <summary>List prices of Grok Build's individual plans; 0 when unknown (the multiple is then hidden).</summary>
+    public static double GrokBuildMonthlyPrice(string? planLabel) => planLabel?.Trim().ToLowerInvariant() switch
     {
         "plus" => 8,
         "pro" => 20,

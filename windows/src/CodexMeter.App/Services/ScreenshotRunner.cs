@@ -76,10 +76,10 @@ public sealed class ScreenshotRunner(MainWindow window, AppState state, string d
             if (state.EnabledProviders.Any(p => p.Id == "claude_code"))
                 failures += await CaptureScrolledAsync("claude_code", "ValueEstimateCard", File("claude-value"));
 
-            // Settings → While using AI apps, with Grok Bot pointed at Cursor as a user would, scrolled so
+            // Settings → While using AI apps, with Grok Bot pointed at Grok Build as a user would, scrolled so
             // that row and Add an app are in view.
-            state.Settings.Update(s => AppMappings.Set(s, "Grok Bot", UsageProvider.Cursor));
-            // Only apps for signed-in services are listed, so scroll to Grok Bot (now Cursor) itself.
+            state.Settings.Update(s => AppMappings.Set(s, "Grok Bot", UsageProvider.GrokBuild));
+            // Only apps for signed-in services are listed, so scroll to Grok Bot (now Grok Build) itself.
             failures += await CaptureScrolledAsync("settings", "LiveApp_grokbot", File("ai-apps"));
             // Edit dashboard below needs a dashboard in front again.
             window.Navigate(firstProvider);

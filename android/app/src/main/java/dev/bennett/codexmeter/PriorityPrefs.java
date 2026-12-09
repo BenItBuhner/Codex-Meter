@@ -67,28 +67,4 @@ final class PriorityPrefs {
     static void setTabSelected(Context context, boolean selected) {
         prefs(context).edit().putBoolean("tab_selected", selected).apply();
     }
-
-    /** Greeting (added here, never sent) plus the written or the local summary. */
-    static String summaryLine(Context context, List<PriorityView.Item> items, PriorityView.Prose prose) {
-        String name = PrioritySummary.name(context);
-        if (prose == null) {
-            return PriorityView.localSummary(items, name);
-        }
-        return PriorityView.greeting(name) + prose.summary;
-    }
-
-    static String tipLine(List<PriorityView.Item> items, PriorityView.Prose prose) {
-        if (prose != null && !prose.tip.isEmpty()) {
-            return prose.tip + " (Summary written by an OpenCode free model from the items above.)";
-        }
-        if (prose != null) {
-            return "Summary written by an OpenCode free model from the items above.";
-        }
-        for (PriorityView.Item item : items) {
-            if (item.kind == PriorityView.Kind.TIP) {
-                return item.title;
-            }
-        }
-        return "";
-    }
 }

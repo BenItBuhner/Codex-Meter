@@ -26,7 +26,7 @@ actor ProviderUsageService {
         "provider-\(provider.rawValue)-cache-v1.json"
     }
 
-    /// Nil for Codex, Claude Code, Cursor and providers the iPhone app can't connect.
+    /// Nil for Codex, Claude Code, Grok Build and providers the iPhone app can't connect.
     init?(
         provider: UsageProvider,
         tokenStore: (any TokenStoring)? = nil,

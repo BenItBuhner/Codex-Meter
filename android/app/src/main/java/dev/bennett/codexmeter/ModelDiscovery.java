@@ -117,9 +117,9 @@ public final class ModelDiscovery {
      * The explicit mapping from a connected provider to the catalog models it makes relevant: a
      * model maker's own subscription covers that maker's models (OpenRouter author slugs), and a
      * catalog people subscribe to (OpenRouter, OpenCode Go, Kilo, Chutes, Synthetic) covers its
-     * own listings. Coding tools that resell other makers' models (Cursor, Copilot, Windsurf,
-     * Kiro and the rest) cover nothing: being able to pick Gemini in Cursor doesn't make Google a
-     * provider people use, and a Claude Code and Cursor user was told about Gemini launches.
+     * own listings. Coding tools that resell other makers' models (Grok Build, Copilot, Windsurf,
+     * Kiro and the rest) cover nothing: being able to pick Gemini in Grok Build doesn't make Google a
+     * provider people use, and a Claude Code and Grok Build user was told about Gemini launches.
      * Antigravity is Google's own, so it covers Google. Nothing is matched by name, and a
      * provider missing here unlocks nothing.
      */
@@ -364,12 +364,12 @@ public final class ModelDiscovery {
 
     /**
      * The footnote with the providers the card is shown for: "Shown for Claude Code, the
-     * provider you use. Coding tools like Cursor or Copilot add no makers. ...".
+     * provider you use. Coding tools like Grok Build or Copilot add no makers. ...".
      */
     public static String cardNote(List<Entry> items) {
         String shownFor = shownFor(items);
         return shownFor.isEmpty() ? CARD_NOTE : "Shown for " + shownFor + ". Tools that offer "
-                + "many makers' models, like Cursor or Copilot, add none. " + CARD_NOTE;
+                + "many makers' models, like Grok Build or Copilot, add none. " + CARD_NOTE;
     }
 
     /** "Claude Code" or "Codex and Claude Code": the connected providers that matched. */

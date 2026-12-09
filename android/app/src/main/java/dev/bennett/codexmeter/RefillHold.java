@@ -70,8 +70,8 @@ final class RefillHold {
                     clear(app, provider);
                 } else if (provider == UsageProvider.CLAUDE_CODE) {
                     ClaudeUsageApi.refreshAndCache(app);
-                } else if (provider == UsageProvider.CURSOR) {
-                    CursorUsageApi.refreshAndCache(app);
+                } else if (provider == UsageProvider.GROK_BUILD) {
+                    GrokBuildUsageApi.refreshAndCache(app);
                 } else if (ProviderUsageApi.handles(provider)) {
                     ProviderUsageApi.refreshAndCache(app, provider);
                 }

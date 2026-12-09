@@ -63,7 +63,7 @@ public final class ProviderParsersSelfTest {
         }
         check(seen.size() == UsageProvider.values().length, "catalog covers every provider");
         check(ProviderCatalog.recommendedOrder().subList(0, 7).equals(Arrays.asList(
-                UsageProvider.CODEX, UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR,
+                UsageProvider.CODEX, UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD,
                 UsageProvider.COPILOT, UsageProvider.KIMI, UsageProvider.FACTORY,
                 UsageProvider.GROK)), "picker leads with the most-used providers");
         for (UsageProvider provider : UsageProvider.values()) {
@@ -74,18 +74,18 @@ public final class ProviderParsersSelfTest {
                         && "Windsurf token".equals(
                                 ProviderCatalog.get(UsageProvider.WINDSURF).signInSummary),
                 "Devin signs in with its own session, not a Windsurf token");
-        check("Included usage · Weekly".equals(ProviderCatalog.meterTitle(UsageProvider.CURSOR,
+        check("Included usage · Weekly".equals(ProviderCatalog.meterTitle(UsageProvider.GROK_BUILD,
                         "Weekly")) && "Weekly".equals(ProviderCatalog.meterTitle(
                                 UsageProvider.CODEX, "Weekly"))
                         && "Included usage and extra spend".equals(
-                                ProviderCatalog.get(UsageProvider.CURSOR).meters),
-                "Cursor meter copy");
+                                ProviderCatalog.get(UsageProvider.GROK_BUILD).meters),
+                "Grok Build meter copy");
         check(!ProviderCatalog.get(UsageProvider.COPILOT).inferred
                         && !ProviderCatalog.get(UsageProvider.CODEX).usesSignInScreen()
                         && ProviderCatalog.get(UsageProvider.COPILOT).usesSignInScreen(),
                 "Copilot is confirmed and uses the sign-in screen; Codex keeps its own flow");
         List<UsageProvider> picker = ProviderCatalog.pickerProviders(
-                Arrays.asList(UsageProvider.CODEX, UsageProvider.CURSOR), "");
+                Arrays.asList(UsageProvider.CODEX, UsageProvider.GROK_BUILD), "");
         check(!picker.contains(UsageProvider.CODEX) && picker.get(0) == UsageProvider.CLAUDE_CODE
                         && picker.size() == UsageProvider.values().length - 2,
                 "Add account hides connected providers");
@@ -101,13 +101,13 @@ public final class ProviderParsersSelfTest {
             if (ProviderCatalog.isTested(provider)) testedSet.add(provider);
         }
         check(new HashSet<>(testedSet).equals(new HashSet<>(Arrays.asList(
-                        UsageProvider.CODEX, UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR,
+                        UsageProvider.CODEX, UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD,
                         UsageProvider.GROK, UsageProvider.ANTIGRAVITY,
                         UsageProvider.OPENCODE_FREE))),
                 "tested providers match iOS ProviderCatalog.tested and Windows UsageProvider.Tested");
         List<UsageProvider> all = ProviderCatalog.pickerProviders(null, "");
         check(ProviderCatalog.tested(all).equals(Arrays.asList(UsageProvider.CODEX,
-                        UsageProvider.CLAUDE_CODE, UsageProvider.CURSOR, UsageProvider.GROK,
+                        UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD, UsageProvider.GROK,
                         UsageProvider.ANTIGRAVITY, UsageProvider.OPENCODE_FREE)),
                 "Add account lists tested providers first, in recommended order");
         check(ProviderCatalog.untested(all).size() == all.size() - 6
@@ -115,7 +115,7 @@ public final class ProviderParsersSelfTest {
                 "every other provider goes under Untested");
         check(ProviderCatalog.untested(ProviderCatalog.pickerProviders(null, "github")).equals(
                         Collections.singletonList(UsageProvider.COPILOT))
-                        && ProviderCatalog.tested(ProviderCatalog.pickerProviders(null, "grok"))
+                        && ProviderCatalog.tested(ProviderCatalog.pickerProviders(null, "supergrok"))
                                 .equals(Collections.singletonList(UsageProvider.GROK)),
                 "search reaches both groups");
     }
@@ -763,13 +763,13 @@ public final class ProviderParsersSelfTest {
                 + weeklyReset + "\"}}", "Pro", now);
         java.util.Map<UsageProvider, UsageSnapshot> saved = new java.util.EnumMap<>(UsageProvider.class);
         saved.put(UsageProvider.CLAUDE_CODE, idle);
-        saved.put(UsageProvider.CURSOR, null);
+        saved.put(UsageProvider.GROK_BUILD, null);
         java.util.function.Predicate<UsageProvider> canMonitor = provider ->
                 saved.containsKey(provider) && MonitorProviderPicker.hasWindows(saved.get(provider));
-        java.util.List<UsageProvider> order = java.util.Arrays.asList(UsageProvider.CURSOR,
+        java.util.List<UsageProvider> order = java.util.Arrays.asList(UsageProvider.GROK_BUILD,
                 UsageProvider.CLAUDE_CODE);
         check(!canMonitor.test(UsageProvider.CODEX), "Codex is not signed in");
-        check(MonitorProviderPicker.pick(UsageProvider.CURSOR, order, canMonitor)
+        check(MonitorProviderPicker.pick(UsageProvider.GROK_BUILD, order, canMonitor)
                 == UsageProvider.CLAUDE_CODE, "Claude-only account monitors Claude Code");
         check(MonitorProviderPicker.pick(UsageProvider.CLAUDE_CODE, order, canMonitor)
                 == UsageProvider.CLAUDE_CODE, "the selected Claude Code tab is monitored");
@@ -779,7 +779,7 @@ public final class ProviderParsersSelfTest {
         saved.put(UsageProvider.CODEX, idle);
         check(MonitorProviderPicker.pick(UsageProvider.CLAUDE_CODE, order, canMonitor)
                 == UsageProvider.CLAUDE_CODE, "the selected tab leads even when Codex has limits");
-        check(MonitorProviderPicker.pick(UsageProvider.CURSOR, java.util.Arrays.asList(
+        check(MonitorProviderPicker.pick(UsageProvider.GROK_BUILD, java.util.Arrays.asList(
                         UsageProvider.CODEX, UsageProvider.CLAUDE_CODE), canMonitor)
                 == UsageProvider.CODEX, "otherwise the first provider in tab order with limits");
         check(MonitorProviderPicker.pick(null, null, provider -> false) == UsageProvider.CODEX,
@@ -843,7 +843,7 @@ public final class ProviderParsersSelfTest {
         java.util.Map<String, UsageProvider> custom = AppSessionRules.resolve(added,
                 java.util.Collections.singleton("com.anthropic.claude"));
         check(custom.get("com.termux") == UsageProvider.CLAUDE_CODE, "added app maps");
-        check(custom.get("com.openai.chatgpt") == UsageProvider.CURSOR, "added app re-points");
+        check(custom.get("com.openai.chatgpt") == UsageProvider.GROK_BUILD, "added app re-points");
         check(custom.get("com.anthropic.claude") == null, "switched-off app is ignored");
 
         AppSessionRules.Decision enter = AppSessionRules.decide("com.anthropic.claude", true,

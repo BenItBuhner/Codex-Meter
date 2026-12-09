@@ -110,8 +110,8 @@ final class MacProviderStatusTests: XCTestCase {
         let claude = model.macStatus(for: .claudeCode)
         XCTAssertEqual(claude.isDemo, model.claude.phase == .demo)
         XCTAssertEqual(claude.snapshot, model.claude.usage)
-        let cursor = model.macStatus(for: .cursor)
-        XCTAssertEqual(cursor.isDemo, model.cursor.phase == .demo)
-        XCTAssertEqual(cursor.snapshot, model.cursor.usage)
+        let grokBuild = model.macStatus(for: .grokBuild)
+        XCTAssertEqual(grokBuild.isDemo, model.grokBuild.phase == .demo)
+        XCTAssertEqual(grokBuild.snapshot, model.grokBuild.usage)
     }
 }

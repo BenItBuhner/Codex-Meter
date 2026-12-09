@@ -19,7 +19,7 @@ extension AppModel {
         switch provider {
         case .codex: mode == .demo
         case .claudeCode: claude.phase == .demo
-        case .cursor: cursor.phase == .demo
+        case .grokBuild: grokBuild.phase == .demo
         default: addedProviders[provider]?.phase == .demo
         }
     }
@@ -93,7 +93,7 @@ extension AppModel {
         switch provider {
         case .codex: await reloadCodexAccount()
         case .claudeCode: await claude.reloadAccount()
-        case .cursor: await cursor.reloadAccount()
+        case .grokBuild: await grokBuild.reloadAccount()
         default: await addedProviders[provider]?.reloadAccount()
         }
         accountsRevision += 1

@@ -6,25 +6,25 @@ sidebar, Fluent cards and Settings cards, light and dark themes, and Segoe Fluen
 
 ## What it does
 
-- **A dashboard per provider**: Codex, Claude Code and Cursor, each with its own page in the sidebar,
+- **A dashboard per provider**: Codex, Claude Code and Grok Build, each with its own page in the sidebar,
   showing the same meters as the phone apps: 5-hour, weekly and monthly windows, Claude's per-model
-  weekly limits and extra usage, Cursor's included usage, model pools and on-demand spend. Each meter
+  weekly limits and extra usage, Grok Build's included usage, model pools and on-demand spend. Each meter
   has a ring, a bar, the reset time (countdown, date or both) and an optional pace estimate.
 - **Codex banked resets**: see how many you have and when they expire, and use one (with a confirmation).
 - **Providers**: one page for accounts and sidebar pages (switch, order, Sign out, Add account). Sign in to each provider in your browser (OAuth + PKCE with a localhost callback for
-  Codex and Claude Code, the editor's browser login for Cursor) and sign out again.
+  Codex and Claude Code, the editor's browser login for Grok Build) and sign out again.
 - **Settings**: theme, window material, which providers appear and their order, used vs. remaining,
   reset format, 24-hour clock, pace, refresh interval, reset and low-allowance notifications,
   notification-area icon, keep running when closed, start with Windows.
 - **Live usage in the notification area**, like the Android live notification: the icon is redrawn
   as a ring (or a number) for one service's tighter window, turning amber, then red, and showing the
-  time until reset once a limit is used up. While ChatGPT, Codex, Claude, Cursor, SpaceXSI's Grok
+  time until reset once a limit is used up. While ChatGPT, Codex, Claude, Grok Build, SpaceXSI's Grok
   (Grok Bot) or another AI app is in front, it shows that service. Apps are recognized by process
   name, then by the executable's product and publisher (Anthropic, Anysphere, SpaceXAI). Hover for a tooltip with every service, click for a compact flyout
   with each one's meters, and right-click to open, refresh or quit. Settings → Live usage picks the
   service, "While using AI apps", the percentage shown (Auto, 5-hour or weekly) and the icon style.
   The AI apps list is yours to change, as on Android: add any app or process (Grok Bot showing
-  Cursor, say), point a built-in app at another service, remove it, or switch it off.
+  Grok Build, say), point a built-in app at another service, remove it, or switch it off.
   Windows toasts announce resets and low allowance.
 - **In-app updates** (Settings → Updates, and "Check for updates" in the tray menu), like Android's:
   a Stable or Alpha channel, automatic checks (hourly to weekly) and a toast once per new version.
@@ -36,7 +36,7 @@ sidebar, Fluent cards and Settings cards, light and dark themes, and Segoe Fluen
 - **Priority**: the first page in the sidebar, like Android's: limits to watch (fast pace or 15% or
   less left), used-up limits and when they come back, what renews or expires soon, and new models
   from the makers you use.
-- **Estimated value** for Codex, Claude (Pro, Max, Ultra priced as Claude plans) and Cursor (its
+- **Estimated value** for Codex, Claude (Pro, Max, Ultra priced as Claude plans) and Grok Build (its
   included usage); other services get no card.
 - **"Usage is back"** and surprise-refill notifications, as on Android.
 

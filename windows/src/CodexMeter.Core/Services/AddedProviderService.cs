@@ -17,7 +17,7 @@ public sealed class AddedProviderService(UsageProvider provider, ProviderClient 
 
     public ProviderClient Client { get; } = client;
 
-    /// <summary>Null for Codex, Claude Code, Cursor and providers this build can't connect.</summary>
+    /// <summary>Null for Codex, Claude Code, Grok Build and providers this build can't connect.</summary>
     public static AddedProviderService? Create(UsageProvider provider, ProviderContext context) =>
         provider.IsAvailable && ProviderClients.For(provider) is { } client ? new AddedProviderService(provider, client, context) : null;
 

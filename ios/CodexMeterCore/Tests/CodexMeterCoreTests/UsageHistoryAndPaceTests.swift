@@ -159,6 +159,19 @@ final class UsageHistoryAndPaceTests: XCTestCase {
         )
         XCTAssertFalse(
             UsagePace.assess(
+                window: UsageWindow(
+                    usedPercent: 100,
+                    windowSeconds: 18_000,
+                    resetAt: observedAt.addingTimeInterval(60 * 60)
+                ),
+                observedAt: observedAt,
+                now: observedAt,
+                sensitivity: .balanced
+            ).isAccelerated,
+            "a used-up limit already ran out"
+        )
+        XCTAssertFalse(
+            UsagePace.assess(
                 window: fast,
                 observedAt: observedAt,
                 now: observedAt,

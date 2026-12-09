@@ -243,7 +243,7 @@ public final class OnboardingActivity extends AppCompatActivity {
 
     private void buildWelcome() {
         addIntro("Meet Codex Meter",
-                "Your Codex, Claude Code, Cursor, Copilot and other AI coding limits, reset "
+                "Your Codex, Claude Code, Grok Build, Copilot and other AI coding limits, reset "
                         + "timing, and credits in one quick One UI view. Next, pick the ones you "
                         + "use.",
                 R.drawable.ic_oui_battery);
@@ -278,7 +278,7 @@ public final class OnboardingActivity extends AppCompatActivity {
         this.content.addView(demo, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56)));
     }
 
-    /** Skips setup and opens Codex, Claude Code and Cursor with sample usage. */
+    /** Skips setup and opens Codex, Claude Code and Grok Build with sample usage. */
     private void exploreDemo() {
         try {
             DemoMode.enter(this);
@@ -562,7 +562,7 @@ public final class OnboardingActivity extends AppCompatActivity {
 
     private GlassModel.Page expressiveWelcome() {
         GlassModel.Page page = expressiveSkeleton("Meet Codex Meter",
-                "Your Codex, Claude Code, Cursor, Copilot and other AI coding limits, reset timing, "
+                "Your Codex, Claude Code, Grok Build, Copilot and other AI coding limits, reset timing, "
                         + "and credits in one place. Next, pick the ones you use.");
         GlassModel.Section cards = GlassScreens.cards(GlassScreens.note(
                 "Made with Material 3 Expressive",

@@ -10,7 +10,7 @@ namespace CodexMeter.Core.Tests;
 
 public class ProviderSelectionTests
 {
-    private static readonly UsageProvider Codex = UsageProvider.Codex, Claude = UsageProvider.ClaudeCode, Cursor = UsageProvider.Cursor;
+    private static readonly UsageProvider Codex = UsageProvider.Codex, Claude = UsageProvider.ClaudeCode, GrokBuild = UsageProvider.GrokBuild;
 
     [Fact]
     public void IdsAreSharedWithThePhoneApps()
@@ -32,13 +32,13 @@ public class ProviderSelectionTests
     {
         Assert.Equal([Codex], UsageProvider.EnabledFromIds(null, new HashSet<UsageProvider>()));
         // Only what is signed in, as on Android; Codex only when nothing is.
-        Assert.Equal([Cursor], UsageProvider.EnabledFromIds([], new HashSet<UsageProvider> { Cursor }));
-        Assert.Equal([Claude, Cursor], UsageProvider.EnabledFromIds(["cursor", "claude_code", "bogus"], new HashSet<UsageProvider>()));
-        Assert.Equal([Cursor, Codex, Claude], UsageProvider.OrderFromIds(["cursor", "cursor", "nope"]).Take(3));
+        Assert.Equal([GrokBuild], UsageProvider.EnabledFromIds([], new HashSet<UsageProvider> { GrokBuild }));
+        Assert.Equal([Claude, GrokBuild], UsageProvider.EnabledFromIds(["cursor", "claude_code", "bogus"], new HashSet<UsageProvider>()));
+        Assert.Equal([GrokBuild, Codex, Claude], UsageProvider.OrderFromIds(["cursor", "cursor", "nope"]).Take(3));
         Assert.Equal(UsageProvider.All.Count, UsageProvider.OrderFromIds(["cursor"]).Count);
         Assert.Equal([Codex], UsageProvider.WithEnabled([Codex], Codex, false)); // Last one stays on.
-        Assert.Equal([Codex, Cursor], UsageProvider.WithEnabled([Codex], Cursor, true));
-        Assert.Equal(Cursor, UsageProvider.VisibleSelection(Claude, [Cursor, Codex]));
+        Assert.Equal([Codex, GrokBuild], UsageProvider.WithEnabled([Codex], GrokBuild, true));
+        Assert.Equal(GrokBuild, UsageProvider.VisibleSelection(Claude, [GrokBuild, Codex]));
         Assert.Equal(Claude, UsageProvider.VisibleSelection(Claude, [Claude]));
     }
 }
@@ -160,7 +160,7 @@ public class StorageTests
     {
         var dir = Directory.CreateTempSubdirectory().FullName;
         var now = DateTimeOffset.FromUnixTimeSeconds(1_900_000_000);
-        await new ProviderCacheStore(dir).UpdateAsync("cursor", e => e with { Usage = DemoData.Snapshot(UsageProvider.Cursor, now), UpdatedAt = now });
+        await new ProviderCacheStore(dir).UpdateAsync("cursor", e => e with { Usage = DemoData.Snapshot(UsageProvider.GrokBuild, now), UpdatedAt = now });
         var reloaded = await new ProviderCacheStore(dir).LoadAsync("cursor");
         Assert.Equal(57, reloaded!.Usage!.Weekly!.UsedPercent);
         Assert.Equal("Additional usage ($12.50 of $50)", reloaded.Usage.AdditionalLimits[0].Name);
