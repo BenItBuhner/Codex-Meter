@@ -137,7 +137,7 @@ public sealed class GrokBuildService(ProviderContext context) : ProviderService(
         if (tokens.ExpiresAt <= Now + RefreshMargin)
         {
             try { tokens = await RefreshTokensAsync(tokens).ConfigureAwait(false); }
-            catch (ProviderException) when (tokens.ExpiresAt > Now) {  }
+            catch (ProviderException) when (tokens.ExpiresAt > Now) { }
         }
         var usage = await SendAsync(PostRequest(UsageUrl, new Dictionary<string, string>(), tokens.AccessToken)).ConfigureAwait(false);
         if (IsUnauthenticated(usage.Status, usage.Body))

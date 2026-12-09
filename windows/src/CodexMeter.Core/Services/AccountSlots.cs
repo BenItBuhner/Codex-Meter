@@ -51,7 +51,7 @@ public sealed class AccountSlots(ITokenStore tokens, ProviderCacheStore cache, U
         if (OrderPath(providerId) is { } path && File.Exists(path))
         {
             try { order = JsonSerializer.Deserialize<List<string>>(await File.ReadAllBytesAsync(path).ConfigureAwait(false)) ?? order; }
-            catch (JsonException) {  }
+            catch (JsonException) { }
         }
         memory[providerId] = order;
         return order;

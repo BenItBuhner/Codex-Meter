@@ -216,7 +216,7 @@ public sealed class UsageHistoryStore(string? directory)
                 history = JsonSerializer.Deserialize<ProviderHistory>(await File.ReadAllBytesAsync(path).ConfigureAwait(false), Storage.Options)
                     ?? history;
             }
-            catch (JsonException) {  }
+            catch (JsonException) { }
         }
         memory[providerId] = history;
         return history;

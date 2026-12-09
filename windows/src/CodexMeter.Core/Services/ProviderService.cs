@@ -147,7 +147,7 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
         if (tokens is not null)
         {
             try { await RevokeAsync(tokens).ConfigureAwait(false); }
-            catch (Exception) {  }
+            catch (Exception) { }
         }
     }
 
@@ -156,7 +156,7 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
     public async Task ForgetAsync(AuthTokens tokens)
     {
         try { await RevokeAsync(tokens).ConfigureAwait(false); }
-        catch (Exception) {  }
+        catch (Exception) { }
     }
 
     protected Task SaveTokensAsync(AuthTokens tokens) => Context.Tokens.SaveAsync(Provider.Id, tokens);

@@ -205,7 +205,7 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
         {
             await StoreSavedResetsAsync(saved.AfterUse(grant.Id)).ConfigureAwait(false);
             try { await RefreshAsync().ConfigureAwait(false); }
-            catch (ProviderException) {  }
+            catch (ProviderException) { }
         }
         return result;
     }

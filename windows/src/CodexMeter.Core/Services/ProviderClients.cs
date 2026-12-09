@@ -964,7 +964,7 @@ public sealed class AntigravityClient() : ProviderClient(UsageProvider.Antigravi
                         new JsonObject { ["tierId"] = tier, ["metadata"] = Metadata() }, cancellationToken).ConfigureAwait(false);
                     if (onboard.Ok) project = ProviderUsageParsers.AntigravityProject(onboard.Body);
                 }
-                catch (ProviderException) {  }
+                catch (ProviderException) { }
             }
         }
         ProviderException? last = null;

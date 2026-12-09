@@ -618,13 +618,13 @@ public final class OAuthService extends Service {
         ServerSocket socket = serverSocket;
         serverSocket = null;
         if (socket != null) {
-            try { socket.close(); } catch (IOException closing) {  }
+            try { socket.close(); } catch (IOException closing) { }
         }
     }
 
     private static void closeQuietly(Socket socket) {
         if (socket != null) {
-            try { socket.close(); } catch (IOException closing) {  }
+            try { socket.close(); } catch (IOException closing) { }
         }
     }
 

@@ -37,7 +37,7 @@ public class AccountTests
             else if (item.Patterns.Toggle.TryGetPattern(out var toggle)) toggle.Toggle();
             else if (item.Patterns.SelectionItem.TryGetPattern(out var select)) select.Select();
         }
-        catch (Exception) {  }
+        catch (Exception) { }
     }
 
     private static void Expand(AutomationElement element)
