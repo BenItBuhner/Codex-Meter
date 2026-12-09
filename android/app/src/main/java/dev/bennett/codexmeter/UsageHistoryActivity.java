@@ -249,6 +249,12 @@ public final class UsageHistoryActivity extends AppCompatActivity {
             }
         });
 
+        TextView legend = Ui.text(this, "Solid: this window · faint: earlier windows · dashed: even pace"
+                + (pace.available ? " and projection" : ""), 12, Ui.secondaryText(dark));
+        LinearLayout.LayoutParams legendParams = new LinearLayout.LayoutParams(-1, -2);
+        legendParams.setMargins(Ui.dp(this, 12), 0, Ui.dp(this, 12), Ui.dp(this, 6));
+        card.addView(legend, legendParams);
+
         if (showWindowRows) {
             View divider = new View(this);
             divider.setBackgroundColor(Ui.divider(dark));

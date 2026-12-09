@@ -660,6 +660,14 @@ private struct UsageBurnChart: View {
             .font(.caption2)
             .foregroundStyle(.secondary)
 
+            if !compact {
+                Text("Solid: this window · faint: earlier windows · dashed: even pace"
+                    + (projectionPoints.isEmpty ? "" : " and projection"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if pace.isAvailable, let exhaustionAt = pace.estimatedExhaustionAt {
                 Label {
                     if pace.isAccelerated {
