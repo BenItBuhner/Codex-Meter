@@ -141,6 +141,18 @@ public final class WearSyncTest {
         assertEquals(40, WearPreferences.loadSnapshot(app).fiveHour.usedPercent);
     }
 
+    /** End to end: what the phone sends is what the watch face's complication reads out. */
+    @Test
+    public void aPhoneReadingReachesTheWatchFace() throws JSONException {
+        assertTrue(pushUsage(usage(40, NOW), NOW));
+        assertEquals("60·70", WatchMeters.pairShortText(WearPreferences.loadSnapshot(app), NOW));
+        assertTrue(pushProviders("cursor", NOW + 1_000L,
+                entry("codex", "Codex", usage(40, NOW)),
+                entry("cursor", "Grok Build", usage(80, NOW + 1_000L))));
+        assertEquals("Grok Build", WearPreferences.selectedProviderName(app));
+        assertEquals("20·70", WatchMeters.pairShortText(WearPreferences.loadSnapshot(app), NOW + 1_000L));
+    }
+
     @Test
     public void anOlderProviderListIsIgnored() throws JSONException {
         assertTrue(pushProviders("cursor", NOW, entry("cursor", "Grok Build", usage(80, NOW))));

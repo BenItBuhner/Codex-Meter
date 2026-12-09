@@ -61,7 +61,7 @@ final class WatchSyncTests: XCTestCase {
         let usage = UsageSnapshot(planType: "pro", allowed: true, limitReached: false,
                                   fiveHour: window(10, 18_000, resetIn: 60), weekly: nil,
                                   fetchedAt: now)
-        let summary = WatchProviderSummary(id: "Grok Build", name: " ", signedIn: false, usage: usage)
+        let summary = WatchProviderSummary(id: "Cursor", name: " ", signedIn: false, usage: usage)
         XCTAssertEqual(summary.id, "cursor")
         XCTAssertEqual(summary.name, "cursor")
         XCTAssertTrue(summary.meters.isEmpty)
@@ -108,5 +108,25 @@ final class WatchSyncTests: XCTestCase {
         XCTAssertEqual(store.followed()?.id, "codex")
         store.watchChoice = "claude_code"
         XCTAssertEqual(store.followed()?.name, "Claude Code")
+    }
+
+    /// End to end: what the iPhone sends is what the watch face reads out after the transfer.
+    func testAPhoneReadingReachesTheWatchFace() throws {
+        let suite = "watch-sync-tests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let usage = UsageSnapshot(planType: "pro", allowed: true, limitReached: false,
+                                  fiveHour: window(40, 18_000, resetIn: 60),
+                                  weekly: window(30, 604_800, resetIn: 1_440), fetchedAt: now)
+        let sent = WatchSyncPayload(
+            providers: [WatchProviderSummary(id: "codex", name: "Codex", signedIn: true, usage: usage)],
+            phoneSelectedID: "codex", sentAt: now)
+        let store = WatchPayloadStore(defaults: defaults)
+        XCTAssertTrue(store.save(try WatchSyncPayload.decode(sent.encoded())))
+        let shown = try XCTUnwrap(store.followed())
+        XCTAssertEqual(shown.meters.count, 2)
+        XCTAssertEqual(shown.pairText(at: now), sent.providers[0].pairText(at: now))
+        XCTAssertTrue(shown.pairText(at: now).contains("60"))
+        XCTAssertTrue(shown.pairText(at: now).contains("70"))
     }
 }
