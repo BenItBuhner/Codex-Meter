@@ -53,7 +53,7 @@ public final class UsageFormat {
 
     public static String reset(Context context, UsageWindow window, String resetFormat,
             long observedAtMillis, long nowMillis) {
-        if (window == null || WidgetOptions.RESET_HIDDEN.equals(resetFormat)
+        if (window == null || (WidgetOptions.RESET_HIDDEN.equals(resetFormat) || WidgetOptions.showsBarTiming(resetFormat))
                 || !window.showsResetCountdown()) {
             return "";
         }

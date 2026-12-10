@@ -93,6 +93,8 @@ public final class WidgetConfigActivity extends AppCompatActivity
     private int appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
     private boolean dark;
     private Spinner displaySpinner;
+    private Spinner timingSpinner;
+    private CardItemView timingRow;
     private CardItemView displayRow;
     private Spinner styleSpinner;
     private CardItemView styleRow;
@@ -258,6 +260,10 @@ public final class WidgetConfigActivity extends AppCompatActivity
         this.percentSymbolSwitch = new SwitchCompat(this);
         this.percentSymbolSwitch.setChecked(saved.showPercentSymbol);
         contentCard.addView(buildSwitchRow("Show % symbol", this.percentSymbolSwitch, false));
+        timingSpinner = Ui.spinner(this, WidgetOptionCatalog.BAR_TIMING_LABELS, dark);
+        WidgetOptionCatalog.selectString(timingSpinner, WidgetOptionCatalog.BAR_TIMING_VALUES, saved.resetMode);
+        timingRow = addOptionRow(contentCard, "Reset and expiry format", timingSpinner,
+                WidgetOptionCatalog.BAR_TIMING_LABELS, true);
         content.addView(contentCard);
 
         content.addView(Ui.separator(this, "Widget tap action"));
@@ -462,7 +468,7 @@ public final class WidgetConfigActivity extends AppCompatActivity
                 WidgetOptionCatalog.THEME_VALUES[this.themeSpinner.getSelectedItemPosition()],
                 WidgetOptionCatalog.ACCENT_VALUES[this.accentSpinner.getSelectedItemPosition()],
                 opacity,
-                WidgetOptions.RESET_HIDDEN,
+                WidgetOptionCatalog.BAR_TIMING_VALUES[timingSpinner.getSelectedItemPosition()],
                 WidgetOptionCatalog.DISPLAY_VALUES[this.displaySpinner.getSelectedItemPosition()],
                 WidgetOptions.METRIC_BOTH,
                 false, false, false, false, false, false)
@@ -686,6 +692,7 @@ public final class WidgetConfigActivity extends AppCompatActivity
                 this.themeSpinner.getSelectedItemPosition()]);
         this.accentRow.setSummary(WidgetOptionCatalog.ACCENT_LABELS[
                 this.accentSpinner.getSelectedItemPosition()]);
+        timingRow.setSummary(WidgetOptionCatalog.BAR_TIMING_LABELS[timingSpinner.getSelectedItemPosition()]);
         this.displayRow.setSummary(WidgetOptionCatalog.DISPLAY_LABELS[
                 this.displaySpinner.getSelectedItemPosition()]);
     }
