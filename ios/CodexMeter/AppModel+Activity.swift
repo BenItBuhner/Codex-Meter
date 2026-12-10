@@ -32,6 +32,7 @@ extension AppModel {
         let event = store.usageSaved(provider, previous: previous, current: current)
         let back = store.usageBack(provider, snapshot: current)
         providerEvents = store.recent()
+        guard runsInBackground(provider) else { return }
         let settings = settings
         let coordinator = notificationCoordinator
         Task {
@@ -48,7 +49,8 @@ extension AppModel {
         let store = ProviderActivityStore.shared
         let event = store.savedResetsChanging(provider, stored: stored, current: current)
         providerEvents = store.recent()
-        guard let event, settings.notificationsEnabled, settings.creditIncreaseAlertsEnabled else { return }
+        guard let event, runsInBackground(provider), settings.notificationsEnabled,
+              settings.creditIncreaseAlertsEnabled else { return }
         let coordinator = notificationCoordinator
         Task { await coordinator.notifyAccountActivity(event) }
     }
@@ -59,6 +61,30 @@ extension AppModel {
         store.usageSaved(.codex, previous: previous, current: current)
         store.codexCreditCount(credits.availableCount, now: current.fetchedAt)
         providerEvents = store.recent()
+    }
+
+    func runsInBackground(_ provider: UsageProvider) -> Bool {
+        UsageProvider.runsInBackground(provider, enabled: enabledProviders)
+    }
+
+    func stopBackgroundWork(for provider: UsageProvider) {
+        switch provider {
+        case .codex:
+            stopCodexBackgroundWork()
+        case .claudeCode:
+            claude.stopBackgroundWork()
+        case .grokBuild:
+            grokBuild.stopBackgroundWork()
+        default:
+            addedProviders[provider]?.stopBackgroundWork()
+        }
+        guard !isUITestingOrPreview else { return }
+        let ids = ProviderActivityStore.backIdentifiers(provider)
+        let coordinator = notificationCoordinator
+        Task {
+            await coordinator.cancelRequests(ids)
+            if provider == .codex { await coordinator.removeCodexAlertRequests() }
+        }
     }
 
     func forgetActivity(_ provider: UsageProvider) {

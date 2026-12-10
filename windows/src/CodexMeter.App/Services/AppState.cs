@@ -99,7 +99,7 @@ public sealed class AppState
         checkingService = true;
         try
         {
-            var signedIn = SignedIn;
+            var signedIn = foreground ? SignedIn : BackgroundProviders;
             var now = DateTimeOffset.UtcNow;
             var changed = settings.ShowServiceStatus && Status is { } status && await status.RefreshAsync(signedIn, foreground, now);
             if (settings.ShowSlowdowns && Speed is { } speed && Models is { } models) changed |= await speed.RefreshAsync(models.State, signedIn, now);
@@ -138,6 +138,10 @@ public sealed class AppState
             return UsageProvider.OrderFromIds(settings.ProviderOrder).Where(p => enabled.Contains(p) && Supports(p)).ToList();
         }
     }
+
+    public bool RunsInBackground(UsageProvider provider) => EnabledProviders.Contains(provider);
+
+    public IReadOnlyList<UsageProvider> BackgroundProviders => EnabledProviders.Where(p => this[p].SignedIn).ToList();
 
     public IReadOnlyList<UsageProvider> SidebarCandidates
     {
@@ -194,6 +198,7 @@ public sealed class AppState
                 return;
             }
             entry.History = await HistoryStore.RecordAsync(provider.Id, snapshot);
+            if (!RunsInBackground(provider)) return;
             var alerts = RefreshAlerts.AfterRefresh(Settings, provider, previous, snapshot, DateTimeOffset.UtcNow)
                 .Where(a => announced.Add(a.Key + ":" + snapshot.FetchedAt.ToUnixTimeSeconds() / 3600))
                 .ToList();
@@ -215,7 +220,7 @@ public sealed class AppState
             if (held && entry.Cache is { } cache) entry.Cache = cache with { Usage = previous };
             ProviderChanged?.Invoke(provider);
         }
-        if (held) return;
+        if (held || !RunsInBackground(provider)) return;
         if (provider == UsageProvider.Codex) await AutoUseResetsAsync();
         if (provider == UsageProvider.ClaudeCode) await AutoUseClaudeResetsAsync();
     }
@@ -223,12 +228,12 @@ public sealed class AppState
     private async Task RecheckRefillAsync(UsageProvider provider)
     {
         await Task.Delay(RefillGuard.ConfirmDelay);
-        if (this[provider].RefillHeldSince is null) return;
+        if (this[provider].RefillHeldSince is null || !RunsInBackground(provider)) return;
         if (this[provider].Refreshing)
         {
             await Task.Delay(TimeSpan.FromSeconds(10));
         }
-        if (this[provider].RefillHeldSince is not null) await RefreshAsync(provider, force: true);
+        if (this[provider].RefillHeldSince is not null && RunsInBackground(provider)) await RefreshAsync(provider, force: true);
     }
 
     public Task RefreshAllAsync(bool force) =>
@@ -247,17 +252,17 @@ public sealed class AppState
             if (last is null || DateTimeOffset.UtcNow - last >= interval) await RefreshAsync(provider, force: true);
         }
         await AutoUseResetsAsync();
-        var back = RefreshAlerts.Tick(Settings, DateTimeOffset.UtcNow).Where(a => announced.Add(a.Key)).ToList();
+        var back = RefreshAlerts.Tick(Settings, DateTimeOffset.UtcNow, EnabledProviders).Where(a => announced.Add(a.Key)).ToList();
         if (back.Count > 0) Alerts?.Invoke(back);
-        var expiring = RefreshAlerts.ExpiringResets(Settings, SignedIn.Select(p => (p, this[p].Cache?.Credits)), DateTimeOffset.UtcNow)
+        var expiring = RefreshAlerts.ExpiringResets(Settings, BackgroundProviders.Select(p => (p, this[p].Cache?.Credits)), DateTimeOffset.UtcNow)
             .Where(a => announced.Add(a.Key)).ToList();
         if (expiring.Count > 0) Alerts?.Invoke(expiring);
         if (Updater is { } updater) await updater.TickAsync(DateTimeOffset.UtcNow);
         await RefreshServiceAsync(foreground: false);
-        if (Models is { } models && SignedIn.Any(p => ModelDiscovery.MakerFor(p) is not null))
+        if (Models is { } models && BackgroundProviders.Any(p => ModelDiscovery.MakerFor(p) is not null))
         {
             var confirmed = await models.RefreshAsync(DateTimeOffset.UtcNow);
-            var alerts = Settings.Current.NotifyNewModels ? RefreshAlerts.NewModels(confirmed, SignedIn) : [];
+            var alerts = Settings.Current.NotifyNewModels ? RefreshAlerts.NewModels(confirmed, BackgroundProviders) : [];
             if (alerts.Count > 0) Alerts?.Invoke(alerts);
             if (confirmed.Count > 0) ProvidersChanged?.Invoke();
         }
@@ -457,7 +462,7 @@ public sealed class AppState
     private async Task AutoUseClaudeResetsAsync()
     {
         var rules = Settings.Current.ClaudeResets;
-        if (autoUsingClaude || !Supports(UsageProvider.ClaudeCode) || !(rules.AutoUseExpiring || rules.AutoUseWhenLow)) return;
+        if (autoUsingClaude || !Supports(UsageProvider.ClaudeCode) || !RunsInBackground(UsageProvider.ClaudeCode) || !(rules.AutoUseExpiring || rules.AutoUseWhenLow)) return;
         var entry = this[UsageProvider.ClaudeCode];
         if (!entry.SignedIn) return;
         autoUsingClaude = true;
@@ -500,7 +505,7 @@ public sealed class AppState
     private async Task AutoUseResetsAsync()
     {
         var settings = Settings.Current;
-        if (autoUsing || !Supports(UsageProvider.Codex) || !(settings.AutoUseExpiringResets || settings.AutoUseWhenLow)) return;
+        if (autoUsing || !Supports(UsageProvider.Codex) || !RunsInBackground(UsageProvider.Codex) || !(settings.AutoUseExpiringResets || settings.AutoUseWhenLow)) return;
         var entry = this[UsageProvider.Codex];
         if (!entry.SignedIn) return;
         autoUsing = true;
@@ -551,6 +556,9 @@ public sealed class AppState
             var enabled = UsageProvider.EnabledFromIds(s.EnabledProviders, SignedIn.ToHashSet());
             return s with { EnabledProviders = UsageProvider.WithEnabled(enabled, provider, on).Select(p => p.Id).ToList() };
         });
+        if (on || RunsInBackground(provider) || !Supports(provider)) return;
+        this[provider].RefillHeldSince = null;
+        RefreshAlerts.Forget(Settings, provider);
     }
 
     public void SetOrder(IEnumerable<UsageProvider> order)

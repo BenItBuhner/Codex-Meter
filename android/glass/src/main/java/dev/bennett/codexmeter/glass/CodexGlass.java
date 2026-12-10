@@ -281,7 +281,6 @@ public final class CodexGlass {
         State<Boolean> min = R.useState(false);
         State<Boolean> more = R.useState(false);
         State<Boolean> morePast = R.useState(false);
-        Ref<String> moreTop = R.useRef(null);
         State<Boolean> editing = R.useState(false);
         State<Boolean> editPast = R.useState(false);
         OnScroll onEditScroll = R.useMemo(R.deps(), () -> (OnScroll) (y, s) -> editPast.set(y > 46));
@@ -333,14 +332,13 @@ public final class CodexGlass {
         boolean pushed = showsMore && !more.get() && index >= own;
         boolean moreRoot = showsMore && more.get();
         boolean onMore = moreRoot || pushed;
-        if (pushed) {
-            moreTop.current = selected;
-        }
         String value = onMore ? MORE : selected;
         R.useEffectRun(R.deps(onMore), () -> morePast.set(false));
 
         boolean hasEdit = sections != null && !moreRoot;
-        List<El> trailing = R.useMemo(R.deps(version, selected, edit, hasEdit, pushed), () -> {
+        List<GlassSource.MenuEntry> menu = moreRoot ? withoutAccounts(src.menu()) : src.menu();
+        boolean fold = foldsMenu(pushed, moreRoot, hasEdit, edit, menu, moreRoot ? "More" : d.title, t.W);
+        List<El> trailing = R.useMemo(R.deps(version, selected, edit, hasEdit, fold, moreRoot), () -> {
             List<El> out = new ArrayList<>();
             if (hasEdit) {
                 out.add(edit
@@ -349,13 +347,13 @@ public final class CodexGlass {
                         : GlassButton(P.of("key", "edit", "id", "edit", "label", "Edit", "h", 44, "padX", 14,
                                 "onPress", toggleEdit)));
             }
-            if (pushed && !(edit && hasEdit)) {
+            if (fold) {
                 List<GlassModel.MenuItem> items = new ArrayList<>();
                 if (hasEdit) {
                     out.clear();
                     items.add(new GlassModel.MenuItem("Edit", "squarePencil", null, toggleEdit));
                 }
-                for (GlassSource.MenuEntry entry : src.menu()) {
+                for (GlassSource.MenuEntry entry : menu) {
                     if (entry != null && entry.menu != null) {
                         items.add(GlassModel.MenuItem.header(entry.label));
                         items.addAll(entry.menu);
@@ -368,7 +366,7 @@ public final class CodexGlass {
                 return out;
             }
             if (!edit || !hasEdit) {
-                for (GlassSource.MenuEntry entry : src.menu()) {
+                for (GlassSource.MenuEntry entry : menu) {
                     if (entry != null && entry.menu != null) {
                         out.add(pullDown(new GlassModel.Action(entry.label, entry.icon, false, entry.onSelect),
                                 entry.menu));
@@ -396,23 +394,15 @@ public final class CodexGlass {
         boolean fade = moreRoot ? morePast.get() : edit ? editPast.get() : past.get();
         String barTitle = moreRoot ? "More" : d.title;
         List<GlassModel.Tab> rest = showsMore ? tabs.subList(own, tabs.size()) : Collections.<GlassModel.Tab>emptyList();
-        int ownTabs = own;
         OnStr pickTab = id -> {
             if (MORE.equals(id)) {
-                String last = moreTop.current;
-                if (last != null && indexOf(tabs, last) >= ownTabs) {
-                    more.set(false);
-                    src.selectTab(last);
-                } else {
-                    more.set(true);
-                }
+                more.set(true);
             } else {
                 more.set(false);
                 src.selectTab(id);
             }
         };
         Runnable popMore = () -> {
-            moreTop.current = null;
             editing.set(false);
             more.set(true);
         };
@@ -462,7 +452,7 @@ public final class CodexGlass {
             if (hasEdit) {
                 railButtons.add(new RailButton("edit", edit ? "check" : "squarePencil", toggleEdit, edit));
             }
-            for (GlassSource.MenuEntry entry : src.menu()) {
+            for (GlassSource.MenuEntry entry : menu) {
                 if (entry != null && !(edit && hasEdit)) {
                     boolean lead = "gearshape".equals(entry.icon);
                     railButtons.add(new RailButton(lead ? LEAD : "b:" + entry.icon, entry.icon, entry.onSelect, false));
@@ -494,9 +484,9 @@ public final class CodexGlass {
                 EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", fade)),
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
                 GlassNavBar(P.of("key", navKey(t), "title", barTitle,
-                        "titleVisible", fade && navTitleShows(barTitle, trailingWidth(hasEdit, edit, pushed, src.menu()), pushed, t.W),
+                        "titleVisible", fade && navTitleShows(barTitle, trailingWidth(hasEdit, edit, fold, menu), pushed, t.W),
                         "trailing", trailing, "onBack", pushed ? back : null)
-                        .with(navTitleInsets(barTitle, trailingWidth(hasEdit, edit, pushed, src.menu()), pushed, t.W))),
+                        .with(navTitleInsets(barTitle, trailingWidth(hasEdit, edit, fold, menu), pushed, t.W))),
                 kitTabs.size() >= 2 ? GlassTabBar(P.of(
                         "key", tabKey.toString(),
                         "tabs", kitTabs,
@@ -1016,8 +1006,34 @@ public final class CodexGlass {
         return "nav:" + Math.round(t.W) + ":" + Math.round(t.T);
     }
 
-    static double trailingWidth(boolean hasEdit, boolean edit, boolean pushed, List<GlassSource.MenuEntry> menu) {
-        if (pushed && !(edit && hasEdit)) {
+    static List<GlassSource.MenuEntry> withoutAccounts(List<GlassSource.MenuEntry> menu) {
+        List<GlassSource.MenuEntry> out = new ArrayList<>();
+        for (GlassSource.MenuEntry entry : menu) {
+            if (entry != null && !"personCircle".equals(entry.icon)) {
+                out.add(entry);
+            }
+        }
+        return out;
+    }
+
+    static boolean foldsMenu(boolean pushed, boolean moreRoot, boolean hasEdit, boolean edit,
+            List<GlassSource.MenuEntry> menu, String title, double width) {
+        if (moreRoot || (edit && hasEdit)) {
+            return false;
+        }
+        if (pushed) {
+            return true;
+        }
+        for (GlassSource.MenuEntry entry : menu) {
+            if (entry != null && entry.menu != null) {
+                return true;
+            }
+        }
+        return !navTitleFits(title, trailingWidth(hasEdit, false, false, menu), false, width);
+    }
+
+    static double trailingWidth(boolean hasEdit, boolean edit, boolean fold, List<GlassSource.MenuEntry> menu) {
+        if (fold) {
             return buttonWidth(null);
         }
         double w = hasEdit ? buttonWidth(edit ? null : "Edit") : 0;

@@ -112,7 +112,8 @@ public final class UsageRefreshJobService extends JobService {
                         ProviderUsageApi.refreshAllInBackgroundIfDue(app,
                                 "immediate".equals(this.reason));
                     }
-                    if (SecureTokenStore.isSignedIn(app)) {
+                    if (SecureTokenStore.isSignedIn(app)
+                            && ProviderPreferences.isEnabled(app, UsageProvider.CODEX)) {
                         RefreshScheduler.scheduleAtNextReset(app, UsageApi.refreshAndCache(app));
                         AppPreferences.recordRefreshSuccess(app);
                     }

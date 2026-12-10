@@ -180,6 +180,17 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         return result.isEmpty ? enabled : result
     }
 
+    public static func runsInBackground(_ provider: UsageProvider, enabled: [UsageProvider]) -> Bool {
+        enabled.contains(provider)
+    }
+
+    public static func backgroundProviders(
+        _ candidates: [UsageProvider],
+        enabled: [UsageProvider]
+    ) -> [UsageProvider] {
+        candidates.filter { runsInBackground($0, enabled: enabled) }
+    }
+
     public static func visibleSelection(
         _ selected: UsageProvider,
         enabled: [UsageProvider]

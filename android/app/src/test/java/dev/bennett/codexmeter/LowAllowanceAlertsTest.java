@@ -30,6 +30,8 @@ public final class LowAllowanceAlertsTest {
                 (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE));
         ResetAlertPreferences.save(app, ResetAlertPreferences.STYLE_NOTIFICATION,
                 ResetAlertPreferences.METRIC_BOTH, 25);
+        ProviderPreferences.setEnabledProviders(app,
+                java.util.Arrays.asList(UsageProvider.CODEX, UsageProvider.GROK_BUILD));
     }
 
     private static UsageSnapshot monthly(int usedPercent) {
@@ -62,6 +64,15 @@ public final class LowAllowanceAlertsTest {
         ResetAlertPreferences.save(app, ResetAlertPreferences.STYLE_NOTIFICATION,
                 ResetAlertPreferences.METRIC_FIVE_HOUR, 25);
         ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(90));
+        assertTrue(notifications.getAllNotifications().isEmpty());
+    }
+
+    @Test
+    public void aProviderTurnedOffInProvidersNeverAlerts() {
+        ProviderPreferences.setEnabledProviders(app, Collections.singletonList(UsageProvider.CODEX));
+        ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(95));
+        assertTrue(notifications.getAllNotifications().isEmpty());
+        assertTrue(!UsageRefillAlerts.post(app, UsageProvider.GROK_BUILD, 0, "Monthly", 100));
         assertTrue(notifications.getAllNotifications().isEmpty());
     }
 }

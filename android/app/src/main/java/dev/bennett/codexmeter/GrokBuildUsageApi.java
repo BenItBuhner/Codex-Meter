@@ -19,7 +19,8 @@ public final class GrokBuildUsageApi {
 
     public static void refreshInBackgroundIfDue(Context context, boolean userRequested) {
         try {
-            if (!SecureTokenStore.isSignedIn(context, PROVIDER)) return;
+            if (!SecureTokenStore.isSignedIn(context, PROVIDER)
+                    || !ProviderPreferences.isEnabled(context, PROVIDER)) return;
             UsageSnapshot cached = ProviderPreferences.loadSnapshot(context, PROVIDER);
             if (!GrokBuildApi.isRefreshDue(System.currentTimeMillis(),
                     cached == null ? 0L : cached.fetchedAtMillis,

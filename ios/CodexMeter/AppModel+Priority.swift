@@ -87,7 +87,7 @@ extension AppModel {
     }
 
     func refreshAllForPriority() async {
-        await refreshForWatch()
+        await refreshForWatch(includingDisabled: true)
         await refreshProviderStatus()
         await refreshModelInsights()
     }

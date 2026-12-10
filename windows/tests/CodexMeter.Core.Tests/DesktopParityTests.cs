@@ -403,6 +403,18 @@ public sealed class DesktopParityTests
     }
 
     [Fact]
+    public void UsageBackSkipsAndForgetsDisabledProviders()
+    {
+        var store = new SettingsStore(null);
+        var due = Now.AddMinutes(-1).ToUnixTimeSeconds();
+        store.Update(s => s with { UsedUpLimits = new() { ["codex:five_hour"] = due, ["cursor:monthly"] = due } });
+        var alert = Assert.Single(RefreshAlerts.Tick(store, Now, [UsageProvider.Codex]));
+        Assert.Equal("Codex usage is back", alert.Title);
+        Assert.Empty(store.Current.UsedUpLimits);
+        Assert.Empty(RefreshAlerts.Tick(store, Now, [UsageProvider.Codex, UsageProvider.GrokBuild]));
+    }
+
+    [Fact]
     public void ExpiringResetCreditsRemindOnceADayAhead()
     {
         var store = new SettingsStore(null);

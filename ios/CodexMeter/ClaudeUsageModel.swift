@@ -83,6 +83,10 @@ final class ClaudeUsageModel {
         }
     }
 
+    func stopBackgroundWork() {
+        refillHold.reset()
+    }
+
     func reloadAccount() async {
         guard phase != .demo else { return }
         refillHold.reset()
