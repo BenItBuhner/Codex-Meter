@@ -670,10 +670,10 @@ public final class AppPreferences {
                 false,
                 settings.getBoolean(prefix + "show_plan",
                         widgetOptionsLoadDefaultWidgetOptions.showPlan),
-                settings.getBoolean(prefix + "show_updated",
-                        widgetOptionsLoadDefaultWidgetOptions.showUpdated),
-                settings.getBoolean(prefix + "show_refresh",
-                        widgetOptionsLoadDefaultWidgetOptions.showRefresh),
+                settings.getBoolean(prefix + "bar_show_updated",
+                        false),
+                settings.getBoolean(prefix + "bar_show_refresh",
+                        false),
                 settings.getBoolean(prefix + "show_reset_credits",
                         widgetOptionsLoadDefaultWidgetOptions.showResetCredits),
                 settings.getBoolean(prefix + "show_reset_action",
@@ -704,7 +704,7 @@ public final class AppPreferences {
         return new WidgetOptions(options.layout, WidgetOptions.DENSITY_AUTO,
                 WidgetOptions.SURFACE_ONE_UI, "auto", options.theme, options.accent,
                 options.opacity, WidgetOptions.RESET_HIDDEN, options.displayMode, options.metricMode,
-                false, false, false, false, false, false)
+                false, false, options.showUpdated, options.showRefresh, false, false)
                 .withPercentSymbol(options.showPercentSymbol)
                 .withVisibleMeters(options.visibleMeters);
     }
@@ -727,8 +727,8 @@ public final class AppPreferences {
                 .putString(prefix + "visible_meters", widgetOptions.visibleMeters)
                 .putBoolean(prefix + "show_title", widgetOptions.showTitle)
                 .putBoolean(prefix + "show_plan", widgetOptions.showPlan)
-                .putBoolean(prefix + "show_updated", widgetOptions.showUpdated)
-                .putBoolean(prefix + "show_refresh", widgetOptions.showRefresh)
+                .putBoolean(prefix + "bar_show_updated", widgetOptions.showUpdated)
+                .putBoolean(prefix + "bar_show_refresh", widgetOptions.showRefresh)
                 .putBoolean(prefix + "show_reset_credits", widgetOptions.showResetCredits)
                 .putBoolean(prefix + "show_reset_action", widgetOptions.showResetAction)
                 .putBoolean(prefix + "show_percent_symbol", widgetOptions.showPercentSymbol)
@@ -755,7 +755,7 @@ public final class AppPreferences {
                 "graphic_scale", "theme", "accent", "opacity", "reset_mode", "display_mode",
                 "metric_mode", "visible_meters", "show_title", "show_plan", "show_updated",
                 "show_refresh", "show_reset_credits", "show_reset_action", "show_percent_symbol",
-                "tap_action"}) {
+                "tap_action", "bar_show_updated", "bar_show_refresh"}) {
             editor.remove(prefix + key);
         }
         editor.apply();
