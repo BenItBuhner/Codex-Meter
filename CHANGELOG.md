@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.9.0-alpha.45 — 2026-12-10
+
+### Changed
+
+- **Every Liquid Glass provider page has one ··· menu.** Accounts and Settings fold into it on every provider, not only those under More, so the title stays centered. Android.
+- **More always opens on its list**, even if you last had a provider open there. Android.
+- **Glassé is up to date.** Menus open their submenus and More rows on the first try. Android.
+
+### Fixed
+
+- **A provider you turned off stays quiet.** It is no longer checked in the background and never sends low-usage, reset or refill alerts. All platforms.
+- **The buttons fold into ··· with the usual blur**, at the same size and pace as other bar buttons, instead of a larger, quicker pop. Android.
+- **More has no account button.** Android.
+- **Long names fit the Duo column.** While you touch or drag it, a name too long for the column ends in "…" at the same size. Android.
+
 ## 2.9.0-alpha.44 — 2026-12-09
 
 ### Changed
