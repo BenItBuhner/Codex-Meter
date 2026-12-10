@@ -60,6 +60,7 @@ public final class ResetNotificationManager {
     public static void onUsageUpdated(Context context, UsageSnapshot previous,
             UsageSnapshot snapshot) {
         if (context == null || snapshot == null) return;
+        if (!ProviderPreferences.isEnabled(context, UsageProvider.CODEX)) return;
         int unexpectedRefills = suppressUserResetRefills(context,
                 CelebrationDetector.detectUnexpectedRefills(previous, snapshot),
                 snapshot.fetchedAtMillis);
@@ -87,7 +88,8 @@ public final class ResetNotificationManager {
     public static void onProviderUsageUpdated(Context context, UsageProvider provider,
             UsageSnapshot snapshot) {
         if (context == null || provider == null || provider == UsageProvider.CODEX
-                || snapshot == null || !ResetAlertPreferences.enabled(context)) {
+                || snapshot == null || !ResetAlertPreferences.enabled(context)
+                || !ProviderPreferences.isEnabled(context, provider)) {
             return;
         }
         String metric = ResetAlertPreferences.getMetric(context);

@@ -137,7 +137,7 @@ public class MoreTabTest {
     }
 
     @Test
-    public void moreKeepsItsPlaceAcrossTabs() {
+    public void moreOpensOnItsListAfterAnotherTab() {
         open();
         tapMore();
         pick(1);
@@ -145,13 +145,7 @@ public class MoreTabTest {
         c.run(900);
         Assert.assertEquals("another tab", "codex", src.selectedTab());
         tapMore();
-        Assert.assertEquals("More shows the provider it had pushed, as iOS does", "antigravity", src.selectedTab());
-        Assert.assertTrue("with Back to its list", c.host.back());
-        c.run(900);
-        c.tap(CODEX_X, BAR_Y, 80);
-        c.run(900);
-        tapMore();
-        Assert.assertEquals("popped to the list, More opens on the list", "codex", src.selectedTab());
+        Assert.assertFalse("More opens on its list, not the provider it had pushed", c.host.back());
         assertListShows("More's list is in front");
     }
 

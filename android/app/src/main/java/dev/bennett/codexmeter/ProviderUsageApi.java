@@ -26,7 +26,8 @@ public final class ProviderUsageApi {
         for (UsageProvider provider : UsageProvider.values()) {
             if (!handles(provider)) continue;
             try {
-                if (!SecureTokenStore.isSignedIn(context, provider)) continue;
+                if (!SecureTokenStore.isSignedIn(context, provider)
+                        || !ProviderPreferences.isEnabled(context, provider)) continue;
                 UsageSnapshot cached = ProviderPreferences.loadSnapshot(context, provider);
                 if (!GrokBuildApi.isRefreshDue(System.currentTimeMillis(),
                         cached == null ? 0L : cached.fetchedAtMillis,

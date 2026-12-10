@@ -7,7 +7,7 @@ import android.content.Intent;
 public final class ResetAlertReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (context != null && intent != null && AppConstants.ACTION_RESET_ALERT.equals(intent.getAction()) && SecureTokenStore.isSignedIn(context) && ResetAlertPreferences.enabled(context)) {
+        if (context != null && intent != null && AppConstants.ACTION_RESET_ALERT.equals(intent.getAction()) && SecureTokenStore.isSignedIn(context) && ProviderPreferences.isEnabled(context, UsageProvider.CODEX) && ResetAlertPreferences.enabled(context)) {
             String stringExtra = intent.getStringExtra("metric");
             if (!"weekly".equals(stringExtra) && !"monthly".equals(stringExtra)) {
                 stringExtra = "five_hour";

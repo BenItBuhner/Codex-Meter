@@ -51,7 +51,8 @@ final class RefillHold {
         for (UsageProvider provider : UsageProvider.values()) {
             if (provider == UsageProvider.CODEX || !isHeld(app, provider)) continue;
             try {
-                if (!SecureTokenStore.isSignedIn(app, provider)) {
+                if (!SecureTokenStore.isSignedIn(app, provider)
+                        || !ProviderPreferences.isEnabled(app, provider)) {
                     clear(app, provider);
                 } else if (provider == UsageProvider.CLAUDE_CODE) {
                     ClaudeUsageApi.refreshAndCache(app);

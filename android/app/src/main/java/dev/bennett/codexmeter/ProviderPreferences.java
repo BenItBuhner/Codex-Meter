@@ -44,6 +44,10 @@ public final class ProviderPreferences {
                 getEnabled(context));
     }
 
+    public static boolean isEnabled(Context context, UsageProvider provider) {
+        return provider != null && getEnabled(context).contains(provider);
+    }
+
     public static List<UsageProvider> getEnabled(Context context) {
         String saved = prefs(context).getString(KEY_ENABLED, null);
         if (saved == null || saved.trim().isEmpty()) {

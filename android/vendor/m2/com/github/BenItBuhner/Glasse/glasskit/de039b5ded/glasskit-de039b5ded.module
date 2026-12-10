@@ -1,0 +1,102 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.github.BenItBuhner.Glasse",
+    "module": "glasskit",
+    "version": "de039b5ded",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "glasskit-de039b5ded.jar",
+          "url": "glasskit-de039b5ded.jar",
+          "size": 1030791,
+          "sha512": "25291dfdda3d3644acc8cd82c4872f54a7a9e125400e5c215280ce59bfe969c3c565eedd0eb28ea33f5fbea58bb10ca20ff6bb3d25f1e2f78fa41d517ae710f3",
+          "sha256": "2fd30471939951bb6e30101945dd078dec7f87546f95513c47843e787381352e",
+          "sha1": "93d3c220b4707f2cf9b8f622bd7e10314d53bb92",
+          "md5": "a784d8c27bea03705724f3934421e9d6"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "glasskit-de039b5ded.jar",
+          "url": "glasskit-de039b5ded.jar",
+          "size": 1030791,
+          "sha512": "25291dfdda3d3644acc8cd82c4872f54a7a9e125400e5c215280ce59bfe969c3c565eedd0eb28ea33f5fbea58bb10ca20ff6bb3d25f1e2f78fa41d517ae710f3",
+          "sha256": "2fd30471939951bb6e30101945dd078dec7f87546f95513c47843e787381352e",
+          "sha1": "93d3c220b4707f2cf9b8f622bd7e10314d53bb92",
+          "md5": "a784d8c27bea03705724f3934421e9d6"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "glasskit-de039b5ded-sources.jar",
+          "url": "glasskit-de039b5ded-sources.jar",
+          "size": 258600,
+          "sha512": "293701ed18a9a052ceba12865914124ebade5399d75634f42729c8ab72f547a068ec4d66275a00b125121ba49df492a9b969fd12f259aff9a545a64683132603",
+          "sha256": "d9dd153554709e4975062db5218e89260618f98e9d21c998da337ab7d98fb01d",
+          "sha1": "5aeebe9f7f76b095432931ee2557144ca6251309",
+          "md5": "bcac5ebf040b83a7ee4ee589ff2bad4e"
+        }
+      ]
+    }
+  ]
+}

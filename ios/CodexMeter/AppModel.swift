@@ -589,7 +589,7 @@ final class AppModel {
                 if let refreshWarning = result.refreshWarning {
                     visibleError = refreshWarning
                 }
-                if let usage, let credits {
+                if let usage, let credits, runsInBackground(.codex) {
                     await notificationCoordinator.process(
                         usage: usage,
                         previousUsage: priorUsage,
@@ -915,7 +915,9 @@ final class AppModel {
     func chooseProviders(_ chosen: [UsageProvider]) {
         guard !chosen.isEmpty else { return }
         let updated = UsageProvider.inOrder(chosen, order: providerOrder)
+        let dropped = enabledProviders.filter { !updated.contains($0) }
         enabledProviders = updated
+        dropped.forEach(stopBackgroundWork(for:))
         hasProviderChoice = true
         defaults.set(updated.map(\.rawValue), forKey: Self.enabledProvidersDefaultsKey)
         DiagnosticLog.info("process", "providers_chosen", details: [
@@ -955,6 +957,7 @@ final class AppModel {
         enabledProviders = updated
         hasProviderChoice = true
         defaults.set(updated.map(\.rawValue), forKey: Self.enabledProvidersDefaultsKey)
+        if !on { stopBackgroundWork(for: provider) }
         DiagnosticLog.info("process", "provider_enabled_changed", details: [
             "provider": provider.rawValue,
             "enabled": on ? "true" : "false"
@@ -1052,16 +1055,25 @@ final class AppModel {
         if let cached = try? await cache.load() {
             visibleError = cached.resetCreditsError
         }
-        await notificationCoordinator.process(
-            usage: refresh.usage,
-            previousUsage: previousUsage,
-            credits: refresh.credits,
-            settings: settings
-        )
+        if runsInBackground(.codex) {
+            await notificationCoordinator.process(
+                usage: refresh.usage,
+                previousUsage: previousUsage,
+                credits: refresh.credits,
+                settings: settings
+            )
+        }
         scheduleBackgroundRefresh()
         await autoApplyExpiringCreditsIfNeeded()
         await autoUseCreditOnLowUsageIfNeeded()
         await syncLiveActivity()
+    }
+
+    func stopCodexBackgroundWork() {
+        backgroundRefreshCoordinator.cancel()
+        refillRecheck?.cancel()
+        refillRecheck = nil
+        refillHeldSince = nil
     }
 
     private func scheduleRefillRecheck() {
@@ -1070,7 +1082,7 @@ final class AppModel {
             try? await Task.sleep(for: .seconds(RefillGuard.confirmDelay))
             guard let self else { return }
             self.refillRecheck = nil
-            guard self.refillHeldSince != nil else { return }
+            guard self.refillHeldSince != nil, self.runsInBackground(.codex) else { return }
             await self.refresh()
         }
     }
@@ -1081,7 +1093,8 @@ final class AppModel {
     private static let lowUsageFailedTokenKey = "codexMeter.autoUse.lowUsageFailedToken"
 
     private func autoApplyExpiringCreditsIfNeeded() async {
-        guard settings.creditExpiryAutoApplyEnabled, mode != .signedOut, !isRedeemingReset else {
+        guard settings.creditExpiryAutoApplyEnabled, mode != .signedOut, !isRedeemingReset,
+              runsInBackground(.codex) else {
             return
         }
         isRedeemingReset = true
@@ -1133,7 +1146,8 @@ final class AppModel {
     }
 
     private func autoUseCreditOnLowUsageIfNeeded() async {
-        guard settings.lowUsageAutoUseEnabled, mode != .signedOut, !isRedeemingReset else {
+        guard settings.lowUsageAutoUseEnabled, mode != .signedOut, !isRedeemingReset,
+              runsInBackground(.codex) else {
             return
         }
         let decision = LowUsageAutoUse.evaluate(
@@ -1253,8 +1267,8 @@ final class AppModel {
     }
 
     private func scheduleBackgroundRefresh() {
-        guard mode == .live, !isPreview else {
-            if mode != .live { backgroundRefreshCoordinator.cancel() }
+        guard mode == .live, !isPreview, runsInBackground(.codex) else {
+            if mode != .live || !runsInBackground(.codex) { backgroundRefreshCoordinator.cancel() }
             return
         }
         let now = Date()
@@ -1311,6 +1325,10 @@ final class AppModel {
     }
 
     private func performBackgroundRefresh() async throws -> BackgroundRefreshOutcome {
+        guard runsInBackground(.codex) else {
+            backgroundRefreshCoordinator.cancel()
+            return BackgroundRefreshOutcome(preferredMinutes: settings.refreshMinutes, nextReset: nil)
+        }
         if mode != .live {
             guard let tokens = try await liveService.currentTokens(), tokens.isUsable else {
                 throw CodexServiceError.signedOut

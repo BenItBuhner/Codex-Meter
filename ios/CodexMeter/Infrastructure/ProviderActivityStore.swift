@@ -136,6 +136,10 @@ final class ProviderActivityStore {
 
     // MARK: Usage is back
 
+    static func backIdentifiers(_ provider: UsageProvider) -> [String] {
+        windows.indices.map { backIdentifier(provider, $0) }
+    }
+
     static func backIdentifier(_ provider: UsageProvider, _ index: Int) -> String {
         "\(NotificationDeduplication.identifierPrefix)back.\(provider.rawValue).\(windows[index])"
     }

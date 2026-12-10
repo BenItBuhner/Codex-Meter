@@ -18,11 +18,15 @@ public static class RefreshAlerts
         return alerts;
     }
 
-    public static List<UsageAlert> Tick(SettingsStore store, DateTimeOffset now)
+    public static List<UsageAlert> Tick(SettingsStore store, DateTimeOffset now, IReadOnlyCollection<UsageProvider>? enabled = null)
     {
         var s = store.Current;
         if (s.UsedUpLimits.Count == 0) return [];
-        var (armed, back) = UsageRefill.Due(s.UsedUpLimits, UsageProvider.Find, now);
+        var limits = enabled is null
+            ? s.UsedUpLimits
+            : s.UsedUpLimits.Where(p => enabled.Any(e => p.Key.StartsWith(e.Id + ":", StringComparison.Ordinal)))
+                .ToDictionary(p => p.Key, p => p.Value);
+        var (armed, back) = UsageRefill.Due(limits, UsageProvider.Find, now);
         Save(store, armed);
         return s.NotifyUsageBack ? back : [];
     }

@@ -64,4 +64,13 @@ public final class LowAllowanceAlertsTest {
         ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(90));
         assertTrue(notifications.getAllNotifications().isEmpty());
     }
+
+    @Test
+    public void aProviderTurnedOffInProvidersNeverAlerts() {
+        ProviderPreferences.setEnabledProviders(app, Collections.singletonList(UsageProvider.CODEX));
+        ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(95));
+        assertTrue(notifications.getAllNotifications().isEmpty());
+        assertTrue(!UsageRefillAlerts.post(app, UsageProvider.GROK_BUILD, 0, "Monthly", 100));
+        assertTrue(notifications.getAllNotifications().isEmpty());
+    }
 }

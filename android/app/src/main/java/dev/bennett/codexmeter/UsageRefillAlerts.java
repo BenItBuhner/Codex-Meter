@@ -31,6 +31,10 @@ final class UsageRefillAlerts {
 
     static void onUsageSaved(Context context, UsageProvider provider, UsageSnapshot snapshot) {
         if (context == null || provider == null || snapshot == null) return;
+        if (!ProviderPreferences.isEnabled(context, provider)) {
+            clear(context, provider);
+            return;
+        }
         Context app = app(context);
         try {
             long now = System.currentTimeMillis();
@@ -128,6 +132,7 @@ final class UsageRefillAlerts {
     }
 
     static boolean post(Context context, UsageProvider provider, int index, String label, int left) {
+        if (!ProviderPreferences.isEnabled(context, provider)) return false;
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return false;
         NotificationChannel channel = new NotificationChannel(CHANNEL, "Usage is back",

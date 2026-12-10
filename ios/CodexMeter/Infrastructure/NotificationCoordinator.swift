@@ -284,6 +284,14 @@ public actor NotificationCoordinator {
         }
     }
 
+    func removeCodexAlertRequests() async {
+        let shared = ["back.", "activity."].map { NotificationDeduplication.identifierPrefix + $0 }
+        let pending = await center.pendingNotificationRequests().map(\.identifier).filter { id in
+            id.hasPrefix(NotificationDeduplication.identifierPrefix) && !shared.contains { id.hasPrefix($0) }
+        }
+        center.removePendingNotificationRequests(withIdentifiers: pending)
+    }
+
     func cancelRequests(_ identifiers: [String]) {
         center.removePendingNotificationRequests(withIdentifiers: identifiers)
     }

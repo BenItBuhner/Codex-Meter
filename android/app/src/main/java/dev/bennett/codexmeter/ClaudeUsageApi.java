@@ -19,7 +19,8 @@ public final class ClaudeUsageApi {
 
     public static void refreshInBackgroundIfDue(Context context, boolean userRequested) {
         try {
-            if (!SecureTokenStore.isSignedIn(context, PROVIDER)) return;
+            if (!SecureTokenStore.isSignedIn(context, PROVIDER)
+                    || !ProviderPreferences.isEnabled(context, PROVIDER)) return;
             long now = System.currentTimeMillis();
             UsageSnapshot cached = ProviderPreferences.loadSnapshot(context, PROVIDER);
             if (!ClaudeCodeApi.isRefreshDue(now,
