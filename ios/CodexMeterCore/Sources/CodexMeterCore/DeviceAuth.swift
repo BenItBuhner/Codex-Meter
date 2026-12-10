@@ -1,14 +1,10 @@
 import Foundation
 
-/// Pure parsing for device-code sign-in (RFC 8628 and the camelCase variants some providers
-/// use) and for token responses. Port of Android's `DeviceAuth`.
 public enum DeviceAuth {
-    /// What the sign-in screen shows: a code to type on the provider's page.
     public struct DeviceCode: Sendable, Equatable {
         public let deviceCode: String
         public let userCode: String
         public let verificationURI: String
-        /// Page that already has the code filled in, when the provider gives one.
         public let verificationURIComplete: String
         public let intervalSeconds: Int64
         public let expiresInSeconds: Int64
@@ -29,7 +25,6 @@ public enum DeviceAuth {
             self.expiresInSeconds = expiresInSeconds <= 0 ? 900 : expiresInSeconds
         }
 
-        /// The page to open: the pre-filled one when available.
         public var openURL: String {
             verificationURIComplete.isEmpty ? verificationURI : verificationURIComplete
         }
@@ -52,7 +47,6 @@ public enum DeviceAuth {
         )
     }
 
-    /// Outcome of one poll of a device-code token endpoint.
     public enum PollState: Sendable, Equatable {
         case pending
         case slowDown
@@ -74,7 +68,6 @@ public enum DeviceAuth {
         }
     }
 
-    /// Reads a token endpoint's reply while the user is still approving the code.
     public static func parsePoll(status: Int, body: String, now: Date = Date()) -> Poll {
         let object = ProviderJSON.object(body)
         var error = string(object, "error", "code").lowercased()
@@ -99,7 +92,6 @@ public enum DeviceAuth {
         return Poll(state: .failed, message: description.isEmpty ? "Sign-in failed (HTTP \(status))." : description)
     }
 
-    /// Tokens from any token endpoint. Missing values are empty; expiry is in seconds.
     public struct Tokens: Sendable, Equatable {
         public let accessToken: String
         public let refreshToken: String
@@ -138,20 +130,16 @@ public enum DeviceAuth {
         )
     }
 
-    /// Random URL-safe value for PKCE verifiers, states and one-time ids.
     public static func randomToken(bytes count: Int) -> String {
         var generator = SystemRandomNumberGenerator()
         let bytes = (0 ..< count).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
         return GrokBuildLoginRequest.base64URL(Data(bytes))
     }
 
-    /// `base64url(SHA-256(verifier))`.
     public static func s256(_ verifier: String) -> String {
         GrokBuildLoginRequest.challenge(for: verifier)
     }
 
-    /// Pulls the useful part out of whatever the user pasted: a bare token, a JSON object, or a
-    /// URL with the value in its query or fragment.
     public static func extractPasted(_ pasted: String?, keys: [String]) -> String {
         let text = (pasted ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { return "" }
@@ -188,7 +176,6 @@ public enum DeviceAuth {
         return ""
     }
 
-    /// `url` made absolute against `origin` when a provider sends a site path.
     public static func absolute(_ origin: String, _ url: String) -> String {
         if url.isEmpty { return "" }
         if url.hasPrefix("https://") || url.hasPrefix("http://") { return url }
@@ -205,8 +192,6 @@ public enum DeviceAuth {
         pattern: #"\b(org[-_][A-Za-z0-9]{6,})\b"#
     )
 
-    /// The session token and organization id in a request copied from Devin's Usage & Limits
-    /// page ("Copy as cURL", or the two headers); either is "" when missing.
     public static func parseDevinRequest(_ pasted: String?) -> (token: String, org: String) {
         let text = pasted ?? ""
         func group(_ regex: NSRegularExpression) -> String {

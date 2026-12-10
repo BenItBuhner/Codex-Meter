@@ -7,14 +7,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/**
- * Portable Codex Meter transfer document. Pure JSON — no Android APIs — so the
- * format can be round-tripped in {@link ParserSelfTest}.
- *
- * <p>Authentication sections contain usable ChatGPT OAuth tokens and must never
- * be shared. The document always embeds {@link #SECURITY_WARNING} when auth is
- * present so a casual file open still surfaces the risk.
- */
 public final class SettingsTransfer {
     public static final String FORMAT = "codex_meter_transfer";
     public static final int VERSION = 1;
@@ -137,10 +129,6 @@ public final class SettingsTransfer {
         return widgetOptionsFromJson(json, WidgetOptions.defaults());
     }
 
-    /**
-     * Parses widget options, filling only missing keys from {@code base} so partial
-     * transfer objects cannot silently reset device defaults to product defaults.
-     */
     public static WidgetOptions widgetOptionsFromJson(JSONObject json, WidgetOptions base) {
         WidgetOptions fallback = base == null ? WidgetOptions.defaults() : base;
         if (json == null) {
@@ -238,7 +226,6 @@ public final class SettingsTransfer {
         return value;
     }
 
-    /** Requires a JSON array when the lead-times key is present; rejects wrong types. */
     public static List<Long> requireLeadTimes(JSONObject json, String key) throws JSONException {
         if (json == null || !json.has(key) || json.isNull(key)) {
             throw new IllegalArgumentException(key + " must be a JSON array.");

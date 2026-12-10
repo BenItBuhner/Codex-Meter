@@ -5,7 +5,6 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 
-/** A PKCE verifier, its S256 challenge, and an OAuth state value, all fresh and random. */
 public final class Pkce {
     public final String challenge;
     public final String state;

@@ -6,7 +6,6 @@ import java.time.format.DateTimeParseException;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class RateLimitResetCredit {
     public static final String STATUS_AVAILABLE = "available";
     public static final String STATUS_REDEEMED = "redeemed";

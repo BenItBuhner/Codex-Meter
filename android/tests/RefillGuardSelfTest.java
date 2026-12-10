@@ -3,10 +3,6 @@ package dev.bennett.codexmeter;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Every provider: a refill a few minutes ahead of its reset time is the normal reset, and a reading
- * that shows an early refill is held until a second reading confirms it.
- */
 public final class RefillGuardSelfTest {
     private static final long NOW = 1_794_000_000_000L;
     private static final long MINUTE = 60_000L;
@@ -79,7 +75,6 @@ public final class RefillGuardSelfTest {
     }
 
     private static void earlyRefillIsHeldUntilConfirmed() {
-        // Antigravity: 60% used, reset in 3 hours, then one answer says nothing is used.
         UsageSnapshot before = snapshot(fiveHour(60, NOW + 3 * HOUR), null, NONE, NOW - 5 * MINUTE);
         UsageSnapshot full = snapshot(fiveHour(0, NOW + 5 * HOUR), null, NONE, NOW);
         check(RefillGuard.suspect(before, full), "a full limit 3 hours early is suspect");

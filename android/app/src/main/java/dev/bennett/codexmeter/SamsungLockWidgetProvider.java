@@ -6,7 +6,6 @@ import android.content.Context;
 import android.os.Bundle;
 import dev.bennett.codexmeter.SamsungLockWidgetSupport;
 
-/* JADX INFO: loaded from: classes.dex */
 abstract class SamsungLockWidgetProvider extends AppWidgetProvider {
     protected abstract SamsungLockWidgetSupport.Shape shape();
 
@@ -19,17 +18,17 @@ abstract class SamsungLockWidgetProvider extends AppWidgetProvider {
     SamsungLockWidgetProvider() {
     }
 
-    @Override // android.appwidget.AppWidgetProvider
+    @Override
     public final void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] iArr) {
         SamsungLockWidgetSupport.updateIds(context, appWidgetManager, iArr, shape(), style(), metric());
     }
 
-    @Override // android.appwidget.AppWidgetProvider
+    @Override
     public final void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager, int i, Bundle bundle) {
         SamsungLockWidgetSupport.update(context, appWidgetManager, i, shape(), style(), metric());
     }
 
-    @Override // android.appwidget.AppWidgetProvider
+    @Override
     public final void onRestored(Context context, int[] iArr, int[] iArr2) {
         if (iArr != null && iArr2 != null) {
             int iMin = Math.min(iArr.length, iArr2.length);
@@ -42,7 +41,7 @@ abstract class SamsungLockWidgetProvider extends AppWidgetProvider {
         SamsungLockWidgetSupport.updateIds(context, AppWidgetManager.getInstance(context), iArr2, shape(), style(), metric());
     }
 
-    @Override // android.appwidget.AppWidgetProvider
+    @Override
     public final void onDeleted(Context context, int[] iArr) {
         if (iArr != null) {
             for (int i : iArr) {
@@ -52,7 +51,7 @@ abstract class SamsungLockWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    @Override // android.appwidget.AppWidgetProvider
+    @Override
     public final void onEnabled(Context context) {
         SamsungLockWidgetSupport.updateAll(context);
     }

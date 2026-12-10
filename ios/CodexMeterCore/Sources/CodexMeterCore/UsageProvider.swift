@@ -1,15 +1,9 @@
 import Foundation
 
-/// Coding-agent services whose subscription limits Codex Meter can show.
-///
-/// Codex stays the default and keeps every legacy storage key, so existing installs see no
-/// change until they open another provider tab. Raw values are stable identifiers shared with
-/// the Android app and stored in preferences; never rename an existing one.
 public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable {
     case codex = "codex"
     case claudeCode = "claude_code"
     case grokBuild = "cursor"
-    // Added through Settings → Providers → Add account; same ids as Android.
     case copilot = "copilot"
     case kimi = "kimi"
     case factory = "factory"
@@ -20,7 +14,6 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
     case augment = "augment"
     case cline = "cline"
     case opencodeGo = "opencode_go"
-    /// OpenCode's free models: no account, counted per network, so only the reset is known.
     case opencodeFree = "opencode_free"
     case minimax = "minimax"
     case zai = "zai"
@@ -38,7 +31,6 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
 
     public var id: String { rawValue }
 
-    /// Tab label and dashboard name.
     public var displayName: String {
         switch self {
         case .codex: "Codex"
@@ -69,7 +61,6 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         }
     }
 
-    /// The account the user signs in with, as in "Sign in with ChatGPT".
     public var accountName: String {
         switch self {
         case .codex: "ChatGPT"
@@ -99,7 +90,6 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         }
     }
 
-    /// The company that reports the usage data, used in empty-state copy.
     public var vendorName: String {
         switch self {
         case .codex: "OpenAI"
@@ -129,8 +119,6 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         }
     }
 
-    /// Usage cards this provider usually reports, listed in Edit dashboard before any data.
-    /// Grok Build has one included-usage meter; the others report 5-hour and weekly windows.
     public var usualDashboardSections: [String] {
         switch self {
         case .grokBuild: [DashboardSections.weekly]
@@ -139,8 +127,6 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         }
     }
 
-    /// Whether this provider reports usage meters. OpenCode Free only knows its reset time, so
-    /// widgets, which draw meters, leave it out.
     public var hasMeters: Bool {
         self != .opencodeFree
     }
@@ -149,8 +135,6 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         "Sign in with \(accountName)"
     }
 
-    /// Providers whose tabs are on, in declaration order. Unknown ids are skipped. A missing or
-    /// empty list means nothing was ever chosen, so it falls back to `migrationDefault(signedIn:)`.
     public static func enabled(
         from ids: [String]?,
         signedIn: Set<UsageProvider> = []
@@ -163,20 +147,14 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         return enabled.isEmpty ? migrationDefault(signedIn: signedIn) : enabled
     }
 
-    /// Tabs for an install that never chose providers (an upgrade from before provider tabs):
-    /// Codex, plus any other provider the user already signed in to. With only Codex on, the
-    /// tab bar stays hidden, so upgrading changes nothing on screen.
     public static func migrationDefault(signedIn: Set<UsageProvider>) -> [UsageProvider] {
         allCases.filter { $0 == defaultProvider || signedIn.contains($0) }
     }
 
-    /// The providers picked during setup, in declaration order.
     public static func chosen(_ selection: Set<UsageProvider>) -> [UsageProvider] {
         allCases.filter { selection.contains($0) }
     }
 
-    /// Every provider in the user's tab order: saved ids first (duplicates and unknown ids
-    /// skipped), then any provider the saved order doesn't mention, in declaration order.
     public static func order(from ids: [String]?) -> [UsageProvider] {
         var order: [UsageProvider] = []
         for id in ids ?? [] {
@@ -189,12 +167,10 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         return order + allCases.filter { !order.contains($0) }
     }
 
-    /// The providers in `enabled`, arranged in `order`.
     public static func inOrder(_ enabled: [UsageProvider], order: [UsageProvider]) -> [UsageProvider] {
         order.filter { enabled.contains($0) }
     }
 
-    /// `enabled` with one provider switched on or off; the last one can't be turned off.
     public static func enabled(
         _ enabled: [UsageProvider],
         setting provider: UsageProvider,
@@ -204,7 +180,6 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         return result.isEmpty ? enabled : result
     }
 
-    /// The selected tab if it is still on, otherwise the first provider that is.
     public static func visibleSelection(
         _ selected: UsageProvider,
         enabled: [UsageProvider]
@@ -213,7 +188,6 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         return first
     }
 
-    /// Resolves a saved id, falling back to `defaultProvider` for unknown or missing values.
     public static func resolve(_ id: String?) -> UsageProvider {
         guard let id else { return defaultProvider }
         let normalized = id

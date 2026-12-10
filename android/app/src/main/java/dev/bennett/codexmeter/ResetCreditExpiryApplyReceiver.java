@@ -8,16 +8,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Uses banked reset credits automatically: an unused credit shortly before it expires, and
- * (when the user opts in) one credit when remaining usage drops to a chosen threshold.
- */
 public final class ResetCreditExpiryApplyReceiver extends BroadcastReceiver {
     private static final Object APPLY_LOCK = new Object();
     private static final String PREFS = "codex_meter_reset_auto_use_v1";
-    /** Expiry tokens already handled (used, nothing to reset, or gone), so they never repeat. */
     private static final String KEY_HANDLED_EXPIRY = "handled_expiry_tokens";
-    /** Expiry tokens whose failure was already announced; retries stay silent. */
     private static final String KEY_FAILED_EXPIRY = "failed_expiry_tokens";
     private static final String KEY_LOW_USAGE_WINDOW = "low_usage_window_token";
     private static final String KEY_LOW_USAGE_FAILED = "low_usage_failed_token";
@@ -51,7 +45,6 @@ public final class ResetCreditExpiryApplyReceiver extends BroadcastReceiver {
         new Thread(() -> applyDue(app), "reset-credit-expiry-apply").start();
     }
 
-    /** Runs after every successful usage refresh, on the snapshot that refresh just returned. */
     static void evaluateLowUsageAsync(Context context, UsageSnapshot snapshot) {
         if (context == null || snapshot == null
                 || !SecureTokenStore.isSignedIn(context)
@@ -95,7 +88,6 @@ public final class ResetCreditExpiryApplyReceiver extends BroadcastReceiver {
                         "credit_id", apply.creditId);
                 ResetConsumeResult result = ResetCreditApi.consumeAvailable(
                         context, apply.creditId);
-                // Any answer from OpenAI is final for this credit; only network errors retry.
                 handled.add(token);
                 putStringSet(context, KEY_HANDLED_EXPIRY, pruneTokens(handled, now));
                 ResetNotificationManager.showResetCreditExpiryApplyNotification(
@@ -172,7 +164,6 @@ public final class ResetCreditExpiryApplyReceiver extends BroadcastReceiver {
         }
     }
 
-    /** Drops tokens for credits that expired more than a day ago. */
     private static Set<String> pruneTokens(Set<String> tokens, long now) {
         Set<String> kept = new HashSet<>();
         for (String token : tokens) {

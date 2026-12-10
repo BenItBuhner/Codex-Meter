@@ -9,7 +9,6 @@ import java.net.CookiePolicy;
 import java.net.URI;
 import javax.net.ssl.HttpsURLConnection;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class UsageApi {
     static final Object NETWORK_LOCK = new Object();
     private static boolean cookiesInstalled;
@@ -59,7 +58,6 @@ public final class UsageApi {
                 UsageSnapshot previousSnapshot = AppPreferences.loadSnapshot(context);
                 if (RefillHold.shouldHold(context, UsageProvider.CODEX, previousSnapshot,
                         usageSnapshot)) {
-                    // Looks refilled early: keep the last reading until a second one agrees.
                     return previousSnapshot;
                 }
                 if (!AppPreferences.saveSnapshot(context, usageSnapshot)) {

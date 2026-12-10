@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import org.json.JSONObject;
 
-/** Surprise refills and new saved resets for every provider, and how saved resets are named. */
 public final class ProviderEventsSelfTest {
     private static final long NOW = 1_794_000_000_000L;
     private static final long HOUR = 3_600_000L;
@@ -230,23 +229,19 @@ public final class ProviderEventsSelfTest {
                 "the Fable refill is the Fable reset's doing: " + explained + rest);
         ProviderEvents.Event e = ProviderEvents.resetUsed(UsageProvider.CLAUDE_CODE, by, explained, NOW);
         check(e.line.equals("Fable reset used · Fable only refilled"), e.line);
-        // a Fable reset does not explain a weekly refill
         explained = ProviderEvents.explainedByUses(Arrays.asList("Weekly"), "5-hour", Collections.singletonList(fableUse), NOW, rest, null);
         check(explained.isEmpty() && rest.contains("Weekly"), "a Fable reset leaves the weekly limit a surprise");
-        // a full reset explains the 5-hour, weekly and model limits
         ProviderEvents.Use full = new ProviderEvents.Use("Full reset", "", true, true, "5-hour and weekly limits", NOW - HOUR);
         List<String> rest2 = new ArrayList<>();
         explained = ProviderEvents.explainedByUses(Arrays.asList("5-hour", "Weekly", "Fable only"), "5-hour",
                 Collections.singletonList(full), NOW, rest2, null);
         check(explained.size() == 3 && rest2.isEmpty(), "a full reset explains them all: " + explained);
-        // a session reset explains only the 5-hour limit
         ProviderEvents.Use session = new ProviderEvents.Use("Session reset", "", true, false, "5-hour limit", NOW - HOUR);
         List<String> rest3 = new ArrayList<>();
         explained = ProviderEvents.explainedByUses(Arrays.asList("5-hour", "Weekly"), "5-hour",
                 Collections.singletonList(session), NOW, rest3, null);
         check(explained.equals(Collections.singletonList("5-hour")) && rest3.equals(Collections.singletonList("Weekly")),
                 "a session reset explains the 5-hour limit only");
-        // a use from long ago explains nothing
         ProviderEvents.Use old = new ProviderEvents.Use("Fable reset", "Fable", false, false, "Fable limit", NOW - 7 * HOUR);
         check(ProviderEvents.explainedByUses(labels, "5-hour", Collections.singletonList(old), NOW, new ArrayList<String>(), null)
                 .isEmpty(), "too old to explain it");
@@ -264,7 +259,6 @@ public final class ProviderEventsSelfTest {
         check(out.size() == 2, "the surprise is folded into the use: " + out.size());
         check(out.get(0).line.equals("Fable reset used · Fable only refilled"), out.get(0).line);
         check(out.get(1).provider.equals("cursor"), "another provider's refill stays");
-        // stored events keep their labels
         ProviderEvents.Event back = ProviderEvents.fromJson(ProviderEvents.toJson(Collections.singletonList(surprise))).get(0);
         check(back.labels.equals(Collections.singletonList("Fable only")), "labels survive being saved");
     }

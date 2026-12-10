@@ -4,7 +4,6 @@ using CodexMeter.Core.Parsing;
 
 namespace CodexMeter.Core.Auth;
 
-/// <summary>What the sign-in dialog shows for a device-code sign-in: a code to type on the provider's page.</summary>
 public sealed record DeviceCode
 {
     public DeviceCode(string deviceCodeValue, string userCode, string verificationUri, string verificationUriComplete,
@@ -18,16 +17,13 @@ public sealed record DeviceCode
         ExpiresInSeconds = expiresInSeconds <= 0 ? 900 : expiresInSeconds;
     }
 
-    /// <summary>The secret the app polls with (never shown).</summary>
     public string Code { get; init; }
     public string UserCode { get; init; }
     public string VerificationUri { get; init; }
-    /// <summary>A page that already has the code filled in, when the provider gives one.</summary>
     public string VerificationUriComplete { get; init; }
     public long IntervalSeconds { get; init; }
     public long ExpiresInSeconds { get; init; }
 
-    /// <summary>The page to open: the pre-filled one when available.</summary>
     public string OpenUrl => VerificationUriComplete.Length == 0 ? VerificationUri : VerificationUriComplete;
 
     public bool IsValid => Code.Length > 0 && VerificationUri.Length > 0;
@@ -35,14 +31,9 @@ public sealed record DeviceCode
 
 public enum DevicePollState { Pending, SlowDown, Denied, Expired, Done, Failed }
 
-/// <summary>Tokens from any token endpoint. Missing values are empty; expiry is in seconds.</summary>
 public sealed record DeviceTokens(string AccessToken, string RefreshToken = "", string IdToken = "", long ExpiresInSeconds = 0,
     string Email = "")
 {
-    /// <summary>
-    /// Stored form. Tokens that never expire keep the access token as the refresh token too,
-    /// because <see cref="AuthTokens.IsUsable"/> needs both.
-    /// </summary>
     public AuthTokens Stored(DateTimeOffset now, string accountId = "") => new(
         AccessToken,
         RefreshToken.Length == 0 ? AccessToken : RefreshToken,
@@ -54,10 +45,6 @@ public sealed record DeviceTokens(string AccessToken, string RefreshToken = "", 
 
 public sealed record DevicePoll(DevicePollState State, DeviceTokens? Tokens = null, string Message = "");
 
-/// <summary>
-/// Pure parsing for device-code sign-in (RFC 8628 and the camelCase variants some providers use)
-/// and for token responses. Port of Android's and iOS's <c>DeviceAuth</c>.
-/// </summary>
 public static class DeviceAuth
 {
     public static DeviceCode ParseDeviceCode(string? body)
@@ -72,7 +59,6 @@ public static class DeviceAuth
             ProviderJson.Int(o, "expires_in", ProviderJson.Int(o, "expiresIn", 900)));
     }
 
-    /// <summary>Reads a token endpoint's reply while the user is still approving the code.</summary>
     public static DevicePoll ParsePoll(int status, string? body, DateTimeOffset? now = null)
     {
         var o = ProviderJson.Object(body);
@@ -113,13 +99,8 @@ public static class DeviceAuth
             email.Contains('@') ? email : "");
     }
 
-    /// <summary>Random URL-safe value for PKCE verifiers, states and one-time ids.</summary>
     public static string RandomToken(int bytes) => Pkce.RandomToken(bytes);
 
-    /// <summary>
-    /// Pulls the useful part out of whatever the user pasted: a bare token, a JSON object, or a
-    /// URL with the value in its query or fragment.
-    /// </summary>
     public static string ExtractPasted(string? pasted, params string[] keys)
     {
         var text = (pasted ?? "").Trim();
@@ -147,7 +128,6 @@ public static class DeviceAuth
         return Regex.Replace(text, @"\s+", "");
     }
 
-    /// <summary><paramref name="url"/> made absolute against <paramref name="origin"/> when a provider sends a site path.</summary>
     public static string Absolute(string origin, string? url)
     {
         if (string.IsNullOrEmpty(url)) return "";
@@ -159,10 +139,6 @@ public static class DeviceAuth
     private static readonly Regex DevinOrgHeader = new(@"(?i)x-cog-org-id['""]?\s*[:=]\s*['""]?([A-Za-z0-9_-]+)", RegexOptions.Compiled);
     private static readonly Regex DevinOrgId = new(@"\b(org[-_][A-Za-z0-9]{6,})\b", RegexOptions.Compiled);
 
-    /// <summary>
-    /// The session token and organization id in a request copied from Devin's Usage &amp; Limits
-    /// page ("Copy as cURL", or the two headers); either is "" when missing.
-    /// </summary>
     public static (string Token, string Org) ParseDevinRequest(string? pasted)
     {
         var text = pasted ?? "";
@@ -180,7 +156,6 @@ public static class DeviceAuth
         return (token, org);
     }
 
-    /// <summary>The first non-empty string value among <paramref name="keys"/>.</summary>
     internal static string Str(JsonObject? o, params string[] keys)
     {
         if (o is null) return "";

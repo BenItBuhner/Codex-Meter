@@ -1,7 +1,6 @@
 import CodexMeterCore
 import XCTest
 
-/// The per-provider value estimates, mirroring Android's `testPlanPricingPerProvider`.
 final class PlanPricingProviderTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 2_000_000_000)
 
@@ -53,7 +52,6 @@ final class PlanPricingProviderTests: XCTestCase {
         let codexPro = UsageSnapshot(planType: "pro", allowed: true, limitReached: false,
                                      fiveHour: nil, weekly: nil, fetchedAt: now)
         XCTAssertEqual(PlanPricing.forProvider(.codex, snapshot: codexPro)?.planLabel, "Pro 200")
-        // Claude's "Pro" is not ChatGPT Pro.
         XCTAssertEqual(PlanPricing.forProvider(.claudeCode, snapshot: claudePro())?.planLabel, "Claude Pro")
     }
 

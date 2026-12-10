@@ -258,7 +258,6 @@ final class LiveCodexServiceTests: XCTestCase {
             _ = try await service.refreshUsage()
             XCTFail("Expected usage refresh to fail")
         } catch {
-            // Expected.
         }
         let retained = try await appCache.load()
         XCTAssertEqual(retained?.usage, oldUsage)
@@ -509,12 +508,8 @@ final class LiveCodexServiceTests: XCTestCase {
         var gate = BackgroundRefreshRunGate()
         let activeRun = gate.begin()
 
-        // System expiration does not invalidate the run, allowing its failure
-        // path to submit the fallback request.
         XCTAssertTrue(gate.isCurrent(activeRun))
 
-        // App policy cancellation (including sign-out) invalidates the token,
-        // so the cancelled operation cannot recreate a request afterward.
         gate.invalidate()
         XCTAssertFalse(gate.isCurrent(activeRun))
 

@@ -7,10 +7,6 @@ using CodexMeter.Linux.Widgets;
 
 namespace CodexMeter.Linux.Views;
 
-/// <summary>
-/// Priority, like the Android tab and the Windows page: only what needs you across every
-/// signed-in service, as preference groups that appear only when they have something.
-/// </summary>
 public sealed class PriorityPage : IPage
 {
     private readonly AppState state;
@@ -66,10 +62,6 @@ public sealed class PriorityPage : IPage
         if (state.Updater is { } updater && onUpdate is not null) updater.Changed -= onUpdate;
     }
 
-    /// <summary>
-    /// The update card, as on Android: only here on Priority, under the headline, while an update
-    /// is out. Review Update opens Settings → Updates (channel, release notes, download and install).
-    /// </summary>
     private void UpdateCard()
     {
         if (state.Updater is not { CardTitle: { } title } updater) return;

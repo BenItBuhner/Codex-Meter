@@ -18,12 +18,6 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Home-screen widgets in the Liquid Glass design sit on Glassé's glass (GlassWidgetArt). The
- * glass is a bitmap the widget's size, baked off the main thread and kept until the widget's size,
- * theme or background strength changes, so a usage refresh only reuses it. Until a widget's glass is
- * ready it draws as before and is updated again once the glass is baked.
- */
 final class WidgetGlass {
     private WidgetGlass() {}
 
@@ -36,7 +30,6 @@ final class WidgetGlass {
         t.setDaemon(true);
         return t;
     });
-    /** Baked glass by key, a few widgets' worth. */
     private static final Map<String, Bitmap> CACHE = new LinkedHashMap<String, Bitmap>(8, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Bitmap> eldest) {
@@ -45,15 +38,10 @@ final class WidgetGlass {
     };
     private static final Set<String> PENDING = new HashSet<>();
 
-    /** True when widget {@code options} draw on glass: the Liquid Glass design, with a background. */
     static boolean applies(Context context, WidgetOptions options) {
         return options.opacity > 0 && AppPreferences.isLiquidGlassDesign(context);
     }
 
-    /**
-     * The glass for widget {@code id} if it is baked; otherwise null, and it is baked in the
-     * background and the widget updated when it is ready.
-     */
     static Bitmap forWidget(Context context, AppWidgetManager manager, int id, WidgetOptions options,
             boolean dark) {
         if (!applies(context, options)) {
@@ -100,12 +88,6 @@ final class WidgetGlass {
 
     private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
 
-    /**
-     * The glass for a widget preview of {@code w} x {@code h} px drawn at ({@code x}, {@code y})
-     * over {@code backdrop}, which the glass refracts and blurs. Null until baked; then
-     * {@code ready} runs on the main thread. The backdrop is the same for every preview, so the
-     * glass is kept by size, theme and background strength.
-     */
     static Bitmap forPreview(Bitmap backdrop, int x, int y, int w, int h, float density, boolean dark,
             int opacity, Runnable ready) {
         if (opacity <= 0) {
@@ -142,7 +124,6 @@ final class WidgetGlass {
         return null;
     }
 
-    /** {@code content} (a widget layout) on {@code glass}. */
     static RemoteViews wrap(Context context, RemoteViews content, Bitmap glass) {
         RemoteViews frame = new RemoteViews(context.getPackageName(), R.layout.widget_glass_frame);
         frame.setImageViewBitmap(R.id.widget_glass, glass);
@@ -152,7 +133,6 @@ final class WidgetGlass {
         return frame;
     }
 
-    /** The widget's size in dp now, as launchers report it (portrait: min width, max height). */
     static int[] sizeDp(Context context, Bundle options) {
         boolean portrait = context.getResources().getConfiguration().orientation
                 != Configuration.ORIENTATION_LANDSCAPE;

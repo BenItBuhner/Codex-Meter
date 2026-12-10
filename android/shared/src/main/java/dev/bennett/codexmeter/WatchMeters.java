@@ -4,15 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-/**
- * The meters a watch surface shows for any provider, most urgent cadence first.
- *
- * <p>Codex reports a 5-hour and a weekly window, but other providers report a daily window,
- * only a monthly one, or named limits (credits, model pools). Tiles and complications have
- * room for one or two meters, so this picks them in a fixed order: the short window, the
- * weekly window, the monthly window, then each additional limit. For Codex that is exactly
- * the 5-hour and weekly pair the watch always showed.
- */
 public final class WatchMeters {
     public static final String KIND_SHORT = "short";
     public static final String KIND_WEEKLY = "weekly";
@@ -24,12 +15,9 @@ public final class WatchMeters {
     private WatchMeters() {
     }
 
-    /** One meter: its window plus the labels a 2-line tile or a 3-character slot can fit. */
     public static final class Meter {
         public final String kind;
-        /** "5h", "Day", "Week", "Month" or a short limit name. */
         public final String shortLabel;
-        /** "5-hour", "Daily", "Weekly", "Monthly" or the limit name. */
         public final String label;
         public final UsageWindow window;
 
@@ -40,14 +28,12 @@ public final class WatchMeters {
             this.window = window;
         }
 
-        /** Whether the dial shows the calendar glyph rather than the clock. */
         public boolean longCadence() {
             return KIND_WEEKLY.equals(kind) || KIND_MONTHLY.equals(kind)
                     || (window != null && window.windowSeconds >= TimeUnit.DAYS.toSeconds(2));
         }
     }
 
-    /** Every meter {@code snapshot} reports, rolled forward to {@code nowMillis}. */
     public static List<Meter> all(UsageSnapshot snapshot, long nowMillis) {
         List<Meter> meters = new ArrayList<>();
         if (snapshot == null) return meters;
@@ -73,13 +59,11 @@ public final class WatchMeters {
         return meters;
     }
 
-    /** The first meter, or null when the provider has reported nothing yet. */
     public static Meter primary(UsageSnapshot snapshot, long nowMillis) {
         List<Meter> meters = all(snapshot, nowMillis);
         return meters.isEmpty() ? null : meters.get(0);
     }
 
-    /** The second meter, or null when the provider reports only one. */
     public static Meter secondary(UsageSnapshot snapshot, long nowMillis) {
         List<Meter> meters = all(snapshot, nowMillis);
         return meters.size() < 2 ? null : meters.get(1);
@@ -89,7 +73,6 @@ public final class WatchMeters {
         return meter == null ? null : meter.window;
     }
 
-    /** "62·41"-style pair for a short complication. */
     public static String pairShortText(UsageSnapshot snapshot, long nowMillis) {
         Meter first = primary(snapshot, nowMillis);
         Meter second = secondary(snapshot, nowMillis);
@@ -98,7 +81,6 @@ public final class WatchMeters {
                 : left + "·" + WearGlanceFormat.remainingNumberText(second.window);
     }
 
-    /** "5h 62% · Week 41%"-style pair for a long complication or the monitor. */
     public static String pairLongText(UsageSnapshot snapshot, long nowMillis) {
         Meter first = primary(snapshot, nowMillis);
         Meter second = secondary(snapshot, nowMillis);
@@ -108,7 +90,6 @@ public final class WatchMeters {
                 + WearGlanceFormat.remainingPercentText(second.window);
     }
 
-    /** The lower of the first two meters' remaining percent; 0 with no data. */
     public static int constrainedRemaining(UsageSnapshot snapshot, long nowMillis) {
         Meter first = primary(snapshot, nowMillis);
         Meter second = secondary(snapshot, nowMillis);
@@ -117,7 +98,6 @@ public final class WatchMeters {
         return Math.min(first.window.remainingPercent(), second.window.remainingPercent());
     }
 
-    /** The meter whose window resets soonest, or null when none has a reset time. */
     public static Meter nextReset(UsageSnapshot snapshot, long nowMillis) {
         Meter best = null;
         long bestAt = Long.MAX_VALUE;

@@ -10,12 +10,9 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Parses only release entries that match the repository's signed APK release contract. */
 public final class GitHubReleaseParser {
     private static final int MAX_NOTES = 6000;
-    /** Matches the page size the release endpoint requests; anything beyond it is ignored. */
     static final int MAX_RELEASES = 30;
-    /** Newest releases the update check fetches when the full listing can't be read. */
     static final int FALLBACK_PAGE_SIZE = 10;
 
     private GitHubReleaseParser() {
@@ -94,15 +91,6 @@ public final class GitHubReleaseParser {
         return Collections.unmodifiableList(parsed);
     }
 
-    /**
-     * Reduces GitHub's release listing to the few fields {@link #parse} reads.
-     *
-     * <p>Each published release lists every desktop, phone and watch build with its uploader
-     * profile, digests and download counts, so the raw listing grows by roughly 30 KB per
-     * release no matter how short its notes are. Only the release's own fields, its phone APK
-     * and its SHA256SUMS.txt are kept, and notes are capped, so the cached result stays small
-     * and its size no longer tracks how many builds a release ships.
-     */
     public static String compact(String json) throws Exception {
         JSONArray releases = new JSONArray(json == null ? "[]" : json);
         JSONArray compact = new JSONArray();
@@ -149,11 +137,6 @@ public final class GitHubReleaseParser {
         return compact.toString();
     }
 
-    /**
-     * The update check's small fallback: the newest releases (a listing) and GitHub's latest
-     * stable release (one object) compacted into one listing, newest first, without
-     * duplicates. Either part may be null or empty.
-     */
     public static String mergeCompact(String recentListing, String latestRelease) throws Exception {
         JSONArray raw = new JSONArray();
         if (recentListing != null && !recentListing.trim().isEmpty()) {
@@ -174,7 +157,6 @@ public final class GitHubReleaseParser {
                 kept.add(release);
             }
         }
-        // ISO-8601 times sort as text; newest first, as in GitHub's own listing.
         Collections.sort(kept, (a, b) -> b.optString("published_at", "")
                 .compareTo(a.optString("published_at", "")));
         JSONArray out = new JSONArray();
@@ -214,11 +196,6 @@ public final class GitHubReleaseParser {
         return isTrustedReleaseUrl(value, false);
     }
 
-    /**
-     * Release pages, APKs and checksums must live under this repository's releases on github.com,
-     * the same rule the desktop updater applies. Debug builds may also read the emulator's local
-     * test feed.
-     */
     private static boolean isTrustedReleaseUrl(String value, boolean allowLocalDebugServer) {
         try {
             URI uri = URI.create(value);

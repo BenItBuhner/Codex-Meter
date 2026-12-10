@@ -1,16 +1,11 @@
 import XCTest
 
-/// More on iPhone: with more tabs than the bar holds, the system's More tab is a pushed list
-/// (UITabBarController's More navigation controller), never a sheet. A row pushes its provider with
-/// Back to More, tapping More again pops back to the list, and More keeps its page across tabs.
-/// Android's Liquid Glass design copies this behavior (MoreTabTest in android/glass).
 @MainActor
 final class MoreTabUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
 
-    /// Six providers (and Priority when the demo has something for it): the last ones go under More.
     private func launch() -> XCUIApplication {
         let app = UITestSupport.launch(arguments: [
             "-ui-testing-demo",
@@ -34,8 +29,6 @@ final class MoreTabUITests: XCTestCase {
                       "More is a page with its own bar, not a sheet")
     }
 
-    /// Navigation bars on screen: one, or the provider's own NavigationStack stacked a second bar
-    /// under More's.
     private func visibleBars(_ app: XCUIApplication) -> Int {
         let screen = app.windows.firstMatch.frame
         return app.navigationBars.allElementsBoundByIndex.filter {

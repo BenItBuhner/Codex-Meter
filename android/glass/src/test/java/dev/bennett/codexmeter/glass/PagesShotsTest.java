@@ -7,7 +7,6 @@ import java.util.Map;
 import org.junit.Assume;
 import org.junit.Test;
 
-/** The pages ported from the One UI activities, with sample data: {@code -Dcap.out=/dir}. */
 public class PagesShotsTest {
     private static final double W = 393;
     private static final double H = 852;

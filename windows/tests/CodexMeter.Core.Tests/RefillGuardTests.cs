@@ -4,7 +4,6 @@ using CodexMeter.Core.Services;
 
 namespace CodexMeter.Core.Tests;
 
-/// <summary>Every provider: an early full refill is held until a second reading agrees; an on-time reset never is.</summary>
 public class RefillGuardTests
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-11-24T12:00:00Z");
@@ -27,7 +26,6 @@ public class RefillGuardTests
     [Fact]
     public void EarlyFullRefillIsHeldThenConfirmed()
     {
-        // Antigravity: 60% used with 3 hours to go, then one answer says nothing is used.
         var before = Snapshot(FiveHour(60, Now.AddHours(3)), Now.AddMinutes(-5));
         var full = Snapshot(FiveHour(0, Now.AddHours(5)), Now);
         var first = RefillGuard.Check(before, full, null, Now);
@@ -39,7 +37,6 @@ public class RefillGuardTests
         var confirmed = RefillGuard.Check(before, full, first.HeldSince, Now + RefillGuard.ConfirmDelay);
         Assert.False(confirmed.Hold);
         Assert.Null(confirmed.HeldSince);
-        // A forgotten hold starts over instead of confirming a much later reading.
         var stale = RefillGuard.Check(before, full, first.HeldSince, Now + RefillGuard.HoldExpires + TimeSpan.FromMinutes(1));
         Assert.True(stale.Hold);
         Assert.Equal(Now + RefillGuard.HoldExpires + TimeSpan.FromMinutes(1), stale.HeldSince);

@@ -8,7 +8,6 @@ namespace CodexMeter.Linux.Tests;
 
 public class TrayTests
 {
-    // Gir.Core maps its library names ("cairo-graphics") to the system's sonames on initialization.
     static TrayTests() => Cairo.Module.Initialize();
 
     private static Task<AppState> DemoStateAsync(IEnumerable<string>? signedOut = null) => States.DemoAsync(signedOut);
@@ -20,7 +19,6 @@ public class TrayTests
         state.Settings.Update(s => s with { EnabledProviders = ["codex", "claude_code", "cursor"] });
         var lines = TrayIcon.SummaryLines(state);
         Assert.Equal(3, lines.Count);
-        // The live value leads, then every other service.
         Assert.StartsWith("Codex · ", lines[0]);
         Assert.Contains("% left", lines[0]);
         Assert.StartsWith("Claude Code: ", lines[1]);
@@ -54,12 +52,10 @@ public class TrayTests
     {
         var state = await DemoStateAsync();
         state.Settings.Update(s => s with { EnabledProviders = ["codex", "claude_code", "cursor"] });
-        // What X11 reports for the SpaceXSI Grok app: process "Grok Bot", window class "Grok Bot".
         var grokBot = new FrontWindow(4242, "Grok Bot", "grok-bot", "Grok Bot", "grok-bot");
         var zed = new FrontWindow(4343, "zed-editor", "zed-editor", "dev.zed.Zed", "zed");
         UsageProvider? Shows(FrontWindow front) => TrayIcon.Current(state, TrayIcon.FrontApp(state, front))?.Provider;
 
-        // Grok isn't connected, so the built-in Grok Bot → Grok leaves the icon on Codex.
         Assert.Equal(UsageProvider.Codex, Shows(grokBot));
         Assert.Equal(UsageProvider.Codex, Shows(zed));
 
@@ -67,7 +63,6 @@ public class TrayTests
         state.Settings.Update(s => AppMappings.Set(s, "zed", UsageProvider.ClaudeCode));
         Assert.Equal(UsageProvider.GrokBuild, Shows(grokBot));
         Assert.StartsWith("Grok Build · ", TrayIcon.SummaryLines(state, TrayIcon.FrontApp(state, grokBot))[0]);
-        // Matched by the window instance when the process name doesn't match.
         Assert.Equal(UsageProvider.ClaudeCode, Shows(zed));
 
         state.Settings.Update(s => AppMappings.SetOn(s, "Grok Bot", false));
@@ -83,11 +78,9 @@ public class TrayTests
     {
         var bytes = TrayIcon.ToArgb(TrayIcon.Draw(Reading(38), LiveIconStyle.Number, UsageDisplayMode.Remaining, 32, Now), 32);
         Assert.Equal(32 * 32 * 4, bytes.Length);
-        // The center of the badge is opaque; the corner outside the rounded rectangle is transparent.
         var center = (16 * 32 + 3) * 4;
         Assert.Equal(255, bytes[center]);
         Assert.Equal(0, bytes[0]);
-        // Normal level: the indigo fill (0x53, 0x45, 0xF3) at a left-edge pixel.
         Assert.Equal(0x53, bytes[center + 1]);
         Assert.Equal(0x45, bytes[center + 2]);
         Assert.Equal(0xF3, bytes[center + 3]);
@@ -104,10 +97,8 @@ public class TrayTests
     [Fact]
     public void RingFillsWithWhatIsLeft()
     {
-        // 25% left: the arc covers the top-right quarter only.
         var bytes = TrayIcon.ToArgb(TrayIcon.Draw(Reading(75), LiveIconStyle.Ring, UsageDisplayMode.Remaining, 48, Now), 48);
         int Pixel(int x, int y) => (y * 48 + x) * 4;
-        // On the ring: the white arc top right vs. the faint track bottom left, read in the blue channel (the amber disc has none).
         var filled = bytes[Pixel(24 + 13, 24 - 13) + 3];
         var track = bytes[Pixel(24 - 13, 24 + 13) + 3];
         Assert.True(filled > track + 40, $"filled {filled} vs track {track}");

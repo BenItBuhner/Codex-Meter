@@ -15,12 +15,6 @@ import kotlin.jvm.functions.Function1;
 import org.junit.After;
 import org.junit.Test;
 
-/**
- * Glassé's frame loop stays with the glass activity in front. Bennett's case: Settings › Providers,
- * then a second glass activity on top (Add account used to be one, sign-in still is), then back.
- * The activity on top took the loop's hooks and cleared them when it was destroyed, after the
- * activity below had already resumed, so Providers never drew another frame.
- */
 public class GlassLoopTest {
     private final List<String> woke = new ArrayList<>();
     private final List<String> scheduled = new ArrayList<>();
@@ -33,7 +27,6 @@ public class GlassLoopTest {
         Timers.reset();
     }
 
-    /** What GlasseHost.start does: point the loop's hooks at this host. */
     private GlassLoop start(String name) {
         Function0<Unit> wake = () -> {
             woke.add(name);
@@ -50,7 +43,6 @@ public class GlassLoopTest {
         return GlassLoop.of();
     }
 
-    /** What GlasseHost.onDestroy does: clear the hooks, whoever holds them. */
     private static void destroyHost() {
         Ticker.onWake = null;
         Timers.onSchedule = null;
@@ -64,7 +56,6 @@ public class GlassLoopTest {
         GlassLoop signIn = start("signin");
         signIn.claim();
 
-        // Back: the activity below resumes first, then the one on top is destroyed.
         main.claim();
         destroyHost();
         signIn.release();
@@ -82,7 +73,7 @@ public class GlassLoopTest {
     public void timersPostedToTheGoneHostArePostedAgain() {
         GlassLoop main = start("main");
         GlassLoop top = start("top");
-        Timers.set(250.0, () -> Unit.INSTANCE); // posted to top's handler, which onDestroy drops
+        Timers.set(250.0, () -> Unit.INSTANCE);
         scheduled.clear();
         main.claim();
         assertEquals(List.of("main"), scheduled);

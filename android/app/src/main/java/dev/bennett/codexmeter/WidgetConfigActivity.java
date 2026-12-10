@@ -322,13 +322,11 @@ public final class WidgetConfigActivity extends AppCompatActivity
                         provider, checked, ProviderPreferences.getOrder(this),
                         WidgetProviders.MAX_HOME);
                 if (updated.contains(provider) != checked) {
-                    // The last provider stays on; put the switch back.
                     button.setChecked(!checked);
                     return;
                 }
                 this.widgetProviders = updated;
                 if (this.meterAdapter != null) {
-                    // "Weekly" or "Monthly" follows the providers shown.
                     this.meterAdapter.notifyItemRangeChanged(0, this.meterOrder.size());
                 }
                 renderPreview();
@@ -739,8 +737,6 @@ public final class WidgetConfigActivity extends AppCompatActivity
                         : Color.argb(alpha, 255, 255, 255));
                 background.setCornerRadius(Ui.dp(this, 28.0f));
                 surface.setBackground(background);
-                // Use the application inflater so AppCompat does not substitute its ImageView;
-                // RemoteViews reflection is intentionally restricted to framework widgets.
                 View widget = remote.apply(getApplicationContext(), surface);
                 widget.setClickable(false);
                 surface.addView(widget, new FrameLayout.LayoutParams(-1, -1));

@@ -5,10 +5,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Priority's one dismiss model (v3): Recent activity and New models rows dismiss the same way in
- * every design, one row at a time or all of one list, with the same two lines and the same hint.
- */
 public final class PriorityNoteSelfTest {
     public static void main(String[] args) {
         onlyEventsAndModelsAreDismissible();
@@ -53,7 +49,6 @@ public final class PriorityNoteSelfTest {
         String[] lines = event("Fable reset used", "32m ago", "k").lines();
         check("Fable reset used".equals(lines[0]), "first line is what happened: " + lines[0]);
         check("Claude Code · 32m ago".equals(lines[1]), "second line is provider and when: " + lines[1]);
-        // a note that doesn't start with its provider keeps title over value
         String[] other = new PriorityNote(UsageProvider.GROK_BUILD, "Something", "now", "k2").lines();
         check("Something".equals(other[0]) && "now".equals(other[1]), "other notes keep title over value");
     }

@@ -9,12 +9,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.FutureTask;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class UsageRefreshJobService extends JobService {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final ConcurrentMap<Integer, JobRun> active = new ConcurrentHashMap<>();
 
-    @Override // android.app.job.JobService
+    @Override
     public boolean onStartJob(final JobParameters jobParameters) {
         if (!RefreshScheduler.anySignedIn(this)) {
             DiagnosticLog.info(this, "scheduler", "refresh_job_skipped_signed_out",
@@ -23,8 +22,8 @@ public final class UsageRefreshJobService extends JobService {
             return false;
         }
         final JobRun jobRun = new JobRun(jobParameters);
-        FutureTask<Void> futureTask = new FutureTask<Void>(jobRun, null) { // from class: dev.bennett.codexmeter.UsageRefreshJobService.1
-            @Override // java.util.concurrent.FutureTask
+        FutureTask<Void> futureTask = new FutureTask<Void>(jobRun, null) {
+            @Override
             protected void done() {
                 if (isCancelled()) {
                     UsageRefreshJobService.this.active.remove(Integer.valueOf(jobParameters.getJobId()), jobRun);
@@ -41,7 +40,7 @@ public final class UsageRefreshJobService extends JobService {
         return true;
     }
 
-    @Override // android.app.job.JobService
+    @Override
     public boolean onStopJob(JobParameters jobParameters) {
         DiagnosticLog.warn(this, "scheduler", "refresh_job_stopped",
                 "job_id", jobParameters.getJobId());
@@ -53,7 +52,7 @@ public final class UsageRefreshJobService extends JobService {
         return true;
     }
 
-    @Override // android.app.Service
+    @Override
     public void onDestroy() {
         for (JobRun jobRun : this.active.values()) {
             jobRun.stopped = true;
@@ -79,7 +78,7 @@ public final class UsageRefreshJobService extends JobService {
                     || RefreshScheduler.REASON_ADAPTIVE.equals(this.reason);
         }
 
-        @Override // java.lang.Runnable
+        @Override
         public void run() {
             long started = android.os.SystemClock.elapsedRealtime();
             DiagnosticLog.info(UsageRefreshJobService.this, "scheduler",
@@ -89,7 +88,6 @@ public final class UsageRefreshJobService extends JobService {
             try {
                 try {
                     Context app = UsageRefreshJobService.this.getApplicationContext();
-                    // Claude never throws here; it paces itself to avoid its rate limit.
                     if (RefreshScheduler.REASON_USER_REFRESH.equals(this.reason)) {
                         runUserRefresh(app,
                                 RefreshScheduler.userRefreshTargets(this.params.getExtras()));
@@ -107,7 +105,6 @@ public final class UsageRefreshJobService extends JobService {
                         return;
                     }
                     if (RefreshScheduler.REASON_REFILL_CHECK.equals(this.reason)) {
-                        // Only the providers holding a reading that showed an early refill.
                         RefillHold.recheckHeld(app);
                     } else {
                         ClaudeUsageApi.refreshInBackgroundIfDue(app, "immediate".equals(this.reason));
@@ -119,8 +116,6 @@ public final class UsageRefreshJobService extends JobService {
                         RefreshScheduler.scheduleAtNextReset(app, UsageApi.refreshAndCache(app));
                         AppPreferences.recordRefreshSuccess(app);
                     }
-                    // The catalog check keeps its own, much slower clock; frequent usage jobs
-                    // only give it a chance to run when it is due.
                     try {
                         ModelDiscoveryStore.refreshIfDue(app, false);
                     } catch (RuntimeException e) {
@@ -176,13 +171,6 @@ public final class UsageRefreshJobService extends JobService {
         }
     }
 
-    /**
-     * A Refresh the user tapped outside the app (the live monitor's or a widget's button):
-     * fetches each provider it shows, whatever the age of its reading, then puts the live
-     * monitor's button back. Failures are logged and shown where the app shows that provider's
-     * errors; they never count against the background schedule, and one failing provider never
-     * stops the rest.
-     */
     static void runUserRefresh(Context app, java.util.List<UsageProvider> targets) {
         try {
             for (UsageProvider target : targets) runUserRefresh(app, target);

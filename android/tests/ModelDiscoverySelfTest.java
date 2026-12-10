@@ -7,7 +7,6 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-/** New-model discovery: allowlist, safeguards, card and notification surfaces, cadence. */
 public final class ModelDiscoverySelfTest {
     private static final long NOW = 1_794_000_000_000L;
     private static final long HOUR = TimeUnit.HOURS.toMillis(1);
@@ -68,7 +67,6 @@ public final class ModelDiscoverySelfTest {
         check(!ModelDiscovery.relevant(go, OR, "openai/gpt-6"), "OpenCode Go doesn't unlock OpenRouter");
         check(ModelDiscovery.sourcesNeeded(allow(UsageProvider.KILO)).equals(EnumSet.of(ModelDiscovery.Source.KILO)),
                 "Kilo fetches only its own catalog");
-        // Coding tools that resell other makers' models unlock nothing on their own.
         for (UsageProvider tool : new UsageProvider[] {UsageProvider.GROK_BUILD, UsageProvider.COPILOT,
                 UsageProvider.WINDSURF, UsageProvider.CLINE, UsageProvider.FACTORY, UsageProvider.AMP,
                 UsageProvider.CODEBUFF, UsageProvider.WARP, UsageProvider.DEVIN, UsageProvider.AUGMENT,
@@ -80,14 +78,12 @@ public final class ModelDiscoverySelfTest {
                 "Antigravity is Google's own: Google only");
         check(!ModelDiscovery.relevant(allow(UsageProvider.ANTIGRAVITY), OR, "google-research/x"),
                 "Antigravity: exact slug only");
-        // The reported case: Claude Code plus Grok Build never shows Gemini.
         List<ModelDiscovery.Scope> claudeGrokBuild = allow(UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD);
         check(ModelDiscovery.relevant(claudeGrokBuild, OR, "anthropic/claude-x"), "Claude Code + Grok Build: Anthropic");
         check(!ModelDiscovery.relevant(claudeGrokBuild, OR, "google/gemini-4-hydrogen")
                 && !ModelDiscovery.relevant(claudeGrokBuild, OR, "openai/gpt-6")
                 && !ModelDiscovery.relevant(claudeGrokBuild, OR, "x-ai/grok-5"),
                 "Claude Code + Grok Build: no Google, OpenAI or xAI");
-        // Every scope is either a whole catalog people subscribe to or exactly one maker.
         for (UsageProvider p : UsageProvider.values()) {
             List<ModelDiscovery.Scope> scopes = ModelDiscovery.scopesFor(p);
             check(scopes.size() <= 1, p + " covers at most one maker or catalog");
@@ -148,7 +144,6 @@ public final class ModelDiscoverySelfTest {
         ModelDiscovery.observe(s, OR, "public", list("openai/gpt-5", "openai/gpt-5.5"), true, NOW + HOUR);
         check(ModelDiscovery.cardItems(s, allow(UsageProvider.CODEX), NOW + HOUR).isEmpty(),
                 "seeded models never show");
-        // A new source has its own baseline even after OpenRouter's.
         check(ModelDiscovery.observe(s, ModelDiscovery.Source.KILO, "public", list("kilo-auto/free"), true,
                 NOW + HOUR).isEmpty(), "Kilo's first catalog is silent too");
         check(s.entries.get("kilo|kilo-auto/free").kind == ModelDiscovery.Kind.BASELINE, "Kilo baseline");
@@ -183,10 +178,8 @@ public final class ModelDiscoverySelfTest {
         check(ModelDiscovery.observe(s, OR, "public", new ArrayList<>(), true, NOW + HOUR).isEmpty(),
                 "empty response");
         check(s.toJson().equals(before), "a failed or partial fetch leaves the record as it was");
-        // A model missing from a complete response is not retired.
         ModelDiscovery.observe(s, OR, "public", list("openai/gpt-5"), true, NOW + HOUR);
         check(s.entries.containsKey("openrouter|anthropic/claude-5"), "missing isn't retired");
-        // Coming back is not a launch.
         ModelDiscovery.observe(s, OR, "public", list("openai/gpt-5", "anthropic/claude-5"), true, NOW + 2 * HOUR);
         ModelDiscovery.observe(s, OR, "public", list("openai/gpt-5", "anthropic/claude-5"), true, NOW + 3 * HOUR);
         check(ModelDiscovery.cardItems(s, allow(UsageProvider.CLAUDE_CODE), NOW + 3 * HOUR).isEmpty(),
@@ -199,11 +192,9 @@ public final class ModelDiscoverySelfTest {
                 new ModelDiscovery.Model("openai/gpt-5", "GPT-5", "openai/gpt-5-20260801", 0L, "")), true, NOW);
         List<ModelDiscovery.Model> next = new ArrayList<>(Arrays.asList(
                 new ModelDiscovery.Model("openai/gpt-5", "GPT-5", "openai/gpt-5-20260801", 0L, ""),
-                // Alias rename: same canonical model under another id.
                 new ModelDiscovery.Model("openai/gpt-5-chat", "GPT-5 Chat", "openai/gpt-5-20260801", 0L, ""),
                 new ModelDiscovery.Model("openai/gpt-5:nitro", "GPT-5 nitro", "", 0L, ""),
                 new ModelDiscovery.Model("openai/gpt-5-batch", "GPT-5 batch", "", 0L, ""),
-                // Listed now, but the catalog says it has existed for months.
                 new ModelDiscovery.Model("openai/gpt-4.9", "GPT-4.9", "", (NOW - 90L * 24 * HOUR) / 1000L, "")));
         ModelDiscovery.observe(s, OR, "public", next, true, NOW + HOUR);
         ModelDiscovery.observe(s, OR, "public", next, true, NOW + 2 * HOUR);
@@ -211,7 +202,6 @@ public final class ModelDiscoverySelfTest {
                 "renames, variants and old models are not launches");
         check(s.entries.get("openrouter|openai/gpt-5-chat").kind == ModelDiscovery.Kind.RENAME, "rename");
         check(s.entries.get("openrouter|openai/gpt-4.9").kind == ModelDiscovery.Kind.OLD, "old");
-        // A pricing or name edit of a known model changes nothing visible.
         List<ModelDiscovery.Model> renamed = new ArrayList<>(next);
         renamed.set(0, new ModelDiscovery.Model("openai/gpt-5", "GPT-5 (new pricing)", "openai/gpt-5-20260801", 0L, ""));
         check(ModelDiscovery.observe(s, OR, "public", renamed, true, NOW + 3 * HOUR).isEmpty(), "edit");
@@ -248,10 +238,6 @@ public final class ModelDiscoverySelfTest {
                 && ModelDiscovery.CARD_NOTE.contains("not necessarily newly released"), "card note");
     }
 
-    /**
-     * The reported case, end to end on OpenRouter's real ids: someone with Claude Code and Grok Build
-     * signed in saw "New on OpenRouter: Gemini 4 Hydrogen". Only the Anthropic launch may show.
-     */
     private static void claudeAndGrokBuildSeeNoGemini() {
         ModelDiscovery.State s = new ModelDiscovery.State();
         ModelDiscovery.observe(s, OR, "public", list("anthropic/claude-5", "google/gemini-4-carbon"), true, NOW);
@@ -268,7 +254,6 @@ public final class ModelDiscoverySelfTest {
         List<ModelDiscovery.Entry> digest = ModelDiscovery.takeDigest(s, claudeGrokBuild, NOW + 2 * HOUR);
         check(digest.size() == 1 && digest.get(0).id.equals("anthropic/claude-5.1"), "digest: Anthropic only");
         check(!ModelDiscovery.digestText(digest).contains("Gemini"), "no Gemini in the notification");
-        // Every row and the footnote say why it matched, so it can't read as a broken filter.
         check(card.get(0).label().endsWith(" — Anthropic model, for your Claude Code"),
                 "row names why it matched: " + card.get(0).label());
         check(card.get(0).matchedBy == UsageProvider.CLAUDE_CODE, "matched by Claude Code, not Grok Build");
@@ -282,11 +267,9 @@ public final class ModelDiscoverySelfTest {
     }
 
     private static void notificationSurface() {
-        // Turned on later: no backlog.
         ModelDiscovery.State s = withNew();
         ModelDiscovery.markAllNotified(s);
         check(ModelDiscovery.takeDigest(s, allow(UsageProvider.CODEX), NOW + 2 * HOUR).isEmpty(), "no backlog");
-        // A model confirmed afterwards notifies once, grouped.
         List<ModelDiscovery.Model> next = list("openai/gpt-5", "anthropic/claude-5", "openai/gpt-6",
                 "google/gemini-4", "openai/gpt-6-mini", "openai/o9");
         ModelDiscovery.observe(s, OR, "public", next, true, NOW + 3 * HOUR);
@@ -297,7 +280,6 @@ public final class ModelDiscoverySelfTest {
         String text = ModelDiscovery.digestText(d);
         check(text.contains("New on OpenRouter") && text.contains("Subscription availability not verified"),
                 "digest wording: " + text);
-        // Irrelevant models are marked too, so connecting a provider later replays nothing.
         check(ModelDiscovery.takeDigest(s, allow(UsageProvider.OPENROUTER), NOW + 5 * HOUR).isEmpty(),
                 "no replay after connecting OpenRouter");
         List<ModelDiscovery.Entry> many = new ArrayList<>();
@@ -315,7 +297,6 @@ public final class ModelDiscoverySelfTest {
         check(ModelDiscovery.intervalMs(3.0, 3, HOUR) == 30 * MIN, "engaged at night stays 30");
         check(ModelDiscovery.intervalMs(0.0, 14, 3 * day) == 6 * HOUR, "days away: 6 hours");
         check(ModelDiscovery.intervalMs(0.0, 14, 8 * day) == 24 * HOUR, "a week away: a day");
-        // 5-minute usage jobs don't make 5-minute catalog checks.
         long success = NOW;
         int checks = 0;
         for (long t = NOW + 5 * MIN; t < NOW + 2 * HOUR; t += 5 * MIN) {

@@ -1,12 +1,7 @@
 import CodexMeterCore
 import Foundation
 
-/// Surprise refills, saved resets and "usage is back" for every provider, and the official status
-/// feeds, the way Android's `ProviderAlerts`, `UsageRefillAlerts` and `ProviderStatusStore` work.
-/// Codex keeps its own notifications in `NotificationCoordinator.process`; here it only adds its
-/// events to Priority.
 extension AppModel {
-    /// Hooks each provider's model up to the activity store. Called once, from `init`.
     func wireProviderActivity() {
         claude.onUsageSaved = { [weak self] provider, previous, current in
             self?.providerUsageSaved(provider, previous: previous, current: current)
@@ -31,7 +26,6 @@ extension AppModel {
         }
     }
 
-    /// A provider other than Codex showed a fresh reading.
     func providerUsageSaved(_ provider: UsageProvider, previous: UsageSnapshot?, current: UsageSnapshot) {
         guard !isUITestingOrPreview else { return }
         let store = ProviderActivityStore.shared
@@ -49,7 +43,6 @@ extension AppModel {
         }
     }
 
-    /// Anthropic sent its saved-reset list.
     func savedResetsChanging(_ provider: UsageProvider, stored: ClaudeSavedResets?, current: ClaudeSavedResets) {
         guard !isUITestingOrPreview else { return }
         let store = ProviderActivityStore.shared
@@ -60,7 +53,6 @@ extension AppModel {
         Task { await coordinator.notifyAccountActivity(event) }
     }
 
-    /// Codex's own notifications already cover these; Priority lists them too.
     func recordCodexActivity(previous: UsageSnapshot?, current: UsageSnapshot, credits: ResetCreditsSnapshot) {
         guard !isUITestingOrPreview else { return }
         let store = ProviderActivityStore.shared
@@ -69,7 +61,6 @@ extension AppModel {
         providerEvents = store.recent()
     }
 
-    /// Forgets a signed-out provider's activity, alerts and status.
     func forgetActivity(_ provider: UsageProvider) {
         guard !isUITestingOrPreview else { return }
         let ids = ProviderActivityStore.shared.clear(provider)
@@ -82,7 +73,6 @@ extension AppModel {
         }
     }
 
-    /// Removes rows from Priority for good: recent activity and new models.
     func dismissPriorityItems(_ items: [PriorityItem]) {
         let keys = items.compactMap(\.dismissKey)
         let events = keys.filter { $0.hasPrefix(PriorityReport.eventDismissPrefix) }
@@ -97,7 +87,6 @@ extension AppModel {
             providerEvents = ProviderActivityStore.shared.recent()
         }
         if !models.isEmpty {
-            // Shown at once; the store keeps it for later launches.
             modelDiscoveryState = ModelDiscovery.dismiss(modelDiscoveryState, keys: models)
             Task { [weak self] in
                 let saved = await ModelInsightsStore.shared.dismissModels(keys: models)
@@ -106,8 +95,6 @@ extension AppModel {
         }
     }
 
-    /// Reads the signed-in providers' official status feeds when due. Demo mode and UI tests
-    /// show sample statuses and make no requests.
     func refreshProviderStatus(foreground: Bool = true) async {
         if mode == .demo || isUITestingOrPreview {
             providerStatuses = Self.demoStatuses(now: .now)

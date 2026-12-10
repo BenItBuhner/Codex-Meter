@@ -12,15 +12,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Usage history in Liquid Glass (UsageHistoryActivity): a scrubbable burn chart per window with
- * its earlier windows to compare, insights, value estimates and the highlights picker, from the
- * same history the One UI page reads.
- */
 final class GlassHistoryScreen extends GlassScreens.Screen {
     private static final int MAX_BREAKDOWN_WINDOWS = 5;
     private final UsageProvider provider;
-    /** The window the page shows (its segmented control). */
     private int windowIndex;
 
     GlassHistoryScreen(GlassScreens screens, UsageProvider provider) {
@@ -44,11 +38,8 @@ final class GlassHistoryScreen extends GlassScreens.Screen {
         UsageHistory monthly = ProviderPreferences.loadUsageHistory(c, provider, UsageHistory.MONTHLY);
         PlanPricing plan = snapshot == null || !visible(HistorySections.VALUE_ESTIMATES)
                 ? null : PlanPricing.forProvider(provider.id, snapshot);
-        // A plan whose value is unknown still gets its card, but no dollar figures elsewhere.
         PlanPricing pricing = plan != null && plan.hasValue() ? plan : null;
 
-        // One window at a time, picked with a segmented control at the top (iOS's way of
-        // switching between views of the same data), instead of every chart stacked.
         List<String> labels = new ArrayList<>();
         List<UsageWindow> shown = new ArrayList<>();
         List<UsageHistory> histories = new ArrayList<>();
@@ -109,18 +100,12 @@ final class GlassHistoryScreen extends GlassScreens.Screen {
         return page;
     }
 
-    /**
-     * The bar's highlights button: a pull-down menu with a toggle per highlight (a checkmark while
-     * it shows). Each tap flips it on the page at once and the menu stays open for the next one.
-     * The Duo rail can't open a menu, so its button keeps the sheet.
-     */
     private GlassModel.Action highlightsMenu() {
         GlassModel.Action action = new GlassModel.Action("Highlights", "sliders", false, this::customize);
         action.menu = new ArrayList<>();
         action.menu.add(GlassModel.MenuItem.header("Show on this page"));
         for (String key : HistorySections.all()) {
             action.menu.add(new GlassModel.MenuItem(HistorySections.label(key), null, visible(key), () -> {
-                // read the setting now, not when the menu was built, so a second tap turns it back
                 boolean on = !visible(key);
                 DiagnosticLog.info(activity(), "user", "history_highlight", "key", key, "on", on);
                 AppPreferences.setHistorySectionVisible(activity(), key, on);
@@ -162,7 +147,6 @@ final class GlassHistoryScreen extends GlassScreens.Screen {
 
     private void addWindow(GlassModel.Page page, String label, UsageWindow window, UsageSnapshot snapshot,
             UsageHistory recorded, PlanPricing pricing) {
-        // Current-window samples are only those of the window reported now (see withLiveWindow).
         UsageHistory history = recorded.withLiveWindow(window, snapshot.fetchedAtMillis);
         Section section = GlassScreens.section(null);
         section.cards.add(chart(label, window, snapshot, history, pricing));
@@ -179,14 +163,6 @@ final class GlassHistoryScreen extends GlassScreens.Screen {
                 visible(HistorySections.GUIDE), visible(HistorySections.WINDOW_LIST));
     }
 
-    /**
-     * A window's burn chart as data, for the history page and for the dashboards' Usage history
-     * card (Liquid Glass and Material 3 Expressive draw the same chart from it; One UI draws it with
-     * {@link UsageBurnChartView}). {@code history} must already be read against the live window.
-     *
-     * @param legend the line legend under the chart
-     * @param windowRows rows under the chart that pick an earlier window to compare
-     */
     static Card chart(Context c, UsageProvider provider, String label, UsageWindow window,
             UsageSnapshot snapshot, UsageHistory history, PlanPricing pricing, boolean legend,
             boolean windowRows) {
@@ -206,8 +182,6 @@ final class GlassHistoryScreen extends GlassScreens.Screen {
         long startAt = resetAt - window.windowSeconds * 1000L;
         boolean liveAxis = window.windowSeconds > 0L && resetAt > observedAt;
         if (!liveAxis) {
-            // Claude's idle 5-hour session (or a window whose reset has passed) has no axis;
-            // earlier windows still show faintly, each on its own axis.
             chart.emptyText = window.resetAtMillis() <= 0L && window.resetAfterSeconds <= 0L
                     ? "No window running. It starts with your next request."
                     : "Window reset. Waiting for the next refresh.";
@@ -301,8 +275,6 @@ final class GlassHistoryScreen extends GlassScreens.Screen {
                 if (stats.exhausted) {
                     subtitle.append(" · hit limit");
                 }
-                // Breakdown and chart read the same recent windows; only an empty current
-                // window is missing from the breakdown, and it is always last.
                 int chartIndex = current ? -1 : index;
                 chart.windows.add(new Object[] {title, subtitle.toString(), chartIndex});
             }

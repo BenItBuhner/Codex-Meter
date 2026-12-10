@@ -7,19 +7,12 @@ using P = CodexMeter.Core.Parsing.ProviderUsageParsers;
 
 namespace CodexMeter.Core.Tests;
 
-/// <summary>
-/// Mirrors iOS's ProviderParsersTests and Android's ProviderParsersSelfTest: catalog coverage,
-/// device-code parsing, and one usage response per added provider. Samples are shapes, not real
-/// account data.
-/// </summary>
 public class ProviderParserTests
 {
-    private const long NowSeconds = 1_790_000_000; // 2026-09-21T13:33:20Z
+    private const long NowSeconds = 1_790_000_000;
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(NowSeconds);
 
     private static long ResetSeconds(UsageWindow? window) => window?.ResetAt?.ToUnixTimeSeconds() ?? 0;
-
-    // Catalog
 
     [Fact]
     public void CatalogCoversEveryProviderOnce()
@@ -33,7 +26,6 @@ public class ProviderParserTests
             if (provider.SignIn == SignInStyle.ApiKey) Assert.True(provider.AcceptsApiKey, provider.Id);
         }
         Assert.Equal(["codex", "claude_code", "cursor", "copilot", "kimi", "factory", "grok"], all.Take(7).Select(p => p.Id));
-        // Every route is confirmed, so no provider carries the experimental note.
         foreach (var provider in all) Assert.False(provider.Inferred, provider.Id);
         Assert.Equal("Devin session", UsageProvider.Devin.SignInSummary);
         Assert.Equal("Windsurf token", UsageProvider.Windsurf.SignInSummary);
@@ -55,7 +47,6 @@ public class ProviderParserTests
             Assert.NotNull(client);
             if (!provider.IsAvailable)
             {
-                // Antigravity without its build-time sign-in client: the client says so instead of opening Google.
                 Assert.Throws<Core.Services.ProviderException>(() => client!.LoopbackAuthUrl("http://localhost:1/callback", new Core.Services.SignInAttempt()));
                 continue;
             }
@@ -76,7 +67,6 @@ public class ProviderParserTests
         Assert.Equal(midnight, OpenCodeFree.NextReset(midnight.AddSeconds(-1)));
         Assert.Equal(midnight.AddDays(1), OpenCodeFree.NextReset(midnight));
         Assert.Equal(midnight.AddDays(1), OpenCodeFree.NextReset(midnight.AddSeconds(4_856)));
-        // A local offset doesn't move the reset: it is midnight UTC everywhere.
         Assert.Equal(midnight.AddDays(1), OpenCodeFree.NextReset(midnight.AddHours(3).ToOffset(TimeSpan.FromHours(-6))));
         var snapshot = OpenCodeFree.Snapshot(midnight);
         Assert.Null(snapshot.FiveHour);
@@ -98,7 +88,6 @@ public class ProviderParserTests
         var picker = UsageProvider.PickerProviders([UsageProvider.Codex, UsageProvider.GrokBuild], "");
         Assert.DoesNotContain(UsageProvider.Codex, picker);
         Assert.Equal(UsageProvider.ClaudeCode, picker[0]);
-        // Antigravity is offered only when the build has its Google sign-in client.
         Assert.Equal(Core.Services.AntigravityOAuth.Configured, picker.Contains(UsageProvider.Antigravity));
         Assert.Equal(UsageProvider.All.Count - (Core.Services.AntigravityOAuth.Configured ? 2 : 3), picker.Count);
         Assert.Equal([UsageProvider.Copilot], UsageProvider.PickerProviders([], "github"));
@@ -112,15 +101,12 @@ public class ProviderParserTests
     [Fact]
     public void PickerSplitsTestedFromUntested()
     {
-        // Same six as Android's ProviderCatalog.TESTED and iOS's ProviderCatalog.tested.
         Assert.Equal(
             new[] { UsageProvider.Codex, UsageProvider.ClaudeCode, UsageProvider.GrokBuild, UsageProvider.Grok, UsageProvider.Antigravity, UsageProvider.OpencodeFree }.ToHashSet(),
             UsageProvider.All.Where(p => p.IsTested).ToHashSet());
         Assert.False(UsageProvider.Copilot.IsTested);
         Assert.Equal("Untested", UsageProvider.UntestedHeader);
     }
-
-    // JSON
 
     [Fact]
     public void JsonKeepsKeyOrder()
@@ -134,8 +120,6 @@ public class ProviderParserTests
         Assert.Empty(ProviderJson.Object(""));
         Assert.Equal(12, ProviderJson.Int(ProviderJson.Object("""{"n":12.50}"""), "n", 0));
     }
-
-    // Device sign-in
 
     [Fact]
     public void DeviceAuthParsing()
@@ -176,8 +160,6 @@ public class ProviderParserTests
         Assert.Equal(AuthTokens.NeverExpires, forever.ExpiresAt);
     }
 
-    // Timestamps
-
     [Fact]
     public void Timestamps()
     {
@@ -196,8 +178,6 @@ public class ProviderParserTests
         Assert.Equal("Daily", P.DurationName(86_400));
         Assert.Equal("Monthly", P.DurationName(P.Month));
     }
-
-    // Providers
 
     [Fact]
     public void Copilot()
@@ -230,7 +210,6 @@ public class ProviderParserTests
         Assert.Equal(40, ratios.FiveHour?.UsedPercent);
         Assert.Equal(10, ratios.Weekly?.UsedPercent);
         Assert.Equal(1_790_500_000, ResetSeconds(ratios.Weekly));
-        // A ratio over 1 is over the limit, not 1%.
         var over = P.Kimi("""{"usages":{"limit_5h":{"used_ratio":1.2},"limit_7d":{"used_ratio":0.01}}}""", Now);
         Assert.Equal(100, over.FiveHour?.UsedPercent);
         Assert.Equal(1, over.Weekly?.UsedPercent);
@@ -271,7 +250,6 @@ public class ProviderParserTests
         Assert.Equal(38, snapshot.Monthly?.UsedPercent);
         Assert.Equal(["Grok Code"], snapshot.AdditionalLimits.Select(l => l.Name));
         Assert.Equal("$5.00", snapshot.UsageCredits?.Balance);
-        // Grok's percentages are points: 1 is 1%, not a fraction meaning 100%.
         var light = P.Grok("""{"config":{"usagePercent":1,"productUsage":[{"product":"grok_code","usagePercent":0.4}]}}""", Now);
         Assert.Equal(1, light.Monthly?.UsedPercent);
         Assert.False(light.LimitReached);
@@ -281,7 +259,6 @@ public class ProviderParserTests
     [Fact]
     public void RecordedRepliesFromCodexBar()
     {
-        // Replies as CodexBar's tests record them, which these parsers used to miss (same cases as Android).
         var minimax = P.MiniMax("""{"base_resp":{"status_code":"0"},"data":{"current_subscribe_title":"Max","model_remains":[{"current_interval_total_count":"15000","current_interval_usage_count":"14989","start_time":0,"end_time":0,"remains_time":8941292}]}}""", Now);
         Assert.Equal("Max", minimax.PlanType);
         Assert.Equal(0, minimax.FiveHour?.UsedPercent);
@@ -308,13 +285,11 @@ public class ProviderParserTests
     [Fact]
     public void Antigravity()
     {
-        // retrieveUserQuotaSummary, as CodexBar's fixtures record it (same cases as Android).
         const string body = """{"response":{"groups":[{"displayName":"Gemini Models","buckets":[{"bucketId":"gemini-weekly","displayName":"Weekly Limit","remaining":{"remainingFraction":0.5},"resetTime":"2026-09-25T16:00:00Z"},{"bucketId":"gemini-5h","displayName":"Five Hour Limit","remaining":{"remainingFraction":0.75},"resetTime":"2026-09-21T16:00:00Z"}]},{"displayName":"Claude and GPT models","buckets":[{"bucketId":"3p-weekly","remaining":{"case":"remainingFraction","value":0.9}},{"bucketId":"3p-5h","remaining":{"remainingFraction":0},"resetTime":"2026-09-21T15:00:00Z"}]}]}}""";
         var snapshot = P.Antigravity(body, "Pro", Now);
         Assert.Equal(25, snapshot.FiveHour?.UsedPercent);
         Assert.Equal(5 * 3600L, snapshot.FiveHour?.WindowSeconds);
         Assert.Equal(50, snapshot.Weekly?.UsedPercent);
-        // Claude and GPT get a 5-hour and a weekly card, so each can be picked in Edit.
         var third = snapshot.AdditionalLimits[0];
         Assert.Equal("Claude and GPT models", third.Name);
         Assert.Equal("third_party", third.Id);
@@ -329,8 +304,6 @@ public class ProviderParserTests
         Assert.False(thirdWeekly.LimitReached);
         Assert.Equal("Claude and GPT models · Weekly", CodexMeter.Core.Models.DashboardSections.Label(
             CodexMeter.Core.Models.DashboardSections.LimitKey(thirdWeekly), snapshot));
-        // The daily host's summary without the Gemini group, then its per-model catalog: Gemini comes from
-        // the catalog, Claude and GPT from the summary.
         var partial = P.Antigravity("""{"groups":[{"displayName":"Claude and GPT models","buckets":[{"bucketId":"3p-weekly","window":"weekly","remainingFraction":1},{"bucketId":"3p-5h","window":"5h","remainingFraction":1}]}]}""", "Pro", Now);
         Assert.Null(partial.FiveHour);
         Assert.Equal(2, partial.AdditionalLimits.Count);
@@ -340,7 +313,6 @@ public class ProviderParserTests
         Assert.Equal(2, merged.AdditionalLimits.Count);
         Assert.Equal("Pro", merged.PlanType);
         Assert.Same(snapshot, P.AntigravityMerge(snapshot, catalog));
-        // A bucket with no fraction, or a disabled one, is unknown rather than used up.
         Assert.False(P.Antigravity("""{"groups":[{"displayName":"Gemini Models","buckets":[{"bucketId":"gemini-weekly","resetTime":"2026-09-25T16:00:00Z"},{"bucketId":"gemini-5h","disabled":true,"remaining":{"remainingFraction":1}}]}]}""", "", Now).HasDisplayableData);
         var models = P.Antigravity("""{"models":{"gemini-3-pro-high":{"displayName":"Gemini 3 Pro","quotaInfo":{"remainingFraction":0.4,"resetTime":"2026-09-21T16:00:00Z"}},"gemini-3-flash":{"quotaInfo":{"remainingFraction":0.8}},"claude-sonnet-4-6":{"quotaInfo":{"remainingFraction":1}}}}""", "", Now);
         Assert.Equal(60, models.FiveHour?.UsedPercent);
@@ -381,7 +353,6 @@ public class ProviderParserTests
         Assert.Equal(33, go.FiveHour?.UsedPercent);
         Assert.Equal(NowSeconds + 600, ResetSeconds(go.FiveHour));
         var lightGo = P.OpencodeGo("""{"usage":{"rolling":{"utilization":1,"resetInSec":600},"weekly":{"usagePercent":0.5}}}""", Now);
-        // OpenCode Go reads 1 as 1%, not a fraction.
         Assert.Equal(1, lightGo.FiveHour?.UsedPercent);
         Assert.Equal(1, lightGo.Weekly?.UsedPercent);
         Assert.False(lightGo.LimitReached);
@@ -423,7 +394,6 @@ public class ProviderParserTests
         Assert.Equal("PRO", kiro.PlanType);
         Assert.Equal(25, kiro.Monthly?.UsedPercent);
         Assert.Equal(1_791_000_000, ResetSeconds(kiro.Monthly));
-        // Credits lead even when listed second.
         var mixed = P.Kiro("""{"nextDateReset":1791000000,"usageBreakdownList":[{"resourceType":"AGENTIC_REQUEST","currentUsageWithPrecision":5,"usageLimitWithPrecision":50},{"resourceType":"CREDIT","currentUsageWithPrecision":100.5,"usageLimitWithPrecision":201}]}""", Now);
         Assert.Equal(50, mixed.Monthly?.UsedPercent);
         Assert.Single(mixed.AdditionalLimits);
@@ -439,7 +409,6 @@ public class ProviderParserTests
         Assert.Equal("Free", amp.PlanType);
         Assert.Equal(25, amp.FiveHour?.UsedPercent);
         Assert.Equal("$5.00", amp.UsageCredits?.Balance);
-        // 2026-09-21T13:33:20Z is 09:33 in New York, so Amp Free refills at 20:00 EDT that day.
         Assert.Equal(P.EpochSeconds("2026-09-22T00:00:00Z"), ResetSeconds(amp.FiveHour));
         var percent = P.Amp("""{"ok":true,"result":{"displayText":"Signed in as user@example.com\nAmp Free: 61% remaining today (resets daily)\nIndividual credits: $12.50 remaining"}}""", Now);
         Assert.Equal(39, percent.FiveHour?.UsedPercent);
@@ -464,7 +433,6 @@ public class ProviderParserTests
     public void Synthetic()
     {
         var current = P.Synthetic("""{"subscription":{"limit":135,"requests":20},"planWeeklyLimit":{"nextRegenAt":"2026-09-21T15:00:00Z","percentRemaining":0.6,"nextRegenPercent":2},"search":{"hourly":{"limit":250,"requests":25}}}""", Now);
-        // planWeeklyLimit is in percentage points, and the retired counter is ignored.
         Assert.Equal(99, current.Weekly?.UsedPercent);
         Assert.Null(current.FiveHour);
         Assert.Equal(P.EpochSeconds("2026-09-21T15:00:00Z"), ResetSeconds(current.Weekly));
@@ -476,7 +444,6 @@ public class ProviderParserTests
         Assert.Equal(2, legacy.Weekly?.UsedPercent);
         var counter = P.Synthetic("""{"subscription":{"limit":135,"requests":27,"renewsAt":"2026-09-21T15:00:00Z"}}""", Now);
         Assert.Equal(20, counter.FiveHour?.UsedPercent);
-        // Older fractions over 1 are over the limit; current percentages are points, so 1 is 1%.
         var over = P.Synthetic("""{"rollingFiveHourLimit":{"percentUsed":1.2},"weeklyTokenLimit":{"percentRemaining":1}}""", Now);
         Assert.Equal(100, over.FiveHour?.UsedPercent);
         Assert.True(over.LimitReached);
@@ -506,7 +473,7 @@ public class ProviderParserTests
     [Fact]
     public void V0()
     {
-        const long cycleEnd = 1_790_726_400_000; // 2026-09-30T00:00:00Z, in milliseconds
+        const long cycleEnd = 1_790_726_400_000;
         const long cycleStart = cycleEnd - 30L * 86_400_000;
         const long soon = NowSeconds * 1000 + 3_600_000;
         static string Fill(string json) => json.Replace("@S@", $"{cycleStart}").Replace("@E@", $"{cycleEnd}").Replace("@N@", $"{soon}");

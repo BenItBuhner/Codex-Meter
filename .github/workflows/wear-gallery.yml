@@ -1,14 +1,6 @@
 name: Wear OS gallery
 
 on:
-  pull_request:
-    branches: [main, alpha]
-    paths:
-      - 'android/wear/**'
-      - 'android/shared/**'
-      - 'android/ci/record-wear-gallery.sh'
-      - 'android/ci/wear-demo-prefs.py'
-      - '.github/workflows/wear-gallery.yml'
   workflow_dispatch:
 
 permissions:

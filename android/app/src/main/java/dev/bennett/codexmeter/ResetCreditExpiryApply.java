@@ -6,12 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Pure planner: an unused reset credit that is about to expire is used automatically a chosen
- * lead time before its expiry, while the API still accepts it, instead of being lost.
- */
 public final class ResetCreditExpiryApply {
-    /** Lead-time choices offered in Settings, shortest first. */
     public static final long[] LEAD_OPTIONS_MS = {
             TimeUnit.MINUTES.toMillis(1),
             TimeUnit.MINUTES.toMillis(15),
@@ -22,7 +17,6 @@ public final class ResetCreditExpiryApply {
             TimeUnit.HOURS.toMillis(12),
             TimeUnit.HOURS.toMillis(24),
     };
-    /** 30 minutes leaves time for a retry if the phone is offline at the first attempt. */
     public static final long DEFAULT_LEAD_MS = TimeUnit.MINUTES.toMillis(30);
 
     public final String creditId;
@@ -43,7 +37,6 @@ public final class ResetCreditExpiryApply {
         return (creditId == null ? "" : creditId) + ":" + expiresAtMillis;
     }
 
-    /** Snaps any stored value to the nearest offered option so old or imported values stay valid. */
     public static long normalizeLead(long leadMillis) {
         if (leadMillis <= 0L) return DEFAULT_LEAD_MS;
         long best = LEAD_OPTIONS_MS[0];
@@ -53,7 +46,6 @@ public final class ResetCreditExpiryApply {
         return best;
     }
 
-    /** "1 minute", "30 minutes", "1 hour", "24 hours". */
     public static String leadLabel(long leadMillis) {
         long lead = normalizeLead(leadMillis);
         long minutes = TimeUnit.MILLISECONDS.toMinutes(lead);

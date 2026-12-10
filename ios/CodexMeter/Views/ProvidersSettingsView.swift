@@ -1,9 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// Settings → Providers: accounts and dashboard tabs in one list, as on Android. Each connected
-/// (or shown) provider has its account line, a switch for its tab and a page of its own; Edit
-/// reorders the tabs, and Add account connects another service.
 struct ProvidersSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var editMode: EditMode = .inactive
@@ -62,7 +59,6 @@ struct ProvidersSettingsView: View {
         HStack(spacing: 12) {
             ProviderMark(provider: provider)
                 .frame(width: 22, height: 22)
-            // Connected rows are just the name; the provider's page has the email and plan.
             VStack(alignment: .leading, spacing: 2) {
                 Text(provider.displayName)
                 if !model.isSignedIn(provider) {
@@ -87,7 +83,6 @@ struct ProvidersSettingsView: View {
     }
 }
 
-/// Settings → Providers → one provider: its account, its tab and cards, and Sign out (or Sign in).
 struct ProviderSettingsView: View {
     let provider: UsageProvider
     @Environment(AppModel.self) private var model
@@ -101,8 +96,6 @@ struct ProviderSettingsView: View {
         let signedIn = model.isSignedIn(provider)
         Form {
             if signedIn || !accounts.isEmpty {
-                // Every account of this provider: tap one to show it, swipe (or right-click) to
-                // sign out of it, and Add Account for another sign-in to the same provider.
                 Section {
                     ForEach(accounts) { account in
                         Button {
@@ -150,7 +143,6 @@ struct ProviderSettingsView: View {
                         }
                     }
                     Button {
-                        // Its own sheet: this page may itself be in a sheet (Settings, Manage accounts).
                         if model.addAccount(to: provider) { addingAccount = provider }
                     } label: {
                         Label("Add account", systemImage: "plus")
@@ -196,8 +188,6 @@ struct ProviderSettingsView: View {
                 }
             }
         }
-        // Grouped, like System Settings: on the Mac a plain Form lays its sections out in two
-        // columns, which squeezes the account rows into the right half of a sheet.
         .formStyle(.grouped)
         .navigationTitle(provider.displayName)
         .navigationBarTitleDisplayMode(.inline)
@@ -232,7 +222,6 @@ struct ProviderSettingsView: View {
         }
         .task(id: model.accountsRevision) {
             accounts = await model.accounts(for: provider)
-            // A finished sign-in changes the accounts: the sign-in sheet's job is done.
             if addingAccount != nil, model.isSignedIn(provider) { addingAccount = nil }
         }
     }

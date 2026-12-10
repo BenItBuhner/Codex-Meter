@@ -10,7 +10,6 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class UsageFormat {
     private UsageFormat() {
     }
@@ -25,8 +24,6 @@ public final class UsageFormat {
             case "free": return "Free";
             case "go": return "Go";
             case "plus": return "Plus";
-            // OpenAI's Pro tiers are $100, $200 and $500 (learn.chatgpt.com/docs/pricing);
-            // "prolite" was Pro 5x and "pro" was Pro 20x before the rename.
             case "prolite":
             case "pro5x":
             case "pro100": return "Pro 100";
@@ -64,7 +61,6 @@ public final class UsageFormat {
                 nowMillis);
     }
 
-    /** Reset copy for an absolute instant that has already been resolved by the caller. */
     public static String resetAt(Context context, long resetAtMillis, String resetFormat,
             long nowMillis) {
         if (resetAtMillis <= 0) {
@@ -78,10 +74,6 @@ public final class UsageFormat {
         return "both".equals(resetFormat) ? "Resets " + absoluteText + " (" + relativeText + ")" : "Resets " + absoluteText;
     }
 
-    /**
-     * Monthly credit limit headline matching the Codex clients: "8,000 of 25,000 credits used",
-     * falling back to a percentage when the amounts are missing.
-     */
     public static String spendControlUsage(Context context, SpendControl control) {
         BigDecimal used = control.numericUsed();
         BigDecimal limit = control.numericLimit();
@@ -94,21 +86,12 @@ public final class UsageFormat {
         return percent >= 0 ? percent + "% of monthly credits used" : "Usage details unavailable";
     }
 
-    /**
-     * Trailing "32% used" for the card header. Empty when the headline already states the
-     * percentage because no amounts were reported.
-     */
     public static String spendControlPercentUsed(SpendControl control) {
         int percent = control.effectiveUsedPercent();
         boolean hasAmounts = control.numericUsed() != null && control.numericLimit() != null;
         return hasAmounts && percent >= 0 ? percent + "% used" : "";
     }
 
-    /**
-     * Secondary line: the workspace reached state when OpenAI flags it (that flag lives beside
-     * the per-member limit, so it replaces the remainder rather than contradicting it), else
-     * "17,000 credits remaining", else a percentage.
-     */
     public static String spendControlRemaining(Context context, SpendControl control) {
         if (control.reached) {
             return "Workspace credit limit reached";
@@ -131,7 +114,6 @@ public final class UsageFormat {
     }
 
     public static String estimatedRemaining(UsagePace.Assessment assessment) {
-        // A depleted window already says 0%, so the estimate would only repeat it.
         if (assessment == null || !assessment.available
                 || assessment.estimatedRemainingMillis <= 0L || assessment.usedPercent >= 100) {
             return "";

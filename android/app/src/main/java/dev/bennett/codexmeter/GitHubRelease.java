@@ -1,6 +1,5 @@
 package dev.bennett.codexmeter;
 
-/** Validated metadata for one installable GitHub release. */
 public final class GitHubRelease {
     public final String version;
     public final String tag;

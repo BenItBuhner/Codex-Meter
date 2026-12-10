@@ -26,7 +26,6 @@ final class PriorityAndModelsTests: XCTestCase {
     private var mixed: [PriorityInput] {
         let codex = UsageSnapshot(
             planType: "plus", allowed: true, limitReached: false,
-            // 90% gone one hour into five: runs out long before the reset.
             fiveHour: window(used: 90, seconds: 18_000, resetsIn: 4 * 3_600),
             weekly: window(used: 10, seconds: 604_800, resetsIn: 6 * 86_400),
             fetchedAt: now
@@ -59,7 +58,6 @@ final class PriorityAndModelsTests: XCTestCase {
         XCTAssertTrue(report.watch[0].detail.hasPrefix("10% left · at this pace, runs out in"), report.watch[0].detail)
         XCTAssertEqual(report.watch[0].remainingPercent, 10)
         XCTAssertEqual(report.usedUp.map(\.title), ["Claude Code · 5-hour"])
-        // 2_000_000_000 is 03:33:20 UTC; two hours on is the same day.
         XCTAssertEqual(report.usedUp[0].detail, "Resets 5:33 AM")
         XCTAssertEqual(report.comingUp.map(\.title), ["Codex · 1 reset credit", "Grok Build · Monthly limit"],
                        "soonest first")
@@ -70,7 +68,6 @@ final class PriorityAndModelsTests: XCTestCase {
     }
 
     func testLowButOnPaceIsNotALimitToWatch() {
-        // 90% used near the end of the window: low, but it resets before it runs out.
         let late = UsageSnapshot(planType: "", allowed: true, limitReached: false,
                                  fiveHour: window(used: 90, seconds: 18_000, resetsIn: 600), weekly: nil, fetchedAt: now)
         XCTAssertTrue(build([PriorityInput(provider: .codex, usage: late)]).isEmpty,

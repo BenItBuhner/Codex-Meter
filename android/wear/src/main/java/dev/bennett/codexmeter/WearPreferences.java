@@ -19,7 +19,6 @@ public final class WearPreferences {
     private static final String KEY_LAST_APPLIED_MONITOR_AT = "last_applied_monitor_at";
     private static final String KEY_LAST_APPLIED_SETTINGS_AT = "last_applied_settings_at";
     private static final String KEY_LAST_APPLIED_USAGE_AT = "last_applied_usage_at";
-    /** The phone's push time of the last usage item (or sign-out) applied, to drop late replays. */
     private static final String KEY_LAST_USAGE_PUSH_AT = "last_usage_push_at";
     private static final String KEY_LAST_APPLIED_STATUS_AT = "last_applied_status_at";
     private static final String KEY_LAST_LOCAL_SETTINGS_AT = "last_local_settings_at";
@@ -51,11 +50,6 @@ public final class WearPreferences {
     private WearPreferences() {
     }
 
-    /**
-     * Usage for the provider the watch follows (see {@link #selectedProvider}). Codex keeps
-     * its own, more frequently pushed snapshot; every other provider comes from the phone's
-     * provider list. Tiles, complications and the live monitor all read through here.
-     */
     public static UsageSnapshot loadSnapshot(Context context) {
         WearProvidersState.Entry selected = selectedProvider(context);
         if (selected == null || CODEX_ID.equals(selected.id)) {
@@ -65,7 +59,6 @@ public final class WearPreferences {
         return selected.snapshot;
     }
 
-    /** The phone's provider list, or null before a phone that sends one has synced. */
     public static WearProvidersState providersState(Context context) {
         String json = prefs(context).getString(KEY_PROVIDERS_JSON, null);
         if (json == null || json.isEmpty()) return null;
@@ -96,10 +89,6 @@ public final class WearPreferences {
         return true;
     }
 
-    /**
-     * The provider the watch shows: the one picked on the watch, else the phone's selected
-     * tab. Null on an older phone that only sends Codex, which then stays the provider.
-     */
     public static WearProvidersState.Entry selectedProvider(Context context) {
         WearProvidersState state = providersState(context);
         return state == null ? null
@@ -116,7 +105,6 @@ public final class WearPreferences {
         return selected == null ? "Codex" : selected.displayName;
     }
 
-    /** Makes the watch follow {@code providerId} until it is picked again or disappears. */
     public static void setWatchProvider(Context context, String providerId) {
         prefs(context).edit()
                 .putString(KEY_WATCH_PROVIDER, WearProvidersState.normalizeId(providerId))
@@ -124,7 +112,6 @@ public final class WearPreferences {
         WearSurfaceUpdater.requestAll(context);
     }
 
-    /** Whether the followed provider is signed in on the phone, as far as the watch knows. */
     public static boolean isSelectedSignedIn(Context context) {
         WearProvidersState.Entry selected = selectedProvider(context);
         if (selected != null && !CODEX_ID.equals(selected.id)) return selected.signedIn;
@@ -133,7 +120,6 @@ public final class WearPreferences {
         return selected == null || selected.signedIn;
     }
 
-    /** The followed provider's last refresh error on the phone, if any. */
     public static String selectedError(Context context) {
         WearProvidersState.Entry selected = selectedProvider(context);
         if (selected != null && !CODEX_ID.equals(selected.id)) return selected.lastError;
@@ -170,12 +156,6 @@ public final class WearPreferences {
         }
     }
 
-    /**
-     * Whether {@code state} was pushed before the usage item the watch last applied: a replayed
-     * or late item, which must not put older numbers (or an older sign-out) over newer ones.
-     * Ordered by the phone's push time, not the reading's fetch time, so going back from demo
-     * data to an earlier live reading still applies.
-     */
     public static boolean isOlderThanShownUsage(Context context, WearUsageState state) {
         return state.updatedAtMillis < prefs(context).getLong(KEY_LAST_USAGE_PUSH_AT, 0L);
     }
@@ -254,7 +234,6 @@ public final class WearPreferences {
                 .putBoolean(KEY_CONNECTED, true)
                 .apply();
         if (!status.signedIn) {
-            // Codex signing out only stops the live monitor when the watch follows Codex.
             clearSnapshot(context, status.updatedAtMillis,
                     CODEX_ID.equals(selectedProviderId(context)));
         } else {
@@ -283,7 +262,6 @@ public final class WearPreferences {
     }
 
     public static void setMonitorActive(Context context, boolean active, boolean localChange) {
-        // Compatibility entry point: "active" here means user/phone desire, not a successful post.
         setMonitorDesired(context, active, localChange);
         if (!active) {
             clearMonitorPosted(context);
@@ -301,7 +279,6 @@ public final class WearPreferences {
         WearSurfaceUpdater.requestAll(context);
     }
 
-    /** Records that the Wear monitor notification was actually posted. */
     public static void markMonitorPosted(Context context, long untilMillis) {
         prefs(context).edit()
                 .putBoolean(KEY_MONITOR_DESIRED, true)
@@ -331,10 +308,8 @@ public final class WearPreferences {
                 .putLong(KEY_LAST_APPLIED_MONITOR_AT, state.updatedAtMillis)
                 .putBoolean(KEY_CONNECTED, true);
         if (!state.active) {
-            // Phone stopped the monitor — clear posted state too.
             editor.putBoolean(KEY_MONITOR_ACTIVE, false).putLong(KEY_MONITOR_UNTIL, 0L);
         }
-        // Do not invent a local posted notification from the phone payload when active.
         if (state.focusMetric == null) {
             editor.remove(KEY_MONITOR_FOCUS);
         } else {
@@ -355,10 +330,6 @@ public final class WearPreferences {
                 updatedAtMillis);
     }
 
-    /**
-     * True when settings/phone ask for a live monitor, even before a successful post.
-     * Legacy installs that only wrote KEY_MONITOR_ACTIVE still count as desired.
-     */
     public static boolean isMonitorDesired(Context context) {
         SharedPreferences prefs = prefs(context);
         if (prefs.contains(KEY_MONITOR_DESIRED)) {
@@ -367,7 +338,6 @@ public final class WearPreferences {
         return prefs.getBoolean(KEY_MONITOR_ACTIVE, false);
     }
 
-    /** True only when a Wear monitor notification has been posted and not yet expired. */
     public static boolean isMonitorActive(Context context) {
         return prefs(context).getBoolean(KEY_MONITOR_ACTIVE, false)
                 && prefs(context).getLong(KEY_MONITOR_UNTIL, 0L)
@@ -386,7 +356,6 @@ public final class WearPreferences {
         return prefs(context).getBoolean(KEY_SYNCED, false);
     }
 
-    /** When the followed provider's usage was last fetched on the phone. */
     public static long lastUsageAt(Context context) {
         WearProvidersState.Entry selected = selectedProvider(context);
         if (selected != null && !CODEX_ID.equals(selected.id)) {
@@ -396,8 +365,6 @@ public final class WearPreferences {
     }
 
     public static WearSurfaceMode surfaceMode(Context context) {
-        // Wear maps phone Now Bar choices to Wear-native surfaces: Samsung private
-        // phone extras never render on Wear, while API 36+ can try local Live Updates.
         return WearSurfaceMode.resolve(settingsState(context, 0L,
                 WearSettingsState.SOURCE_WEAR).displayMode,
                 android.os.Build.VERSION.SDK_INT,

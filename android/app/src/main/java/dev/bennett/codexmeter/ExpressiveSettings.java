@@ -18,21 +18,10 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import dev.bennett.codexmeter.glass.GlassModel;
 
-/**
- * A page in the Material 3 Expressive design: Settings and every other page (usage history, reset
- * credits, updates, About, dashboard tabs, Edit dashboard, release history, lock screen widgets).
- * The pages' behavior is the app's own code, exactly as Liquid Glass uses it: Settings come from
- * the One UI preference fragment running out of sight ({@link GlassSettings}), the other pages from
- * {@link GlassScreens}. This draws them with Material views: a large title, section labels, rows
- * grouped into segmented cards, Material switches, sliders, dialogs, and the dashboard's cards
- * ({@link ExpressiveCards}) for pages that show charts and lists.
- */
 final class ExpressiveSettings {
-    /** Where a page's rows and actions come from. */
     interface Model {
         GlassModel.Page page();
 
-        /** A switch on a settings preference (rows with their own {@code onToggle} use that). */
         void toggle(String key, boolean on);
 
         void choose(String key, int index);
@@ -52,12 +41,10 @@ final class ExpressiveSettings {
     private final ExpressiveRows rows;
     private final NestedScrollView scroll;
     private final MaterialButton back;
-    /** A step label and wavy bar over the title (first-run setup); hidden until {@link #setProgress}. */
     private final LinearLayout progress;
     private final TextView progressLabel;
     private final ExpressiveWave progressBar;
 
-    /** A Settings page, drawn from its preferences. */
     ExpressiveSettings(AppCompatActivity activity, String page, String title) {
         this(activity, title, settingsModel(new GlassSettings(activity), page));
     }
@@ -86,7 +73,6 @@ final class ExpressiveSettings {
         };
     }
 
-  // Android 15 draws apps edge to edge and ignores bar colors; the minSdk 26-34 devices still need them.
   @SuppressWarnings("deprecation")
     ExpressiveSettings(AppCompatActivity activity, String title, Model model) {
         this.activity = activity;
@@ -97,7 +83,6 @@ final class ExpressiveSettings {
 
         FrameLayout frame = new FrameLayout(this.ctx);
         frame.setBackgroundColor(color(this.dark ? R.attr.colorSurface : R.attr.colorSurfaceContainer));
-        // The page's preference fragment lives here, out of sight: its preferences are the model.
         FrameLayout fragments = new FrameLayout(activity);
         fragments.setId(R.id.glass_fragments);
         fragments.setVisibility(View.GONE);
@@ -120,7 +105,6 @@ final class ExpressiveSettings {
         back.setContentDescription("Back");
         back.setOnClickListener(v -> activity.getOnBackPressedDispatcher().onBackPressed());
         this.back = back;
-        // Back on the left, the page's own actions (Customize, Edit…) on the right.
         LinearLayout bar = new LinearLayout(this.ctx);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.addView(back, new LinearLayout.LayoutParams(-2, -2));
@@ -172,8 +156,6 @@ final class ExpressiveSettings {
             scroll.setPadding(0, 0, 0, bars.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
-        // Rows read settings and the live monitor's state, and an action may change either later (a
-        // dialog, a permission prompt, a service starting), so redraw when they change, not on a timer.
         frame.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View view) {
@@ -192,7 +174,6 @@ final class ExpressiveSettings {
 
     private final Runnable renderOnce = this::render;
 
-    /** Held in a field: SharedPreferences keeps listeners weakly. One redraw covers a burst of edits. */
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener stateChanged =
             (prefs, key) -> scheduleRender();
 
@@ -201,15 +182,10 @@ final class ExpressiveSettings {
         this.root.post(this.renderOnce);
     }
 
-    /** Shows or hides the back button (hidden on a flow's first step, where back leaves the app). */
     void setBackVisible(boolean visible) {
         this.back.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
     }
 
-    /**
-     * A step label ("Step 2 of 5") and a wavy progress bar over the title, for a flow of pages
-     * such as first-run setup; a null label hides them.
-     */
     void setProgress(String label, double fraction) {
         if (label == null) {
             this.progress.setVisibility(View.GONE);
@@ -224,7 +200,6 @@ final class ExpressiveSettings {
         this.scroll.post(() -> this.scroll.scrollTo(0, 0));
     }
 
-    /** Draws the page from its model; call again after anything changes. */
     void render() {
         GlassModel.Page page = this.model.page();
         this.list.removeAllViews();
@@ -260,10 +235,6 @@ final class ExpressiveSettings {
         }
     }
 
-    /**
-     * The chosen entry, then the summary. A summary that already states the choice, such as
-     * "Automatic · every 30 minutes now" for "Automatic (recommended)", stands alone.
-     */
     static String choiceSummary(String entry, String summary) {
         if (summary == null || summary.isEmpty()) return entry;
         String plain = entry.replace(" (recommended)", "");

@@ -3,7 +3,6 @@ import Foundation
 import XCTest
 @testable import CodexMeter
 
-/// What the sidebar rows and the menu bar panel say about each provider.
 final class MacProviderStatusTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_900_000_000)
 
@@ -52,14 +51,12 @@ final class MacProviderStatusTests: XCTestCase {
         XCTAssertEqual(status(error: "Codex is rate-limiting checks.").summary, "Codex is rate-limiting checks.")
         XCTAssertEqual(status(refreshing: true).summary, "Refreshing…")
         XCTAssertEqual(status().summary, "Waiting for data")
-        // Demo data counts as connected even though nobody signed in.
         XCTAssertEqual(status(signedIn: false, demo: true).summary, "Waiting for data")
         XCTAssertTrue(status().meters.isEmpty)
         XCTAssertNil(status().tightestMeter)
     }
 
     func testNumbersWinOverAnOlderError() {
-        // A failed refresh keeps the last reading on screen; the number stays the headline.
         XCTAssertEqual(status(error: "Offline", snapshot: usage(fiveHour: 25, weekly: nil)).summary, "75% left · 5-hour")
     }
 
@@ -72,9 +69,6 @@ final class MacProviderStatusTests: XCTestCase {
         XCTAssertEqual(MacMeterLevel(remainingPercent: 0), .critical)
     }
 
-    /// Regression: Copilot, Grok, Kimi and the other added providers always read as signed out
-    /// with no usage on the Mac (sidebar row, menu bar panel and menu bar item), and Refresh and
-    /// opening the panel skipped them, because `macStatus` only knew the three built-in providers.
     @MainActor
     func testAddedProvidersShowTheirOwnUsageAndRefresh() async throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "codex-meter-mac-tests-\(UUID().uuidString)"))
@@ -95,7 +89,6 @@ final class MacProviderStatusTests: XCTestCase {
         XCTAssertTrue(model.macIsConnected(.copilot))
         XCTAssertTrue(model.macConnectedProviders.contains(.copilot))
 
-        // Usage → Refresh on its dashboard asks the provider's own model again.
         await model.macRefresh(.copilot)
         XCTAssertEqual(model.macStatus(for: .copilot).summary, "57% left · 5-hour")
     }

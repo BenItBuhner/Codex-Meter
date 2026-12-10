@@ -17,14 +17,8 @@ extension GrokBuildServiceError: LocalizedError {
     }
 }
 
-/// Grok Build sign-in and usage refresh, using the routes the Grok Build editor and CLI call for login
-/// and the in-editor usage meter. Mirrors Android's `GrokBuildUsageApi`.
-///
-/// Credentials use their own Keychain item and the usage snapshot its own cache file, so the
-/// Codex and Claude sessions are never touched.
 public actor GrokBuildService {
     public nonisolated static let keychainAccount = "cursor-tokens"
-    /// Opening the tab only re-fetches when the cached data is older than this.
     public nonisolated static let staleAfter: TimeInterval = 5 * 60
 
     private let tokenStore: any TokenStoring
@@ -53,8 +47,6 @@ public actor GrokBuildService {
         try? await cache.load()
     }
 
-    /// Polls until the user approves the browser sign-in. Grok Build answers 404 while it waits
-    /// and 200 with tokens once the login page is approved.
     public func signIn(request: GrokBuildLoginRequest) async throws -> AuthTokens {
         let deadline = now().addingTimeInterval(GrokBuildAPI.pollTimeout)
         var failures = 0
@@ -72,7 +64,6 @@ public actor GrokBuildService {
                     let response = GrokBuildTokenResponse.parse(payload.data)
                     if !response.accessToken.isEmpty {
                         let tokens = makeTokens(response, previous: nil)
-                        // The account slots set a different account aside first.
                         try await tokenStore.save(tokens)
                         return tokens
                     }
@@ -134,7 +125,6 @@ public actor GrokBuildService {
                 throw GrokBuildServiceError.message(Self.usageErrorMessage(usage))
             }
 
-            // The profile only decorates the plan badge and email; never fail usage over it.
             var plan = ""
             if let profile = try? await get(GrokBuildAPI.profileURL, bearer: tokens.accessToken),
                (200..<300).contains(profile.statusCode) {
@@ -152,7 +142,6 @@ public actor GrokBuildService {
                     try? await tokenStore.save(tokens)
                 }
             }
-            // The profile has no email; ask Grok Build's auth service, best effort, as Android does.
             if tokens.email.isEmpty, let email = await fetchEmail(bearer: tokens.accessToken) {
                 tokens = AuthTokens(
                     accessToken: tokens.accessToken,
@@ -183,7 +172,6 @@ public actor GrokBuildService {
         }
     }
 
-    /// `AuthService/GetEmail`, the call the Grok Build editor makes for the signed-in email.
     private func fetchEmail(bearer: String) async -> String? {
         guard let payload = try? await post(GrokBuildAPI.emailURL, body: [:], bearer: bearer),
               (200..<300).contains(payload.statusCode),
@@ -202,7 +190,6 @@ public actor GrokBuildService {
         do {
             return try await refreshTokens(tokens)
         } catch {
-            // A token that has not expired yet still works; only fail once it has.
             if tokens.expiresAt <= now() { throw error }
             return tokens
         }

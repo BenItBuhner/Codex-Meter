@@ -21,11 +21,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 
-/**
- * Priority's Edit in the One UI designs: the editor lists Priority's sections (not a provider's
- * cards) in the tab's order with how many items each has, and its switches and order write the
- * same settings Liquid Glass's Edit mode does.
- */
 @RunWith(RobolectricTestRunner.class)
 public final class PriorityEditOneUiTest {
     private Context app;
@@ -61,7 +56,7 @@ public final class PriorityEditOneUiTest {
 
     private static List<TextView> texts(View root, List<TextView> out) {
         if (root instanceof SwitchCompat) {
-            return out; // a switch is a TextView too, with no text of its own here
+            return out;
         }
         if (root instanceof TextView) {
             out.add((TextView) root);
@@ -115,7 +110,6 @@ public final class PriorityEditOneUiTest {
             second.add(t.getText().toString());
         }
         assertEquals(Arrays.asList(PriorityPage.USED_UP, "1 item now"), second);
-        // a section with nothing in it right now
         List<String> third = new ArrayList<>();
         for (TextView t : texts(list.getChildAt(2), new ArrayList<>())) {
             third.add(t.getText().toString());
@@ -137,7 +131,6 @@ public final class PriorityEditOneUiTest {
         assertTrue(news.isChecked());
         news.performClick();
         assertFalse(PriorityPrefs.isSectionShown(app, "news"));
-        // a provider's dashboard choices stay untouched
         assertTrue(ProviderPreferences.isDashboardSectionVisible(app, UsageProvider.CODEX, "news"));
         news.performClick();
         assertTrue(PriorityPrefs.isSectionShown(app, "news"));

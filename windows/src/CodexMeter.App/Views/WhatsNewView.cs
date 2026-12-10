@@ -9,11 +9,6 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace CodexMeter.App.Views;
 
-/// <summary>
-/// The "What's new" page after a big update (<see cref="WhatsNew"/>), over the whole window below
-/// the title bar, as Windows apps show their first-run and update pages: the app icon and a large
-/// title, each new feature beside its Fluent icon, and an accent Continue button pinned at the bottom.
-/// </summary>
 public sealed class WhatsNewView : UserControl
 {
     public WhatsNewView(Action onDone)
@@ -83,8 +78,6 @@ public sealed class WhatsNewView : UserControl
         };
 
         var layout = new Grid();
-        // The page covers the window, so it takes the base fill of the theme it actually shows in
-        // (SolidBackgroundFillColorBase): read from ActualTheme, it follows a theme change while open.
         void Fill() => layout.Background = new SolidColorBrush(ActualTheme == ElementTheme.Dark
             ? Microsoft.UI.ColorHelper.FromArgb(255, 0x20, 0x20, 0x20)
             : Microsoft.UI.ColorHelper.FromArgb(255, 0xF3, 0xF3, 0xF3));
@@ -99,7 +92,6 @@ public sealed class WhatsNewView : UserControl
         Loaded += (_, _) => next.Focus(FocusState.Programmatic);
     }
 
-    /// <summary>Segoe Fluent Icons for each feature.</summary>
     public static string Glyph(string id) => id switch
     {
         "providers" => "",

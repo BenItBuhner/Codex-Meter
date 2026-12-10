@@ -1,15 +1,6 @@
 name: Settings gallery
 
 on:
-  pull_request:
-    branches: [main, alpha]
-    paths:
-      - 'android/ci/record-settings-gallery.sh'
-      - '.github/workflows/settings-gallery.yml'
-      - 'android/app/src/main/res/xml/preferences_settings*.xml'
-      - 'android/app/src/main/java/dev/bennett/codexmeter/SettingsActivity.java'
-      - 'android/app/src/main/java/dev/bennett/codexmeter/GlassSettings.java'
-      - 'android/app/src/main/java/dev/bennett/codexmeter/ExpressiveSettings.java'
   workflow_dispatch:
 
 permissions:

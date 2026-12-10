@@ -7,27 +7,22 @@ import java.util.LinkedHashMap;
 import org.junit.Assert;
 import org.junit.Test;
 
-/**
- * Bennett, alpha.43: once a page scrolled, its small title ran under Edit ("Antigrav", "Claude Co").
- * The bar now lays the title out between Back and its buttons, as UINavigationBar does.
- */
 public class NavTitleClipTest {
-    private static final double W = 393;
     private static final double H = 852;
 
-    @Test
-    public void theSmallTitleStaysClearOfTheBarsButtons() throws java.io.IOException {
+    private static java.awt.image.BufferedImage pushedPage(double w, boolean longTitle, String name)
+            throws java.io.IOException {
         FakeSource src = new FakeSource();
         src.moreTabs = true;
-        Capture c = new Capture(W, H, 32, 24, 1, "dark", env -> CodexGlass.dashboard(env, src),
+        src.accounts = true;
+        Capture c = new Capture(w, H, 32, 24, 1, "dark", env -> CodexGlass.dashboard(env, src),
                 new LinkedHashMap<String, ScreenMaker>());
         c.run(2500);
-        c.tap(MoreTabTest.MORE_X, MoreTabTest.BAR_Y, 80);
+        c.tap(MoreTabTest.MORE_X * w / MoreTabTest.W, MoreTabTest.BAR_Y, 80);
         c.run(900);
-        src.longTitles = true;
-        c.tap(W / 2, MoreTabTest.FIRST_ROW_Y + MoreTabTest.ROW_H, 80); // Antigravity, with Back
+        src.longTitles = longTitle;
+        c.tap(w / 2, MoreTabTest.FIRST_ROW_Y + MoreTabTest.ROW_H, 80);
         c.run(900);
-        // scroll the page so the small title takes over from the large one
         c.host.down(200, 600);
         for (int i = 1; i <= 20; i++) {
             c.host.move(200, 600 - i * 15);
@@ -39,21 +34,51 @@ public class NavTitleClipTest {
         c.shot(f.getPath());
         String out = System.getProperty("cap.out");
         if (out != null) {
-            c.shot(out + "/nav-title-clear.png");
+            c.shot(out + "/" + name + ".png");
+        }
+        if (out != null) {
+            c.tap(w - 16 - 22, MoreTabTest.BACK_Y, 80);
+            c.run(900);
+            c.shot(out + "/" + name + "-menu.png");
         }
         java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(f);
         f.delete();
-        // the gap left of Edit's glass (Edit and Settings take about 115 pt on the right)
+        return img;
+    }
+
+    private static int bright(java.awt.image.BufferedImage img, double x0, double x1) {
         int bright = 0;
         for (int y = (int) MoreTabTest.BACK_Y - 9; y <= MoreTabTest.BACK_Y + 9; y++) {
-            for (int x = (int) (W - 16 - 130); x < (int) (W - 16 - 116); x++) {
+            for (int x = (int) x0; x < (int) x1; x++) {
                 int rgb = img.getRGB(x, y);
                 if (((rgb >> 16) & 0xff) > 200 && ((rgb >> 8) & 0xff) > 200 && (rgb & 0xff) > 200) {
                     bright++;
                 }
             }
         }
-        Assert.assertEquals("no title text runs up to the bar's buttons", 0, bright);
-        Assert.assertNotNull(CodexGlass.navTitleInsets("Antigravity", 184, true, W).get("titleR"));
+        return bright;
+    }
+
+    private static double buttonsLeft(double w) {
+        return w - 16 - 44;
+    }
+
+    @Test
+    public void aProviderNameIsWholeOnANarrowPhone() throws java.io.IOException {
+        double w = 360;
+        java.awt.image.BufferedImage img = pushedPage(w, false, "nav-title-360");
+        Assert.assertTrue("the title is drawn", bright(img, 76, buttonsLeft(w) - 6) > 40);
+        Assert.assertEquals("and ends before the buttons", 0, bright(img, buttonsLeft(w) - 6, buttonsLeft(w) - 1));
+        Assert.assertTrue(CodexGlass.navTitleShows("OpenCode Free", 52, true, w));
+        Assert.assertTrue(CodexGlass.navTitleSize("OpenCode Free", 52, true, w) >= CodexGlass.TITLE_MIN_SIZE);
+        Assert.assertTrue(CodexGlass.navTitleSize("Claude Code", 52, true, w) >= 17);
+    }
+
+    @Test
+    public void aTitleThatCannotFitIsLeftOut() throws java.io.IOException {
+        double w = 360;
+        java.awt.image.BufferedImage img = pushedPage(w, true, "nav-title-too-long");
+        Assert.assertFalse(CodexGlass.navTitleShows("Antigravity Enterprise Ultra", 52, true, w));
+        Assert.assertEquals("no part of it is drawn", 0, bright(img, 76, buttonsLeft(w) - 1));
     }
 }

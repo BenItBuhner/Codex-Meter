@@ -30,11 +30,6 @@ import org.jetbrains.skia.PaintStrokeJoin;
 import org.jetbrains.skia.Path;
 import org.jetbrains.skia.PathEffect;
 
-/**
- * A usage window's burn chart in a list card, like the One UI page's: this window's line in the
- * accent color, earlier windows faint on the same axis, the even-pace diagonal, the projection,
- * and a finger scrub that reads out the moment under it. Rows under it pick an earlier window.
- */
 final class GlassChart {
     private GlassChart() {}
 
@@ -86,8 +81,6 @@ final class GlassChart {
                         diag.setPathEffect(PathEffect.Companion.makeDash(new float[] {6f, 5f}, 0f));
                         cv.drawLine((float) left, (float) bottom, (float) right, (float) top, diag);
                     }
-                    // Earlier windows have their own axes, so they still show (faintly) when the
-                    // current window has none, such as an idle Claude 5-hour session.
                     for (int pass = 0; pass < 2; pass++) {
                         for (int i = 0; i < chart.previous.size(); i++) {
                             boolean on = i == window;
@@ -125,7 +118,6 @@ final class GlassChart {
         List<Object> kids = new ArrayList<>();
         kids.add(Box(P.of("h", H),
                 plot,
-                // only while a finger is on the chart: the moment under it
                 readout != null
                         ? Text(P.of("abs", true, "left", SIDE, "right", SIDE, "top", 8, "size", 15, "weight", 600,
                                 "lines", 1, "color", t.pal.label, "pointerEvents", "none"), readout)
@@ -138,7 +130,6 @@ final class GlassChart {
                         Text(P.of("flex", 1, "size", 11, "lines", 1, "color", t.pal.label2), "0%"),
                         Text(P.of("size", 11, "lines", 1, "color", t.pal.label2), "reset"))));
         if (chart.legend) {
-            // what each line is, in place of a paragraph explaining it
             kids.add(Row(P.of("ml", SIDE, "mr", SIDE, "gap", 18),
                     swatch("This window", accent, false, t),
                     swatch("Earlier windows", old, false, t)));
@@ -150,7 +141,6 @@ final class GlassChart {
         El top = ListPad(P.of("padX", 0, "padY", 8), kids);
 
         if (c.kind == GlassModel.Card.Kind.HISTORY) {
-            // the dashboard's Usage history: a row that opens the history page, then the chart
             return ListSection(P.of("footer", c.summary),
                     ListRow(P.of("key", "open", "icon", "chart", "color", c.color != null ? c.color : t.accent,
                             "label", c.title, "value", c.value, "chevron", c.onPress != null,
@@ -173,7 +163,6 @@ final class GlassChart {
         return ListSection(P.of("header", c.title), rows);
     };
 
-    /** A legend entry: a short line in the chart's color (dashed for guides) and its name. */
     private static El swatch(String label, String color, boolean dashed, KTheme t) {
         return Row(P.of("gap", 6, "align", "center", "h", 18),
                 Draw(P.of("w", 16, "h", 4, "c", color, "dashed", dashed,
@@ -221,10 +210,6 @@ final class GlassChart {
         return bottom - Math.max(0, Math.min(100, percent)) / 100 * (bottom - top);
     }
 
-    /**
-     * Drag across the chart to read out a moment; lifting the finger clears it. A horizontal control:
-     * a vertical drag that starts on the chart scrolls the page.
-     */
     private static final class ScrubGesture implements Gesture {
         private final State<Double> scrub;
         private double width;

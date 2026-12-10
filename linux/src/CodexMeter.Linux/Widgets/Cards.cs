@@ -5,10 +5,6 @@ namespace CodexMeter.Linux.Widgets;
 
 public enum MeterLevel { Normal, Caution, Critical }
 
-/// <summary>
-/// Builds the dashboard's cards from libadwaita style classes (<c>.card</c>, <c>.title-*</c>,
-/// <c>.dim-label</c>…) and colors from the theme, so light, dark and high contrast stay right.
-/// </summary>
 public static class Cards
 {
     public static MeterLevel Level(int remainingPercent) =>
@@ -27,7 +23,6 @@ public static class Cards
         label.SetXalign(0);
         label.SetWrap(true);
         label.SetWrapMode(Pango.WrapMode.WordChar);
-        // Keeps the natural width modest so two meter cards fit side by side; wrapping still fills the card.
         label.SetMaxWidthChars(18);
         foreach (var css in classes) label.AddCssClass(css);
         return label;
@@ -43,7 +38,6 @@ public static class Cards
         return card;
     }
 
-    /// <summary>A ring that fills clockwise from the top, drawn in the level's theme color.</summary>
     public static Gtk.Widget Ring(double fraction, MeterLevel level, string center, string caption, int size = 92)
     {
         var overlay = Gtk.Overlay.New();
@@ -91,7 +85,6 @@ public static class Cards
     public sealed record MeterOptions(UsageDisplayMode Display, ResetDisplayMode Reset, bool Use24Hour, bool ShowPace,
         PaceSensitivity Sensitivity = PaceSensitivity.Balanced);
 
-    /// <summary>The main meter card: ring, title, value, the other half, reset time and pace.</summary>
     public static Gtk.Widget Meter(string title, string icon, UsageWindow window, DateTimeOffset fetchedAt, MeterOptions options,
         bool limitReached = false, string? name = null, DateTimeOffset? usageStart = null)
     {
@@ -130,7 +123,6 @@ public static class Cards
         return card;
     }
 
-    /// <summary>Adwaita symbolic icons for the 5-hour, weekly and monthly windows.</summary>
     public static string Icon(long windowSeconds) => windowSeconds switch
     {
         <= 28_800 => "preferences-system-time-symbolic",

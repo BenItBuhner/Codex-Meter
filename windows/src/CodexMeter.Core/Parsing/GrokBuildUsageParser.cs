@@ -4,11 +4,6 @@ using CodexMeter.Core.Models;
 
 namespace CodexMeter.Core.Parsing;
 
-/// <summary>
-/// Maps Grok Build's <c>DashboardService/GetCurrentPeriodUsage</c> onto <see cref="UsageSnapshot"/>.
-/// Current plans refresh weekly (one included pool); legacy plans keep a monthly cycle with
-/// "Grok Build models" and "Other models" pools. A port of iOS <c>GrokBuildUsageParser</c>.
-/// </summary>
 public static class GrokBuildUsageParser
 {
     public const long DefaultCycleSeconds = 30 * 24 * 60 * 60;
@@ -28,7 +23,6 @@ public static class GrokBuildUsageParser
         double? includedCents = null;
         if (Json.Obj(Json.Get(root, "planUsage")) is { } planUsage)
         {
-            // planUsage.limit is the plan's included usage at API prices, in cents.
             if (Number(Json.Get(planUsage, "limit")) is { } included && included > 0) includedCents = included;
             var percent = Number(Json.Get(planUsage, "totalPercentUsed"));
             if (percent is null && Number(Json.Get(planUsage, "limit")) is { } limit && limit > 0)
@@ -89,7 +83,6 @@ public static class GrokBuildUsageParser
 
     internal static double? Number(JsonNode? value) => Json.Finite(value);
 
-    /// <summary>Cents to a short dollar label: 1250 → "$12.50", 2000 → "$20".</summary>
     public static string Dollars(double cents)
     {
         var value = cents / 100;
@@ -98,7 +91,6 @@ public static class GrokBuildUsageParser
             : "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Any usage shows at least 1% so a light month never reads as untouched.</summary>
     private static int RoundPercent(double percent) =>
         percent <= 0 ? 0 : Math.Max(1, (int)Math.Min(1000, Math.Floor(percent + 0.5)));
 

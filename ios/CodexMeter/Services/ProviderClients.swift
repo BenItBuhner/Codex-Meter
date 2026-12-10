@@ -1,12 +1,6 @@
 import CodexMeterCore
 import Foundation
 
-// Sign-in and usage routes for every provider added through Settings → Providers → Add account.
-// A port of Android's `ProviderClient` / `ProviderClients`: client ids, endpoints and headers are
-// the ones each provider's own CLI or editor sends. Synthetic and v0 document their usage routes;
-// the rest are confirmed against the providers' open-source clients and trackers. Codex,
-// Claude Code and Grok Build keep their own services.
-
 // MARK: HTTP
 
 nonisolated struct ProviderResponse: Sendable {
@@ -17,8 +11,6 @@ nonisolated struct ProviderResponse: Sendable {
     var json: ProviderJSONObject { ProviderJSON.object(body) }
 }
 
-/// One request; headers keep insertion order. Bodies and headers are never logged because they
-/// carry tokens and device codes.
 nonisolated struct ProviderRequest: Sendable {
     var url: String
     var method = "GET"
@@ -106,7 +98,6 @@ nonisolated enum ProviderHTTP {
         }.joined(separator: "&")
     }
 
-    /// Query string from ordered pairs, for authorize URLs.
     static func query(_ fields: [(String, String)]) -> String {
         fields.map { "\(encode($0.0))=\(encode($0.1))" }.joined(separator: "&")
     }
@@ -125,9 +116,7 @@ nonisolated enum ProviderHTTP {
 // MARK: Client protocol
 
 nonisolated enum ProviderClientError: Error, Sendable, Equatable {
-    /// No saved sign-in.
     case signedOut
-    /// The provider turned the stored credential down; the user has to sign in again.
     case unauthorized(String)
     case message(String)
 }
@@ -141,7 +130,6 @@ extension ProviderClientError: LocalizedError {
     }
 }
 
-/// One sign-in attempt's secrets: PKCE values, the device code, and provider extras.
 nonisolated final class ProviderSignInSession: @unchecked Sendable {
     let verifier: String
     let challenge: String
@@ -155,7 +143,6 @@ nonisolated final class ProviderSignInSession: @unchecked Sendable {
     }
 }
 
-/// Usage plus an account email the usage call discovered along the way.
 nonisolated struct ProviderFetch: Sendable {
     let snapshot: UsageSnapshot
     var email = ""
@@ -174,7 +161,6 @@ nonisolated protocol ProviderClient: Sendable {
 
     func fromAPIKey(_ key: String, http: URLSession) async throws -> AuthTokens
 
-    /// Browser sign-in that returns to `redirectURI` on this Mac.
     func loopbackURL(redirectURI: String, session: ProviderSignInSession) throws -> URL?
     func finishLoopback(_ session: ProviderSignInSession, parameters: [String: String], redirectURI: String,
                         http: URLSession) async throws -> AuthTokens
@@ -184,10 +170,8 @@ nonisolated protocol ProviderClient: Sendable {
     func fetch(_ tokens: AuthTokens, http: URLSession) async throws -> ProviderFetch
 }
 
-/// Marks a stored credential that is a pasted API key: it never refreshes.
 let providerAPIKeyAccount = "api_key"
 
-/// Stored tokens that never expire.
 let providerNeverExpires = Date.distantFuture
 
 extension ProviderClient {
@@ -211,7 +195,6 @@ extension ProviderClient {
         throw ProviderClientError.message("No paste sign-in for \(provider.displayName).")
     }
 
-    /// Stores a pasted key after checking it against the usage route.
     func fromAPIKey(_ key: String, http: URLSession) async throws -> AuthTokens {
         let clean = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { throw ProviderClientError.message("Paste a key first.") }
@@ -232,7 +215,6 @@ extension ProviderClient {
 
     func refresh(_ tokens: AuthTokens, http: URLSession) async throws -> AuthTokens { tokens }
 
-    /// Throws `.unauthorized` on 401/403, a readable error on other failures.
     func check(_ response: ProviderResponse, _ what: String) throws -> ProviderResponse {
         if response.status == 401 {
             throw ProviderClientError.unauthorized("\(provider.displayName) rejected the saved sign-in.")
@@ -252,7 +234,6 @@ extension ProviderClient {
         }
     }
 
-    /// Fails a refresh when the server found nothing to show.
     func nonEmpty(_ snapshot: UsageSnapshot) throws -> ProviderFetch {
         guard snapshot.hasDisplayableData else {
             throw ProviderClientError.message("\(provider.displayName) returned no recognizable usage data.")
@@ -266,8 +247,6 @@ func isAPIKey(_ tokens: AuthTokens) -> Bool {
 }
 
 extension DeviceAuth.Tokens {
-    /// Stored form. Tokens that never expire keep the access token as the refresh token too,
-    /// because `AuthTokens.isUsable` needs both.
     func stored(accountID: String = "", now: Date = Date()) -> AuthTokens {
         AuthTokens(
             accessToken: accessToken,
@@ -281,7 +260,6 @@ extension DeviceAuth.Tokens {
 }
 
 extension AuthTokens {
-    /// A refresh reply merged over the stored tokens; empty fields keep their old values.
     func mergingRefresh(_ fresh: AuthTokens) -> AuthTokens {
         AuthTokens(
             accessToken: fresh.accessToken.isEmpty ? accessToken : fresh.accessToken,
@@ -304,7 +282,6 @@ extension AuthTokens {
         )
     }
 
-    /// Fills a missing expiry and email from the access token's JWT claims.
     func withJWTExpiry() -> AuthTokens {
         var result = self
         if expiresAt == providerNeverExpires, let expiry = GrokBuildAPI.expiry(of: accessToken) {
@@ -319,7 +296,6 @@ extension AuthTokens {
 }
 
 nonisolated enum ProviderClients {
-    /// The client for `provider`, or nil for Codex, Claude Code and Grok Build.
     static func client(for provider: UsageProvider) -> (any ProviderClient)? {
         switch provider {
         case .codex, .claudeCode, .grokBuild: nil
@@ -351,7 +327,6 @@ nonisolated enum ProviderClients {
 
 // MARK: Shared flows
 
-/// RFC 8628 device flow with form-encoded requests (GitHub, Kimi, xAI, WorkOS).
 nonisolated protocol StandardDeviceClient: ProviderClient {
     var deviceURL: String { get }
     var tokenURL: String { get }
@@ -542,13 +517,11 @@ nonisolated struct ClineClient: StandardDeviceClient {
     let clientID = "client_01K3A541FN8TA3EPPHTD2325AR"
     let scope: String? = nil
 
-    /// Cline swaps the WorkOS session for its own tokens.
     func finishDevice(_ session: ProviderSignInSession, tokens: DeviceAuth.Tokens, http: URLSession) async throws -> AuthTokens {
         let response = try await ProviderHTTP.send("cline_register", .post("https://api.cline.bot/api/v1/auth/register").json([
             "accessToken": tokens.accessToken, "refreshToken": tokens.refreshToken
         ]), session: http)
         guard response.ok else {
-            // Fall back to the WorkOS token; the usage call retries it with Cline's prefix.
             return tokens.stored(accountID: "workos").withJWTExpiry()
         }
         return DeviceAuth.parseTokens(response.body).stored().withJWTExpiry()
@@ -566,7 +539,6 @@ nonisolated struct ClineClient: StandardDeviceClient {
     }
 
     func fetch(_ tokens: AuthTokens, http: URLSession) async throws -> ProviderFetch {
-        // Cline's own clients send the session as "workos:<token>"; a pasted key goes as is.
         let url = "https://api.cline.bot/api/v1/users/me/plan/usage-limits"
         let bearer = isAPIKey(tokens) || tokens.accessToken.hasPrefix("workos:")
             ? tokens.accessToken : "workos:\(tokens.accessToken)"
@@ -717,8 +689,6 @@ nonisolated struct AugmentClient: ProviderClient {
 
 // MARK: OpenCode Free
 
-/// No account and no network call: see `OpenCodeFree` for why only the daily reset is shown.
-/// Turning it on saves a placeholder so the provider counts as set up everywhere else.
 nonisolated struct OpenCodeFreeClient: ProviderClient {
     let provider = UsageProvider.opencodeFree
     static let placeholder = "opencode-free"
@@ -749,7 +719,6 @@ nonisolated struct OpenCodeGoClient: ProviderClient {
                 response.body, fallback: "OpenCode could not start sign-in (HTTP \(response.status))."
             ))
         }
-        // OpenCode answers with site-relative pages ("/console/device").
         let code = DeviceAuth.DeviceCode(
             deviceCode: parsed.deviceCode,
             userCode: parsed.userCode,
@@ -814,8 +783,6 @@ nonisolated struct MiniMaxClient: ProviderClient {
             ("state", session.state)
         ]), session: http)
         let parsed = DeviceAuth.parseDeviceCode(response.body)
-        // MiniMax polls with the user code itself, gives the interval in milliseconds and the
-        // expiry as an epoch-milliseconds time ("expired_in").
         let body = response.json
         let intervalMillis = Int64(body.int("interval", default: 2000))
         let expiresAt = ProviderUsageParsers.epochSeconds(body["expired_in"])
@@ -944,7 +911,6 @@ nonisolated struct KiroClient: ProviderClient {
     }
 
     func finishDevice(_ session: ProviderSignInSession, tokens: DeviceAuth.Tokens, http: URLSession) async throws -> AuthTokens {
-        // The refresh needs the registered client, so it rides along in the id-token slot.
         let client = (try? JSONSerialization.data(withJSONObject: [
             "clientId": session.extra["clientId"] ?? "",
             "clientSecret": session.extra["clientSecret"] ?? ""
@@ -976,7 +942,6 @@ nonisolated struct KiroClient: ProviderClient {
     }
 
     func fetch(_ tokens: AuthTokens, http: URLSession) async throws -> ProviderFetch {
-        // The AWS JSON protocol call kiro-cli makes; Builder ID accounts send no profile.
         let response = try check(try await ProviderHTTP.send("kiro_usage",
             .post("https://codewhisperer.us-east-1.amazonaws.com/")
                 .bearer(tokens.accessToken)
@@ -1001,8 +966,6 @@ nonisolated struct AmpClient: ProviderClient {
 
 // MARK: OpenRouter
 
-/// On iPhone OpenRouter connects with a pasted key. The Mac, like Android and Windows, also
-/// offers its browser sign-in, which needs a local callback server iOS can't keep running.
 nonisolated struct OpenRouterClient: ProviderClient {
     let provider = UsageProvider.openrouter
 
@@ -1031,7 +994,6 @@ nonisolated struct OpenRouterClient: ProviderClient {
         let key = try check(try await ProviderHTTP.send("openrouter_key",
             .get("https://openrouter.ai/api/v1/key").bearer(tokens.accessToken), session: http), "usage")
         var credits = ""
-        // Only management keys can read credits; the key limit still shows.
         if let response = try? await ProviderHTTP.send("openrouter_credits",
             .get("https://openrouter.ai/api/v1/credits").bearer(tokens.accessToken), session: http), response.ok {
             credits = response.body
@@ -1042,8 +1004,6 @@ nonisolated struct OpenRouterClient: ProviderClient {
 
 // MARK: Antigravity
 
-/// Antigravity's Google sign-in and quota routes, ported from Android. Mac only: Google only
-/// returns to a local callback, and the OAuth client is supplied at build time.
 nonisolated struct AntigravityClient: ProviderClient {
     let provider = UsageProvider.antigravity
 
@@ -1105,9 +1065,6 @@ nonisolated struct AntigravityClient: ProviderClient {
     }
 
     func fetch(_ tokens: AuthTokens, http: URLSession) async throws -> ProviderFetch {
-        // Same order as CodexBar (and Android): plan and project from loadCodeAssist, then the quota
-        // summary from the daily host (prod answers with stale Gemini numbers), then the older
-        // per-model quota calls.
         let metadata = ["ideType": "ANTIGRAVITY", "platform": "PLATFORM_UNSPECIFIED", "pluginType": "GEMINI"]
         let assist = try await post("antigravity_plan", AntigravityOAuth.prod + "/v1internal:loadCodeAssist", tokens,
                                     ["metadata": metadata], http: http)
@@ -1129,8 +1086,6 @@ nonisolated struct AntigravityClient: ProviderClient {
         }
         let body: [String: Any] = project.isEmpty ? [:] : ["project": project]
         var last: Error?
-        // The daily host has the live numbers. Its catalog fills in Gemini when the summary leaves it out.
-        // Prod is a fallback only, since it reports Gemini as unused.
         let calls = [AntigravityOAuth.daily + "/v1internal:retrieveUserQuotaSummary",
                      AntigravityOAuth.daily + "/v1internal:fetchAvailableModels",
                      AntigravityOAuth.prod + "/v1internal:retrieveUserQuotaSummary",
@@ -1164,8 +1119,6 @@ nonisolated struct AntigravityClient: ProviderClient {
         return try nonEmpty(ProviderUsageParsers.antigravity("{}", plan: plan, now: Date()))
     }
 
-    /// Cloud Code only serves quota to the Antigravity Hub client family, and leaves the Gemini group out of
-    /// the quota summary for older Hub versions.
     private func post(_ operation: String, _ url: String, _ tokens: AuthTokens, _ body: [String: Any],
                       http: URLSession) async throws -> ProviderResponse {
         try await ProviderHTTP.send(operation, ProviderRequest.post(url).bearer(tokens.accessToken)
@@ -1201,8 +1154,6 @@ nonisolated struct KiloClient: ProviderClient {
     }
 
     func fetch(_ tokens: AuthTokens, http: URLSession) async throws -> ProviderFetch {
-        // The web app's tRPC batch has the credit blocks and the Kilo Pass month; the older
-        // balance route is the fallback.
         let input = ProviderHTTP.query([("batch", "1"), ("input", #"{"0":{"json":null},"1":{"json":null}}"#)])
         if let trpc = try? await ProviderHTTP.send("kilo_trpc",
             .get("https://app.kilo.ai/api/trpc/user.getCreditBlocks,kiloPass.getState?" + input)
@@ -1259,7 +1210,6 @@ nonisolated struct CodebuffClient: ProviderClient {
                 accessToken: token, refreshToken: token, email: user?.string("email") ?? ""
             ))
         }
-        // Codebuff answers 401 until the browser approves the login.
         return DeviceAuth.Poll(state: .pending)
     }
 
@@ -1274,7 +1224,6 @@ nonisolated struct CodebuffClient: ProviderClient {
                 "fingerprintId": tokens.accountID, "authToken": tokens.accessToken
             ]), session: http), "usage")
         var snapshot = ProviderUsageParsers.codebuff(response.body, now: Date())
-        // The subscription route adds the weekly limit and tier; it's optional.
         if let subscription = try? await ProviderHTTP.send("codebuff_subscription",
             .get(Self.base + "user/subscription").bearer(tokens.accessToken), session: http), subscription.ok {
             snapshot = ProviderUsageParsers.codebuffSubscription(snapshot, subscription.body, now: Date())
@@ -1353,7 +1302,6 @@ nonisolated struct WarpClient: ProviderClient {
             ]],
             "query": Self.query
         ]
-        // Warp's edge rejects requests whose User-Agent isn't the app's ("Warp/…").
         let response = try check(try await ProviderHTTP.send("warp_usage",
             .post("https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo")
                 .bearer(tokens.accessToken)
@@ -1371,9 +1319,6 @@ nonisolated struct WarpClient: ProviderClient {
 
 // MARK: Devin
 
-/// Devin's own usage page reads `app.devin.ai/api/<org>/billing/quota/usage` with the browser
-/// session's bearer token and the organization in `x-cog-org-id`. There is no device or API-key
-/// route for it, so the user pastes that request from a computer.
 nonisolated struct DevinClient: ProviderClient {
     let provider = UsageProvider.devin
 

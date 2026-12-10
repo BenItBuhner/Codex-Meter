@@ -45,14 +45,12 @@ struct WidgetDisplaySnapshot: Sendable, Equatable {
     let freshness: WidgetSnapshotFreshness
     var provider: UsageProvider = .codex
 
-    /// The short window's name: "5 hours" for Codex and Claude, otherwise from its length.
     var shortWindowTitle: String {
         let seconds = Int64(fiveHour.durationSeconds ?? 18_000)
         if seconds == 18_000 { return "5 hours" }
         return ProviderUsageParsers.durationName(seconds)
     }
 
-    /// Compact form for accessory widgets: "5h", "1d", "3h".
     var shortWindowShortTitle: String {
         let seconds = Int64(fiveHour.durationSeconds ?? 18_000)
         if seconds >= 86_400, seconds % 86_400 == 0 { return "\(seconds / 86_400)d" }
@@ -60,13 +58,11 @@ struct WidgetDisplaySnapshot: Sendable, Equatable {
         return "\(max(1, seconds / 60))m"
     }
 
-    /// A plan with only the long window, such as Claude Ultra without its 5-hour limit.
     var hasNoShortWindow: Bool {
         mode == .live && freshness != .empty && fiveHour.usedPercent == nil
             && weekly.usedPercent != nil
     }
 
-    /// Header name: the product for Codex, otherwise the provider.
     var headerTitle: String {
         provider == .codex ? "Codex Meter" : provider.displayName
     }
@@ -151,8 +147,6 @@ struct WidgetDisplaySnapshot: Sendable, Equatable {
     )
 }
 
-/// Reads only the sanitized widget snapshot from the shared App Group container.
-/// The extension intentionally has no authentication, Keychain, or networking code.
 struct WidgetSnapshotStore: Sendable {
     static let appGroupIdentifier = "group.com.bukovinafilip.CodexMeter"
     static let snapshotFilename = SharedWidgetSnapshot.defaultFileName
@@ -164,12 +158,8 @@ struct WidgetSnapshotStore: Sendable {
         return snapshot
     }
 
-    /// Codex, then every other provider the app has published live or demo data for.
-    /// Providers with an account (or demo data) in the app, in catalog order, as on Android's
-    /// widget settings. Codex alone when nothing is signed in yet, so the picker is never empty.
     func availableProviders() -> [UsageProvider] {
         let signedIn = UsageProvider.allCases.filter { provider in
-            // Widgets draw meters; OpenCode Free only knows when it resets.
             guard provider.hasMeters, let shared = decoded(provider) else { return false }
             return shared.mode != .signedOut
         }

@@ -6,11 +6,6 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>
-/// ChatGPT sign-in (OAuth + PKCE with a localhost callback on port 1455/1457, the Codex CLI's
-/// flow) and the Codex usage and reset-credit routes. A port of Android's <c>OAuthService</c> +
-/// <c>UsageApi</c> + <c>ResetCreditApi</c> and iOS <c>LiveCodexService</c>.
-/// </summary>
 public sealed class CodexService(ProviderContext context) : ProviderService(UsageProvider.Codex, context)
 {
     public const string ClientId = "app_EMoamEEZ73f0CkXaXp7hrann";
@@ -101,7 +96,6 @@ public sealed class CodexService(ProviderContext context) : ProviderService(Usag
         return refreshed;
     }
 
-    /// <summary>Sends one backend request and, only for a 401, refreshes credentials and retries once.</summary>
     private async Task<HttpPayload> AuthenticatedAsync(HttpMethod method, string url, object? body = null)
     {
         var tokens = await Context.Tokens.LoadAsync(Provider.Id).ConfigureAwait(false)
@@ -147,7 +141,6 @@ public sealed class CodexService(ProviderContext context) : ProviderService(Usag
         if (!usage.HasDisplayableData)
             throw new ProviderException("OpenAI returned no recognizable Codex usage data.");
 
-        // Reset credits enrich the snapshot; a failure there never fails usage.
         try
         {
             var credits = await FetchCreditsAsync().ConfigureAwait(false);
@@ -167,9 +160,6 @@ public sealed class CodexService(ProviderContext context) : ProviderService(Usag
         return ResetCreditsParser.Parse(body, Now);
     }
 
-    /// <summary>
-    /// Redeems one banked reset (the requested credit, or the one that expires first) and reloads usage.
-    /// </summary>
     public async Task<ResetConsumeResult> ConsumeResetAsync(string? creditId = null)
     {
         var credits = (await CachedAsync().ConfigureAwait(false))?.Credits;

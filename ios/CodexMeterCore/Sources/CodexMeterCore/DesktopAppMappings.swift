@@ -1,6 +1,5 @@
 import Foundation
 
-/// One "While using AI apps" entry as stored: an app name and the provider it shows.
 public struct DesktopAppMapping: Codable, Equatable, Sendable {
     public var app: String
     public var providerID: String
@@ -11,34 +10,24 @@ public struct DesktopAppMapping: Codable, Equatable, Sendable {
     }
 }
 
-/// One row of the Mac "While using AI apps" list: a built-in app (possibly pointed at another
-/// provider) or one the user added, and whether it's switched on.
 public struct DesktopAppRule: Equatable, Identifiable, Sendable {
     public let app: String
     public let provider: UsageProvider
     public let isOn: Bool
     public let isBuiltIn: Bool
-    /// A built-in app the user pointed at another provider; `originalProvider` is the built-in one.
     public let originalProvider: UsageProvider?
 
     public var id: String { key }
     public var key: String { DesktopAppList.key(app) }
 }
 
-/// The Mac twin of the Windows and Linux `AppMappings` and Android's AppSessionRules: which apps
-/// point the menu bar at a provider while they're in front. Only the user's changes are stored,
-/// so built-in apps added later still show up.
 public struct DesktopAppList: Codable, Equatable, Sendable {
-    /// Apps the user added, or built-in ones they pointed at another provider.
     public var added: [DesktopAppMapping] = []
-    /// Apps switched off, by `key(_:)`.
     public var off: [String] = []
-    /// Built-in apps the user removed, by `key(_:)`.
     public var removed: [String] = []
 
     public init() {}
 
-    /// The built-in apps, by app name. Names match without case, spaces or separators.
     public static let defaults: [DesktopAppMapping] = [
         .init(app: "ChatGPT", providerID: UsageProvider.codex.rawValue),
         .init(app: "Codex", providerID: UsageProvider.codex.rawValue),
@@ -54,7 +43,6 @@ public struct DesktopAppList: Codable, Equatable, Sendable {
         .init(app: "Kimi", providerID: UsageProvider.kimi.rawValue),
     ]
 
-    /// The name an app is matched and stored by: lowercase letters and digits, without ".app".
     public static func key(_ app: String) -> String {
         var name = app.trimmingCharacters(in: .whitespacesAndNewlines)
         if name.lowercased().hasSuffix(".app") { name = String(name.dropLast(4)) }
@@ -65,7 +53,6 @@ public struct DesktopAppList: Codable, Equatable, Sendable {
 
     public var isCustomized: Bool { !added.isEmpty || !off.isEmpty || !removed.isEmpty }
 
-    /// Every row: the built-in apps the user kept (with their edits), then the apps they added.
     public var rules: [DesktopAppRule] {
         var edits: [String: DesktopAppMapping] = [:]
         var addedOrder: [String] = []
@@ -105,8 +92,6 @@ public struct DesktopAppList: Codable, Equatable, Sendable {
         return rules
     }
 
-    /// Adds an app, or changes one: `replacing` is the row being edited when the user renamed it.
-    /// The app is switched on, as on Android.
     public mutating func set(_ app: String, to provider: UsageProvider, replacing: String? = nil) {
         let name = app.trimmingCharacters(in: .whitespacesAndNewlines)
         let key = Self.key(name)
@@ -114,7 +99,6 @@ public struct DesktopAppList: Codable, Equatable, Sendable {
         if let replacing, Self.key(replacing) != key { remove(replacing) }
         added.removeAll { Self.key($0.app) == key }
         let builtIn = Self.defaults.first { Self.key($0.app) == key }
-        // Pointing a built-in app back at its own provider is the same as not editing it.
         if builtIn?.providerID != provider.rawValue {
             added.append(DesktopAppMapping(app: name, providerID: provider.rawValue))
         }
@@ -122,7 +106,6 @@ public struct DesktopAppList: Codable, Equatable, Sendable {
         removed.removeAll { Self.key($0) == key }
     }
 
-    /// Removes an added app, or hides a built-in one (Restore Defaults brings it back).
     public mutating func remove(_ app: String) {
         let key = Self.key(app)
         added.removeAll { Self.key($0.app) == key }
@@ -141,13 +124,11 @@ public struct DesktopAppList: Codable, Equatable, Sendable {
         self = DesktopAppList()
     }
 
-    /// The stored form, for UserDefaults.
     public var json: String {
         guard let data = try? JSONEncoder().encode(self) else { return "" }
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// The stored form back; an empty or damaged value is the built-in list.
     public init(json: String) {
         guard !json.isEmpty,
               let list = try? JSONDecoder().decode(DesktopAppList.self, from: Data(json.utf8)) else {
@@ -159,20 +140,12 @@ public struct DesktopAppList: Codable, Equatable, Sendable {
 
     public var matcher: DesktopAppMatcher { DesktopAppMatcher(rules: rules) }
 
-    /// The rows Settings lists: apps the user added or pointed elsewhere, plus built-in apps whose
-    /// provider is signed in. Built-in apps for providers the user never connected stay out of the
-    /// list, as on Windows, Linux and Android.
     public func shownRules(signedIn: Set<UsageProvider>) -> [DesktopAppRule] {
         rules.filter { !$0.isBuiltIn || $0.originalProvider != nil || signedIn.contains($0.provider) }
     }
 }
 
-/// Finds the provider of the app in front. A name matches a rule when, without case, spaces or
-/// separators, it equals the rule's app or its leading words do ("Grok Build Helper", "Grok Desktop");
-/// it never matches a name that merely contains one, so "Claudette" stays unmatched. A switched-off
-/// app matches nothing and stops the other names from matching.
 public struct DesktopAppMatcher: Sendable {
-    /// App key to provider; nil for a switched-off app.
     private let rules: [String: UsageProvider?]
 
     public init(rules: [DesktopAppRule]) {
@@ -183,7 +156,6 @@ public struct DesktopAppMatcher: Sendable {
         self.rules = map
     }
 
-    /// `nil` when no rule names the app; `.some(nil)` when its rule is switched off.
     public func match(_ appName: String?) -> UsageProvider?? {
         guard var name = appName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
         if name.lowercased().hasSuffix(".app") { name = String(name.dropLast(4)) }
@@ -197,7 +169,6 @@ public struct DesktopAppMatcher: Sendable {
         return nil
     }
 
-    /// The provider of an app known by several names (its display name first), or nil.
     public func provider(names: [String?]) -> UsageProvider? {
         for name in names {
             if let decided = match(name) { return decided }

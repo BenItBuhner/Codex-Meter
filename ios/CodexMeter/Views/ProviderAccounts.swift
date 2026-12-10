@@ -1,7 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// The sign-in screen for one provider, for presenting from Settings or first-run setup.
 struct ProviderSignInScreen: View {
     let provider: UsageProvider
 
@@ -12,7 +11,6 @@ struct ProviderSignInScreen: View {
     }
 }
 
-/// A provider's sign-in screen without its own navigation stack.
 struct ProviderSignInContent: View {
     let provider: UsageProvider
 
@@ -33,15 +31,10 @@ struct ProviderSignInContent: View {
 }
 
 extension View {
-    /// Presents a provider's sign-in while `provider` is set, and closes it once that provider
-    /// is signed in. An unfinished Grok Build sign-in stops polling on dismiss.
     func providerSignInSheet(_ provider: Binding<UsageProvider?>) -> some View {
         modifier(ProviderSignInSheetModifier(provider: provider))
     }
 
-    /// The sign-in sheet and sign-out confirmation behind Settings → Providers, and with
-    /// `addsAccounts` the Add account sheet. Attach it to the Form rather than to rows inside
-    /// the list, and give only one page in a navigation stack `addsAccounts`.
     func providerAccountPresentations(
         signingIn: Binding<UsageProvider?>,
         confirmingSignOut: Binding<UsageProvider?>,
@@ -128,8 +121,6 @@ private struct ProviderAccountPresentations: ViewModifier {
     }
 }
 
-/// The top of Settings while in demo: the mode and Leave Demo. Accounts are part of
-/// Settings → Providers.
 struct SettingsDemoSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -149,8 +140,6 @@ struct SettingsDemoSection: View {
     }
 }
 
-/// The Add account sheet: pick a provider, then its sign-in opens on top of the picker. The
-/// sheet closes once that provider is connected; the new account gets a tab.
 struct AddAccountFlow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -169,7 +158,6 @@ struct AddAccountFlow: View {
             }
         }
         .onChange(of: chosen) { old, new in
-            // Backing out of an unfinished sign-in stops its polling.
             if let old, new == nil, !model.isSignedIn(old) {
                 model.addedProviders[old]?.cancelSignIn()
                 if old == .grokBuild { model.grokBuild.cancelSignIn() }

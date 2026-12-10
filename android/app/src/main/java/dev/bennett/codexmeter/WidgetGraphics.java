@@ -9,7 +9,6 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class WidgetGraphics {
     private WidgetGraphics() {
     }
@@ -31,9 +30,6 @@ public final class WidgetGraphics {
     public static Bitmap compactDial(Context context, int value, int iconRes, int progressColor,
             int trackColor, int textColor, String valueText, float scale) {
         float fClampScale = clampScale(scale);
-        // Match the established 56x56 One UI dial geometry once fit into a 58dp row.
-        // Keeping this canvas tight prevents four-column widgets from scaling the arc down
-        // merely to accommodate unused horizontal bitmap padding.
         int width = Math.round(150.0f * fClampScale);
         int height = Math.round(132.0f * fClampScale);
         Bitmap bitmapCreateBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
@@ -48,8 +44,6 @@ public final class WidgetGraphics {
         float radius = 56.0f * fClampScale;
         RectF rectF = new RectF(cx - radius, cy - radius, cx + radius, cy + radius);
         paint.setColor(trackColor);
-        // One UI's dial leaves a wider opening at the bottom (roughly 228 degrees),
-        // rather than curling the arc ends inward like a 270-degree gauge.
         final float arcStart = 156.0f;
         final float arcSweep = 228.0f;
         canvas.drawArc(rectF, arcStart, arcSweep, false, paint);
@@ -89,7 +83,6 @@ public final class WidgetGraphics {
         return dial(percent, progressColor, trackColor, textColor, percent < 0 ? "—" : clamp(percent) + "%", label, scale);
     }
 
-    /** Gauge dial with an explicit center value (countdowns, credit counts, plain percents). */
     public static Bitmap dial(int percent, int progressColor, int trackColor, int textColor, String centerText, String label,
             float scale) {
         float s = clampScale(scale);
@@ -122,7 +115,6 @@ public final class WidgetGraphics {
         paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         paint.setColor(textColor);
         String center = centerText == null || centerText.isEmpty() ? "—" : centerText;
-        // Percent values fit at full size; longer countdown strings scale down to stay inside.
         float centerSize = center.length() <= 4
                 ? 48.0f : Math.max(24.0f, 48.0f * (4.5f / center.length()));
         paint.setTextSize(centerSize * s);
@@ -144,7 +136,6 @@ public final class WidgetGraphics {
         return accentColor(accent, dark);
     }
 
-    /** A meter's track: Material 3 Expressive's secondary container, else a faint tint. */
     public static int trackColor(Context context, boolean dark) {
         return WidgetMaterial.applies(context) ? WidgetMaterial.track(context, dark) : trackColor(dark);
     }

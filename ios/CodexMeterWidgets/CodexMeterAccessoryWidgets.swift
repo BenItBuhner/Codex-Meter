@@ -147,8 +147,6 @@ private struct DualAccessoryCircularUsageView: View {
                 .widgetURL(URL(string: "codexmeter://dashboard"))
                 .accessibilityLabel("Sign in to Codex Meter")
         } else {
-            // Weekly leads on the outer ring; the five-hour window sits inside it as a
-            // thinner, lighter ring of the same tint.
             ZStack {
                 Circle()
                     .stroke(.primary.opacity(0.18), lineWidth: 4)

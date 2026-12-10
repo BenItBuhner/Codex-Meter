@@ -2,27 +2,21 @@ package dev.bennett.codexmeter;
 
 import java.util.Locale;
 
-/** Pure: whether a new sign-in is the account that was signed in before. */
 final class SignInAccount {
     enum Change {
-        /** No earlier sign-in, or the same account: keep its numbers and history. */
         SAME,
-        /** Another account: forget the old one's numbers, email and history. */
         DIFFERENT,
-        /** Neither sign-in says which account it is: forget the last reading, keep history. */
         UNKNOWN
     }
 
     private SignInAccount() {
     }
 
-    /** {@link ProviderClient#API_KEY_ACCOUNT}: a pasted key, which names no account. */
     private static final String API_KEY = "api_key";
 
     static Change compare(AuthTokens before, AuthTokens after) {
         if (before == null || after == null) return Change.SAME;
         if (API_KEY.equals(clean(before.accountId)) && API_KEY.equals(clean(after.accountId))) {
-            // Two pasted keys: the key itself is the only thing that tells accounts apart.
             return clean(before.accessToken).equals(clean(after.accessToken))
                     ? Change.SAME : Change.DIFFERENT;
         }
@@ -39,11 +33,6 @@ final class SignInAccount {
         return Change.UNKNOWN;
     }
 
-    /**
-     * A stable name for the account these tokens belong to, for telling saved accounts apart:
-     * the account id, else the email, else (a pasted key) a fingerprint of the key. Empty when
-     * nothing identifies it. Follows {@link #compare}: two sign-ins it calls SAME get one key.
-     */
     static String key(AuthTokens tokens) {
         if (tokens == null) return "";
         String id = clean(tokens.accountId);
@@ -56,7 +45,6 @@ final class SignInAccount {
         return "";
     }
 
-    /** The last four characters of a pasted key, for "API key ending 1a2b". */
     static String keyEnding(AuthTokens tokens) {
         String key = tokens == null ? "" : clean(tokens.accessToken);
         return key.length() <= 4 ? "" : key.substring(key.length() - 4);

@@ -1,8 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// The Grok Build tab: sign-in when signed out, otherwise the included-usage meter plus any pool and
-/// extra-spend cards, in the order chosen in Grok Build's own Edit dashboard.
 struct GrokBuildDashboardView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -76,7 +74,6 @@ struct GrokBuildDashboardView: View {
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                 }
-                // The account button sits at the far right, like Android's dashboards.
                 if grokBuild.phase != .signedOut {
                     AccountMenu(provider: .grokBuild)
                 }
@@ -235,8 +232,6 @@ private struct GrokBuildPrivacyFootnote: View {
     }
 }
 
-/// Grok Build's browser sign-in: approve the login on cursor.com and Codex Meter picks up the
-/// tokens on its own. Nothing to paste; the password is entered only on Grok Build's page.
 struct GrokBuildSignInView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

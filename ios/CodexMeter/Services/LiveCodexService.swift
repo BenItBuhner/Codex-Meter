@@ -396,8 +396,6 @@ public actor LiveCodexService: CodexService {
         return try ResetCreditsParser.parse(data, fetchedAt: now())
     }
 
-    /// Sends one request and, only for a 401, refreshes credentials and retries
-    /// that request exactly once.
     private func authenticatedRequest(
         method: String,
         url: URL,

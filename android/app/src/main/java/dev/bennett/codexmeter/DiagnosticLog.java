@@ -23,7 +23,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Opt-in, privacy-filtered, rotating JSONL diagnostics stored only in app-private storage. */
 public final class DiagnosticLog {
     private static final String DIRECTORY = "diagnostic-logs";
     private static final String CURRENT_FILE = "events.jsonl";
@@ -232,7 +231,6 @@ public final class DiagnosticLog {
             }
             append(app, record.toString() + "\n");
         } catch (Exception ignored) {
-            // Diagnostics must never break the operation being diagnosed.
         }
     }
 

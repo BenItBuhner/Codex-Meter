@@ -4,7 +4,6 @@ import android.os.Build;
 import androidx.wear.watchface.complications.data.ComplicationData;
 import androidx.wear.watchface.complications.data.ComplicationType;
 
-/** Both of the followed provider's main meters in one slot, ranged on the tighter one. */
 public final class DualUsageComplicationService extends CodexComplicationService {
     @Override
     protected ComplicationData dataForType(ComplicationType type, boolean preview) {

@@ -5,7 +5,6 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Pure-Java privacy filters shared by diagnostic logging and its self-tests. */
 public final class DiagnosticSanitizer {
     private static final String REDACTED = "[REDACTED]";
     private static final Pattern AUTH_SCHEME = Pattern.compile(

@@ -7,10 +7,6 @@ import java.util.Map;
 import org.junit.Assume;
 import org.junit.Test;
 
-/**
- * Renders the Liquid Glass screens offscreen, with sample data, as PNGs:
- * {@code ./gradlew :glass:test -Dcap.out=/some/dir [-Dcap.scheme=dark]}. Skipped without cap.out.
- */
 public class ShotsTest {
     private static final double W = 393;
     private static final double H = 852;
@@ -30,11 +26,9 @@ public class ShotsTest {
                 env -> CodexGlass.dashboard(env, src), makers);
         c.run(2500);
         c.shot(out + "/app-dashboard-" + scheme + ".png");
-        // pulled down: the refresh spinner
         c.drag(W / 2, 300, W / 2, 420, 400);
         c.shot(out + "/app-pull-" + scheme + ".png");
         c.run(1500);
-        // scrolled, so the tab bar minimizes and the title moves into the bar
         c.drag(W / 2, 600, W / 2, 250, 300);
         c.run(1500);
         c.shot(out + "/app-dashboard-scrolled-" + scheme + ".png");
@@ -42,7 +36,6 @@ public class ShotsTest {
         c.host.open(CodexGlass.SETTINGS, true);
         c.run(2500);
         c.shot(out + "/app-settings-" + scheme + ".png");
-        // Refresh & dashboard (third section, first row)
         c.tap(W / 2, rowY(c, "Refresh & dashboard"), 80);
         c.run(1500);
         c.shot(out + "/app-settings-refresh-" + scheme + ".png");
@@ -56,7 +49,6 @@ public class ShotsTest {
         c.shot(out + "/app-alert-" + scheme + ".png");
     }
 
-    /** The y of the row labelled {@code label} on screen (from the kit's layout dump). */
     static double rowY(Capture c, String label) {
         com.benitbuhner.glasse.ui.Screen s = c.host.app != null ? c.host.apps.get(c.host.app) : null;
         if (!(s instanceof com.benitbuhner.glasse.kit.KitScreen)) {

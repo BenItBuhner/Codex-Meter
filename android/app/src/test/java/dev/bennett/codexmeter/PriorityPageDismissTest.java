@@ -15,10 +15,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
-/**
- * Dismissing on the Priority tab must stick: the row is gone the next time the page is built, on
- * every design, and only the list it was dismissed from is cleared.
- */
 @RunWith(RobolectricTestRunner.class)
 public final class PriorityPageDismissTest {
     private Context app;

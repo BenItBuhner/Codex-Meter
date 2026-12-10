@@ -161,10 +161,6 @@ public final class WearMainActivity extends Activity implements DataClient.OnDat
         renderProviders(providerId, now);
     }
 
-    /**
-     * Plan badge for the followed provider; "Claude Code usage" when it reports no plan, and
-     * "Sign in on phone" when it is signed out there.
-     */
     private String accountText(UsageSnapshot snapshot, String providerName) {
         if (!WearPreferences.isSelectedSignedIn(this)) {
             return getString(R.string.wear_provider_signed_out);
@@ -176,10 +172,6 @@ public final class WearMainActivity extends Activity implements DataClient.OnDat
         return WearGlanceFormat.accountStatus(snapshot);
     }
 
-    /**
-     * Every provider the phone shows, so the watch can switch between them. Hidden when the
-     * phone has only one (or is an older build that sends Codex alone).
-     */
     private void renderProviders(String selectedId, long now) {
         WearProvidersState state = WearPreferences.providersState(this);
         boolean show = state != null && state.providers.size() > 1;

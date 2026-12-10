@@ -4,10 +4,6 @@ using CodexMeter.Core.Services;
 
 namespace CodexMeter.Linux.Tests;
 
-/// <summary>
-/// The Linux app's state machine against the real Codex service and scripted HTTP: when it asks the
-/// network, what it keeps showing when a refresh fails or looks wrong, and what signing out undoes.
-/// </summary>
 public sealed class AppStateTests
 {
     private static FakeHttp Codex(Func<(int, string)> usage) =>
@@ -25,13 +21,10 @@ public sealed class AppStateTests
         Assert.Equal(1, http.Calls(CodexService.UsageUrl));
         Assert.Equal(37, state[UsageProvider.Codex].Usage!.FiveHour!.UsedPercent);
         Assert.False(state.IsStale(UsageProvider.Codex));
-        // Opening the dashboard again within five minutes keeps what is on screen.
         await state.RefreshAsync(UsageProvider.Codex, force: false);
         Assert.Equal(1, http.Calls(CodexService.UsageUrl));
-        // The Refresh button always asks.
         await state.RefreshAsync(UsageProvider.Codex, force: true);
         Assert.Equal(2, http.Calls(CodexService.UsageUrl));
-        // Refreshing, then done: two changes per refresh so the spinner shows and hides.
         Assert.Equal(4, changes);
         Assert.False(state[UsageProvider.Codex].Refreshing);
     }
@@ -70,7 +63,6 @@ public sealed class AppStateTests
         await state.BackgroundTickAsync();
         Assert.Equal(asked, http.Calls(CodexService.UsageUrl));
 
-        // An hour on, the background check asks again.
         var hourAgo = DateTimeOffset.UtcNow.AddHours(-1).AddMinutes(-1);
         entry.RateLimitedAt = hourAgo;
         entry.Cache = entry.Cache! with { LastErrorAt = hourAgo };
@@ -86,7 +78,6 @@ public sealed class AppStateTests
         state.Settings.Update(s => s with { RefreshMinutes = 15 });
         await state.BackgroundTickAsync();
         Assert.Equal(1, http.Calls(CodexService.UsageUrl));
-        // A minute later nothing is due.
         await state.BackgroundTickAsync();
         Assert.Equal(1, http.Calls(CodexService.UsageUrl));
     }
@@ -101,14 +92,12 @@ public sealed class AppStateTests
         var entry = state[UsageProvider.Codex];
         var recorded = entry.History.FiveHour.Samples.Count;
 
-        // Hours before its reset, the 5-hour window reads empty: a fluke until confirmed.
         used = 0;
         await state.RefreshAsync(UsageProvider.Codex, force: true);
         Assert.Equal(80, entry.Usage!.FiveHour!.UsedPercent);
         Assert.NotNull(entry.RefillHeldSince);
         Assert.Equal(recorded, entry.History.FiveHour.Samples.Count);
 
-        // The second look, more than 30 s later, still shows the refill: now it is real.
         entry.RefillHeldSince = DateTimeOffset.UtcNow - RefillGuard.MinConfirmGap - TimeSpan.FromSeconds(5);
         await state.RefreshAsync(UsageProvider.Codex, force: true);
         Assert.Equal(0, entry.Usage!.FiveHour!.UsedPercent);
@@ -152,7 +141,6 @@ public sealed class AppStateTests
         Assert.Empty(entry.History.FiveHour.Samples);
         Assert.DoesNotContain(UsageProvider.Codex, state.EnabledProviders);
         Assert.DoesNotContain(UsageProvider.Codex, state.SignedIn);
-        // Nothing to refresh any more.
         var asked = http.Calls(CodexService.UsageUrl);
         await state.RefreshAsync(UsageProvider.Codex, force: true);
         Assert.Equal(asked, http.Calls(CodexService.UsageUrl));
@@ -175,7 +163,6 @@ public sealed class AppStateTests
         Assert.Equal([UsageProvider.Codex, UsageProvider.ClaudeCode, UsageProvider.GrokBuild], state.EnabledProviders);
         state.Move(UsageProvider.GrokBuild, -2);
         Assert.Equal([UsageProvider.GrokBuild, UsageProvider.Codex, UsageProvider.ClaudeCode], state.EnabledProviders);
-        // Past the end stays at the end.
         state.Move(UsageProvider.GrokBuild, 99);
         Assert.Equal(UsageProvider.GrokBuild, state.SidebarCandidates[^1]);
     }

@@ -110,8 +110,6 @@ final class CreditExpiryAutoApplyTests: XCTestCase {
         XCTAssertEqual(LowUsageAutoUse.normalizedThreshold(7), 1)
     }
 
-    // Issue #214: the wait before a refill is a setting, separate for 5-hour and weekly.
-
     private func usage(fiveUsed: Int, fiveResetIn: Int64, weeklyUsed: Int, weeklyResetIn: Int64) -> UsageSnapshot {
         UsageSnapshot(
             planType: "pro", allowed: true, limitReached: false,

@@ -1,9 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// The dashboard's account button: Apple's pull-down menu (a toolbar `Menu`) listing the
-/// provider's accounts with a checkmark on the one shown, then Add Account and Manage Accounts.
-/// Choosing an account shows it; the others keep their numbers.
 struct AccountMenu: View {
     let provider: UsageProvider
     @Environment(AppModel.self) private var model
@@ -14,7 +11,6 @@ struct AccountMenu: View {
             Section(provider.displayName) {
                 Picker("Shown account", selection: selection) {
                     ForEach(accounts) { account in
-                        // A menu shows the second line as the item's subtitle.
                         VStack {
                             Text(account.label)
                             if !account.plan.isEmpty { Text(account.plan) }
@@ -59,8 +55,6 @@ struct AccountMenu: View {
 }
 
 extension View {
-    /// The sheets behind the account menu: another account's sign-in, and Manage Accounts (the
-    /// provider's settings page). Attach once, at the root.
     func accountSheets() -> some View {
         modifier(AccountSheets())
     }
@@ -78,7 +72,6 @@ private struct AccountSheets: ViewModifier {
                     .frame(minWidth: 520, idealWidth: 560, minHeight: 460, idealHeight: 560)
                     #endif
             }
-            // A sign-in for another account changes the provider's accounts: the sheet's job is done.
             .onChange(of: model.accountsRevision) { _, _ in
                 if let provider = model.addingAccountFor, model.isSignedIn(provider) {
                     model.addingAccountFor = nil
@@ -86,8 +79,6 @@ private struct AccountSheets: ViewModifier {
             }
             .sheet(item: $model.managingAccountsFor) { provider in
                 #if os(macOS)
-                // The provider's name in the sheet's title bar, the grouped form, and Done at the
-                // bottom right, like the account sheets in System Settings.
                 NavigationStack {
                     VStack(spacing: 0) {
                         ProviderSettingsView(provider: provider)

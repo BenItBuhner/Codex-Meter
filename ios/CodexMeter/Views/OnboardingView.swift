@@ -1,8 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// First-run setup on a fresh install: welcome, choose providers, connect each one, done.
-/// Nothing is preselected; the choice becomes the dashboard tabs.
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -11,7 +9,6 @@ struct OnboardingView: View {
     @State private var signingIn: UsageProvider?
     @State private var query = ""
 
-    /// The picked providers in recommended order, as on Android.
     private var chosen: [UsageProvider] {
         ProviderCatalog.recommendedOrder.filter { selection.contains($0) }
     }
@@ -153,7 +150,6 @@ struct OnboardingView: View {
             if !groups.tested.isEmpty {
                 providerCard(groups.tested)
             }
-            // Providers nobody has checked against a real account yet: header above the card.
             if !groups.untested.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(ProviderCatalog.untestedHeader)

@@ -3,7 +3,6 @@ using CodexMeter.Linux.Services;
 
 namespace CodexMeter.Linux.Tests;
 
-/// <summary>Which package the running copy came from decides how Settings → Updates installs.</summary>
 [Collection(EnvironmentCollection.Name)]
 public sealed class UpdateInstallerTests : IDisposable
 {
@@ -60,7 +59,7 @@ public sealed class UpdateInstallerTests : IDisposable
     [Fact]
     public void AnAppImageInAReadOnlyFolderSaysSoBeforeDownloading()
     {
-        if (Environment.UserName == "root") return; // root writes anywhere, so the folder can't be made read-only.
+        if (Environment.UserName == "root") return;
         var path = Path.Combine(directory, "Codex-Meter.AppImage");
         File.WriteAllText(path, "old");
         File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserExecute);
@@ -71,7 +70,6 @@ public sealed class UpdateInstallerTests : IDisposable
     }
 }
 
-/// <summary>Tests that change process-wide environment variables run alone.</summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class EnvironmentCollection
 {

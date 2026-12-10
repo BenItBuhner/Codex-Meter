@@ -12,15 +12,10 @@ using Windows.ApplicationModel.DataTransfer;
 
 namespace CodexMeter.App.Views;
 
-/// <summary>
-/// The sign-in dialogs, one per way a provider connects: a browser round trip, a code to
-/// approve on the provider's site, a token to paste back, or an API key.
-/// </summary>
 public static class SignInFlow
 {
     private const string PrivacyNote = "Credentials are encrypted with your Windows account and never leave this PC.";
 
-    /// <summary>Runs the provider's sign-in. Returns an error to show, or null on success or cancel.</summary>
     public static Task<string?> RunAsync(UsageProvider provider, XamlRoot root) => provider.SignIn switch
     {
         SignInStyle.ApiKey => ApiKeyAsync(provider, root),
@@ -81,8 +76,6 @@ public static class SignInFlow
         Message = $"This follows {provider.VendorName}'s own tools, but it hasn't been confirmed with a real account yet.",
     };
 
-    // ------------------------------------------------------------------ Browser (loopback or poll)
-
     private static async Task<string?> BrowserAsync(UsageProvider provider, XamlRoot root)
     {
         var state = App.Current!.State;
@@ -132,8 +125,6 @@ public static class SignInFlow
         if (switchedToKey && provider.AcceptsApiKey) return await ApiKeyAsync(provider, root);
         return error;
     }
-
-    // ------------------------------------------------------------------ Device code
 
     private static async Task<string?> DeviceAsync(UsageProvider provider, XamlRoot root)
     {
@@ -227,8 +218,6 @@ public static class SignInFlow
         return error;
     }
 
-    // ------------------------------------------------------------------ Paste a token
-
     private static async Task<string?> PasteAsync(UsageProvider provider, XamlRoot root)
     {
         var state = App.Current!.State;
@@ -289,7 +278,6 @@ public static class SignInFlow
             {
                 if (task.Exception?.InnerException is { } failure and not OperationCanceledException)
                 {
-                    // Show what went wrong and start a fresh attempt; the dialog stays open.
                     errorBar.Message = Message(failure);
                     errorBar.IsOpen = true;
                     pending = null;
@@ -316,9 +304,6 @@ public static class SignInFlow
         return null;
     }
 
-    // ------------------------------------------------------------------ API key
-
-    /// <summary>OpenCode Free: nothing to sign in to, so connecting just turns it on.</summary>
     private static async Task<string?> NoAccountAsync(UsageProvider provider)
     {
         try

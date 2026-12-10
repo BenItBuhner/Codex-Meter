@@ -1,6 +1,5 @@
 package dev.bennett.codexmeter;
 
-/** The always-on "usage is back" alert: arm on 0%, announce once on reset or refill. */
 public final class UsageRefillSelfTest {
     private static final long NOW = 1_794_000_000_000L;
     private static final long HOUR = 3_600_000L;

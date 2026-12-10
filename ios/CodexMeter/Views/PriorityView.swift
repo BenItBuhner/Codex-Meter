@@ -1,11 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// Priority, the same page as Android's (and its Liquid Glass layout) in the Apple design
-/// language: only what needs you, across every connected service. Outages and slowdowns, recent
-/// activity, limits to watch, used-up limits, saved resets you can use, what's coming up and new
-/// models, each shown only while it has something, in the order chosen in Edit. Recent activity
-/// and new models can be dismissed. Turned off in Settings › Appearance › Priority tab.
 struct PriorityView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -21,7 +16,6 @@ struct PriorityView: View {
                         StatusBanner(message: "Demo data — no network requests", systemImage: "sparkles", tint: .blue)
                     }
                     #if os(macOS)
-                    // The Mac's update card lives here only, as on Android, Windows and Linux.
                     MacPriorityUpdateCard()
                     #endif
                     ForEach(report.sections) { section in
@@ -87,7 +81,6 @@ struct PriorityView: View {
         }
     }
 
-    /// A status row opens the provider's status page; the rest open the provider's tab.
     private func open(_ item: PriorityItem) {
         if let link = item.link {
             openURL(link)
@@ -130,7 +123,6 @@ extension PrioritySectionKey {
         }
     }
 
-    /// Stable test identifiers, the same ones the screenshot tests used before the redesign.
     var accessibilityID: String {
         switch self {
         case .alerts: "priority-alerts"
@@ -246,8 +238,6 @@ private struct PriorityRow: View {
         }
     }
 
-    /// A row in a card is not a List row, so swipe to dismiss is drawn here: drag it to the left
-    /// past a third of the way and it goes.
     private var swipeToDismiss: some Gesture {
         DragGesture(minimumDistance: 24)
             .onChanged { value in
@@ -265,7 +255,6 @@ private struct PriorityRow: View {
     }
 }
 
-/// Edit: switch sections on or off and drag them into order, as on Android.
 struct PriorityEditSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

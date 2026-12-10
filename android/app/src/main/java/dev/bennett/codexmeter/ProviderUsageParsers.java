@@ -15,17 +15,6 @@ import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * Turns each added provider's usage response into a {@link UsageSnapshot}. Pure Java (org.json
- * only) so the self-tests cover every shape. Synthetic and v0 document their routes; Chutes
- * publishes its API source; the rest follow the providers' own CLIs and editors and
- * open-source trackers (CodexBar, OpenClaw). Every reader is defensive: a missing field leaves
- * a window out rather than failing the whole refresh.
- *
- * <p>Windows land in the snapshot by length: up to a day is the short window
- * ({@code fiveHour}, labelled on the dashboard by its real length), about a week is {@code weekly}, about a
- * month is {@code monthly}, and anything else becomes an additional limit.
- */
 public final class ProviderUsageParsers {
     public static final long HOUR = 3_600L;
     public static final long DAY = 86_400L;
@@ -35,9 +24,6 @@ public final class ProviderUsageParsers {
     private ProviderUsageParsers() {
     }
 
-    // ---------------------------------------------------------------- shared building blocks
-
-    /** Collects windows while a response is read, then builds the snapshot. */
     static final class Builder {
         final long now;
         String plan = "";
@@ -51,7 +37,6 @@ public final class ProviderUsageParsers {
             this.now = nowMillis;
         }
 
-        /** Places a window by its length; the first window of each length wins. */
         void add(String name, UsageWindow window) {
             if (window == null) return;
             long seconds = window.windowSeconds;
@@ -92,7 +77,6 @@ public final class ProviderUsageParsers {
         }
     }
 
-    /** A window from percent used (0–100), its length, and when it resets (epoch seconds). */
     static UsageWindow window(double usedPercent, long windowSeconds, long resetAtEpochSeconds,
             long nowMillis) {
         if (Double.isNaN(usedPercent)) return null;
@@ -102,7 +86,6 @@ public final class ProviderUsageParsers {
                 windowSeconds, after, Math.max(0L, resetAtEpochSeconds));
     }
 
-    /** Percent used from a limit and either how much is used or how much remains. */
     static double percentUsed(double limit, double used, double remaining) {
         if (Double.isNaN(limit) || limit <= 0) return Double.NaN;
         if (!Double.isNaN(used)) return used * 100.0 / limit;
@@ -110,16 +93,12 @@ public final class ProviderUsageParsers {
         return Double.NaN;
     }
 
-    /**
-     * Epoch seconds from a timestamp in any shape these APIs use: seconds, milliseconds,
-     * ISO-8601 instants or offsets, or a bare date. Returns 0 when it can't be read.
-     */
     public static long epochSeconds(Object value) {
         if (value == null || value == JSONObject.NULL) return 0L;
         if (value instanceof Number) {
             double number = ((Number) value).doubleValue();
             if (number <= 0) return 0L;
-            if (number > 1e14) return (long) (number / 1_000_000.0); // microseconds
+            if (number > 1e14) return (long) (number / 1_000_000.0);
             if (number > 1e11) return (long) (number / 1000.0);
             return (long) number;
         }
@@ -135,18 +114,14 @@ public final class ProviderUsageParsers {
         try {
             return OffsetDateTime.parse(text).toEpochSecond();
         } catch (Exception ignored) {
-            // Try the next shape.
         }
         try {
             return Instant.parse(text).getEpochSecond();
         } catch (Exception ignored) {
-            // Try the next shape.
         }
         try {
-            // A time with no zone (Chutes' naive timestamps) is UTC with its time of day.
             return java.time.LocalDateTime.parse(text).toEpochSecond(ZoneOffset.UTC);
         } catch (Exception ignored) {
-            // Try the next shape.
         }
         try {
             return LocalDate.parse(text.length() > 10 ? text.substring(0, 10) : text)
@@ -156,10 +131,6 @@ public final class ProviderUsageParsers {
         }
     }
 
-    /**
-     * A field named a ratio ({@code used_ratio}, {@code usedRatio}) is always a fraction of the
-     * limit, so 1.2 is 120% (over the limit), never 1.2%.
-     */
     static double ratioPercent(double ratio) {
         return ratio * 100.0;
     }
@@ -173,11 +144,9 @@ public final class ProviderUsageParsers {
                 try {
                     return Double.parseDouble(((String) value).trim());
                 } catch (NumberFormatException ignored) {
-                    // Not a number; keep looking.
                 }
             }
             if (value instanceof JSONObject) {
-                // Grok wraps amounts as {"val": "123"}.
                 double inner = number((JSONObject) value, "val", "value", "amount");
                 if (!Double.isNaN(inner)) return inner;
             }
@@ -207,7 +176,6 @@ public final class ProviderUsageParsers {
         }
     }
 
-    /** The first nested object along {@code path}, or null. */
     static JSONObject path(JSONObject root, String... path) {
         JSONObject current = root;
         for (String key : path) {
@@ -246,16 +214,12 @@ public final class ProviderUsageParsers {
         return slug.isEmpty() ? "limit" : slug;
     }
 
-    /** Length of a window from a start and end in any timestamp shape, or {@code fallback}. */
     static long span(Object start, Object end, long fallback) {
         long from = epochSeconds(start);
         long to = epochSeconds(end);
         return from > 0 && to > from ? to - from : fallback;
     }
 
-    // ---------------------------------------------------------------- GitHub Copilot
-
-    /** {@code api.github.com/copilot_internal/user}. Premium requests are the monthly window. */
     public static UsageSnapshot copilot(String body, long now) {
         JSONObject root = object(body);
         Builder out = new Builder(now);
@@ -283,8 +247,6 @@ public final class ProviderUsageParsers {
                 out.extra(copilotName(key), copilotQuota(quotas.optJSONObject(key), reset, now));
             }
         }
-        // Token-based billing (Copilot Business since 2026) and unlimited seats have no metered
-        // window; show the plan as unlimited instead of failing the refresh.
         boolean unlimited = root.optBoolean("token_based_billing", false);
         if (quotas != null && !unlimited) {
             for (String key : new String[] {"premium_interactions", "chat"}) {
@@ -292,7 +254,6 @@ public final class ProviderUsageParsers {
                 if (quota != null && quota.optBoolean("unlimited", false)) unlimited = true;
             }
         }
-        // Free accounts report counts instead of snapshots.
         JSONObject monthly = root.optJSONObject("monthly_quotas");
         JSONObject left = root.optJSONObject("limited_user_quotas");
         if (monthly != null && left != null) {
@@ -317,7 +278,6 @@ public final class ProviderUsageParsers {
         if (quota == null || quota.optBoolean("unlimited", false)) return null;
         double entitlement = number(quota, "entitlement");
         double remaining = number(quota, "remaining");
-        // Placeholder rows for features the plan doesn't include.
         if (entitlement == 0 && remaining == 0) return null;
         double percentRemaining = number(quota, "percent_remaining");
         double used = !Double.isNaN(percentRemaining) ? 100.0 - percentRemaining
@@ -351,9 +311,6 @@ public final class ProviderUsageParsers {
         return titleCase(value);
     }
 
-    // ---------------------------------------------------------------- Kimi Code
-
-    /** {@code api.kimi.com/coding/v1/usages}: 5-hour and weekly limits, as the Kimi CLI shows. */
     public static UsageSnapshot kimi(String body, long now) {
         JSONObject root = object(body);
         Builder out = new Builder(now);
@@ -381,7 +338,6 @@ public final class ProviderUsageParsers {
             kimiRatio(out, usages.optJSONObject("limit_7d"), WEEK);
             kimiRatio(out, usages.optJSONObject("limit_month_total"), MONTH);
         }
-        // The top-level "usage" block is the weekly quota the Kimi CLI's /usage shows first.
         JSONObject usage = root.optJSONObject("usage");
         if (usage != null && out.weekly == null) {
             double used = percentUsed(number(usage, "limit"), number(usage, "used"),
@@ -442,9 +398,6 @@ public final class ProviderUsageParsers {
         }
     }
 
-    // ---------------------------------------------------------------- Factory (Droid)
-
-    /** {@code api.factory.ai/api/billing/limits}: standard and core token limits. */
     public static UsageSnapshot factory(String body, String plan, long now) {
         JSONObject root = object(body);
         Builder out = new Builder(now);
@@ -480,7 +433,6 @@ public final class ProviderUsageParsers {
             double remaining = number(entry, "secondsRemaining");
             if (!Double.isNaN(remaining)) reset = now / 1000L + (long) remaining;
         }
-        // A window that already ended has reset; Factory keeps the old percent until next use.
         if (reset > 0 && reset <= now / 1000L) used = 0;
         UsageWindow window = window(used, seconds, reset, now);
         if (prefix.isEmpty()) {
@@ -490,7 +442,6 @@ public final class ProviderUsageParsers {
         }
     }
 
-    /** Older {@code app.factory.ai/api/organization/subscription/usage} token allowance. */
     private static void factorySubscription(Builder out, JSONObject root, long now) {
         JSONObject usage = root.optJSONObject("usage");
         if (usage == null) return;
@@ -512,7 +463,6 @@ public final class ProviderUsageParsers {
         }
     }
 
-    /** Plan name from {@code app.factory.ai/api/app/auth/me}. */
     public static String factoryPlan(String body) {
         JSONObject root = object(body);
         JSONObject subscription = path(root, "organization", "subscription");
@@ -529,9 +479,6 @@ public final class ProviderUsageParsers {
         return email.contains("@") ? email : "";
     }
 
-    // ---------------------------------------------------------------- Grok (xAI)
-
-    /** {@code cli-chat-proxy.grok.com/v1/billing?format=credits}: credits for the period. */
     public static UsageSnapshot grok(String body, long now) {
         JSONObject root = object(body);
         JSONObject config = root.optJSONObject("config");
@@ -546,10 +493,8 @@ public final class ProviderUsageParsers {
                 : first(config, "billingPeriodEnd");
         long seconds = span(start, end, MONTH);
         long reset = epochSeconds(end);
-        // Both fields are percentage points (CodexBar's GrokCreditsProxyFetcher), so 0.5 is 0.5%.
         double percent = number(config, "creditUsagePercent", "usagePercent");
         if (Double.isNaN(percent)) {
-            // Pay-as-you-go accounts report spend against their on-demand cap instead.
             double cap = number(config, "onDemandCap");
             double used = number(config, "onDemandUsed");
             if (!Double.isNaN(cap) && cap > 0 && !Double.isNaN(used)) {
@@ -584,15 +529,6 @@ public final class ProviderUsageParsers {
         return titleCase(value.replaceFirst("^SUBSCRIPTION_TIER_", ""));
     }
 
-    // ---------------------------------------------------------------- Antigravity (Google)
-
-    /**
-     * Antigravity usage from any of Cloud Code's three quota replies:
-     * {@code retrieveUserQuotaSummary} ({@code groups[].buckets[]} with {@code remaining}),
-     * {@code fetchAvailableModels} ({@code models.<id>.quotaInfo}) or {@code retrieveUserQuota}
-     * ({@code buckets[]} per model). Gemini is the main pair of windows; Claude and GPT
-     * become one additional limit. A bucket with no fraction, or a disabled one, is unknown.
-     */
     public static UsageSnapshot antigravity(String body, String plan, long now) {
         JSONObject root = object(body);
         JSONObject wrapped = root.optJSONObject("response");
@@ -635,7 +571,6 @@ public final class ProviderUsageParsers {
                 }
             }
         } else {
-            // Per-model quotas: each family shows its most used model.
             List<String[]> rows = new ArrayList<>();
             JSONObject models = root.optJSONObject("models");
             if (models != null) {
@@ -684,7 +619,6 @@ public final class ProviderUsageParsers {
                 thirdShort = window((1.0 - third) * 100.0, 5 * HOUR, epochSeconds(thirdReset), now);
             }
         }
-        // Claude and GPT get a card per window, so 5-hour and weekly can be picked separately.
         if (thirdWeekly != null) {
             boolean reached = thirdWeekly.usedPercent >= 100;
             out.extras.add(0, new UsageLimit(ANTIGRAVITY_THIRD_WEEKLY, "Claude and GPT models", "",
@@ -701,11 +635,6 @@ public final class ProviderUsageParsers {
     static final String ANTIGRAVITY_THIRD_SHORT = "third_party";
     static final String ANTIGRAVITY_THIRD_WEEKLY = "third_party_weekly";
 
-    /**
-     * Fills in Gemini's windows when the quota summary left them out: Cloud Code's daily host
-     * drops the Gemini group for clients it considers outdated, while its per-model catalog
-     * still carries Gemini's live numbers. The summary's own limits are kept.
-     */
     public static UsageSnapshot antigravityMerge(UsageSnapshot summary, UsageSnapshot models) {
         if (summary == null) return models;
         if (models == null || summary.fiveHour != null || summary.weekly != null
@@ -722,14 +651,12 @@ public final class ProviderUsageParsers {
         return window != null && window.usedPercent >= 100;
     }
 
-    /** "gemini", "third" (Claude, GPT and other partner models) or "" for anything else. */
     private static String antigravityFamily(String name) {
         String value = name == null ? "" : name.toLowerCase(Locale.ROOT);
         if (value.contains("claude") || value.contains("gpt") || value.startsWith("3p")
                 || value.contains("third")) {
             return "third";
         }
-        // A versioned family such as "Gemini 4 Argon" is a separate quota with its own name.
         if (value.contains("gemini") && !value.contains("argon")) return "gemini";
         return "";
     }
@@ -739,7 +666,6 @@ public final class ProviderUsageParsers {
         return value.contains("week") || value.contains("7d") || value.contains("7-day");
     }
 
-    /** {@code remaining} is {@code {remainingFraction}} or a oneof {@code {case, value}}. */
     private static double antigravityFraction(JSONObject bucket) {
         double fraction = number(bucket, "remainingFraction", "remaining_fraction");
         if (!Double.isNaN(fraction)) return fraction;
@@ -751,7 +677,6 @@ public final class ProviderUsageParsers {
                 ? number(remaining, "value") : Double.NaN;
     }
 
-    /** True when the account's OAuth client can't read consumer quota (sign in again). */
     public static boolean antigravityClientRejected(String body) {
         JSONObject root = object(body);
         if (root.has("currentTier") || !antigravityProject(body).isEmpty()) return false;
@@ -767,7 +692,6 @@ public final class ProviderUsageParsers {
         return false;
     }
 
-    /** The tier to onboard an account that has no Code Assist project yet. */
     public static String antigravityOnboardTier(String body) {
         JSONObject root = object(body);
         JSONArray allowed = root.optJSONArray("allowedTiers");
@@ -787,7 +711,6 @@ public final class ProviderUsageParsers {
         return paid.isEmpty() ? string(root.optJSONObject("currentTier"), "id") : paid;
     }
 
-    /** Plan from {@code v1internal:loadCodeAssist}. */
     public static String antigravityPlan(String body) {
         JSONObject root = object(body);
         JSONObject paid = root.optJSONObject("paidTier");
@@ -800,10 +723,8 @@ public final class ProviderUsageParsers {
         return name.replaceFirst("(?i)^google\\s+(ai\\s+)?", "");
     }
 
-    /** Google Cloud project the account's Code Assist quota is billed to, when given. */
     public static String antigravityProject(String body) {
         JSONObject root = object(body);
-        // onboardUser wraps its answer in "response".
         if (!root.has("cloudaicompanionProject") && root.optJSONObject("response") != null) {
             root = root.optJSONObject("response");
         }
@@ -814,9 +735,6 @@ public final class ProviderUsageParsers {
         return project == null || project == JSONObject.NULL ? "" : String.valueOf(project);
     }
 
-    // ---------------------------------------------------------------- Devin and Windsurf
-
-    /** Codeium {@code GetUserStatus}: daily and weekly quota for Devin and Windsurf plans. */
     public static UsageSnapshot codeium(String body, long now) {
         JSONObject root = object(body);
         JSONObject status = root.optJSONObject("userStatus");
@@ -837,7 +755,6 @@ public final class ProviderUsageParsers {
                 WEEK, now);
         double micros = number(plan, "overageBalanceMicros");
         if (!Double.isNaN(micros) && micros > 0) out.credits = balance(micros / 1_000_000.0);
-        // Older plans meter prompt credits per month instead.
         if (out.weekly == null && out.extras.isEmpty()) {
             double available = number(plan, "availablePromptCredits");
             double used = number(plan, "usedPromptCredits");
@@ -853,15 +770,11 @@ public final class ProviderUsageParsers {
             long seconds, long now) {
         double remaining = number(plan, percentKey);
         long reset = epochSeconds(plan.opt(resetKey));
-        // proto3 omits zero values: a reset time with no percent means nothing is left.
         if (Double.isNaN(remaining) && reset > 0) remaining = 0;
         if (Double.isNaN(remaining)) return null;
         return window(100.0 - remaining, seconds, reset, now);
     }
 
-    // ---------------------------------------------------------------- Augment
-
-    /** {@code <tenant>/get-billing-summary}: credits included per billing cycle. */
     public static UsageSnapshot augment(String body, long now) {
         JSONObject root = object(body);
         Builder out = new Builder(now);
@@ -882,9 +795,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    // ---------------------------------------------------------------- Cline
-
-    /** {@code api.cline.bot/api/v1/users/me/plan/usage-limits}. */
     public static UsageSnapshot cline(String body, long now) {
         JSONObject root = object(body);
         JSONObject data = root.optJSONObject("data");
@@ -908,9 +818,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    // ---------------------------------------------------------------- OpenCode Go
-
-    /** {@code opencode.ai/zen/go/v1/usage}: rolling, weekly and monthly percentages. */
     public static UsageSnapshot opencodeGo(String body, long now) {
         JSONObject root = object(body);
         JSONObject usage = root.optJSONObject("usage");
@@ -927,7 +834,6 @@ public final class ProviderUsageParsers {
                 if (entry != null) break;
             }
             if (entry == null) continue;
-            // The API's percentages are 0–100 (CodexBar reads this route as percent), so 1 is 1%.
             double percent = number(entry, PERCENT_KEYS);
             long reset = resetFrom(entry, now);
             out.add(durationName(lengths[i]) + " limit", window(percent, lengths[i], reset, now));
@@ -950,12 +856,6 @@ public final class ProviderUsageParsers {
         return Double.isNaN(in) || in <= 0 ? 0L : now / 1000L + (long) in;
     }
 
-    // ---------------------------------------------------------------- MiniMax
-
-    /**
-     * {@code api.minimax.io/v1/token_plan/remains}: prompts left in the current interval for
-     * each coding-plan model. MiniMax names the remaining count {@code usage_count}.
-     */
     public static UsageSnapshot minimax(String body, long now) {
         JSONObject root = object(body);
         Builder out = new Builder(now);
@@ -963,7 +863,6 @@ public final class ProviderUsageParsers {
         if (base != null && base.optInt("status_code", 0) != 0) {
             return out.build();
         }
-        // The token plan API wraps its answer in "data"; the coding plan one doesn't.
         JSONObject data = root.optJSONObject("data");
         if (data != null && !root.has("model_remains")) root = data;
         out.plan = minimaxPlan(root);
@@ -1000,8 +899,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    // ---------------------------------------------------------------- Z.ai
-
     static String minimaxPlan(JSONObject root) {
         String plan = string(root, "current_subscribe_title", "plan_name", "combo_title",
                 "current_plan_title", "current_plan");
@@ -1012,7 +909,6 @@ public final class ProviderUsageParsers {
         return plan;
     }
 
-    /** {@code api.z.ai/api/monitor/usage/quota/limit}: token windows plus the web-tool quota. */
     public static UsageSnapshot zai(String body, long now) {
         JSONObject root = object(body);
         JSONObject data = root.optJSONObject("data");
@@ -1042,7 +938,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    /** Z.ai's unit codes: 1 day, 3 hour, 5 minute, 6 week. */
     static long zaiWindowSeconds(int unit, int number) {
         long base;
         switch (unit) {
@@ -1064,9 +959,6 @@ public final class ProviderUsageParsers {
         return base * Math.max(1, number);
     }
 
-    // ---------------------------------------------------------------- Kiro
-
-    /** CodeWhisperer {@code GetUsageLimits}: monthly credits, plus any other metered resource. */
     public static UsageSnapshot kiro(String body, long now) {
         JSONObject root = object(body);
         Builder out = new Builder(now);
@@ -1076,8 +968,6 @@ public final class ProviderUsageParsers {
         if (list == null) list = root.optJSONArray("limits");
         long fallbackReset = epochSeconds(first(root, "nextDateReset", "resetDate"));
         if (list != null) {
-            // Kiro's credits (resourceType CREDIT) are the plan's main meter; list them first.
-            // Only the first CREDIT entry moves, as on iOS and Windows.
             List<JSONObject> entries = new ArrayList<>();
             boolean creditFirst = false;
             for (int i = 0; i < list.length(); i++) {
@@ -1115,9 +1005,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    // ---------------------------------------------------------------- OpenRouter
-
-    /** {@code /api/v1/key} (spend limit) plus {@code /api/v1/credits} (balance). */
     public static UsageSnapshot openrouter(String keyBody, String creditsBody, long now) {
         JSONObject key = object(keyBody);
         JSONObject data = key.optJSONObject("data");
@@ -1148,7 +1035,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    /** OpenRouter limits reset at midnight UTC (daily), Monday (weekly) or the 1st (monthly). */
     static long nextPeriodStart(long seconds, long now) {
         if (seconds <= 0) return 0L;
         LocalDate today = Instant.ofEpochMilli(now).atOffset(ZoneOffset.UTC).toLocalDate();
@@ -1162,8 +1048,6 @@ public final class ProviderUsageParsers {
         }
         return next.atStartOfDay().toEpochSecond(ZoneOffset.UTC);
     }
-
-    // ---------------------------------------------------------------- Amp
 
     private static final String AMOUNT = "([0-9][0-9,]*(?:\\.[0-9]+)?)";
     private static final Pattern AMP_FREE = Pattern.compile("Amp Free:\\s*\\$\\s*" + AMOUNT
@@ -1182,12 +1066,6 @@ public final class ProviderUsageParsers {
             + AMOUNT + "\\s*remaining|\\$\\s*" + AMOUNT + "\\s*(?:in\\s+)?(?:individual\\s+)?"
             + "credits)", Pattern.CASE_INSENSITIVE);
 
-    /**
-     * {@code ampcode.com/api/internal?userDisplayBalanceInfo}: Amp returns the text the CLI's
-     * {@code amp usage} prints. Amp Free is a daily allowance that resets at 8 PM New York
-     * time (older replies give dollars, newer ones a percentage); paid tiers report agent
-     * dollars and orb hours for the billing period; individual credits are a dollar balance.
-     */
     public static UsageSnapshot amp(String body, long now) {
         JSONObject root = object(body);
         JSONObject result = root.optJSONObject("result");
@@ -1237,7 +1115,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    /** Amp Free refills at 8 PM in New York. */
     static long ampFreeReset(long now) {
         java.time.ZoneId newYork = java.time.ZoneId.of("America/New_York");
         java.time.ZonedDateTime current = Instant.ofEpochMilli(now).atZone(newYork);
@@ -1254,12 +1131,6 @@ public final class ProviderUsageParsers {
         }
     }
 
-    // ---------------------------------------------------------------- balance-only providers
-
-    /**
-     * Kilo's tRPC batch, as the web app and CodexBar read it: {@code user.getCreditBlocks} gives
-     * the credit balance, {@code kiloPass.getState} the Kilo Pass month (base plus bonus credits).
-     */
     public static UsageSnapshot kiloTrpc(String body, long now) {
         Builder out = new Builder(now);
         JSONArray entries;
@@ -1300,7 +1171,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    /** True when a Kilo tRPC entry is an auth error. */
     public static boolean kiloUnauthorized(String body) {
         String text = body == null ? "" : body.toLowerCase(Locale.ROOT);
         return text.contains("\"unauthorized\"") || text.contains("\"forbidden\"");
@@ -1317,7 +1187,6 @@ public final class ProviderUsageParsers {
         return result.optJSONObject("json");
     }
 
-    /** Kilo {@code /api/profile/balance}: a dollar balance. */
     public static UsageSnapshot kilo(String body, long now) {
         JSONObject root = object(body);
         JSONObject data = root.optJSONObject("data");
@@ -1332,7 +1201,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    /** Codebuff {@code /api/v1/usage}: credits used against the cycle quota. */
     public static UsageSnapshot codebuff(String body, long now) {
         JSONObject root = object(body);
         Builder out = new Builder(now);
@@ -1350,7 +1218,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    /** {@code /api/user/subscription}: the weekly rate limit and tier, added to the usage. */
     public static UsageSnapshot codebuffSubscription(UsageSnapshot usage, String body, long now) {
         JSONObject root = object(body);
         JSONObject subscription = root.optJSONObject("subscription");
@@ -1372,26 +1239,12 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    // ---------------------------------------------------------------- Synthetic
-
-    /**
-     * {@code api.synthetic.new/v2/quotas} (documented at dev.synthetic.new/docs/synthetic/quotas).
-     * Current plans meter weekly credits in {@code planWeeklyLimit}, whose
-     * {@code percentRemaining} is in percentage points and regenerates continuously, so
-     * {@code nextRegenAt} is when the next slice comes back. Older plans report
-     * {@code rollingFiveHourLimit} and {@code weeklyTokenLimit} as fractions, and the retired
-     * {@code subscription} request counter is read only when nothing else is there. The search
-     * tool has its own hourly allowance. Which unit a percentage is in follows from the object
-     * it sits in, never from its size: a fraction of 1.2 is over the limit, and 0.5 points is
-     * half a percent.
-     */
     public static UsageSnapshot synthetic(String body, long now) {
         JSONObject root = object(body);
         if (root.length() == 0 && body != null && body.trim().startsWith("[")) {
             try {
                 root = new JSONObject().put("quotas", new JSONArray(body.trim()));
             } catch (Exception ignored) {
-                // Not JSON at all.
             }
         }
         JSONObject data = root.optJSONObject("data");
@@ -1443,10 +1296,6 @@ public final class ProviderUsageParsers {
         return at > 0 ? at : resetFrom(quota, now);
     }
 
-    /**
-     * Percent used of one quota object. Percent fields win over counts; {@code points} says
-     * the percentages are 0–100, otherwise they are fractions of 1 (over 1 when over the limit).
-     */
     static double quotaUsed(JSONObject quota, boolean points) {
         double used = number(quota, "percentUsed", "usedPercent", "usagePercent", "used_percent");
         double left = number(quota, QUOTA_LEFT_PERCENT_KEYS);
@@ -1465,14 +1314,6 @@ public final class ProviderUsageParsers {
         return percentUsed(limit, count, remaining);
     }
 
-    // ---------------------------------------------------------------- Chutes
-
-    /**
-     * {@code api.chutes.ai/users/me/subscription_usage}, from Chutes' own API source
-     * ({@code api/user/router.py}): a rolling 4-hour cap and a monthly cap, both in dollars of
-     * pay-as-you-go value, or {@code {"subscription": false}} without a plan. Custom plans
-     * only enforce the 4-hour cap and report {@code monthly.uncapped}.
-     */
     public static UsageSnapshot chutes(String body, long now) {
         JSONObject root = object(body);
         Builder out = new Builder(now);
@@ -1498,14 +1339,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    // ---------------------------------------------------------------- v0
-
-    /**
-     * The v0 Platform API ({@code v0.app/docs/api/v1}): {@code /v1/user/billing} gives the
-     * credit balance for the billing cycle (token billing) or a legacy allowance,
-     * {@code /v1/user/plan} names the plan, and {@code /v1/rate-limits} gives the request
-     * limit plus, for free accounts, the daily message limit.
-     */
     public static UsageSnapshot v0(String billingBody, String planBody, String rateBody,
             long now) {
         JSONObject billing = object(billingBody);
@@ -1556,12 +1389,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    // ---------------------------------------------------------------- Warp
-
-    /**
-     * Warp's {@code GetRequestLimitInfo} GraphQL query: monthly credits (Warp still names them
-     * requests) and add-on credit grants for the user and their workspaces.
-     */
     public static UsageSnapshot warp(String body, long now) {
         JSONObject user = path(object(body), "data", "user", "user");
         Builder out = new Builder(now);
@@ -1605,19 +1432,12 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    /** The first GraphQL error message in a Warp reply, or "". */
     public static String warpError(String body) {
         JSONArray errors = object(body).optJSONArray("errors");
         JSONObject first = errors == null ? null : errors.optJSONObject(0);
         return first == null ? "" : first.optString("message", "");
     }
 
-    // ---------------------------------------------------------------- Devin
-
-    /**
-     * {@code app.devin.ai/api/<org>/billing/quota/usage}: daily and weekly quota percentages
-     * used, their reset times, and the extra-usage balance.
-     */
     public static UsageSnapshot devin(String body, long now) {
         JSONObject root = object(body);
         Builder out = new Builder(now);
@@ -1637,7 +1457,6 @@ public final class ProviderUsageParsers {
         return out.build();
     }
 
-    /** "5-hour", "Weekly", "Daily", "Monthly" or "N-day" for a window length. */
     static String durationName(long seconds) {
         if (seconds <= 0) return "Usage";
         if (seconds % WEEK == 0 && seconds == WEEK) return "Weekly";

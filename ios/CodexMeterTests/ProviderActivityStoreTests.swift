@@ -3,8 +3,6 @@ import Foundation
 import XCTest
 @testable import CodexMeter
 
-/// Recent activity, saved-reset announcements and "usage is back" for every provider, the same
-/// rules as Android's ProviderAlerts and UsageRefillAlerts.
 @MainActor
 final class ProviderActivityStoreTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_794_000_000)
@@ -73,8 +71,6 @@ final class ProviderActivityStoreTests: XCTestCase {
 
     func testAnAnswerWithoutTheListDoesNotReannounceItWhenItComesBack() {
         _ = store.savedResetsChanging(.claudeCode, stored: nil, current: saved(2), now: now)
-        // The app passes the list it showed; a missing list never reaches the store, so the next
-        // list is compared with the last one Anthropic sent.
         XCTAssertNil(store.savedResetsChanging(.claudeCode, stored: nil, current: saved(2), now: now + hour))
     }
 
@@ -149,8 +145,6 @@ final class ProviderActivityStoreTests: XCTestCase {
         let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(custom))
         XCTAssertEqual(decoded.priorityOrder, ["models", "watch"])
         XCTAssertEqual(decoded.priorityHiddenSections, ["alerts"])
-        // Sections missing from a saved order slot back in at their default places (Android's
-        // rule), so only the saved two keep their relative order.
         let order = decoded.prioritySectionOrder
         XCTAssertLessThan(try XCTUnwrap(order.firstIndex(of: .models)), try XCTUnwrap(order.firstIndex(of: .watch)))
         XCTAssertEqual(Set(decoded.prioritySectionOrder), Set(PrioritySectionKey.allCases))

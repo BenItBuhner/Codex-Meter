@@ -17,10 +17,6 @@ using WinRT.Interop;
 
 namespace CodexMeter.App;
 
-/// <summary>
-/// The main window: the standard WinUI title bar over Mica, and a NavigationView with a page per
-/// service (with a dot when one is low or failing), Providers (accounts), Add account and Settings.
-/// </summary>
 public sealed class MainWindow : Window
 {
     private const string AddTag = "add";
@@ -52,8 +48,6 @@ public sealed class MainWindow : Window
             IsBackButtonVisible = false,
             IsPaneToggleButtonVisible = true,
         };
-        // The TitleBar control is 32px tall unless it has content, but the caption buttons are the
-        // tall 48px ones (set below), so Close hung 16px below the bar. Make the bar 48px to match.
         titleBar.Resources["TitleBarCompactHeight"] = TallTitleBarHeight;
         titleBar.MinHeight = TallTitleBarHeight;
         AutomationProperties.SetAutomationId(titleBar, "AppTitleBar");
@@ -123,16 +117,11 @@ public sealed class MainWindow : Window
 
     public string CurrentTag => currentTag;
 
-    /// <summary>
-    /// True while the window is open on a page that shows the available update: Priority (its
-    /// update card) or Settings (Updates). The automatic check's notification stays quiet then.
-    /// </summary>
     public bool ShowsUpdate => AppWindow.IsVisible
         && AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized }
         && WhatsNewPage is null
         && currentTag is "priority" or "settings";
 
-    /// <summary>Opens Settings at Updates.</summary>
     public void OpenUpdates()
     {
         Navigate("settings");
@@ -197,7 +186,6 @@ public sealed class MainWindow : Window
         caption.ButtonPressedBackgroundColor = dark ? ColorHelper.FromArgb(0x0B, 0xFF, 0xFF, 0xFF) : ColorHelper.FromArgb(0x08, 0x00, 0x00, 0x00);
     }
 
-    /// <summary>One pane item per enabled service, in the user's order, with the service's own mark.</summary>
     private void BuildNavigation(bool initial)
     {
         var enabled = state.EnabledProviders;
@@ -214,7 +202,6 @@ public sealed class MainWindow : Window
             priorityItem = null;
             if (showPriority)
             {
-                // Like the Android Priority tab: first, next to the providers.
                 priorityItem = new NavigationViewItem { Content = "Priority", Tag = "priority", Icon = new FontIcon { Glyph = "\uE734" } };
                 AutomationProperties.SetAutomationId(priorityItem, "Nav_priority");
                 nav.MenuItems.Add(priorityItem);
@@ -248,7 +235,6 @@ public sealed class MainWindow : Window
         Navigate(UsageProvider.VisibleSelection(UsageProvider.Resolve(target), enabled).Id);
     }
 
-    /// <summary>A red dot when a refresh failed, amber when a window is nearly used up.</summary>
     private void UpdateBadge(UsageProvider provider)
     {
         if (!providerItems.TryGetValue(provider.Id, out var item)) return;
@@ -264,7 +250,6 @@ public sealed class MainWindow : Window
         item.InfoBadge = badge;
     }
 
-    /// <summary>Opens a service dashboard ("codex", "cursor", ...), "accounts", "settings" or "welcome".</summary>
     public void Navigate(string tag)
     {
         object? item = tag switch
@@ -289,10 +274,8 @@ public sealed class MainWindow : Window
         ShowPage(tag);
     }
 
-    /// <summary>The What's new page while it's open, over the navigation and page.</summary>
     public WhatsNewView? WhatsNewPage { get; private set; }
 
-    /// <summary>At launch: opens What's new for someone who used the app before this release, once.</summary>
     public void ShowWhatsNewIfDue()
     {
         var (show, kept) = Core.Services.WhatsNew.AtLaunch(state.Settings.Current, state.SignedIn.Count);
@@ -301,7 +284,6 @@ public sealed class MainWindow : Window
             state.Settings.Update(s => s with { WhatsNewSeen = kept.WhatsNewSeen });
     }
 
-    /// <summary>Opens What's new over the whole window below the title bar (also from Settings → About).</summary>
     public void ShowWhatsNew()
     {
         if (WhatsNewPage is not null) return;
@@ -310,7 +292,6 @@ public sealed class MainWindow : Window
         root.Children.Add(WhatsNewPage);
     }
 
-    /// <summary>Continue: closes the page and keeps it from opening on its own again for this release.</summary>
     public void CloseWhatsNew()
     {
         if (WhatsNewPage is null) return;
@@ -319,7 +300,6 @@ public sealed class MainWindow : Window
         state.Settings.Update(s => s with { WhatsNewSeen = Core.Services.WhatsNew.Release });
     }
 
-    /// <summary>Builds the current page again, e.g. after settings were imported.</summary>
     public void Reload() => ShowPage(currentTag);
 
     private void ShowPage(string tag)
@@ -339,7 +319,6 @@ public sealed class MainWindow : Window
             state.Settings.Update(s => s with { SelectedProvider = tag });
     }
 
-    /// <summary>Add account: pick a service, run its sign-in, then open its page. Returns an error to show.</summary>
     public async Task<string?> AddAccountAsync(Action<ContentDialog>? opened = null)
     {
         var xamlRoot = root.XamlRoot;
@@ -351,7 +330,6 @@ public sealed class MainWindow : Window
         return error;
     }
 
-    /// <summary>Signs in to another account of <paramref name="provider"/>; the current one is set aside, not signed out.</summary>
     public async Task<string?> AddAccountAsync(UsageProvider provider)
     {
         if (root.XamlRoot is not { } xamlRoot) return null;
@@ -360,7 +338,6 @@ public sealed class MainWindow : Window
         return error;
     }
 
-    /// <summary>Opens Edit dashboard for the page on screen.</summary>
     public Task EditDashboardAsync(Action<ContentDialog>? opened = null) =>
         host.Children.FirstOrDefault() is DashboardPage page && root.XamlRoot is { } xamlRoot
             ? EditDashboardDialog.ShowAsync(page.Provider, xamlRoot, opened)

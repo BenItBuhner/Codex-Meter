@@ -4,8 +4,6 @@ import Foundation
 import XCTest
 @testable import CodexMeter
 
-/// The menu bar's rules, shared with the Windows tray and the Android live notification: which
-/// provider and which window it shows, and how a used-up window reads.
 final class MacLiveUsageTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_900_000_000)
 
@@ -29,7 +27,6 @@ final class MacLiveUsageTests: XCTestCase {
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grokBuild, frontApp: .claudeCode, candidates: candidates), .claudeCode)
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grokBuild, frontApp: nil, candidates: candidates), .grokBuild)
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: nil, frontApp: nil, candidates: candidates), .codex)
-        // An app or choice whose provider has no usage here falls through to the next rule.
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grokBuild, frontApp: .grok, candidates: candidates), .grokBuild)
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grok, frontApp: nil, candidates: candidates), .codex)
         XCTAssertNil(MacLiveUsage.chooseProvider(chosen: .codex, frontApp: .codex, candidates: []))
@@ -41,14 +38,12 @@ final class MacLiveUsageTests: XCTestCase {
         XCTAssertEqual(weeklyTighter.remainingPercent, 30)
         let fiveTighter = try XCTUnwrap(MacLiveUsage.chooseMeter(snapshot(fiveHour: 90, weekly: 70), window: .auto))
         XCTAssertEqual(fiveTighter.id, "five-hour")
-        // A tie keeps the 5-hour window, the one that resets first.
         XCTAssertEqual(MacLiveUsage.chooseMeter(snapshot(fiveHour: 50, weekly: 50), window: .auto)?.id, "five-hour")
     }
 
     func testAChosenWindowFallsBackWhenTheProviderHasNoSuchWindow() {
         XCTAssertEqual(MacLiveUsage.chooseMeter(snapshot(fiveHour: 10, weekly: 90), window: .fiveHour)?.id, "five-hour")
         XCTAssertEqual(MacLiveUsage.chooseMeter(snapshot(fiveHour: 10, weekly: 90), window: .weekly)?.id, "weekly")
-        // Codex Free reports a monthly window instead of weekly.
         XCTAssertEqual(MacLiveUsage.chooseMeter(snapshot(fiveHour: nil, weekly: nil, monthly: 40), window: .weekly)?.title, "Monthly")
         XCTAssertEqual(MacLiveUsage.chooseMeter(snapshot(fiveHour: nil, weekly: nil, monthly: 40), window: .fiveHour)?.id, "monthly")
         XCTAssertEqual(MacLiveUsage.chooseMeter(snapshot(fiveHour: 10, weekly: nil), window: .weekly)?.id, "five-hour")
@@ -62,7 +57,6 @@ final class MacLiveUsageTests: XCTestCase {
         XCTAssertTrue(reading.isExhausted)
         XCTAssertEqual(reading.compactText(now: now), "2h 14m")
         XCTAssertEqual(reading.headline(now: now), "Codex · 5-hour resets in 2h 14m")
-        // Once the reset time passes without a new reading, it says so plainly.
         let later = now.addingTimeInterval(3 * 3_600)
         XCTAssertNil(reading.untilReset(now: later))
         XCTAssertEqual(reading.compactText(now: later), "0%")
@@ -99,7 +93,6 @@ final class MacLiveUsageTests: XCTestCase {
     }
 
     func testMenuBarStyleAndWindowChoicesKeepTheirStoredValues() {
-        // Stored in UserDefaults by raw value; renaming one would reset everyone's choice.
         XCTAssertEqual(MacLiveWindow.allCases.map(\.rawValue), ["auto", "five_hour", "weekly"])
         XCTAssertEqual(MacMenuBarStyle.allCases.map(\.rawValue), ["ring_text", "ring", "text"])
         XCTAssertTrue(MacMenuBarStyle.ringAndText.showsRing && MacMenuBarStyle.ringAndText.showsText)

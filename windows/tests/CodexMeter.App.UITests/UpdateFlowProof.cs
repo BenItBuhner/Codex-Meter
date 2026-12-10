@@ -5,7 +5,6 @@ using Xunit;
 
 namespace CodexMeter.App.UITests;
 
-/// <summary>Runs only when desktop-update-proof.yml sets CODEXMETER_UPDATE_FEED (a loopback release feed).</summary>
 public sealed class UpdateProofFactAttribute : FactAttribute
 {
     public UpdateProofFactAttribute()
@@ -15,11 +14,6 @@ public sealed class UpdateProofFactAttribute : FactAttribute
     }
 }
 
-/// <summary>
-/// The whole in-app update on a real install: the automatic check finds the newer release (and,
-/// with Settings open, shows it there without a notification), a tampered download is refused by the SHA-256 check, the honest
-/// download installs through the setup, and the app reopens as the new version.
-/// </summary>
 public class UpdateFlowProof
 {
     private static readonly string Feed = Environment.GetEnvironmentVariable("CODEXMETER_UPDATE_FEED") ?? "";
@@ -59,13 +53,10 @@ public class UpdateFlowProof
             Thread.Sleep(2000);
             Shot("01-settings-before-check");
 
-            // The background tick runs a minute after launch. Settings shows the update itself, so its
-            // automatic check stays quiet (no notification on top of the page that shows it).
             WaitForButton(app, "Download and install", TimeSpan.FromSeconds(100), "02-update-found");
             Thread.Sleep(1500);
             Shot("03-update-available");
 
-            // The feed flips one byte of the first download: the checksum check must refuse it.
             app.Find("UpdateActionButton").AsButton().Invoke();
             WaitForButton(app, "Check for updates", TimeSpan.FromSeconds(120));
             Thread.Sleep(800);
@@ -85,7 +76,6 @@ public class UpdateFlowProof
             Assert.True(app.Application.HasExited, "The app did not quit to let the setup replace it.");
         }
 
-        // The setup (run with /RELAUNCH=1) reopens the app once the files are replaced.
         Process? reopened = null;
         var deadline = DateTime.UtcNow + TimeSpan.FromMinutes(3);
         while (reopened is null && DateTime.UtcNow < deadline)

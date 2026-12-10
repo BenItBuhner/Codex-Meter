@@ -51,7 +51,6 @@ public final class AboutActivity extends AppCompatActivity {
         }
         dark = Ui.isDark(this);
         EdgeToEdge.apply(this, () -> new kotlin.Pair<>(dark, dark));
-        // Liquid Glass keeps One UI 9's About page: both run on SESL9's own values.
         boolean oneUi9 = OneUi9Page.isOn(this);
         setContentView(oneUi9 ? R.layout.activity_about_oneui9 : R.layout.activity_about);
         applySystemBarInsets();
@@ -204,10 +203,6 @@ public final class AboutActivity extends AppCompatActivity {
         ViewCompat.requestApplyInsets(root);
     }
 
-    /**
-     * One UI 9: the back button floats in SESL9's toolbar once the header scrolls away, and the
-     * content fades under it with the native fading edge.
-     */
     private void setUpOneUi9() {
         FloatingToolbarLayout floating = findViewById(R.id.about_floating_toolbar);
         NestedScrollView scroll = findViewById(R.id.about_scroll);
@@ -218,7 +213,6 @@ public final class AboutActivity extends AppCompatActivity {
         floating.enableScrollTransition(false, true);
         floating.enableToolbarItemBackgroundTransition(true);
         scroll.seslSetFadingEdgeEnabled(true);
-        // Fade into the page color instead of erasing; see OneUi9Page.bindScroller.
         scroll.seslSetFadingEdgeColor(getColor(R.color.oui_des_round_and_bgcolor));
         floating.setNestedScrollView(scroll);
         ViewCompat.setOnApplyWindowInsetsListener(floating, (view, insets) -> {

@@ -12,47 +12,24 @@ import com.google.android.material.button.MaterialButton;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Material 3 Expressive's motion, in one place. Spatial movement (position, scale, size, shape)
- * runs on the Expressive motion scheme's springs, which overshoot a little and settle, and effects
- * (opacity, color) on its critically damped ones: pages open and close along the shared X axis, a
- * new dashboard tab's cards spring up one after another, Edit mode and its Done fade through,
- * buttons and cards squish and square their corners while pressed, meters fill from where they
- * were, and the floating toolbar springs off the bottom edge and back. Everything is instant when
- * the system asks for reduced motion.
- */
 final class ExpressiveMotion {
-    /** Material's emphasized accelerate curve. */
     private static final PathInterpolator EMPHASIZED_ACCELERATE =
             new PathInterpolator(0.3f, 0f, 0.8f, 0.15f);
 
-    /** The Expressive scheme's fast spatial spring (buttons, presses, small parts). */
     static final Spring FAST_SPATIAL = new Spring(800f, 0.6f);
-    /** The Expressive scheme's default spatial spring (cards, toolbars, list items). */
     static final Spring DEFAULT_SPATIAL = new Spring(380f, 0.8f);
-    /** The Expressive scheme's slow spatial spring (large movements, meters filling). */
     static final Spring SLOW_SPATIAL = new Spring(200f, 0.8f);
-    /** The Expressive scheme's default effects spring (opacity), critically damped. */
     static final Spring DEFAULT_EFFECTS = new Spring(1600f, 1f);
 
-    /** How far a pressed card or button shrinks. */
     private static final float PRESSED_SCALE = 0.96f;
-    /** Each card's delay after the one above it when a tab's cards spring in. */
     private static final long STAGGER_MS = 35;
-    /** Cards past this many come in together, so a long page doesn't trickle. */
     private static final int STAGGER_MAX = 8;
 
-    /** The fraction each meter last drew, so a redraw fills from there rather than from empty. */
     private static final Map<String, Float> SHOWN_FRACTIONS = new HashMap<>();
 
     private ExpressiveMotion() {
     }
 
-    /**
-     * A damped spring as a {@link TimeInterpolator} for a unit move: it starts at 0, may overshoot
-     * 1 (when damping is under 1) and settles there. {@link #duration} is how long it takes to come
-     * within a thousandth of the end, so a ViewPropertyAnimator plays the whole spring.
-     */
     static final class Spring implements TimeInterpolator {
         final float stiffness;
         final float damping;
@@ -63,7 +40,6 @@ final class ExpressiveMotion {
             this.stiffness = stiffness;
             this.damping = damping;
             this.omega = Math.sqrt(stiffness);
-            // the envelope e^(-zeta*omega*t) reaches 0.001 at t = ln(1000) / (zeta*omega)
             this.duration = Math.round(1000.0 * Math.log(1000.0) / (damping * this.omega));
         }
 
@@ -71,7 +47,6 @@ final class ExpressiveMotion {
             return this.duration;
         }
 
-        /** Where the spring is {@code seconds} after it starts, as a fraction of the move. */
         double at(double seconds) {
             double zw = this.damping * this.omega;
             double decay = Math.exp(-zw * seconds);
@@ -91,11 +66,6 @@ final class ExpressiveMotion {
         }
     }
 
-    /**
-     * Opens and closes {@code activity} along the shared X axis: it slides in from the right with a
-     * fade over the page underneath, and back out the same way. Call in onCreate (API 34 and later
-     * set both transitions there; earlier versions keep the system's).
-     */
     static void sharedAxis(Activity activity) {
         if (Build.VERSION.SDK_INT < 34 || ReducedMotion.isRequested(activity)) {
             return;
@@ -106,7 +76,6 @@ final class ExpressiveMotion {
                 R.anim.m3_axis_close_enter, R.anim.m3_axis_close_exit);
     }
 
-    /** Fades {@code view} in from 92% scale, Material's fade through for content that changed. */
     static void fadeThrough(View view) {
         if (view == null) {
             return;
@@ -128,7 +97,6 @@ final class ExpressiveMotion {
         fadeIn(view, 40);
     }
 
-    /** Fades {@code view} in on the effects spring, alongside whatever spatial move it has. */
     private static void fadeIn(View view, long delay) {
         android.animation.ObjectAnimator fade = android.animation.ObjectAnimator.ofFloat(view, View.ALPHA, 1f);
         fade.setStartDelay(delay);
@@ -137,10 +105,6 @@ final class ExpressiveMotion {
         fade.start();
     }
 
-    /**
-     * Springs a tab's cards up into place one after another: each starts a little lower and
-     * transparent, and the next follows {@link #STAGGER_MS} behind it.
-     */
     static void staggerIn(ViewGroup list) {
         if (list == null) {
             return;
@@ -166,11 +130,6 @@ final class ExpressiveMotion {
         }
     }
 
-    /**
-     * Expressive press feedback for a card or button: while held it shrinks a little and (for a
-     * button) its corners square off, then it springs back with a slight overshoot when let go. It
-     * keeps the view's own click and ripple.
-     */
     @SuppressLint("ClickableViewAccessibility")
     static void pressable(View view) {
         if (view == null) {
@@ -206,7 +165,6 @@ final class ExpressiveMotion {
             if (rest[0] < 0) {
                 rest[0] = button.getCornerRadius();
             }
-            // pressed buttons square off to a third of their resting round corners
             float from = button.getCornerRadius();
             float to = down ? rest[0] / 3f : rest[0];
             android.animation.ValueAnimator morph = android.animation.ValueAnimator.ofFloat(from, to);
@@ -223,10 +181,6 @@ final class ExpressiveMotion {
         }
     }
 
-    /**
-     * Fills a meter's wavy bar to {@code fraction} on the slow spatial spring, from the fraction it
-     * last showed under {@code key} (or from empty the first time), so a refresh visibly moves it.
-     */
     static void fill(ExpressiveWave bar, String key, double fraction) {
         fill(bar, bar::setFraction, key, fraction);
     }
@@ -252,15 +206,10 @@ final class ExpressiveMotion {
         anim.setStartDelay(120);
         anim.setDuration(SLOW_SPATIAL.duration());
         anim.setInterpolator(SLOW_SPATIAL);
-        // the spring may overshoot a little past full or below empty; setFraction clamps it
         anim.addUpdateListener(a -> set.accept((float) a.getAnimatedValue()));
         anim.start();
     }
 
-    /**
-     * Springs the selected provider tab open: the tab bar's buttons move and resize to their new
-     * places, and the new label grows out of its icon. Call before the tabs change.
-     */
     static void morphTabs(ViewGroup scene) {
         if (scene == null || ReducedMotion.isRequested(scene.getContext())
                 || !scene.isLaidOut()) {
@@ -272,10 +221,6 @@ final class ExpressiveMotion {
         android.transition.TransitionManager.beginDelayedTransition(scene, bounds);
     }
 
-    /**
-     * Slides the floating toolbar below the screen's edge ({@code show} false, then hides it) or
-     * back up into place (when it's showing).
-     */
     static void slideToolbar(View toolbar, boolean show) {
         if (toolbar == null) {
             return;

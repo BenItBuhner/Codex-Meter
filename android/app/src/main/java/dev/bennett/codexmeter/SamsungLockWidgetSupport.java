@@ -18,7 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/* JADX INFO: loaded from: classes.dex */
 final class SamsungLockWidgetSupport {
     private static final ProviderSpec[] PROVIDERS = {
             new ProviderSpec(SamsungLockSquareWidget.class, Shape.SQUARE, Style.NUMBERS, Metric.BOTH),
@@ -134,7 +133,6 @@ final class SamsungLockWidgetSupport {
         }
     }
 
-    /** Placed widgets, asked of AppWidgetManager at most every few seconds (an IPC per provider). */
     private static volatile List<LockInstance> placedCache;
     private static volatile long placedAt;
 
@@ -209,24 +207,18 @@ final class SamsungLockWidgetSupport {
                 AppPreferences.loadLockWidgetOptions(context, i));
     }
 
-    /** Which lock widget an id belongs to: one gauge (tiny) or two slots (wide and square). */
     static int slotCount(Context context, int appWidgetId) {
         Context app = application(context);
         ProviderSpec spec = findSpec(AppWidgetManager.getInstance(app), app, appWidgetId);
         return spec != null && spec.metric != Metric.BOTH ? 1 : 2;
     }
 
-    /**
-     * Lock widget for the given providers. One provider fills both slots with its meters; two
-     * providers get one slot each, marked with the provider's icon or name.
-     */
     static RemoteViews buildViews(Context context, AppWidgetManager appWidgetManager, int widgetId,
             Shape shape, Style style, Metric metric, List<UsageProvider> providers,
             LockWidgetOptions options) {
         RemoteViews views;
         int rootId;
         if (style == Style.BARS) {
-            // The bar widgets are retired; tiles already placed draw dials instead.
             style = Style.DIALS;
         }
         UsageProvider provider = providers == null || providers.isEmpty()
@@ -235,7 +227,6 @@ final class SamsungLockWidgetSupport {
         boolean signedIn = SecureTokenStore.isSignedIn(context, provider);
         UsageSnapshot snapshot = signedIn
                 ? ProviderPreferences.loadSnapshot(context, provider) : null;
-        // Only Codex and Claude Code bank resets; a tile of several providers has no room.
         boolean withResets = ResetAlertPreferences.hasResets(provider) && !multi;
         ResetCreditsSnapshot resetCredits = withResets
                 ? ProviderPreferences.loadResetCredits(context, provider,
@@ -271,8 +262,6 @@ final class SamsungLockWidgetSupport {
                     && snapshot.longWindowIsMonthly();
             int value = remaining(WidgetMeters.meterWindow(key, snapshot));
             int[] size = grantedSize(appWidgetManager, widgetId, Shape.SQUARE);
-            // Codex keeps its meter icons; other providers show their mark so it's clear whose
-            // usage the gauge shows.
             int icon = provider == UsageProvider.CODEX
                     ? (fiveHour ? R.drawable.ic_oui_time : R.drawable.ic_oui_calendar_week)
                     : ProvidersActivity.iconRes(provider);
@@ -312,10 +301,6 @@ final class SamsungLockWidgetSupport {
         return views;
     }
 
-    /**
-     * Configuration preview: the gauges a lock widget would draw for these providers and
-     * options, with sample values where there is no data yet.
-     */
     static android.graphics.Bitmap previewBitmap(Context context, int slots,
             List<UsageProvider> providers, LockWidgetOptions options) {
         UsageProvider provider = providers == null || providers.isEmpty()
@@ -364,8 +349,6 @@ final class SamsungLockWidgetSupport {
             }
         }
         if (snapshot != null) {
-            // Drop meters this provider doesn't report (Grok Build has no five-hour window), so a
-            // dial never sits at "—" next to real data.
             ArrayList<String> reported = new ArrayList<>();
             for (String key : usageKeys) {
                 UsageWindow window = WidgetMeters.isLimitKey(key) ? null
@@ -388,10 +371,6 @@ final class SamsungLockWidgetSupport {
         return new LockMeterBinding(primary, secondary);
     }
 
-    /**
-     * One slot per provider, labeled with its mark. The dial leads with the weekly window; when
-     * the five-hour window is visible too, it rides inside the same dial as a lighter ring.
-     */
     private static LockMeterBinding bindProviders(Context context, List<UsageProvider> providers,
             LockWidgetOptions options) {
         List<String> visible = WidgetMeters.parse(options == null ? ""
@@ -419,10 +398,6 @@ final class SamsungLockWidgetSupport {
         return binding;
     }
 
-    /**
-     * One provider other than Codex: its mark replaces the first dial's meter icon, so the widget
-     * says whose usage it shows. Codex keeps its clock and calendar icons.
-     */
     private static LockMeterBinding markProvider(LockMeterBinding binding,
             UsageProvider provider) {
         if (provider == null || provider == UsageProvider.CODEX || binding.primary == null) {
@@ -462,19 +437,12 @@ final class SamsungLockWidgetSupport {
                         ? R.drawable.ic_oui_time : R.drawable.ic_oui_calendar_week);
     }
 
-    /**
-     * The usage keys one dial shows, main window first: weekly (or the monthly long window)
-     * leads, and the five-hour window follows as the dial's lighter inner ring when it is
-     * visible and reported. Providers without one of the windows get a single key.
-     */
     static List<String> dialKeys(List<String> visible, UsageSnapshot snapshot) {
-        // No data yet keeps the full dial shape so it doesn't jump once data lands.
         boolean hasFiveHour = snapshot == null || snapshot.fiveHour != null;
         boolean hasLongWindow = snapshot == null || snapshot.longWindow() != null;
         return weeklyFirst(WidgetProviders.metersFor(visible, hasFiveHour, hasLongWindow, 2));
     }
 
-    /** Moves the weekly meter ahead of the five-hour meter; other keys keep their order. */
     static ArrayList<String> weeklyFirst(List<String> keys) {
         ArrayList<String> ordered = new ArrayList<>(keys);
         int fiveHour = ordered.indexOf(WidgetMeters.FIVE_HOUR);
@@ -492,7 +460,6 @@ final class SamsungLockWidgetSupport {
         final int remaining;
         final UsageWindow window;
         final int iconRes;
-        /** Five-hour percent left for the lighter inner ring, -1 when unknown. */
         final int inner;
         private final boolean nested;
 
@@ -523,7 +490,6 @@ final class SamsungLockWidgetSupport {
         final int secondaryRemaining;
         final boolean showPrimary;
         final boolean showSecondary;
-        /** Multi-provider widgets show slots while at least one provider is signed in. */
         boolean anySignedIn;
 
         LockMeterBinding(LockMeterSlot primary, LockMeterSlot secondary) {
@@ -606,7 +572,6 @@ final class SamsungLockWidgetSupport {
         int secondaryRemaining = binding.secondaryRemaining;
         int primaryIconRes = binding.primary == null
                 ? R.drawable.ic_oui_time : binding.primary.iconRes;
-        // 0 tells the renderer there is no second meter, so it centers one dial.
         int secondaryIconRes = binding.secondary == null ? 0 : binding.secondary.iconRes;
         int primaryInner = binding.primary != null && binding.primary.nested()
                 ? binding.primary.inner : -1;
@@ -780,7 +745,6 @@ final class SamsungLockWidgetSupport {
                 + shape.name().toLowerCase(Locale.US) + "/"
                 + style.name().toLowerCase(Locale.US)
                 + "/" + target);
-        // Open opens the app as the user left it, never a particular provider's tab.
         Intent intent = opensReset
                 ? new Intent(context, (Class<?>) ResetCreditActivity.class)
                         .setAction("dev.bennett.codexmeter.action.LOCK_WIDGET_RESET")
@@ -911,7 +875,6 @@ final class SamsungLockWidgetSupport {
         return null;
     }
 
-    /** The size the lock screen granted this widget, in dp, falling back to the shape's default. */
     private static int[] grantedSize(AppWidgetManager manager, int widgetId, Shape shape) {
         int defaultWidth = shape == Shape.SQUARE ? 56 : 124;
         int defaultHeight = 56;
@@ -934,7 +897,6 @@ final class SamsungLockWidgetSupport {
         }
     }
 
-    // The typed getter is Android 13+; older versions only have the untyped one.
     @SuppressWarnings("deprecation")
     private static ArrayList<SizeF> widgetSizes(Bundle options) {
         if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -944,7 +906,6 @@ final class SamsungLockWidgetSupport {
     }
 
     private static SizeF bestSize(ArrayList<SizeF> sizes, Shape shape) {
-        // Closest to the shape's aspect ratio, then closest to a 56 dp tall tile.
         float aspect = shape == Shape.SQUARE ? 1.0f : 2.2142856f;
         SizeF best = null;
         float bestScore = Float.MAX_VALUE;

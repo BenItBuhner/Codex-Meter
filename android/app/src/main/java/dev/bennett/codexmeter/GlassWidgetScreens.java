@@ -23,15 +23,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 
-/**
- * Widget settings in Liquid Glass: the home-screen widget (WidgetConfigActivity) and the
- * lock-screen widget (LockWidgetConfigActivity), with a live preview on top and Save in the
- * navigation bar. Back cancels, as in the One UI pages.
- */
 final class GlassWidgetScreens {
     private GlassWidgetScreens() {}
 
-    /** Delayed widget preview redraws. */
     private static final android.os.Handler PREVIEW = new android.os.Handler(android.os.Looper.getMainLooper());
 
     private static Row toggle(String key, String title, boolean on, GlassModel.OnToggle onToggle) {
@@ -48,7 +42,6 @@ final class GlassWidgetScreens {
         return r;
     }
 
-    /** Providers a widget's settings list: the signed-in ones, plus any the widget already shows. */
     static List<UsageProvider> providerChoices(Context c, List<UsageProvider> current) {
         List<UsageProvider> signedIn = new ArrayList<>();
         for (UsageProvider provider : UsageProvider.values()) {
@@ -57,7 +50,6 @@ final class GlassWidgetScreens {
         return WidgetProviders.choices(ProviderPreferences.getOrder(c), signedIn, current);
     }
 
-    /** The latest usage of each of {@code providers} that is signed in (null for the others). */
     static List<UsageSnapshot> snapshots(Context c, List<UsageProvider> providers) {
         List<UsageSnapshot> result = new ArrayList<>();
         for (UsageProvider provider : providers) {
@@ -67,7 +59,6 @@ final class GlassWidgetScreens {
         return result;
     }
 
-    /** Whether any of {@code snapshots} has (or may have) a five-hour window. */
     static boolean anyFiveHour(List<UsageSnapshot> snapshots) {
         for (UsageSnapshot snapshot : snapshots) {
             if (WidgetMeters.mayHaveFiveHour(snapshot)) return true;
@@ -81,8 +72,6 @@ final class GlassWidgetScreens {
         r.imageHeight = height;
         return r;
     }
-
-    // ------------------------------------------------------------------ lock screen
 
     static final class Lock extends GlassScreens.Screen {
         private final int appWidgetId;
@@ -199,7 +188,6 @@ final class GlassWidgetScreens {
             return page;
         }
 
-        /** The lock widget's meters these providers can fill: 5 hours (when one has it) and weekly. */
         private static List<String> lockAvailable(List<UsageSnapshot> snapshots) {
             List<String> available = new ArrayList<>();
             if (anyFiveHour(snapshots)) available.add(WidgetMeters.FIVE_HOUR);
@@ -216,8 +204,6 @@ final class GlassWidgetScreens {
         }
 
         private void redraw() {
-            // The switch or slider moves now; the preview (a widget drawn to a PNG on the UI thread, tens of
-            // milliseconds) is redrawn once the changes settle, so toggles and slider drags stay smooth.
             changed();
             PREVIEW.removeCallbacks(rerender);
             PREVIEW.postDelayed(rerender, 160);
@@ -295,8 +281,6 @@ final class GlassWidgetScreens {
         }
     }
 
-    // ------------------------------------------------------------------ home screen
-
     static final class Home extends GlassScreens.Screen {
         private static final String[] TAP_LABELS = {"Open Codex Meter", "Refresh usage", "Use reset if available"};
         private static final String[] TAP_VALUES = {WidgetOptions.TAP_OPEN_APP, WidgetOptions.TAP_REFRESH,
@@ -368,7 +352,6 @@ final class GlassWidgetScreens {
                     size = new Bundle(options);
                 }
             } catch (RuntimeException ignored) {
-                // No size yet: the preview uses the default widget size.
             }
         }
 
@@ -455,7 +438,6 @@ final class GlassWidgetScreens {
                 }));
             }
             meters.onMove = (from, to) -> {
-                // from and to are rows of the meters shown; meterOrder also keeps the hidden ones.
                 if (from < 0 || to < 0 || from >= shown.size() || to >= shown.size() || from == to) return;
                 String moving = shown.get(from);
                 String target = shown.get(to);
@@ -502,8 +484,6 @@ final class GlassWidgetScreens {
         }
 
         private void redraw() {
-            // The switch or slider moves now; the preview (a widget drawn to a PNG on the UI thread, tens of
-            // milliseconds) is redrawn once the changes settle, so toggles and slider drags stay smooth.
             changed();
             PREVIEW.removeCallbacks(rerender);
             PREVIEW.postDelayed(rerender, 160);
@@ -514,10 +494,6 @@ final class GlassWidgetScreens {
             changed();
         };
 
-        /**
-         * The meters these providers can fill, in the user's order: no 5 hours when none of them has a
-         * five-hour window, no reset credits when none of them banks resets.
-         */
         private List<String> shownMeters(List<UsageSnapshot> snapshots) {
             boolean resets = false;
             for (UsageProvider provider : providers) {
@@ -531,7 +507,6 @@ final class GlassWidgetScreens {
             return shown;
         }
 
-        /** The switched-on meters among those shown, in order; never empty. */
         private List<String> chosenMeters() {
             List<String> shown = shownMeters(snapshots(activity(), providers));
             List<String> ordered = new ArrayList<>();
@@ -600,16 +575,10 @@ final class GlassWidgetScreens {
                     / (float) option("appWidgetMinHeight", "appWidgetMaxHeight", 70)));
         }
 
-        /** The widget as the launcher would draw it, over the app's backdrop, as a PNG. */
-        // RemoteViews.apply needs the main thread and the Glassé page takes the PNG bytes in
-        // the same pass, so this one preview (about a megapixel) is encoded there too. Lint 9.5
-        // marks Bitmap.compress @WorkerThread; moving it off would mean an async page model.
         @SuppressLint("ThreadConstraint")
         private byte[] renderPreview() {
             Context c = activity();
             float density = c.getResources().getDisplayMetrics().density;
-            // The picture fills its card edge to edge, centre-cropped: twice a phone card's width so a
-            // wide window's card is filled too, with the widget laid out in the middle 360 dp.
             int areaW = Math.round(360 * density);
             int boxW = 2 * areaW;
             int boxH = Math.round(200 * density);
@@ -635,7 +604,6 @@ final class GlassWidgetScreens {
                 Canvas canvas = new Canvas(bitmap);
                 Drawable backdrop = c.getDrawable(R.drawable.codex_meter_icon_bg);
                 if (backdrop != null) {
-                    // Center-crop the backdrop to the preview box.
                     int iw = Math.max(1, backdrop.getIntrinsicWidth());
                     int ih = Math.max(1, backdrop.getIntrinsicHeight());
                     float scale = Math.max(boxW / (float) iw, boxH / (float) ih);
@@ -644,14 +612,11 @@ final class GlassWidgetScreens {
                     backdrop.setBounds((boxW - dw) / 2, (boxH - dh) / 2, (boxW + dw) / 2, (boxH + dh) / 2);
                     backdrop.draw(canvas);
                 }
-                // The home-screen widget sits on Glassé's glass: here it refracts the preview's backdrop.
-                // Baked off the main thread; until it is ready the preview shows the plain fill.
                 Bitmap glass = WidgetGlass.forPreview(bitmap, x, y, w, h, density, dark, options.opacity,
                         rerender);
                 if (glass != null) {
                     canvas.drawBitmap(glass, x, y, null);
                 } else if (!WidgetMaterial.applies(c)) {
-                    // (Material 3 Expressive's widget draws its own surface.)
                     GradientDrawable bg = new GradientDrawable();
                     int alpha = Math.round(options.opacity * 2.55f);
                     bg.setColor(dark ? Color.argb(alpha, 0, 0, 0) : Color.argb(alpha, 255, 255, 255));
@@ -661,7 +626,6 @@ final class GlassWidgetScreens {
                 View widget = remote.apply(c.getApplicationContext(), surface);
                 surface.addView(widget, new FrameLayout.LayoutParams(-1, -1));
                 if (glass != null) {
-                    // inside the glass, as on the home screen (widget_glass_frame's inset)
                     int pad = Math.round((float) (GlassWidgetArt.MARGIN * density));
                     surface.setPadding(pad, pad, pad, pad);
                 }

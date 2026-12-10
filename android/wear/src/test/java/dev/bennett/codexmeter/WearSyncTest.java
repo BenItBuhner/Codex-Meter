@@ -20,11 +20,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
-/**
- * What the watch keeps from the phone's Data Layer items, through the same entry points the
- * listener service uses: newer items replace older ones and never the reverse, the provider the
- * watch follows survives list updates, and signing out on the phone clears what the watch shows.
- */
 @RunWith(RobolectricTestRunner.class)
 public final class WearSyncTest {
     private static final long NOW = 1_900_000_000_000L;
@@ -66,11 +61,6 @@ public final class WearSyncTest {
         assertEquals(NOW + 60_000L, WearPreferences.lastUsageAt(app));
     }
 
-    /**
-     * Regression: the Data Layer can hand the watch an older usage item after a newer one (a
-     * reconnect replays the stored item, or a slow phone push lands late). The watch then showed
-     * the older numbers as current, with a fresher-looking "updated" time.
-     */
     @Test
     public void anOlderUsageItemArrivingLateIsIgnored() throws JSONException {
         assertTrue(pushUsage(usage(70, NOW), NOW));
@@ -82,7 +72,6 @@ public final class WearSyncTest {
     @Test
     public void leavingDemoDataForAnEarlierLiveReadingStillApplies() throws JSONException {
         assertTrue(pushUsage(usage(42, NOW), NOW));
-        // The live reading was fetched before the demo started, but the phone pushes it later.
         assertTrue(pushUsage(usage(64, NOW - 3_600_000L), NOW + 1_000L));
         assertEquals(64, WearPreferences.loadSnapshot(app).fiveHour.usedPercent);
     }
@@ -94,7 +83,6 @@ public final class WearSyncTest {
                 new WearSyncStatus(false, false, 0L, "", "2.9.0", NOW + 1_000L).toJson().toString()));
         assertNull(WearPreferences.loadSnapshot(app));
         assertFalse(WearPreferences.isSelectedSignedIn(app));
-        // A usage item pushed before the sign-out must not bring the old account's numbers back.
         assertFalse(pushUsage(usage(40, NOW), NOW + 500L));
         assertNull(WearPreferences.loadSnapshot(app));
 
@@ -121,7 +109,6 @@ public final class WearSyncTest {
                 entry("codex", "Codex", usage(40, NOW)),
                 entry("cursor", "Grok Build", usage(80, NOW)),
                 entry("copilot", "Copilot", usage(10, NOW))));
-        // Before the watch picks one, it shows the phone's selected tab.
         assertEquals("cursor", WearPreferences.selectedProviderId(app));
         assertEquals(80, WearPreferences.loadSnapshot(app).fiveHour.usedPercent);
 
@@ -129,19 +116,15 @@ public final class WearSyncTest {
         assertEquals("Copilot", WearPreferences.selectedProviderName(app));
         assertEquals(10, WearPreferences.loadSnapshot(app).fiveHour.usedPercent);
 
-        // A new list keeps the watch's choice while the phone still sends it...
         assertTrue(pushProviders("codex", NOW + 1_000L,
                 entry("codex", "Codex", usage(41, NOW + 1_000L)),
                 entry("copilot", "Copilot", usage(12, NOW + 1_000L))));
         assertEquals(12, WearPreferences.loadSnapshot(app).fiveHour.usedPercent);
-        // ...and falls back to the phone's tab once it doesn't.
         assertTrue(pushProviders("codex", NOW + 2_000L, entry("codex", "Codex", usage(42, NOW + 2_000L))));
         assertEquals("codex", WearPreferences.selectedProviderId(app));
-        // Codex reads its own, more often pushed snapshot.
         assertEquals(40, WearPreferences.loadSnapshot(app).fiveHour.usedPercent);
     }
 
-    /** End to end: what the phone sends is what the watch face's complication reads out. */
     @Test
     public void aPhoneReadingReachesTheWatchFace() throws JSONException {
         assertTrue(pushUsage(usage(40, NOW), NOW));
@@ -177,7 +160,6 @@ public final class WearSyncTest {
         assertTrue(WearPhoneSync.applyRemoteSettings(app, fromPhone.toJson().toString()));
         assertEquals(15, WearPreferences.settingsState(app, 0L, WearSettingsState.SOURCE_WEAR).refreshMinutes);
 
-        // The watch's own echo never applies as if it came from the phone.
         WearSettingsState echo = new WearSettingsState(NowBarDisplayMode.AUTO, NowBarPercentMode.AUTO,
                 false, NowBarAutoStart.METRIC_BOTH, 25, false, 60, NOW + 5_000L, WearSettingsState.SOURCE_WEAR);
         assertFalse(WearPhoneSync.applyRemoteSettings(app, echo.toJson().toString()));

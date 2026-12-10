@@ -1,8 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// Claude Code's saved usage-limit resets on its dashboard: what is banked, what each kind
-/// refills, and a button to spend one.
 struct ClaudeSavedResetsCard: View {
     @Environment(AppModel.self) private var model
     @State private var confirming: ClaudeSavedResets.Choice?
@@ -96,7 +94,6 @@ private struct ClaudeSavedResetRow: View {
     }
 }
 
-/// Settings > Reset credits > Claude Code. The same rules as the Codex reset credits.
 struct ClaudeResetCreditsSettingsSection: View {
     @Environment(AppModel.self) private var model
     @State private var confirmingLowUsage = false
@@ -168,8 +165,6 @@ struct ClaudeResetCreditsSettingsSection: View {
     }
 }
 
-/// The running-low rule's waits (issue #214): skip a limit that refills on its own within the
-/// chosen time, separately for the 5-hour and weekly limits, and say when a use was held back.
 struct RefillWaitRows: View {
     @Binding var fiveHour: Int
     @Binding var weekly: Int
@@ -186,7 +181,6 @@ struct RefillWaitRows: View {
                 Text(LowUsageAutoUse.waitLabel(minutes)).tag(minutes)
             }
         }
-        // Read on each render: the rule records a held-back use when a refresh updates usage.
         let now = Date()
         if let wait = RefillWaitStore.active(storeKey, now: now) {
             VStack(alignment: .leading, spacing: 2) {

@@ -12,12 +12,10 @@ import android.os.Build;
 import java.lang.ref.WeakReference;
 import java.util.function.BooleanSupplier;
 
-/** Posts a one-shot “update available” notification with Open and Update actions. */
 public final class UpdateNotificationManager {
     static final String CHANNEL_ID = "codex_update_available";
     static final int NOTIFICATION_ID = 73450;
 
-    /** The screen in front and whether it shows the available update right now. */
     private static final class OnScreen {
         final WeakReference<Activity> activity;
         final BooleanSupplier showsUpdate;
@@ -33,12 +31,6 @@ public final class UpdateNotificationManager {
     private UpdateNotificationManager() {
     }
 
-    /**
-     * {@code screen} came to the front. {@code showsUpdate} says whether it is showing the update
-     * at that moment (the Priority page's update card, Settings › Updates, the update page); while it
-     * does, a check that finds the update stays quiet instead of posting a notification about what
-     * is already on screen. Pair with {@link #screenPaused}.
-     */
     public static void screenResumed(Activity screen, BooleanSupplier showsUpdate) {
         onScreen = new OnScreen(screen, showsUpdate);
     }
@@ -50,7 +42,6 @@ public final class UpdateNotificationManager {
         }
     }
 
-    /** True while the app is open on a screen that shows the available update. */
     static boolean updateOnScreen() {
         OnScreen current = onScreen;
         if (current == null) {
@@ -79,7 +70,6 @@ public final class UpdateNotificationManager {
         manager.createNotificationChannel(channel);
     }
 
-    /** After release metadata changes, notify once per available version when enabled. */
     public static void onReleasesUpdated(Context context) {
         if (context == null) {
             return;
@@ -100,8 +90,6 @@ public final class UpdateNotificationManager {
             return;
         }
         if (updateOnScreen()) {
-            // Already showing in the app (a pull to refresh on Priority, Check now in Updates):
-            // the person is looking at it, so no notification now or for this version later.
             UpdatePreferences.setNotifiedVersion(app, update.version);
             return;
         }

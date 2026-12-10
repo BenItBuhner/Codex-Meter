@@ -6,10 +6,6 @@ using CodexMeter.Core.Services;
 
 namespace CodexMeter.Core.Tests;
 
-/// <summary>
-/// Windows and Linux parity with Android: official status feeds, model slowdowns, Claude Code saved
-/// resets, settings export/import, diagnostic logs and Antigravity.
-/// </summary>
 public sealed class DesktopParityTests
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-11-16T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
@@ -27,7 +23,6 @@ public sealed class DesktopParityTests
     public void StatusCountsOnlyTheProvidersComponentsAndNamesThem()
     {
         var status = ProviderStatusSources.Parse(UsageProvider.ClaudeCode, ClaudeSummary, Now)!;
-        // claude.ai's major outage isn't Claude Code's; the open incident raises Claude Code to partial.
         Assert.Equal(ServiceState.PartialOutage, status.State);
         Assert.Equal("Claude Code: partial outage", status.Headline("Claude Code"));
         Assert.Equal("Elevated errors on Claude Code", status.Detail);
@@ -39,7 +34,6 @@ public sealed class DesktopParityTests
     public void StatusIsUnknownNeverDownWhenTheFeedIsWrongOrSilent()
     {
         Assert.Equal(ServiceState.Unknown, ProviderStatusSources.Parse(UsageProvider.ClaudeCode, "<html>", Now)!.State);
-        // A feed that answers for another page is not trusted.
         var other = ClaudeSummary.Replace("\"Claude\"}", "\"Someone else\"}");
         Assert.Equal(ServiceState.Unknown, ProviderStatusSources.Parse(UsageProvider.ClaudeCode, other, Now)!.State);
         var unlisted = """{"page":{"name":"OpenAI"},"components":[{"name":"ChatGPT","status":"major_outage"}]}""";
@@ -74,7 +68,6 @@ public sealed class DesktopParityTests
         Assert.False(StatusPollPolicy.ShouldFetch(Now.AddMinutes(4), Now, 0, null, true, 0));
         Assert.True(StatusPollPolicy.ShouldFetch(Now.AddMinutes(5), Now, 0, null, true, 0));
         Assert.False(StatusPollPolicy.ShouldFetch(Now.AddMinutes(29), Now, 0, null, false, 0));
-        // Three failures: 5 minutes << 3 = 40 minutes.
         Assert.Equal(Now.AddMinutes(40), StatusPollPolicy.NextAllowedAt(Now, 3, null, true, 0));
         Assert.Equal(Now.Add(StatusPollPolicy.MaxBackoff), StatusPollPolicy.NextAllowedAt(Now, 9, null, true, 0));
         Assert.Equal(Now.Add(StatusPollPolicy.MaxBackoff), StatusPollPolicy.RetryAfterUntil(TimeSpan.FromDays(3), null, Now));
@@ -90,7 +83,6 @@ public sealed class DesktopParityTests
         Assert.Equal(ServiceState.PartialOutage, store.For(UsageProvider.ClaudeCode, Now)!.State);
         Assert.False(await store.RefreshAsync([UsageProvider.ClaudeCode], true, Now.AddMinutes(1)));
         Assert.Equal(1, calls);
-        // The feed fails: the last status stays until it's older than the longest backoff.
         Assert.False(await store.RefreshAsync([UsageProvider.ClaudeCode], true, Now.AddMinutes(7)));
         Assert.Equal(2, calls);
         Assert.Equal(ServiceState.PartialOutage, store.For(UsageProvider.ClaudeCode, Now.AddMinutes(7))!.State);
@@ -116,10 +108,8 @@ public sealed class DesktopParityTests
         Assert.Equal("Claude Fable 5 is running slower than usual", slow.Title);
         Assert.StartsWith("20 tokens/s, usually 60 (OpenRouter, via Anthropic", slow.Detail);
         Assert.Contains("not your subscription", slow.Detail);
-        // Too little history, or a normal figure, says nothing.
         Assert.Null(ModelSpeed.Slowdown(speed, usual.Take(ModelSpeed.MinBaseline - 1).ToList()));
         Assert.Null(ModelSpeed.Slowdown(ModelSpeed.Parse(Endpoints(55, 850), Now), usual));
-        // Missing figures are NaN, never zero.
         Assert.True(double.IsNaN(ModelSpeed.Parse(Endpoints(null, null, null), Now)!.Endpoints[1].Throughput));
         var failing = ModelSpeed.Slowdown(ModelSpeed.Parse(Endpoints(60, 800, 70), Now), []);
         Assert.Equal("Claude Fable 5 is failing more often than usual", failing!.Title);
@@ -156,11 +146,9 @@ public sealed class DesktopParityTests
         slowNow = true;
         Assert.True(await store.RefreshAsync(catalog, [UsageProvider.ClaudeCode], at));
         Assert.False(await store.RefreshAsync(catalog, [UsageProvider.ClaudeCode], at.AddMinutes(10)));
-        // Both followed models answer with the same figures here, so both are slow.
         var slowdowns = store.Slowdowns(catalog, UsageProvider.ClaudeCode, at);
         Assert.Equal(2, slowdowns.Count);
         Assert.All(slowdowns, s => Assert.Equal(4, s.Factor));
-        // Figures older than two refresh intervals are too old to call current.
         Assert.Empty(store.Slowdowns(catalog, UsageProvider.ClaudeCode, at.AddHours(2)));
     }
 
@@ -232,7 +220,6 @@ public sealed class DesktopParityTests
         Assert.Equal("g_full", expiring.Grant!.Id);
         Assert.Equal(ClaudeAutoUseOutcome.SkipAlreadyTried,
             ClaudeResetAutoUse.Evaluate(saved, null, true, 30, false, 1, LowUsageAutoUseMetric.Both, expiring.AttemptKey, null, Now).Outcome);
-        // A stale status never fires.
         Assert.Equal(ClaudeAutoUseOutcome.Wait,
             ClaudeResetAutoUse.Evaluate(saved, null, true, 30, false, 1, LowUsageAutoUseMetric.Both, null, null, Now.AddMinutes(5)).Outcome);
         var usage = new UsageSnapshot("Pro", false, true, new UsageWindow(100, 18000, 7200, null), new UsageWindow(40, 604800, 300000, null),
@@ -274,7 +261,6 @@ public sealed class DesktopParityTests
         Assert.Equal(2, (await service.CachedAsync())!.Credits!.AvailableCount);
     }
 
-    /// <summary>Spends through the same conversion the hub uses.</summary>
     private sealed class ProviderHubShim(ClaudeCodeService service)
     {
         public async Task<ResetConsumeResult> UseAsync() => (await service.UseSavedResetAsync()).ToConsumeResult();
@@ -298,7 +284,6 @@ public sealed class DesktopParityTests
             .On("GET", ClaudeCodeService.ProfileUrl, 200, "{}");
         var service = new ClaudeCodeService(http.Context(Now, store));
         await service.RefreshAsync();
-        // Form and JSON with the scope (both refused), then the plain refresh.
         Assert.Contains(asked, b => b.Contains("user%3Asessions%3Aclaude_code", StringComparison.Ordinal) || b.Contains("user:sessions:claude_code", StringComparison.Ordinal));
         Assert.DoesNotContain("scope", asked[^1], StringComparison.Ordinal);
         Assert.Equal(("new", "r2"), ((await store.LoadAsync("claude_code"))!.AccessToken, (await store.LoadAsync("claude_code"))!.RefreshToken));
@@ -412,7 +397,6 @@ public sealed class DesktopParityTests
         var alert = Assert.Single(RefreshAlerts.NewResets(store, UsageProvider.ClaudeCode, before, after));
         Assert.Equal("New Claude Code saved resets", alert.Title);
         Assert.Empty(RefreshAlerts.NewResets(store, UsageProvider.Codex, after, before));
-        // The first refresh after launch has nothing to compare with: no alert.
         Assert.Empty(RefreshAlerts.NewResets(store, UsageProvider.Codex, null, after));
         store.Update(s => s with { NotifyNewResets = false });
         Assert.Empty(RefreshAlerts.NewResets(store, UsageProvider.ClaudeCode, before, after));
@@ -450,7 +434,6 @@ public sealed class DesktopParityTests
     [Fact]
     public void FastUsageWarningsFollowSensitivity()
     {
-        // 35% used a quarter of the way through: runs out at about 62% of the time left.
         var window = new UsageWindow(35, 18_000, 13_500, null);
         Assert.True(UsagePace.Assess(window, Now, Now).IsAccelerated);
         Assert.True(UsagePace.Assess(window, Now, Now, PaceSensitivity.Sensitive).IsAccelerated);

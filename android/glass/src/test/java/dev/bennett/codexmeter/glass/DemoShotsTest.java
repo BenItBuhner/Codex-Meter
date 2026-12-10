@@ -9,10 +9,6 @@ import java.util.Map;
 import org.junit.Assume;
 import org.junit.Test;
 
-/**
- * Glassé's own demo screens at the same size and insets as {@link ShotsTest}, for side-by-side
- * comparison: {@code ./gradlew :glass:test -Dcap.out=/some/dir [-Dcap.scheme=dark]}.
- */
 public class DemoShotsTest {
     private static final double W = 393;
     private static final double H = 852;

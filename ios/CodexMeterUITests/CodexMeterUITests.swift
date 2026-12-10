@@ -23,7 +23,6 @@ final class CodexMeterUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Mode"].exists)
         XCTAssertTrue(app.buttons["Leave Demo"].exists)
-        // Alerts & live usage > Notifications is its own page.
         UITestSupport.scrollForm(untilExists: app.buttons["settings-notifications"], in: app, maxAttempts: 6)
         UITestSupport.tap(app.buttons["settings-notifications"])
         XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 3))
@@ -141,14 +140,12 @@ final class CodexMeterUITests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Claude Code"].waitForExistence(timeout: 5))
-        // On iPad the sidebar lists the same tab, so tap the first match.
         UITestSupport.tap(app.buttons["Claude Code"])
         XCTAssertTrue(app.navigationBars["Claude Code"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Demo data — no Anthropic requests"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["5-hour"].exists)
         XCTAssertTrue(app.staticTexts["Weekly"].exists)
 
-        // On iPad the sidebar lists the same tab, so tap the first match.
         UITestSupport.tap(app.buttons["Codex"])
         XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Demo data — no OpenAI requests"].exists)
@@ -160,7 +157,6 @@ final class CodexMeterUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.buttons["Claude Code"].waitForExistence(timeout: 5))
-        // On iPad the sidebar lists the same tab, so tap the first match.
         UITestSupport.tap(app.buttons["Claude Code"])
         XCTAssertTrue(app.buttons["Sign in with Claude"].waitForExistence(timeout: 5))
         app.buttons["Sign in with Claude"].tap()
@@ -169,7 +165,6 @@ final class CodexMeterUITests: XCTestCase {
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.buttons["Sign in with Claude"].waitForExistence(timeout: 3))
 
-        // On iPad the sidebar lists the same tab, so tap the first match.
         UITestSupport.tap(app.buttons["Codex"])
         XCTAssertTrue(app.buttons["Sign in with ChatGPT"].waitForExistence(timeout: 3))
     }

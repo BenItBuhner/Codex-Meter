@@ -12,15 +12,9 @@ import java.util.List;
 import java.util.Map;
 import org.junit.Test;
 
-/**
- * Debug: every 60 Hz frame of the New models list's touch and hold menu and its swipe to dismiss,
- * for before / after recordings. Only with {@code -Dcap.frames=<dir>}; each scenario gets its own
- * folder of PNGs, and {@code timing.txt} lists the CPU time of each frame (no screenshot in it).
- */
 public class PriorityGestureFrames {
     private static final double W = 393;
     private static final double H = 852;
-    /** the second New models row's centre (the card starts under Recent activity and Used up) */
     private static final double ROW_Y = 551;
 
     private Capture c;
@@ -55,7 +49,6 @@ public class PriorityGestureFrames {
         if (out == null) {
             return;
         }
-        // 1. touch and hold a row, let go, then tap outside the menu to close it
         open(out, "hold-close");
         step(6);
         c.host.down(W / 2, ROW_Y);
@@ -67,7 +60,6 @@ public class PriorityGestureFrames {
         c.host.up(W / 2, 120);
         step(60);
 
-        // 2. touch and hold, slide onto Dismiss and let go there (press, drag, release)
         open(out, "hold-pick");
         step(6);
         c.host.down(W / 2, ROW_Y);
@@ -81,7 +73,6 @@ public class PriorityGestureFrames {
         c.host.up(W / 2 - 60, pick);
         step(80);
 
-        // 3. a swipe that opens the action, then a tap on it
         open(out, "swipe-open-tap");
         step(6);
         c.host.down(W - 40, ROW_Y);
@@ -96,7 +87,6 @@ public class PriorityGestureFrames {
         c.host.up(W - 50, ROW_Y);
         step(80);
 
-        // 4. one full swipe across the row at a natural speed
         open(out, "swipe-full");
         step(6);
         c.host.down(W - 30, ROW_Y);

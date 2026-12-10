@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.os.Build;
 
-/** Bridges PackageInstaller status callbacks to the user-confirmation activity. */
 public final class UpdateInstallReceiver extends BroadcastReceiver {
     public static final String EXTRA_VERSION = "update_version";
 

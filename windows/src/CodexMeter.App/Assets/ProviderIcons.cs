@@ -4,13 +4,10 @@ using Microsoft.UI.Xaml.Media;
 
 namespace CodexMeter.App.Assets;
 
-/// <summary>Monochrome provider marks (the same ones the Android tabs use) as XAML icons.</summary>
 internal static partial class ProviderIcons
 {
-    /// <summary>OpenCode Free shares OpenCode Go's mark.</summary>
     private static string MarkId(string providerId) => providerId == "opencode_free" ? "opencode_go" : providerId;
 
-    /// <summary>A fresh icon <paramref name="size"/> pixels square that follows the text color.</summary>
     public static IconElement Create(string providerId, double size = 16)
     {
         if (!Paths.TryGetValue(MarkId(providerId), out var mark))
@@ -28,10 +25,6 @@ internal static partial class ProviderIcons
         };
     }
 
-    /// <summary>
-    /// The mark as a plain vector shape filled with <paramref name="fill"/>. Used in list rows,
-    /// where path icons don't draw.
-    /// </summary>
     public static Microsoft.UI.Xaml.FrameworkElement CreateShape(string providerId, double size, Brush fill)
     {
         if (!Paths.TryGetValue(MarkId(providerId), out var mark))

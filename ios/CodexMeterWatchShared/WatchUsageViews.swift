@@ -2,11 +2,6 @@ import CodexMeterCore
 import SwiftUI
 import WidgetKit
 
-/// Views shared by the watch app and its complications, so the in-app complication gallery
-/// draws exactly what the watch face shows.
-
-/// A provider's mark from `ProviderMarks.xcassets` (template images converted from the
-/// Android vectors). Unknown ids fall back to a gauge glyph.
 struct ProviderMark: View {
     let providerID: String
 
@@ -25,7 +20,6 @@ struct ProviderMark: View {
 }
 
 enum WatchProviderAssets {
-    /// Provider ids with a mark in `ProviderMarks.xcassets`, matching Android's `UsageProvider`.
     static let marks: Set<String> = [
         "amp", "antigravity", "augment", "chutes", "claude_code", "cline", "codebuff", "codex",
         "copilot", "cursor", "devin", "factory", "grok", "kilo", "kimi", "kiro", "minimax",
@@ -34,18 +28,15 @@ enum WatchProviderAssets {
 
     static func hasMark(_ id: String) -> Bool { marks.contains(markID(id)) }
 
-    /// OpenCode Free shares OpenCode Go's mark.
     static func markID(_ id: String) -> String { id == "opencode_free" ? "opencode_go" : id }
 }
 
-/// Tint for a meter by how much is left: the app accent, then orange and red as it runs low.
 func meterTint(remaining: Int) -> Color {
     if remaining <= 15 { return .red }
     if remaining <= 35 { return .orange }
     return .accentColor
 }
 
-/// "2h 14m", "3d 4h" or "12m" until `date`.
 func compactCountdown(to date: Date, from now: Date) -> String {
     let minutes = max(1, Int((date.timeIntervalSince(now) / 60).rounded(.up)))
     let days = minutes / 1_440
@@ -56,7 +47,6 @@ func compactCountdown(to date: Date, from now: Date) -> String {
     return "\(minutes)m"
 }
 
-/// The complication shapes the watch supports, mirrored so the app can draw them too.
 enum WatchComplicationShape: String, CaseIterable, Identifiable {
     case circular
     case corner
@@ -66,8 +56,6 @@ enum WatchComplicationShape: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-/// The main usage complication: the followed provider's first meter (5-hour for Codex) as a
-/// ring, with both meters spelled out where there is room.
 struct UsageComplicationView: View {
     let provider: WatchProviderSummary?
     let shape: WatchComplicationShape
@@ -160,7 +148,6 @@ struct UsageComplicationView: View {
     }
 }
 
-/// Countdown to the followed provider's soonest reset.
 struct ResetComplicationView: View {
     let provider: WatchProviderSummary?
     let shape: WatchComplicationShape

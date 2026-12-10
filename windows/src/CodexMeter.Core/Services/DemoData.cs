@@ -4,10 +4,6 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>
-/// Sample accounts and usage for screenshots, UI tests and trying the app without signing in.
-/// Demo mode never contacts any provider.
-/// </summary>
 public static class DemoData
 {
     public static UsageSnapshot Snapshot(UsageProvider provider, DateTimeOffset now)
@@ -40,11 +36,9 @@ public static class DemoData
             new UsageCredits(true, false, "2500"), null, now);
     }
 
-    /// <summary>Plausible windows for an added provider, shaped like what its usage route returns.</summary>
     private static UsageSnapshot Added(UsageProvider provider, DateTimeOffset now)
     {
         const long hour = 3_600, day = 86_400, week = 604_800, month = 2_592_000;
-        // Vary the numbers by provider so a dashboard of several doesn't look copied.
         var seed = provider.Id.Aggregate(7, (sum, c) => (sum * 31 + c) % 997);
         UsageWindow Window(int percent, long seconds, TimeSpan resetIn) =>
             new(Math.Clamp(percent + seed % 17, 0, 100), seconds, 0, now + resetIn);
@@ -77,10 +71,6 @@ public static class DemoData
         };
     }
 
-    /// <summary>
-    /// A few past windows plus the current one for each window the demo snapshot has, so the
-    /// usage history chart has something to show. Ends at the snapshot's current value.
-    /// </summary>
     public static ProviderHistory History(UsageProvider provider, DateTimeOffset now)
     {
         var snapshot = Snapshot(provider, now);
@@ -96,14 +86,12 @@ public static class DemoData
                 var windowReset = reset - length * back;
                 var start = windowReset - length;
                 var end = back == 0 ? now : windowReset - step;
-                // Past windows finish between 55% and 100%; the current one ends at today's value.
                 var final = back == 0 ? current.UsedPercent : 55 + (seed * (back + 3)) % 46;
                 var count = Math.Max(2, (int)((end - start) / step));
                 for (var i = 0; i <= count; i++)
                 {
                     var at = start + (end - start) * i / count;
                     if (at <= start) at = start + TimeSpan.FromMinutes(1);
-                    // A burst early in the window, a quiet stretch, then steady use.
                     var t = (double)i / count;
                     var shape = t < 0.25 ? t * 1.8 : t < 0.5 ? 0.45 + (t - 0.25) * 0.4 : 0.55 + (t - 0.5) * 0.9;
                     samples.Add(new UsageSample(at, (int)Math.Round(final * Math.Min(1, shape)), windowReset, current.WindowSeconds));
@@ -126,7 +114,6 @@ public static class DemoData
         new RateLimitResetCredit("demo-credit-0", "full", "redeemed", now.AddDays(-30), now.AddDays(-1), "Full reset", ""),
     ], now);
 
-    /// <summary>Two Claude Code saved resets: a Full reset held until a limit is hit, and a Fable-only one.</summary>
     public static ClaudeSavedResets SavedResets(DateTimeOffset now) => new()
     {
         Eligible = true,
@@ -141,7 +128,6 @@ public static class DemoData
         FetchedAt = now,
     };
 
-    /// <summary>A sample Claude Code incident so the Priority page and dashboard show their status cards.</summary>
     public static ProviderStatus? Status(UsageProvider provider, DateTimeOffset now) => provider == UsageProvider.ClaudeCode
         ? new ProviderStatus(provider.Id, ServiceState.PartialOutage,
             [new StatusIssue("Claude Code", ServiceState.PartialOutage, "Elevated errors on Claude Code", "https://status.claude.com", now.AddMinutes(-40))],
@@ -151,13 +137,11 @@ public static class DemoData
     public static AuthTokens Account(UsageProvider provider, DateTimeOffset now) => new("demo-access", "demo-refresh", "",
         now.AddYears(1), "demo", provider == UsageProvider.GrokBuild ? "alex@example.dev" : "alex@example.com");
 
-    /// <summary>A second demo account ("work"), so adding and switching accounts can be shown.</summary>
     public static AuthTokens WorkAccount(UsageProvider provider, DateTimeOffset now) => new("demo-work-access", "demo-work-refresh", "",
         now.AddYears(1), WorkAccountId, "alex@work.example");
 
     public const string WorkAccountId = "demo-work";
 
-    /// <summary>The work account's numbers: a different plan and lighter use, so a switch is easy to see.</summary>
     public static UsageSnapshot WorkSnapshot(UsageProvider provider, DateTimeOffset now)
     {
         var personal = Snapshot(provider, now);
@@ -172,12 +156,10 @@ public static class DemoData
     }
 }
 
-/// <summary>A provider service that serves <see cref="DemoData"/> and never touches the network.</summary>
 public sealed class DemoProviderService(UsageProvider provider, ProviderContext context) : ProviderService(provider, context)
 {
     public override bool SupportsResetCredits => Provider == UsageProvider.Codex || Provider == UsageProvider.ClaudeCode;
 
-    /// <summary>Device-code providers show a sample code first, so the sign-in dialog can be seen in demo mode.</summary>
     protected override async Task<AuthTokens> RunSignInAsync(SignInPrompt prompt, CancellationToken cancellationToken)
     {
         if (Provider.SignIn == SignInStyle.DeviceCode && prompt.ShowDeviceCode is { } show)
@@ -191,7 +173,6 @@ public sealed class DemoProviderService(UsageProvider provider, ProviderContext 
     protected override async Task<AuthTokens> RunSignInAsync(Func<Uri, Task> openBrowser, CancellationToken cancellationToken)
     {
         await Task.Delay(600, cancellationToken).ConfigureAwait(false);
-        // With the personal account already in, the next sign-in is a second (work) account.
         var current = await AccountAsync().ConfigureAwait(false);
         return current is { IsUsable: true } && current.AccountId != DemoData.WorkAccountId
             ? DemoData.WorkAccount(Provider, Now)
@@ -218,7 +199,6 @@ public sealed class DemoProviderService(UsageProvider provider, ProviderContext 
         return cached is null ? snapshot : snapshot.WithResetCredits(cached.AvailableCount);
     }
 
-    /// <summary>Demo redemption: spends a credit and clears the 5-hour and weekly windows.</summary>
     public async Task<ResetConsumeResult> ConsumeResetAsync(string? creditId)
     {
         var entry = await CachedAsync().ConfigureAwait(false);

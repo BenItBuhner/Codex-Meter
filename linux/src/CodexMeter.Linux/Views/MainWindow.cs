@@ -7,10 +7,6 @@ using CodexMeter.Linux.Widgets;
 
 namespace CodexMeter.Linux.Views;
 
-/// <summary>
-/// The main window: an adaptive split view with providers, Providers (accounts) and Settings in the sidebar,
-/// following the GNOME HIG. Below 640 px it collapses to a single pane with a back button.
-/// </summary>
 public sealed class MainWindow
 {
     private const string AddTag = "add";
@@ -87,7 +83,6 @@ public sealed class MainWindow
         split.SetSidebar(sidebarPage);
         split.SetMinSidebarWidth(220);
         split.SetMaxSidebarWidth(280);
-        // Placeholder until the first page is shown.
         split.SetContent(Adw.NavigationPage.New(Adw.Bin.New(), "Codex Meter"));
 
         toasts = Adw.ToastOverlay.New();
@@ -117,21 +112,14 @@ public sealed class MainWindow
 
     public Adw.ApplicationWindow Window { get; }
 
-    /// <summary>Set when quitting: the close button then really closes.</summary>
     public bool AllowClose { get; set; }
 
-    /// <summary>Whether a tray host is showing our icon; without one, closing must not hide the only way back.</summary>
     public Func<bool> TrayAvailable { get; set; } = () => false;
 
     public string CurrentTag => current?.Tag ?? "";
 
-    /// <summary>
-    /// True while the window is open on a page that shows the available update: Priority (its
-    /// update card) or Settings (Updates). The automatic check's notification stays quiet then.
-    /// </summary>
     public bool ShowsUpdate => Window.GetVisible() && CurrentTag is "priority" or "settings";
 
-    /// <summary>Opens Settings at Updates.</summary>
     public void OpenUpdates()
     {
         Navigate("settings");
@@ -157,7 +145,6 @@ public sealed class MainWindow
 
     private void OnProvidersChanged()
     {
-        // Settings.Changed fires for every setting; only rebuild when the sidebar's providers changed.
         var ids = ProviderSignature();
         if (ids == shownProviders) return;
         BuildProviderRows();
@@ -205,7 +192,6 @@ public sealed class MainWindow
         appList.Append(Row("settings", settings, "Settings", false, out _));
     }
 
-    /// <summary>One row per enabled provider, in the user's order, with its mark and headline number.</summary>
     private void BuildProviderRows()
     {
         selecting = true;
@@ -214,7 +200,6 @@ public sealed class MainWindow
             while (providerList.GetFirstChild() is { } child) providerList.Remove(child);
             foreach (var tag in rows.Keys.Where(t => t is not (AddTag or "accounts" or "settings")).ToList()) rows.Remove(tag);
             shownProviders = ProviderSignature();
-            // Like the Android Priority tab: first, next to the providers.
             if (ShowsPriority) providerList.Append(Row("priority", Gtk.Image.NewFromIconName("starred-symbolic"), "Priority", false, out _));
             foreach (var provider in state.EnabledProviders)
             {
@@ -230,7 +215,6 @@ public sealed class MainWindow
     private string ProviderSignature() => (ShowsPriority ? "priority," : "")
         + string.Join(",", state.EnabledProviders.Select(p => p.Id).Concat(state.SignedIn.Select(p => "+" + p.Id)));
 
-    /// <summary>The sidebar's trailing number: the 5-hour window (or the longest one) for each provider.</summary>
     private void UpdateRowValue(UsageProvider provider)
     {
         if (!rows.TryGetValue(provider.Id, out var row) || row.Value is null) return;
@@ -254,7 +238,6 @@ public sealed class MainWindow
         if (tag is null) return;
         if (tag == AddTag)
         {
-            // Add Account is an action, not a page: put the selection back and open the picker.
             Select(CurrentTag);
             if (await AddAccountAsync() is { } error) ShowToast(error);
             return;
@@ -278,7 +261,6 @@ public sealed class MainWindow
         finally { selecting = false; }
     }
 
-    /// <summary>Picks a service, runs its sign-in, and opens its page once connected. Returns an error to show.</summary>
     public async Task<string?> AddAccountAsync(Action<Adw.Dialog>? opened = null)
     {
         var provider = await AddAccountDialog.PickAsync(state, Window, opened);
@@ -288,7 +270,6 @@ public sealed class MainWindow
         return error;
     }
 
-    /// <summary>Signs in to another account of <paramref name="provider"/>; the current one is set aside, not signed out.</summary>
     public async Task<string?> AddAccountAsync(UsageProvider provider)
     {
         var error = await SignInDialog.RunAsync(state, provider, Window);
@@ -296,17 +277,14 @@ public sealed class MainWindow
         return error;
     }
 
-    /// <summary>Opens Edit dashboard for the page on screen.</summary>
     public Adw.Dialog? EditDashboard() =>
         current is DashboardPage page ? EditDashboardDialog.Present(state, page.Provider, Window) : null;
 
-    /// <summary>Opens a service dashboard ("codex", "cursor", ...), "accounts", "settings" or "welcome".</summary>
     public void Navigate(string tag)
     {
         if (tag is not ("accounts" or "settings" or "welcome" or "priority") && state.EnabledProviders.All(p => p.Id != tag))
         {
             if (UsageProvider.Find(tag) is null) return;
-            // A provider that isn't in the sidebar still opens (e.g. from --page), like the phone apps.
         }
         Select(tag);
         if (tag == CurrentTag && current is not null) return;
@@ -324,10 +302,8 @@ public sealed class MainWindow
             state.Settings.Update(s => s with { SelectedProvider = tag });
     }
 
-    /// <summary>The What's new page while it's open, in place of the split view.</summary>
     public WhatsNewView? WhatsNewPage { get; private set; }
 
-    /// <summary>At launch: opens What's new for someone who used the app before this release, once.</summary>
     public void ShowWhatsNewIfDue()
     {
         var (show, kept) = WhatsNew.AtLaunch(state.Settings.Current, state.SignedIn.Count);
@@ -336,7 +312,6 @@ public sealed class MainWindow
             state.Settings.Update(s => s with { WhatsNewSeen = kept.WhatsNewSeen });
     }
 
-    /// <summary>Opens What's new over the whole window (also from Settings → About).</summary>
     public void ShowWhatsNew()
     {
         if (WhatsNewPage is not null) return;
@@ -345,7 +320,6 @@ public sealed class MainWindow
         WhatsNewPage.Continue.GrabFocus();
     }
 
-    /// <summary>Continue: back to the app, and the page doesn't open on its own again for this release.</summary>
     public void CloseWhatsNew()
     {
         if (WhatsNewPage is null) return;
@@ -354,7 +328,6 @@ public sealed class MainWindow
         state.Settings.Update(s => s with { WhatsNewSeen = WhatsNew.Release });
     }
 
-    /// <summary>Builds the current page again, e.g. after settings were imported.</summary>
     public void Reload()
     {
         var tag = CurrentTag;
@@ -363,7 +336,6 @@ public sealed class MainWindow
         Navigate(tag);
     }
 
-    /// <summary>Shows the saved page (or the first enabled provider).</summary>
     public void ShowInitialPage(string? requested)
     {
         if (requested is null && !state.Settings.Current.OnboardingDone && state.SignedIn.Count == 0)
@@ -385,6 +357,5 @@ public sealed class MainWindow
         Navigate(UsageProvider.VisibleSelection(UsageProvider.Resolve(target), state.EnabledProviders).Id);
     }
 
-    /// <summary>For the compact screenshots: show the sidebar or the content pane when collapsed.</summary>
     public void ShowContent(bool content) => split.SetShowContent(content);
 }

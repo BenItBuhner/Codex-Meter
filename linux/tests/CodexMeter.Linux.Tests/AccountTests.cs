@@ -5,7 +5,6 @@ using CodexMeter.Linux.Views;
 
 namespace CodexMeter.Linux.Tests;
 
-/// <summary>Several accounts per provider in the GTK app: the dashboard's account menu and Providers' account rows.</summary>
 [Collection(UiCollection.Name)]
 public sealed class AccountTests(UiHost host)
 {
@@ -45,7 +44,6 @@ public sealed class AccountTests(UiHost host)
             await UiHost.Until(() => page.Switcher.Accounts.FirstOrDefault()?.Active == true);
             Assert.Equal("alex@example.com", state[Claude].Account!.Email);
             Assert.Equal(personal, state[Claude].Usage!.FiveHour!.UsedPercent);
-            // The personal account's history came back with it.
             Assert.False(state[Claude].History.IsEmpty);
         }
         finally { window.Window.Destroy(); }
@@ -63,7 +61,6 @@ public sealed class AccountTests(UiHost host)
             await UiHost.Until(() => Tree.Named(page.Page, "AccountRow_claude_code_1") is not null);
             Tree.Require(page.Page, "AddAccount_claude_code");
 
-            // Sign out the shown (work) account: the personal one takes its place.
             var dialog = page.ConfirmSignOut(Claude, (await state.AccountsAsync(Claude)).Single(a => a.Active));
             await UiHost.Settle();
             Tree.All(dialog).OfType<Gtk.Button>().Single(b => b.GetLabel() == "_Sign Out").Activate();
@@ -74,7 +71,6 @@ public sealed class AccountTests(UiHost host)
             Assert.Contains(Claude, state.EnabledProviders);
             Assert.Single(await state.AccountsAsync(Claude));
 
-            // The last account signs the provider out.
             await state.SignOutAsync(Claude, (await state.AccountsAsync(Claude))[0].Key);
             Assert.False(state[Claude].SignedIn);
             Assert.Empty(await state.AccountsAsync(Claude));

@@ -4,12 +4,6 @@ using System.Text;
 
 namespace CodexMeter.Core.Auth;
 
-/// <summary>
-/// The tiny HTTP server a browser sign-in returns to (<c>http://localhost:PORT/path?code=…</c>),
-/// the same loopback pattern the Codex and Claude Code CLIs use. It listens on 127.0.0.1 and, when
-/// available, ::1 on the same port so <c>localhost</c> resolves either way. Nothing is reachable
-/// from other machines.
-/// </summary>
 public sealed class LoopbackCallbackServer : IDisposable
 {
     private readonly List<TcpListener> listeners = [];
@@ -34,17 +28,12 @@ public sealed class LoopbackCallbackServer : IDisposable
             }
             catch (Exception error) when (error is OperationCanceledException or SocketException or ObjectDisposedException)
             {
-                // The server stopped.
             }
         });
     }
 
     public int Port { get; }
 
-    /// <summary>
-    /// Binds the first free port from <paramref name="ports"/>, or an ephemeral port when the list
-    /// is empty.
-    /// </summary>
     public static LoopbackCallbackServer Start(IReadOnlyList<int> ports)
     {
         Exception? last = null;
@@ -68,7 +57,6 @@ public sealed class LoopbackCallbackServer : IDisposable
                     }
                     catch (SocketException)
                     {
-                        // IPv4 alone is enough; browsers fall back from ::1.
                     }
                 }
                 return server;
@@ -84,7 +72,6 @@ public sealed class LoopbackCallbackServer : IDisposable
             last);
     }
 
-    /// <summary>Waits for the next browser request. Requests that are not a GET come back with an empty path.</summary>
     public async Task<LoopbackRequest> AcceptAsync(CancellationToken cancellationToken)
     {
         var client = await accepted.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
@@ -104,7 +91,6 @@ public sealed class LoopbackCallbackServer : IDisposable
     }
 }
 
-/// <summary>One request the browser sent to the loopback server.</summary>
 public sealed class LoopbackRequest : IDisposable
 {
     private readonly TcpClient client;
@@ -164,14 +150,12 @@ public sealed class LoopbackRequest : IDisposable
         }
         catch (Exception error) when (error is IOException or SocketException or ObjectDisposedException)
         {
-            // The browser may already have closed the tab.
         }
     }
 
     public void Dispose() => client.Dispose();
 }
 
-/// <summary>The page the browser shows after returning to the app.</summary>
 public static class BrowserPage
 {
     public static string Render(string message, bool success)

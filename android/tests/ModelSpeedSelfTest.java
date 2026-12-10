@@ -5,7 +5,6 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.List;
 
-/** OpenRouter endpoint metadata: null metrics stay missing, first-party preferred, slowdowns only when significant. */
 public final class ModelSpeedSelfTest {
     private static final long NOW = 1_794_000_000_000L;
 

@@ -115,7 +115,6 @@ final class AuthenticationTests: XCTestCase {
         let challenge = try await client.requestChallenge()
         let completion = Task { try await client.complete(challenge) }
 
-        // Cancel once the first poll has gone out, not after a guessed delay.
         var polls = polled.makeAsyncIterator()
         _ = await polls.next()
         await client.cancel(challenge)
@@ -124,7 +123,6 @@ final class AuthenticationTests: XCTestCase {
             _ = try await completion.value
             XCTFail("Expected device-code completion to be cancelled")
         } catch is CancellationError {
-            // Expected.
         }
         XCTAssertEqual(pollCount.read(), 1)
     }

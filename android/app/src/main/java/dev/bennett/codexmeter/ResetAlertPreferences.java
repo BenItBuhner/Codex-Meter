@@ -8,7 +8,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class ResetAlertPreferences {
     private static final String KEY_METRIC = "metric";
     private static final String KEY_RESET_CREDIT_EXPIRY = "reset_credit_expiry";
@@ -80,7 +79,6 @@ public final class ResetAlertPreferences {
         prefs(context).edit().putString(KEY_STYLE, style).putString(KEY_METRIC, metric).putInt(KEY_THRESHOLD, threshold).apply();
     }
 
-    /** Changes the shared low-allowance limit and threshold, keeping the delivery style. */
     public static void saveLowAllowance(Context context, String metric, int threshold) {
         String style = prefs(context).getString(KEY_STYLE, STYLE_OFF);
         if (!METRIC_FIVE_HOUR.equals(metric) && !METRIC_WEEKLY.equals(metric)) {
@@ -93,10 +91,6 @@ public final class ResetAlertPreferences {
                 .putInt(KEY_THRESHOLD, threshold).apply();
     }
 
-    // Automatic use of banked resets: one rule set per provider that has resets. Codex keeps
-    // its reset_credit_* keys and Claude Code its claude_saved_reset_* keys, so nothing moves.
-
-    /** Providers whose banked resets Codex Meter can see and spend. */
     public static boolean hasResets(UsageProvider provider) {
         return provider == UsageProvider.CODEX || provider == UsageProvider.CLAUDE_CODE;
     }
@@ -193,7 +187,6 @@ public final class ResetAlertPreferences {
         prefs(context).edit().putBoolean(KEY_RESET_CREDIT_EXPIRY_AUTO_APPLY, enabled).apply();
     }
 
-    /** How long before expiry an unused credit is used automatically. */
     public static long resetCreditExpiryAutoApplyLeadMillis(Context context) {
         return ResetCreditExpiryApply.normalizeLead(prefs(context).getLong(
                 KEY_RESET_CREDIT_EXPIRY_AUTO_APPLY_LEAD, ResetCreditExpiryApply.DEFAULT_LEAD_MS));
@@ -204,7 +197,6 @@ public final class ResetAlertPreferences {
                 ResetCreditExpiryApply.normalizeLead(leadMillis)).apply();
     }
 
-    /** Off by default: spending a credit early is a choice the user makes. */
     public static boolean resetCreditLowUsageAutoUseEnabled(Context context) {
         return prefs(context).getBoolean(KEY_RESET_CREDIT_LOW_USAGE_AUTO_USE, false);
     }
@@ -229,16 +221,10 @@ public final class ResetAlertPreferences {
                 : "reset_credit_low_usage_";
     }
 
-    /** "reset_credit_low_usage_wait_weekly_min", "claude_saved_reset_wait_five_hour_min". */
     public static String lowUsageWaitKey(UsageProvider provider, boolean weekly) {
         return waitPrefix(provider) + (weekly ? "wait_weekly_min" : "wait_five_hour_min");
     }
 
-    /**
-     * How long the running-low rule waits for a limit to refill on its own before it spends a
-     * reset: skip it when the 5-hour ({@code weekly} false) or weekly/monthly limit refills within
-     * this many minutes. 15 minutes unless changed; 0 never waits.
-     */
     public static int lowUsageWaitMinutes(Context context, UsageProvider provider,
             boolean weekly) {
         int stored = prefs(context).getInt(lowUsageWaitKey(provider, weekly),
@@ -254,9 +240,7 @@ public final class ResetAlertPreferences {
         prefs(context).edit().putInt(lowUsageWaitKey(provider, weekly), value).apply();
     }
 
-    /** A running-low use the rule held back because the limit refills on its own soon. */
     public static final class RefillWait {
-        /** "5-hour", "weekly" or "monthly". */
         public final String windowLabel;
         public final long resetAtMillis;
         public final long skippedAtMillis;
@@ -268,7 +252,6 @@ public final class ResetAlertPreferences {
         }
     }
 
-    /** Remembers the latest held-back use, so Settings can say why no reset was spent. */
     public static void recordRefillWait(Context context, UsageProvider provider,
             String windowLabel, long resetAtMillis, long nowMillis) {
         if (windowLabel == null || windowLabel.isEmpty() || resetAtMillis <= 0L) return;
@@ -278,7 +261,6 @@ public final class ResetAlertPreferences {
                 .putLong(prefix + "refill_wait_at", nowMillis).apply();
     }
 
-    /** The held-back use whose limit has not refilled yet, else null. */
     public static RefillWait refillWait(Context context, UsageProvider provider,
             long nowMillis) {
         String prefix = waitPrefix(provider);
@@ -296,7 +278,6 @@ public final class ResetAlertPreferences {
                 .apply();
     }
 
-    /** On by default, like Codex: a reset about to expire is otherwise lost. */
     public static boolean claudeSavedResetExpiryEnabled(Context context) {
         return prefs(context).getBoolean(KEY_CLAUDE_SAVED_RESET_EXPIRY, true);
     }
@@ -315,7 +296,6 @@ public final class ResetAlertPreferences {
                 ResetCreditExpiryApply.normalizeLead(leadMillis)).apply();
     }
 
-    /** Off by default: spending a saved reset early is a choice the user makes. */
     public static boolean claudeSavedResetLowUsageEnabled(Context context) {
         return prefs(context).getBoolean(KEY_CLAUDE_SAVED_RESET_LOW_USAGE, false);
     }

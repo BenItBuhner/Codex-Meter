@@ -25,9 +25,6 @@ public struct UsageWindow: Codable, Sendable, Equatable {
         min(100, max(0, 100 - usedPercent))
     }
 
-    /// Whether OpenAI reported a reset timeline for this window.
-    /// Unused windows with no `reset_at` / `reset_after_seconds` stay blank.
-    /// A 100% remaining window that still includes a timeline is shown as-is.
     public var showsResetCountdown: Bool {
         resetAt != nil || resetAfterSeconds > 0
     }
@@ -46,8 +43,6 @@ public struct UsageWindow: Codable, Sendable, Equatable {
         remainingPercent <= min(100, max(0, threshold))
     }
 
-    /// OpenAI reset timestamps drift slightly across refreshes. Nearby reset times for the
-    /// same window length are treated as one window so alerts stay one-shot until the real reset.
     public static func resetWindowTolerance(windowSeconds: Int64) -> TimeInterval {
         guard windowSeconds > 0 else { return 60 }
         return min(15 * 60, max(60, TimeInterval(windowSeconds) / 20))
@@ -68,8 +63,6 @@ public struct UsageWindow: Codable, Sendable, Equatable {
             <= resetWindowTolerance(windowSeconds: leftWindowSeconds)
     }
 
-    /// Whether a low-usage alert should fire for `currentReset`. Returns false when
-    /// `lastAnnouncedReset` already covers the same usage window.
     public static func shouldAnnounceLowUsage(
         lastAnnouncedReset: Date?,
         currentReset: Date,
@@ -184,7 +177,6 @@ public struct UsageCredits: Codable, Sendable, Equatable {
             ? cleanBalance : nil
     }
 
-    /// The parsed purchased-credit balance, or `nil` when it is absent or not numeric.
     public var numericBalance: Decimal? {
         guard let balance else { return nil }
         return Decimal(
@@ -193,11 +185,6 @@ public struct UsageCredits: Codable, Sendable, Equatable {
         )
     }
 
-    /// Whether the balance is useful enough to surface in the UI.
-    ///
-    /// Unlimited plans and unparseable non-empty balances remain visible. Accounts without
-    /// purchased credits and numeric balances below half of the smallest displayed hundredth
-    /// (including zero and negative values) stay hidden.
     public var shouldDisplay: Bool {
         if unlimited {
             return true
@@ -230,12 +217,8 @@ public struct UsageCredits: Codable, Sendable, Equatable {
     }
 }
 
-/// The signed-in member's monthly credit allocation under workspace spend controls
-/// (`spend_control.individual_limit`). Distinct from purchased usage credits and from
-/// banked rate-limit reset credits.
 public struct SpendControlLimit: Codable, Sendable, Equatable {
     public let source: String
-    /// Raw credit amounts as reported by OpenAI (usually integer strings such as `"25000"`).
     public let limit: String?
     public let used: String?
     public let remaining: String?
@@ -276,7 +259,6 @@ public struct SpendControlLimit: Codable, Sendable, Equatable {
         Self.numeric(used)
     }
 
-    /// Reported remaining credits, or `limit - used` when OpenAI omits the field. Never negative.
     public var numericRemaining: Decimal? {
         if let remaining = Self.numeric(remaining) {
             return max(0, remaining)
@@ -338,11 +320,8 @@ public struct SpendControlLimit: Codable, Sendable, Equatable {
     }
 }
 
-/// Workspace spend-control status attached to the usage response (`spend_control`).
 public struct SpendControl: Codable, Sendable, Equatable {
-    /// Whether the workspace spend limit currently blocks this member.
     public let reached: Bool
-    /// The member's monthly credit limit; `nil` when the workspace does not set one.
     public let individualLimit: SpendControlLimit?
 
     public init(reached: Bool, individualLimit: SpendControlLimit?) {
@@ -370,14 +349,11 @@ public struct UsageSnapshot: Codable, Sendable, Equatable {
     public let limitReached: Bool
     public let fiveHour: UsageWindow?
     public let weekly: UsageWindow?
-    /// Monthly Codex window (~30 days); reported instead of 5-hour/weekly on the Free tier.
     public let monthly: UsageWindow?
     public let resetCreditsAvailable: Int?
     public let additionalLimits: [UsageLimit]
     public let usageCredits: UsageCredits?
     public let spendControl: SpendControl?
-    /// The usage the plan includes per cycle at API prices, when the provider reports it
-    /// (Grok Build's `planUsage.limit`), in dollars. `nil` for every other provider.
     public let includedValueUsd: Double?
     public let fetchedAt: Date
 
@@ -411,26 +387,18 @@ public struct UsageSnapshot: Codable, Sendable, Equatable {
         self.fetchedAt = fetchedAt
     }
 
-    /// The monthly credit limit from workspace spend controls, when OpenAI reports one.
     public var spendControlLimit: SpendControlLimit? {
         spendControl?.individualLimit
     }
 
-    /// The longer-cadence Codex window: weekly when present, otherwise the monthly window that
-    /// free-tier accounts report. Surfaces that used to hardcode weekly adapt through this so a
-    /// subscription change swaps windows automatically.
     public var longWindow: UsageWindow? {
         weekly ?? monthly
     }
 
-    /// Whether `longWindow` is the monthly window rather than the weekly one.
     public var longWindowIsMonthly: Bool {
         weekly == nil && monthly != nil
     }
 
-    /// The next rate-limit window reset. The monthly credit limit's reset is deliberately
-    /// excluded: it is a workspace billing boundary, not a usage window, and the Android client
-    /// excludes it too.
     public func nextReset(after date: Date) -> Date? {
         ([fiveHour, weekly, monthly] + additionalLimits.flatMap { [$0.primary, $0.secondary] })
             .compactMap { $0?.effectiveResetDate(relativeTo: fetchedAt) }
@@ -743,8 +711,6 @@ public struct SharedWidgetSnapshot: Codable, Sendable, Equatable {
     public static let currentVersion = 1
     public static let defaultFileName = "widget-snapshot.json"
 
-    /// The App Group file for one provider's widget data. Codex keeps the original name so
-    /// widgets placed before provider choice existed keep working.
     public static func fileName(for provider: UsageProvider) -> String {
         provider == .codex ? defaultFileName : "widget-snapshot-\(provider.rawValue).json"
     }

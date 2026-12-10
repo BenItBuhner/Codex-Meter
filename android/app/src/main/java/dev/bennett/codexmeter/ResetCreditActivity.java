@@ -16,7 +16,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import dev.oneuiproject.oneui.widget.CardItemView;
 import dev.oneuiproject.oneui.widget.RoundedLinearLayout;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class ResetCreditActivity extends AppCompatActivity {
     @Override
     protected void attachBaseContext(Context base) {
@@ -28,12 +27,9 @@ public final class ResetCreditActivity extends AppCompatActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private int expiryNotificationId = -1;
     private Button useButton;
-    /** Codex by default; Claude Code reuses this screen for its saved resets. */
     private UsageProvider provider = UsageProvider.CODEX;
-    /** The kind of Claude Code reset picked ({@link ClaudeSavedResets.Choice#key}); null for the default. */
     private String picked;
 
-    /** Opens the reset screen for {@code provider} (Codex or Claude Code). */
     public static Intent intent(Context context, UsageProvider provider) {
         return new Intent(context, ResetCreditActivity.class)
                 .putExtra(MainActivity.EXTRA_PROVIDER, provider.id);
@@ -53,7 +49,7 @@ public final class ResetCreditActivity extends AppCompatActivity {
         return SecureTokenStore.isSignedIn(this, this.provider);
     }
 
-    @Override // android.app.Activity
+    @Override
     protected void onCreate(Bundle bundle) {
         Ui.applySelectedTheme(this);
         super.onCreate(bundle);
@@ -81,7 +77,7 @@ public final class ResetCreditActivity extends AppCompatActivity {
         maybePromptUseReset(intent);
     }
 
-    @Override // android.app.Activity
+    @Override
     protected void onDestroy() {
         this.executor.shutdownNow();
         super.onDestroy();
@@ -141,7 +137,6 @@ public final class ResetCreditActivity extends AppCompatActivity {
             this.content.addView(autoUseText);
         }
 
-        // Claude only: Anthropic can hold a reset until you reach a limit, so say why it's off.
         String heldBack = "";
         if (claude() && available > 0) {
             ClaudeSavedResets saved = ProviderPreferences.loadSavedResets(this, this.provider);
@@ -166,11 +161,6 @@ public final class ResetCreditActivity extends AppCompatActivity {
         this.content.addView(this.useButton, useButtonParams);
     }
 
-    /**
-     * Claude Code: one row per kind of saved reset (Full, Session, Weekly, Fable...), each saying
-     * what it refills, how many are left and when they expire. Tapping one picks it, and the button
-     * uses that kind.
-     */
     private void rebuildClaude() {
         long now = System.currentTimeMillis();
         ClaudeSavedResets saved = ProviderPreferences.loadSavedResets(this, this.provider);
@@ -309,7 +299,6 @@ public final class ResetCreditActivity extends AppCompatActivity {
                     ClaudeUsageApi.refreshAndCache(app);
                     runOnUiThread(this::rebuild);
                 } catch (Exception ignored) {
-                    // The Claude tab shows refresh errors; this screen keeps the cached resets.
                 }
             });
             return;
@@ -323,13 +312,13 @@ public final class ResetCreditActivity extends AppCompatActivity {
                         < resetCreditsSnapshotLoadResetCredits.availableCount;
         if (SecureTokenStore.isSignedIn(this) && (jMax >= 300000 || missingDetails)) {
             final Context applicationContext = getApplicationContext();
-            this.executor.execute(new Runnable() { // from class: dev.bennett.codexmeter.ResetCreditActivity.4
-                @Override // java.lang.Runnable
+            this.executor.execute(new Runnable() {
+                @Override
                 public void run() {
                     try {
                         ResetCreditApi.refreshAndCache(applicationContext);
-                        ResetCreditActivity.this.runOnUiThread(new Runnable() { // from class: dev.bennett.codexmeter.ResetCreditActivity.4.1
-                            @Override // java.lang.Runnable
+                        ResetCreditActivity.this.runOnUiThread(new Runnable() {
+                            @Override
                             public void run() {
                                 ResetCreditActivity.this.rebuild();
                             }
@@ -343,8 +332,8 @@ public final class ResetCreditActivity extends AppCompatActivity {
     }
 
     public void confirmUse() {
-        AlertDialog dialog = new AppDialog(this).setTitle("Use one " + this.provider.displayName + " reset?").setMessage("The available credit expiring soonest will be used. This cannot be undone.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Use 1 reset", new DialogInterface.OnClickListener() { // from class: dev.bennett.codexmeter.ResetCreditActivity.5
-            @Override // android.content.DialogInterface.OnClickListener
+        AlertDialog dialog = new AppDialog(this).setTitle("Use one " + this.provider.displayName + " reset?").setMessage("The available credit expiring soonest will be used. This cannot be undone.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Use 1 reset", new DialogInterface.OnClickListener() {
+            @Override
             public void onClick(DialogInterface dialogInterface, int i) {
                 ResetCreditActivity.this.consume();
             }
@@ -399,13 +388,13 @@ public final class ResetCreditActivity extends AppCompatActivity {
             });
             return;
         }
-        this.executor.execute(new Runnable() { // from class: dev.bennett.codexmeter.ResetCreditActivity.6
-            @Override // java.lang.Runnable
+        this.executor.execute(new Runnable() {
+            @Override
             public void run() {
                 try {
                     final ResetConsumeResult resetConsumeResultConsumeBestAvailable = ResetCreditApi.consumeBestAvailable(applicationContext);
-                    ResetCreditActivity.this.runOnUiThread(new Runnable() { // from class: dev.bennett.codexmeter.ResetCreditActivity.6.1
-                        @Override // java.lang.Runnable
+                    ResetCreditActivity.this.runOnUiThread(new Runnable() {
+                        @Override
                         public void run() {
                             Toast.makeText(ResetCreditActivity.this, resetConsumeResultConsumeBestAvailable.userMessage(), Toast.LENGTH_LONG).show();
                             if (!resetConsumeResultConsumeBestAvailable.applied()) {
@@ -420,8 +409,8 @@ public final class ResetCreditActivity extends AppCompatActivity {
                     });
                 } catch (Exception e) {
                     AppPreferences.setResetCreditsError(applicationContext, ResetCreditActivity.safeMessage(e));
-                    ResetCreditActivity.this.runOnUiThread(new Runnable() { // from class: dev.bennett.codexmeter.ResetCreditActivity.6.2
-                        @Override // java.lang.Runnable
+                    ResetCreditActivity.this.runOnUiThread(new Runnable() {
+                        @Override
                         public void run() {
                             Toast.makeText(ResetCreditActivity.this, ResetCreditActivity.safeMessage(e), Toast.LENGTH_LONG).show();
                             ResetCreditActivity.this.rebuild();
@@ -441,12 +430,10 @@ public final class ResetCreditActivity extends AppCompatActivity {
         return strTrim.length() > 240 ? strTrim.substring(0, 240) : strTrim;
     }
 
-    /** "Refills your Fable limit only", "Refills your 5-hour and weekly limits": a row's first line. */
     static String refillsShort(ClaudeSavedResets.Choice choice) {
         return "Refills your " + choice.clearsLabel + (choice.modelOnly ? " only" : "");
     }
 
-    /** One line describing the automatic-use rules that are on, or empty when none are. */
     static String autoUseSummary(Context context, boolean claude, boolean hasExpiry) {
         UsageProvider provider = claude ? UsageProvider.CLAUDE_CODE : UsageProvider.CODEX;
         boolean expiryOn = ResetAlertPreferences.expiryAutoUseEnabled(context, provider);

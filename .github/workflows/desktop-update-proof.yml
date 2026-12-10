@@ -8,16 +8,6 @@ name: Desktop update proof
 
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/**']
-    paths:
-      - 'windows/src/CodexMeter.Core/Updates/**'
-      - 'windows/src/CodexMeter.App/Services/WindowsUpdateInstaller.cs'
-      - 'windows/src/CodexMeter.App/Views/UpdatesSection.cs'
-      - 'windows/installer/**'
-      - 'windows/tests/CodexMeter.App.UITests/UpdateFlowProof.cs'
-      - '.github/update-proof/**'
-      - '.github/workflows/desktop-update-proof.yml'
 
 permissions:
   contents: read

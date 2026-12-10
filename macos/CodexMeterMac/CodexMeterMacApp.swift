@@ -5,12 +5,9 @@ import UserNotifications
 
 extension Notification.Name {
     static let codexMeterOpenRoute = Notification.Name("codexMeterOpenRoute")
-    /// File → Add Account… and the sidebar's + button ask the main window for the picker.
     static let codexMeterAddAccount = Notification.Name("codexMeterAddAccount")
 }
 
-/// Owns the one `AppModel` shared by the main window, the menu bar extra, and Settings, and
-/// mirrors the iOS app delegate's notification handling.
 @MainActor
 final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     let model: AppModel
@@ -35,7 +32,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
             await model.startIfNeeded()
             PerfBudgetProbe.mark("started")
         }
-        // Automatic update checks: the updater decides when one is due (daily by default).
         Task {
             try? await Task.sleep(for: .seconds(20))
             while !Task.isCancelled {
@@ -45,7 +41,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
         }
     }
 
-    /// Closing the window leaves Codex Meter in the menu bar, still refreshing on schedule.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         !MacPreferences.showsMenuBarExtra
     }
@@ -114,9 +109,6 @@ struct CodexMeterMacApp: App {
         PerfBudgetProbe.mark("app")
     }
 
-    /// MenuBarExtra writes its isInserted binding back on every scene update. Writing an
-    /// unchanged value to @AppStorage still posts a defaults change, which re-evaluates the
-    /// scene and loops at full CPU, so only real changes are stored.
     private var menuBarExtraInserted: Binding<Bool> {
         if MacLaunchOptions.diagnosticDisables("menubar") { return .constant(false) }
         let stored = showsMenuBarExtra
@@ -136,7 +128,6 @@ struct CodexMeterMacApp: App {
             } else {
                 MacRootView()
                     .environment(model)
-                    // Headers keep the case they are written in; header-case.sh checks it.
                     .textCase(nil)
                     .onAppear { PerfBudgetProbe.firstScreenAppeared() }
             }
@@ -162,8 +153,6 @@ struct CodexMeterMacApp: App {
                 .textCase(nil)
         }
 
-        // A plain window that shows the menu bar panel, opened only by the UI-test gallery so
-        // the panel can be captured without clicking the status item.
         Window("Menu Bar Preview", id: MacSceneID.menuBarPreview) {
             MenuBarPanel()
                 .environment(model)

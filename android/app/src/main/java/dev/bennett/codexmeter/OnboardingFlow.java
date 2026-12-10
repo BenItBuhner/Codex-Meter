@@ -1,11 +1,5 @@
 package dev.bennett.codexmeter;
 
-/**
- * Pure onboarding navigation rules shared by the activity and JVM self-tests.
- *
- * <p>Steps: welcome, choose providers, one sign-in step per chosen provider, then done. The
- * number of sign-in steps depends on how many providers were chosen ({@code chosen}).
- */
 public final class OnboardingFlow {
     public static final int STEP_WELCOME = 0;
     public static final int STEP_PROVIDERS = 1;
@@ -18,10 +12,6 @@ public final class OnboardingFlow {
     private OnboardingFlow() {
     }
 
-    /**
-     * Where a launch goes. Installs that were already signed in before setup existed skip it,
-     * but a setup the user has started (or is returning to from the browser) always resumes.
-     */
     public static int launchAction(boolean completed, boolean signedIn, boolean oauthReturn,
             boolean inProgress) {
         if (completed) return LAUNCH_MAIN;
@@ -37,20 +27,17 @@ public final class OnboardingFlow {
         return stepCount(chosen) - 1;
     }
 
-    /** Index into the chosen providers for a sign-in step, or -1 for any other step. */
     public static int signInIndex(int step, int chosen) {
         int index = step - FIRST_SIGN_IN_STEP;
         return index >= 0 && index < Math.max(chosen, 0) ? index : -1;
     }
 
-    /** A saved step, kept when it still exists. Coming back from the browser keeps it too. */
     public static int initialStep(int savedStep, int chosen) {
         return normalizeStep(savedStep, chosen);
     }
 
     public static int normalizeStep(int step, int chosen) {
         if (step < STEP_WELCOME || step > completeStep(chosen)) return STEP_WELCOME;
-        // Nothing chosen yet: stay on the provider picker rather than skipping to done.
         if (chosen <= 0 && step > STEP_PROVIDERS) return STEP_PROVIDERS;
         return step;
     }

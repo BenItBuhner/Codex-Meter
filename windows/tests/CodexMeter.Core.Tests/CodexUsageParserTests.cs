@@ -5,7 +5,6 @@ using CodexMeter.Core.Services;
 
 namespace CodexMeter.Core.Tests;
 
-/// <summary>Mirrors iOS <c>UsageParserTests</c> against the shared fixtures.</summary>
 public class CodexUsageParserTests
 {
     private static readonly DateTimeOffset At = Fixtures.FetchedAt;

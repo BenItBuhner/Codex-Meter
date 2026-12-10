@@ -15,7 +15,6 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
-/** Posts and deduplicates Codex usage, reset-time, and reset-credit notifications. */
 public final class ResetNotificationManager {
     private static final String CHANNEL_ALARM = "codex_reset_alarm";
     private static final String CHANNEL_NOTIFY = "codex_reset_notify";
@@ -76,7 +75,6 @@ public final class ResetNotificationManager {
             notifyLowWindow(context, UsageProvider.CODEX, snapshot.weekly,
                     snapshot.fetchedAtMillis, "Weekly", KEY_WEEKLY_WINDOW,
                     NOTIFICATION_LOW_WEEKLY);
-            // The monthly free-tier window rides on the same long-cadence metric as weekly.
             notifyLowWindow(context, UsageProvider.CODEX, snapshot.monthly,
                     snapshot.fetchedAtMillis, "Monthly", KEY_MONTHLY_WINDOW,
                     NOTIFICATION_LOW_MONTHLY);
@@ -86,11 +84,6 @@ public final class ResetNotificationManager {
         }
     }
 
-    /**
-     * Low-allowance alerts for every provider other than Codex (whose usage arrives through
-     * {@link #onUsageUpdated}): the same level and limit choice, on the provider's own
-     * windows. "Weekly" covers whichever long window the plan has (weekly or monthly).
-     */
     public static void onProviderUsageUpdated(Context context, UsageProvider provider,
             UsageSnapshot snapshot) {
         if (context == null || provider == null || provider == UsageProvider.CODEX
@@ -115,7 +108,6 @@ public final class ResetNotificationManager {
         return "low_" + provider.id + "_" + window + "_window";
     }
 
-    /** Two ids per provider, clear of Codex's and the reset-credit expiry range. */
     private static int providerNotificationId(UsageProvider provider, int slot) {
         return NOTIFICATION_LOW_PROVIDER_BASE + provider.ordinal() * 2 + slot;
     }
@@ -167,10 +159,6 @@ public final class ResetNotificationManager {
         }
     }
 
-    /**
-     * Marks cached non-full windows as user-reset so delayed propagation cannot be mistaken for
-     * an external refill on a later refresh.
-     */
     public static void markUserReset(Context context, UsageSnapshot snapshot) {
         if (context == null || snapshot == null) return;
         long now = System.currentTimeMillis();
@@ -321,7 +309,6 @@ public final class ResetNotificationManager {
                 NOTIFICATION_CREDIT_LOW_USAGE);
     }
 
-    /** Same titles and wording as the Codex reset-credit notices, naming Claude Code. */
     public static boolean showClaudeSavedResetNotification(Context context,
             ClaudeResetAutoUse decision, ClaudeSavedResets.ClaimResult result) {
         if (context == null || decision == null || result == null
@@ -374,11 +361,6 @@ public final class ResetNotificationManager {
         }
     }
 
-    /**
-     * A surprise refill or newly saved resets on any provider, in the same channel and delivery
-     * style as the Codex ones. Tapping it opens that provider's tab. {@code kind} is 0 for a
-     * refill and 1 for new resets, so the two do not replace each other.
-     */
     static boolean postAccountActivity(Context context, UsageProvider provider, int kind, String title,
             String text) {
         if (context == null || provider == null || !ResetAlertPreferences.enabled(context)) return false;
@@ -490,7 +472,6 @@ public final class ResetNotificationManager {
         SharedPreferences state = state(context);
         long previousWindowId = state.getLong(stateKey, 0L);
         if (!UsageWindow.shouldAnnounceLowUsage(previousWindowId, windowId, window.windowSeconds)) {
-            // Keep the stored reset aligned with API drift so slow skew cannot re-arm the alert.
             if (previousWindowId != windowId) {
                 state.edit().putLong(stateKey, windowId).apply();
             }

@@ -14,7 +14,6 @@ import android.view.View;
 import android.view.animation.LinearInterpolator;
 import androidx.appcompat.content.res.AppCompatResources;
 
-/** Animated percentage fill used by the Figma usage-counter cards. */
 public final class UsageWaveView extends View {
     private static final long NORMAL_WAVE_DURATION_MS = dev.bennett.codexmeter.glass.WaveEdge.NORMAL_MS;
     private static final long WARNING_WAVE_DURATION_MS = dev.bennett.codexmeter.glass.WaveEdge.WARNING_MS;
@@ -92,8 +91,6 @@ public final class UsageWaveView extends View {
         animator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
-                // An infinite animator only ends when the system zeroes the animator scale
-                // mid-run (or on detach); settle to the flat fill instead of a frozen wave.
                 reduceMotion = true;
                 invalidate();
             }
@@ -142,7 +139,6 @@ public final class UsageWaveView extends View {
         int foreground = warning ? (dark ? 0xFFFFFFFF : 0xFF000000) : Ui.mainText(dark);
         titlePaint.setColor(foreground);
         titlePaint.setTextSize(20f * density);
-        // Reset duration must match title/percent contrast (black light / white dark).
         resetPaint.setColor(foreground);
         resetPaint.setTextSize(13f * density);
         pacePaint.setColor(foreground);

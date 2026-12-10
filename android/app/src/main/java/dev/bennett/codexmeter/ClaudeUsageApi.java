@@ -9,28 +9,14 @@ import java.util.Map;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONObject;
 
-/**
- * Claude Code subscription sign-in and usage refresh, using the same routes the Claude Code
- * CLI calls for {@code /login} and {@code /usage}.
- *
- * <p>The usage route rate-limits aggressively (HTTP 429 with no Retry-After), so Claude usage
- * is only fetched when the user opens or refreshes the Claude Code tab, never in background
- * jobs.
- */
 public final class ClaudeUsageApi {
     private static final UsageProvider PROVIDER = UsageProvider.CLAUDE_CODE;
-    /** Opening the tab only re-fetches when the cached data is older than this. */
     public static final long STALE_AFTER_MILLIS = 5L * 60L * 1000L;
     static final Object LOCK = new Object();
 
     private ClaudeUsageApi() {
     }
 
-    /**
-     * Called from the shared refresh job. Scheduled runs fetch Claude usage at most every 30
-     * minutes; a widget refresh tap allows one every 5 minutes. Both back off for an hour after
-     * a 429. Never throws, so the Codex refresh in the same job always runs.
-     */
     public static void refreshInBackgroundIfDue(Context context, boolean userRequested) {
         try {
             if (!SecureTokenStore.isSignedIn(context, PROVIDER)) return;
@@ -60,10 +46,6 @@ public final class ClaudeUsageApi {
         return refreshAndCache(context, true);
     }
 
-    /**
-     * @param autoUse whether to check the saved-reset auto-use rules afterwards; false for the
-     *     refresh that follows spending a reset
-     */
     static UsageSnapshot refreshAndCache(Context context, boolean autoUse) throws Exception {
         if (DemoMode.isOn(context, PROVIDER)) return DemoMode.refresh(context, PROVIDER);
         UsageSnapshot fresh = refreshAndCacheLocked(context);
@@ -94,8 +76,6 @@ public final class ClaudeUsageApi {
                             ClaudeCodeApi.USAGE_WITH_SAVED_RESETS_URL, tokens);
                 }
                 if (shouldRetryPlain(usage.status)) {
-                    // The saved-reset query is optional. If Anthropic refuses the request with it,
-                    // plain usage still loads; saved resets just keep their last known state.
                     DiagnosticLog.warn(context, "refresh", "claude_usage_retry_plain",
                             "status", usage.status);
                     Response plain = get(context, "claude_usage_plain", ClaudeCodeApi.USAGE_URL,
@@ -108,7 +88,6 @@ public final class ClaudeUsageApi {
                     }
                 }
                 if (usage.status == 429 || usage.status == 403) {
-                    // Claude Code treats a 403 from this route as throttling too.
                     ProviderPreferences.setRateLimitedAt(context, PROVIDER,
                             System.currentTimeMillis());
                 }
@@ -142,8 +121,6 @@ public final class ClaudeUsageApi {
                         && snapshot.additionalLimits.isEmpty()) {
                     throw new Exception("Anthropic returned no recognizable Claude Code usage data.");
                 }
-                // Saved resets first: a reset used since the last refresh (here, in Claude Code or
-                // on claude.ai) is then known when the usage below shows the limit it refilled.
                 ClaudeSavedResets savedResets = plainOnly
                         ? ProviderPreferences.loadSavedResets(context, PROVIDER)
                         : ClaudeSavedResets.fromUsageBody(usage.body, snapshot.fetchedAtMillis);
@@ -152,7 +129,6 @@ public final class ClaudeUsageApi {
                 }
                 UsageSnapshot saved = ProviderPreferences.loadSnapshot(context, PROVIDER);
                 if (RefillHold.shouldHold(context, PROVIDER, saved, snapshot)) {
-                    // Looks refilled early: keep the last reading until a second one agrees.
                     return saved;
                 }
                 if (!ProviderPreferences.saveSnapshot(context, PROVIDER, snapshot)) {
@@ -181,7 +157,6 @@ public final class ClaudeUsageApi {
         }
     }
 
-    /** Statuses where the plain usage route is worth one retry without the saved-reset query. */
     static boolean shouldRetryPlain(int status) {
         return status == 400 || status == 403 || status == 404 || status == 422
                 || status >= 500;
@@ -233,22 +208,11 @@ public final class ClaudeUsageApi {
         return tokens;
     }
 
-    /**
-     * Shown when Anthropic no longer accepts the saved refresh token. Nothing on the device can
-     * bring that token back, so the dashboard offers a fresh sign-in; history and settings stay.
-     */
     public static final String SIGN_IN_AGAIN_MESSAGE =
             "Your Claude sign-in has expired. Sign in again to keep loading usage; your history "
                     + "and settings stay.";
 
-    /**
-     * Claude refresh tokens are single-use: each refresh returns a new one and retires the old.
-     * Callers must hold {@link #LOCK}.
-     */
     static AuthTokens refresh(Context context, AuthTokens current) throws Exception {
-        // Another refresh may have rotated the token since the caller read it (a saved-reset
-        // claim and a usage refresh can interleave). Sending the retired token would fail, so
-        // use the newer one instead.
         AuthTokens stored = SecureTokenStore.load(context, PROVIDER);
         if (stored != null && stored.isUsable()
                 && !stored.refreshToken.equals(current.refreshToken)
@@ -264,8 +228,6 @@ public final class ClaudeUsageApi {
         Response response = postRefresh(context,
                 ClaudeCodeApi.refreshBody(current.refreshToken, ClaudeCodeApi.SCOPE));
         if (response.status == 400 && !isGrantError(response.body)) {
-            // Same fallback as Claude Code: keep the scopes this sign-in already has. A rejected
-            // scope request does not use up the refresh token.
             DiagnosticLog.warn(context, "auth", "claude_scope_upgrade_rejected");
             response = postRefresh(context, ClaudeCodeApi.refreshBody(current.refreshToken));
         }
@@ -275,16 +237,11 @@ public final class ClaudeUsageApi {
             throw new Exception(SIGN_IN_AGAIN_MESSAGE);
         }
         AuthTokens tokens = current.mergeRefresh(parseTokens(response, current));
-        // Save straight away: the old refresh token is already retired on Anthropic's side.
         SecureTokenStore.save(context, PROVIDER, tokens);
         ProviderPreferences.setGrantedScope(context, PROVIDER, grantedScope(response));
         return tokens;
     }
 
-    /**
-     * Whether a token-route error means the refresh token itself is dead, as in
-     * {@code {"error":"invalid_grant","error_description":"Refresh token not found or invalid"}}.
-     */
     static boolean isGrantError(String body) {
         String code = "";
         String description = "";
@@ -314,10 +271,6 @@ public final class ClaudeUsageApi {
         return response;
     }
 
-    /**
-     * A sign-in without Claude Code's scope gets one early refresh a day to pick it up, since
-     * Anthropic only reports saved resets to Claude Code sign-ins.
-     */
     private static boolean wantsScopeUpgrade(Context context, long now) {
         String granted = ProviderPreferences.getGrantedScope(context, PROVIDER);
         boolean missing = granted.isEmpty() || ClaudeSavedResets.needsClaudeCodeSignIn(granted);
@@ -325,7 +278,6 @@ public final class ClaudeUsageApi {
                 > 24L * 60L * 60L * 1000L;
     }
 
-    /** The token response's space-separated {@code scope}, or empty. */
     static String grantedScope(Response response) {
         try {
             return new JSONObject(response.body).optString("scope", "");
@@ -334,10 +286,6 @@ public final class ClaudeUsageApi {
         }
     }
 
-    /**
-     * Sources disagree on whether the token route wants a form or JSON body. Form is sent first;
-     * a 400/415 that is not a definitive grant error gets one JSON retry.
-     */
     private static boolean shouldRetryAsJson(Response response) {
         if (response.status != 400 && response.status != 415) return false;
         if (isGrantError(response.body)) return false;
@@ -422,8 +370,6 @@ public final class ClaudeUsageApi {
                 "content_type", contentType);
         try {
             connection.setRequestMethod("POST");
-            // The token route has been slow during incidents; Claude Code's 15s cap caused
-            // failed logins, so allow longer here.
             connection.setConnectTimeout(20000);
             connection.setReadTimeout(60000);
             connection.setDoOutput(true);

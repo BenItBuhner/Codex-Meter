@@ -12,11 +12,6 @@ import dev.oneuiproject.oneui.widget.CardItemView;
 import dev.oneuiproject.oneui.widget.RoundedLinearLayout;
 import java.util.List;
 
-/**
- * Settings → Providers → a provider, in One UI and Classic: its accounts (a check on the one the
- * dashboard shows; tap another to show it), Add account, Arrange cards and Sign out. Liquid Glass
- * and Material 3 Expressive show the same page from {@link GlassScreens} ({@code provider:<id>}).
- */
 public final class ProviderAccountsActivity extends AppCompatActivity {
     public static final String EXTRA_PROVIDER = "provider";
 
@@ -117,7 +112,6 @@ public final class ProviderAccountsActivity extends AppCompatActivity {
         RoundedLinearLayout out = Ui.cardGroup(this, dark);
         CardItemView signOut = Ui.actionRow(this, several ? "Sign out of " + name : "Sign out", null, 0,
                 v -> confirmSignOut(name, several));
-        // One UI draws a destructive row's title in red
         android.widget.TextView signOutTitle = signOut.findViewById(dev.oneuiproject.oneui.design.R.id.cardview_title);
         if (signOutTitle != null) {
             signOutTitle.setTextColor(dark ? 0xFFFF6B5E : 0xFFE5372C);

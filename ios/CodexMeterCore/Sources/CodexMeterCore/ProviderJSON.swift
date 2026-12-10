@@ -1,21 +1,13 @@
 import Foundation
 
-/// A JSON value that keeps object keys in the order the server sent them.
-///
-/// The added providers' readers walk responses looking for quota-shaped objects and keep the
-/// first match of each window length, the same way Android's `org.json` readers do. Foundation's
-/// `JSONSerialization` returns unordered dictionaries, so these readers use this small parser
-/// instead to pick the same windows as Android.
 public indirect enum ProviderJSON: Sendable, Equatable {
     case null
     case bool(Bool)
-    /// The number and its literal text, so whole numbers print without a decimal point.
     case number(Double, String)
     case string(String)
     case array([ProviderJSON])
     case object(ProviderJSONObject)
 
-    /// Parses `text`, or returns nil when it isn't JSON.
     public static func parse(_ text: String) -> ProviderJSON? {
         var parser = Parser(Array(text.utf8))
         parser.skipWhitespace()
@@ -28,7 +20,6 @@ public indirect enum ProviderJSON: Sendable, Equatable {
         parse(String(decoding: data, as: UTF8.self))
     }
 
-    /// The root object of `text`, or an empty object (like `new JSONObject(body)` failing soft).
     public static func object(_ text: String?) -> ProviderJSONObject {
         guard let text, case let .object(object)? = parse(text.trimmingCharacters(in: .whitespacesAndNewlines)) else {
             return ProviderJSONObject()
@@ -51,7 +42,6 @@ public indirect enum ProviderJSON: Sendable, Equatable {
         return false
     }
 
-    /// Text form, as `String.valueOf` prints an `org.json` value.
     public var text: String {
         switch self {
         case .null: "null"
@@ -159,7 +149,6 @@ public indirect enum ProviderJSON: Sendable, Equatable {
                 case UInt8(ascii: "t"): output.append(0x09)
                 case UInt8(ascii: "u"):
                     guard var scalar = hex4() else { return nil }
-                    // Surrogate pair.
                     if scalar >= 0xD800, scalar < 0xDC00,
                        index + 1 < bytes.count,
                        bytes[index] == UInt8(ascii: "\\"), bytes[index + 1] == UInt8(ascii: "u") {
@@ -247,7 +236,6 @@ public indirect enum ProviderJSON: Sendable, Equatable {
     }
 }
 
-/// A JSON object with its keys in server order. Lookups mirror `org.json`'s `opt*` methods.
 public struct ProviderJSONObject: Sendable, Equatable {
     public private(set) var keys: [String] = []
     private var storage: [String: ProviderJSON] = [:]
@@ -274,13 +262,11 @@ public struct ProviderJSONObject: Sendable, Equatable {
 
     public func array(_ key: String) -> [ProviderJSON]? { storage[key]?.arrayValue }
 
-    /// `optString(key, fallback)`: any non-null value as text.
     public func string(_ key: String, default fallback: String = "") -> String {
         guard let value = storage[key], !value.isNull else { return fallback }
         return value.text
     }
 
-    /// `optBoolean(key, fallback)`: a JSON bool or the strings "true" / "false".
     public func bool(_ key: String, default fallback: Bool) -> Bool {
         switch storage[key] {
         case let .bool(value)?: return value
@@ -292,7 +278,6 @@ public struct ProviderJSONObject: Sendable, Equatable {
         }
     }
 
-    /// `optLong` / `optInt`: a number or numeric string, truncated.
     public func int(_ key: String, default fallback: Int64) -> Int64 {
         switch storage[key] {
         case let .number(value, _)?:

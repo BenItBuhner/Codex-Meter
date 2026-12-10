@@ -11,11 +11,6 @@ import dev.oneuiproject.oneui.widget.CardItemView;
 import dev.oneuiproject.oneui.widget.RoundedLinearLayout;
 import java.util.List;
 
-/**
- * Settings → Lock screen widgets: every placed lock-screen widget, each opening its settings.
- * One UI rarely opens a lock widget's own settings when you add it, so this is where providers
- * and meters get picked.
- */
 public final class LockWidgetsActivity extends AppCompatActivity {
     @Override
     protected void attachBaseContext(Context base) {

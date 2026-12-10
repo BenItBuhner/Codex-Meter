@@ -89,8 +89,6 @@ public final class PhoneWearListenerService extends WearableListenerService {
         new Thread(() -> {
             DiagnosticLog.info(app, "wear", "wear_refresh_started");
             PhoneWearSync.pushStatus(app, true, "");
-            // The watch can follow any provider, so a watch refresh covers all of them. These
-            // never throw and skip providers refreshed in the last few minutes.
             ClaudeUsageApi.refreshInBackgroundIfDue(app, true);
             GrokBuildUsageApi.refreshInBackgroundIfDue(app, true);
             ProviderUsageApi.refreshAllInBackgroundIfDue(app, true);

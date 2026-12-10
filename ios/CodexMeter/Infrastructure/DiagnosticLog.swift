@@ -1,7 +1,6 @@
 import CodexMeterCore
 import Foundation
 
-/// Opt-in, privacy-filtered, rotating JSONL diagnostics stored only in app-private storage.
 enum DiagnosticLog {
     static let unlockKey = "codex-meter.diagnostics-unlocked-v1"
     private static let enabledKey = "codex-meter.diagnostics-enabled-v1"
@@ -157,7 +156,6 @@ enum DiagnosticLog {
             line.append(contentsOf: "\n".utf8)
             append(line)
         } catch {
-            // Diagnostics must never break the operation being diagnosed.
         }
     }
 

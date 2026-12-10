@@ -15,20 +15,12 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.shape.ShapeAppearanceModel;
 import dev.bennett.codexmeter.glass.GlassModel;
 
-/**
- * Material 3 Expressive's cards, drawn from the same card data as Liquid Glass
- * ({@link GlassModel.Card}): the dashboard ({@link ExpressiveDashboard}) and every other page
- * ({@link ExpressivePages}) use them, so meters, charts, lists and notes look the same wherever
- * they appear.
- */
 final class ExpressiveCards {
     private final Context ctx;
     private final boolean dark;
     private final ViewGroup parent;
-    /** Names the tab whose meters these are, so each meter fills from what it last showed. */
     private String motionKey;
 
-    /** {@code ctx} must carry the Expressive theme ({@link ExpressiveDashboard#themed}). */
     ExpressiveCards(Context ctx, boolean dark, ViewGroup parent) {
         this.ctx = ctx;
         this.dark = dark;
@@ -72,13 +64,11 @@ final class ExpressiveCards {
                 chartCard(body, c);
                 break;
             case STATS:
-                // its title is drawn above the card by headingAbove, like the other designs
                 for (int i = 0; i < c.stats.size(); i++) {
                     String[] row = c.stats.get(i);
                     Runnable dismiss = i < c.statDismiss.size() ? c.statDismiss.get(i) : null;
                     View statRow;
                     if (dismiss != null) {
-                        // two lines, as in the other designs: what it is, then its fact
                         statRow = twoLineRow(row[0], row.length > 1 ? row[1] : "");
                         SwipeDismiss.attach(statRow, dismiss, c.dismissAll);
                     } else {
@@ -139,7 +129,6 @@ final class ExpressiveCards {
                 }
                 break;
             case NOTE:
-                // its kind ("Official incident") is drawn above the card by headingAbove
                 weight(line(body, c.title, R.attr.textAppearanceTitleMedium, R.attr.colorOnSurface, 0), 560);
                 line(body, c.summary, R.attr.textAppearanceBodyMedium,
                         R.attr.colorOnSurfaceVariant, 8);
@@ -171,11 +160,6 @@ final class ExpressiveCards {
         return card;
     }
 
-    /**
-     * A burn chart: the dashboard's Usage history (a header that names the window, the chart, and
-     * View history) or the history page's window (the chart, its legend, and rows that pick an
-     * earlier window to compare). Both draw {@link GlassModel.Chart}, the data Liquid Glass draws.
-     */
     private void chartCard(LinearLayout body, GlassModel.Card c) {
         boolean dashboard = c.kind == GlassModel.Card.Kind.HISTORY;
         header(body, c.title, dashboard ? c.value : null);
@@ -184,8 +168,6 @@ final class ExpressiveCards {
             ExpressiveChartView chart = new ExpressiveChartView(this.ctx,
                     color(R.attr.colorPrimary), color(R.attr.colorError),
                     color(R.attr.colorOutline), cardColor());
-            // No caption or instructions: the line under the chart holds only the moment under the finger
-            // (or why there's no window yet), and stays blank otherwise so the card doesn't jump.
             String rest = data.emptyText != null ? data.emptyText : "";
             TextView readout = text(rest, R.attr.textAppearanceBodySmall, R.attr.colorOnSurfaceVariant);
             readout.setVisibility(rest.isEmpty() ? View.INVISIBLE : View.VISIBLE);
@@ -240,10 +222,6 @@ final class ExpressiveCards {
         }
     }
 
-    /**
-     * A usage window: its name and reset time on one line, what's left in large type over One UI's
-     * wave card, and the pace as a tonal pill (error colors when it runs out early).
-     */
     private void meter(LinearLayout body, GlassModel.Card c) {
         LinearLayout top = new LinearLayout(this.ctx);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -331,7 +309,6 @@ final class ExpressiveCards {
                 new LinearLayout.LayoutParams(-2, -2));
         return row;
     }
-    /** A dismissible row: its title over its fact, on the card's color so a swipe moves it whole. */
     private View twoLineRow(String title, String fact) {
         LinearLayout row = new LinearLayout(this.ctx);
         row.setOrientation(LinearLayout.VERTICAL);
@@ -367,7 +344,6 @@ final class ExpressiveCards {
         return view;
     }
 
-    /** Sets a variable weight (the theme's emphasized styles fall back to regular weight). */
     static TextView weight(TextView view, int weight) {
         if (view != null && android.os.Build.VERSION.SDK_INT >= 28) {
             view.setTypeface(android.graphics.Typeface.create(view.getTypeface(), weight, false));
@@ -375,12 +351,6 @@ final class ExpressiveCards {
         return view;
     }
 
-    /** A section label over the cards that follow it (the Priority page's groups). */
-    /**
-     * The header a card's list carries above it, as in every other design: a grouped list's title
-     * (Used up, New models, Insights) or a note's kind (Official incident). Null for cards that
-     * name themselves inside (meters, charts, balances).
-     */
     static String headingAbove(GlassModel.Card c) {
         String text = c.kind == GlassModel.Card.Kind.STATS ? (c.title != null ? c.title : c.detail)
                 : c.kind == GlassModel.Card.Kind.NOTE ? c.detail : null;

@@ -19,12 +19,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
-/**
- * A widget's Refresh button fetches the providers that widget shows even when their readings
- * are only a minute old. It used to go through the background schedule, which skips anything
- * fetched in the last five minutes, so a tap right after a refresh did nothing (the same bug
- * the live monitor's button had before PR 300).
- */
 @RunWith(RobolectricTestRunner.class)
 public final class WidgetRefreshTest {
     private static final int WIDGET_ID = 42;
@@ -33,7 +27,6 @@ public final class WidgetRefreshTest {
     @Before
     public void setUp() {
         app = RuntimeEnvironment.getApplication();
-        // Demo providers refresh without a network or tokens, which the JVM has neither of.
         app.getSharedPreferences("codex_meter_demo", Context.MODE_PRIVATE).edit()
                 .putString("providers", "claude_code,cursor").commit();
     }
@@ -77,7 +70,6 @@ public final class WidgetRefreshTest {
         DemoMode.seed(app, UsageProvider.CLAUDE_CODE, minuteAgo);
         DemoMode.seed(app, UsageProvider.GROK_BUILD, minuteAgo);
 
-        // The background path leaves a one-minute-old reading alone, which is right for it.
         ClaudeUsageApi.refreshInBackgroundIfDue(app, true);
         assertEquals(minuteAgo, fetchedAt(UsageProvider.CLAUDE_CODE));
 

@@ -25,11 +25,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.shadows.ShadowLooper;
 
-/**
- * Material 3 Expressive's grouped lists ({@link ExpressiveRows}): one segmented group per section
- * (large corners only at its two ends), full-width switches, and rows that move by their drag
- * handle or by TalkBack's Move up and Move down.
- */
 @RunWith(RobolectricTestRunner.class)
 public final class ExpressiveRowsTest {
     private Context ctx;
@@ -61,7 +56,6 @@ public final class ExpressiveRowsTest {
         return section;
     }
 
-    /** The row cards in the list, in order (the label and footer are text views). */
     private List<MaterialCardView> cards() {
         List<MaterialCardView> out = new ArrayList<>();
         for (int i = 0; i < list.getChildCount(); i++) {
@@ -152,7 +146,6 @@ public final class ExpressiveRowsTest {
 
         long t = SystemClock.uptimeMillis();
         handle.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 10, 10, 0));
-        // down a little over two rows: the row's centre passes the next two rows' centres
         for (int k = 1; k <= 10; k++) {
             handle.dispatchTouchEvent(MotionEvent.obtain(t, t + k * 16, MotionEvent.ACTION_MOVE,
                     10, 10 + step * 2.2f * k / 10, 0));

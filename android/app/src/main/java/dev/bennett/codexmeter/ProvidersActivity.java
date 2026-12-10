@@ -21,13 +21,6 @@ import dev.oneuiproject.oneui.widget.RoundedLinearLayout;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Settings → Providers: every connected provider with its account, which ones get a dashboard tab
- * and in what order, and Add account (Accounts and Providers are one page). Same One UI edit list
- * as {@link DashboardReorderActivity}: drag the handle (or long-press a row) to reorder, use the
- * switch to show or hide a provider's tab, and tap a provider for its account. Changes save
- * immediately and the dashboard picks them up on return.
- */
 public final class ProvidersActivity extends AppCompatActivity {
     @Override
     protected void attachBaseContext(Context base) {
@@ -48,7 +41,6 @@ public final class ProvidersActivity extends AppCompatActivity {
         }
         this.dark = Ui.isDark(this);
         LinearLayout content = Ui.installPage(this, "Providers", true).content;
-        // Pull-to-refresh would swallow downward drag gestures while rearranging rows.
         androidx.swiperefreshlayout.widget.SwipeRefreshLayout refresh =
                 findViewById(R.id.dashboard_refresh);
         refresh.setEnabled(false);
@@ -88,13 +80,11 @@ public final class ProvidersActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // A sign-in or sign-out on another screen changes the list and its account lines.
         if (adapter != null) {
             reload();
         }
     }
 
-    /** Lists the providers again, as a sign-in or sign-out may have added or removed rows. */
     private void reload() {
         int before = items.size();
         loadItems();
@@ -102,7 +92,6 @@ public final class ProvidersActivity extends AppCompatActivity {
         adapter.notifyItemRangeInserted(0, items.size());
     }
 
-    /** Connected accounts and tabs that are on; the rest live in Add account. */
     private void loadItems() {
         items.clear();
         List<UsageProvider> enabled = ProviderPreferences.getEnabled(this);
@@ -113,7 +102,6 @@ public final class ProvidersActivity extends AppCompatActivity {
         }
     }
 
-    /** A provider's page: its accounts, Add account, Arrange cards and Sign out (or Sign in). */
     private void showProvider(UsageProvider provider) {
         Ui.startSecondaryActivity(this, ProviderAccountsActivity.intent(this, provider));
     }
@@ -124,7 +112,6 @@ public final class ProvidersActivity extends AppCompatActivity {
         return true;
     }
 
-    /** Provider mark for tabs and rows. */
     static int iconRes(UsageProvider provider) {
         switch (provider) {
             case CLAUDE_CODE:

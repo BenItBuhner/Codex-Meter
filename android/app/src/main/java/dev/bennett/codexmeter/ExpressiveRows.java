@@ -24,18 +24,7 @@ import dev.bennett.codexmeter.glass.GlassModel.Row;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Material 3 Expressive's grouped lists: a section's label, its cards and rows as one segmented
- * group (large corners only at the group's two ends, small ones between items), and its footer.
- * Settings pages ({@link ExpressiveSettings}) and the dashboard's Edit mode
- * ({@link ExpressiveDashboard}) draw their sections here, so both look and behave the same.
- *
- * <p>A list that can be reordered (Providers, a tab's cards, Priority's sections) gets a drag
- * handle on each row: the row lifts while held, its neighbours slide out of the way, and each
- * change of place ticks. TalkBack gets Move up and Move down actions on the row instead.
- */
 final class ExpressiveRows {
-    /** A grouped row's corners: large at the group's ends, small between rows, and the gap. */
     static final float OUTER = 24;
     static final float INNER = 6;
     static final float GAP = 2;
@@ -46,7 +35,6 @@ final class ExpressiveRows {
     private final ExpressiveSettings.Model model;
     private final Runnable onRedraw;
 
-    /** {@code ctx} carries the Expressive theme; {@code redraw} draws the page again (posted). */
     ExpressiveRows(Context ctx, boolean dark, ExpressiveSettings.Model model, Runnable redraw) {
         this.ctx = ctx;
         this.dark = dark;
@@ -58,10 +46,6 @@ final class ExpressiveRows {
         this.onRedraw.run();
     }
 
-    /**
-     * Adds {@code section} to {@code list}: its label (or a gap after an earlier section), its cards
-     * and rows as one segmented group, and its footer.
-     */
     void section(LinearLayout list, GlassModel.Section section, ExpressiveCards look) {
         if (section.header != null) {
             TextView label = text(section.header, R.attr.textAppearanceLabelLargeEmphasized, R.attr.colorPrimary);
@@ -69,7 +53,6 @@ final class ExpressiveRows {
             lp.setMargins(dp(16), dp(20), dp(16), dp(8));
             list.addView(label, lp);
         } else if (list.getChildCount() > 0) {
-            // A gap about half a header's, as in the other designs (Liquid Glass 22 against 46)
             list.addView(new View(this.ctx), new LinearLayout.LayoutParams(-1, dp(24)));
         }
         int cards = section.cards.size();
@@ -84,8 +67,6 @@ final class ExpressiveRows {
             if (above != null) {
                 list.addView(look.heading(above));
             }
-            // A section's cards and rows are one group: a card joins its neighbours in the section,
-            // unless a header sits between them.
             boolean prev = above == null && i > 0
                     && section.cards.get(i - 1).kind != GlassModel.Card.Kind.HEADING;
             boolean next = i + 1 < cards
@@ -116,7 +97,6 @@ final class ExpressiveRows {
         }
     }
 
-    /** A drag handle at the row's end (after its switch), as in Android's own reorderable lists. */
     private void addHandle(View row) {
         if (!(row instanceof MaterialCardView)) {
             return;
@@ -128,15 +108,12 @@ final class ExpressiveRows {
         handle.setImageResource(R.drawable.ic_m3_drag_handle);
         handle.setImageTintList(ColorStateList.valueOf(color(R.attr.colorOnSurfaceVariant)));
         handle.setScaleType(ImageView.ScaleType.CENTER);
-        // TalkBack reads the row's own Move up and Move down actions; the handle is touch only (its
-        // label is for UI tests, which find it in the view tree).
         handle.setContentDescription("Reorder");
         handle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(48), dp(48));
         hp.leftMargin = dp(4);
         hp.rightMargin = -dp(8);
         line.addView(handle, hp);
-        // the row's own padding would make it taller than its neighbours with a 48 dp handle
         content.setPadding(content.getPaddingLeft(), dp(4), content.getPaddingRight(), dp(4));
         line.setMinimumHeight(dp(64));
     }
@@ -167,11 +144,6 @@ final class ExpressiveRows {
         }
     }
 
-    /**
-     * Drags one row by its handle: the row lifts (raised, fully rounded, a stronger surface) and
-     * follows the finger inside the list, the rows it passes slide over by its height, and letting
-     * go settles it into its new place and saves the order.
-     */
     private final class Drag implements View.OnTouchListener {
         private final List<View> rows;
         private final int from;
@@ -236,7 +208,6 @@ final class ExpressiveRows {
                     handle.getParent().requestDisallowInterceptTouchEvent(false);
                     int to = this.target;
                     if (to == this.from && e.getActionMasked() == MotionEvent.ACTION_UP) {
-                        // a tap on the handle, which does nothing more
                         handle.performClick();
                     }
                     float end = to > this.from ? this.rows.get(to).getBottom() - row.getBottom()
@@ -290,7 +261,6 @@ final class ExpressiveRows {
                 card.setCardBackgroundColor(color(R.attr.colorSurfaceContainerHighest));
                 card.setCardElevation(dp(6));
                 card.setTranslationZ(dp(2));
-                // lifted rows grow a touch, on the fast spring
                 card.animate().scaleX(1.03f).scaleY(1.03f)
                         .setDuration(motion(ExpressiveMotion.FAST_SPATIAL.duration()))
                         .setInterpolator(ExpressiveMotion.FAST_SPATIAL).start();
@@ -316,7 +286,6 @@ final class ExpressiveRows {
         return color(this.dark ? R.attr.colorSurfaceContainerHigh : R.attr.colorSurfaceContainerLowest);
     }
 
-    /** Runs a row's own handler when it has one, else the model's (a settings preference). */
     private void press(Row r) {
         if (r.onPress != null) {
             r.onPress.run();
@@ -341,7 +310,6 @@ final class ExpressiveRows {
         }
     }
 
-    /** One row in a segmented card: large corners at the group's ends, small ones inside. */
     private View row(Row r, boolean first, boolean last) {
         MaterialCardView card = new MaterialCardView(this.ctx);
         card.setCardElevation(0);
@@ -389,7 +357,6 @@ final class ExpressiveRows {
         switch (r.kind) {
             case SWITCH:
             case SWITCH_LINK: {
-                // Material's 52 dp switch, not One UI's narrower fixed width (ExpressiveSwitch)
                 MaterialSwitch sw = new ExpressiveSwitch(this.ctx);
                 sw.setChecked(r.checked);
                 sw.setEnabled(r.enabled);
@@ -528,8 +495,6 @@ final class ExpressiveRows {
         if (r.entries == null) {
             return;
         }
-        // The list is built here, not with setSingleChoiceItems: the activity's One UI base
-        // theme styles the stock list rows, which made them white on white in light mode.
         LinearLayout list = new LinearLayout(this.ctx);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(dp(12), dp(4), dp(12), 0);
@@ -567,7 +532,6 @@ final class ExpressiveRows {
         tintButtons(dialog);
     }
 
-    /** Dialog buttons in the design's primary color, not the One UI base theme's accent. */
     private void tintButtons(androidx.appcompat.app.AlertDialog dialog) {
         int primary = color(R.attr.colorPrimary);
         for (int id : new int[] {android.content.DialogInterface.BUTTON_POSITIVE,
@@ -603,7 +567,6 @@ final class ExpressiveRows {
         tintButtons(dialog);
     }
 
-    /** A few short options as a connected button group (light, dark, system). */
     private void segmented(LinearLayout content, Row r) {
         if (r.entries == null) {
             return;

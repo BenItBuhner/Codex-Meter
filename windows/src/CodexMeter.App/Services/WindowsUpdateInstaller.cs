@@ -5,14 +5,6 @@ using CodexMeter.Core.Updates;
 
 namespace CodexMeter.App.Services;
 
-/// <summary>
-/// Installs a verified update on Windows. A copy installed with the setup (an Inno Setup
-/// uninstaller sits next to the app) runs the new setup silently for the same scope, which closes
-/// this copy, upgrades in place and reopens it. A portable copy unpacks the new zip and a small
-/// PowerShell step copies it over the app's folder once this copy has quit, then starts it.
-/// The download's SHA-256 has already been checked against SHA256SUMS-windows.txt; if the
-/// installer also carries an Authenticode signature, Windows must accept it too.
-/// </summary>
 public sealed class WindowsUpdateInstaller : IUpdateInstaller
 {
     private readonly string appDirectory = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
@@ -40,9 +32,7 @@ public sealed class WindowsUpdateInstaller : IUpdateInstaller
         var trust = Authenticode.Check(update.Path);
         if (trust == Authenticode.Result.Invalid)
             throw new UpdateException("The installer's digital signature isn't valid, so it wasn't run.");
-        // Same scope as this install: per user under %LOCALAPPDATA%\Programs, otherwise all users (Windows asks).
         var perUser = appDirectory.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), StringComparison.OrdinalIgnoreCase);
-        // WAITPID: setup waits for this copy to finish quitting instead of asking Restart Manager to close it.
         var arguments = $"/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RELAUNCH=1 /WAITPID={Environment.ProcessId} " +
             $"{(perUser ? "/CURRENTUSER" : "/ALLUSERS")} /LOG=\"{update.Path}.log\"";
         App.Log($"Update: running {Path.GetFileName(update.Path)} ({update.Sha256}, signature {trust}) {arguments}");
@@ -55,7 +45,6 @@ public sealed class WindowsUpdateInstaller : IUpdateInstaller
         var staging = Path.Combine(DownloadDirectory, "staging-" + update.Release.Version.Normalized);
         if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
         ZipFile.ExtractToDirectory(update.Path, staging);
-        // The zip holds the app's folder contents; refuse anything that doesn't look like it.
         if (!File.Exists(Path.Combine(staging, "CodexMeter.exe")))
             throw new UpdateException("The downloaded zip doesn't contain Codex Meter, so nothing was changed.");
         var exe = Path.GetFileName(Environment.ProcessPath ?? "CodexMeter.exe");
@@ -88,7 +77,6 @@ public sealed class WindowsUpdateInstaller : IUpdateInstaller
     }
 }
 
-/// <summary>WinVerifyTrust on a file: signed and trusted, not signed, or signed but rejected.</summary>
 internal static class Authenticode
 {
     public enum Result { Trusted, Unsigned, Invalid }
@@ -106,12 +94,12 @@ internal static class Authenticode
             var data = new WinTrustData
             {
                 cbStruct = (uint)Marshal.SizeOf<WinTrustData>(),
-                dwUIChoice = 2, // WTD_UI_NONE
+                dwUIChoice = 2,
                 fdwRevocationChecks = 0,
-                dwUnionChoice = 1, // WTD_CHOICE_FILE
+                dwUnionChoice = 1,
                 pFile = filePtr,
                 dwStateAction = 0,
-                dwProvFlags = 0x00000010, // WTD_REVOCATION_CHECK_NONE: no network trip
+                dwProvFlags = 0x00000010,
             };
             var action = GenericVerifyV2;
             var status = (uint)WinVerifyTrust(IntPtr.Zero, ref action, ref data);
@@ -119,7 +107,6 @@ internal static class Authenticode
         }
         catch (Exception)
         {
-            // No WinTrust (unexpected on Windows): the checksum check still stands.
             return Result.Unsigned;
         }
         finally

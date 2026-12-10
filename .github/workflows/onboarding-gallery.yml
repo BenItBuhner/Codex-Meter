@@ -1,15 +1,6 @@
 name: Onboarding gallery
 
 on:
-  pull_request:
-    branches: [main, alpha]
-    paths:
-      - 'android/ci/record-onboarding-gallery.sh'
-      - '.github/workflows/onboarding-gallery.yml'
-      - 'android/app/src/main/java/dev/bennett/codexmeter/OnboardingActivity.java'
-      - 'android/app/src/main/java/dev/bennett/codexmeter/SignInActivity.java'
-      - 'android/app/src/main/java/dev/bennett/codexmeter/ExpressivePages.java'
-      - 'android/app/src/main/java/dev/bennett/codexmeter/ExpressiveSettings.java'
   workflow_dispatch:
 
 permissions:

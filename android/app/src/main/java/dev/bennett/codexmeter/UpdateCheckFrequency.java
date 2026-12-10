@@ -2,10 +2,6 @@ package dev.bennett.codexmeter;
 
 import java.util.concurrent.TimeUnit;
 
-/**
- * Supported automatic GitHub release-check intervals. Pure Java so self-tests can
- * validate normalization without Android.
- */
 public final class UpdateCheckFrequency {
     public static final int HOURLY = 1;
     public static final int EVERY_6_HOURS = 6;
@@ -20,7 +16,6 @@ public final class UpdateCheckFrequency {
     private UpdateCheckFrequency() {
     }
 
-    /** Maps stored hours onto a supported interval; unknown values become daily. */
     public static int normalize(int hours) {
         for (int supported : SUPPORTED_HOURS) {
             if (hours == supported) {
@@ -34,11 +29,6 @@ public final class UpdateCheckFrequency {
         return TimeUnit.HOURS.toMillis(normalize(hours));
     }
 
-    /**
-     * Flex window for {@link android.app.job.JobInfo#setPeriodic(long, long)}. Kept well
-     * under the period so checks stay near the chosen cadence while Android may still
-     * batch work for battery.
-     */
     public static long flexMillis(int hours) {
         switch (normalize(hours)) {
             case HOURLY:

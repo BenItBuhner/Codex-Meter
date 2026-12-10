@@ -3,7 +3,6 @@ package dev.bennett.codexmeter;
 import java.util.HashSet;
 import java.util.Set;
 
-/** The What's new page: shown once per big release, only to people who used the app before it. */
 public final class WhatsNewSelfTest {
     public static void main(String[] args) {
         check(WhatsNew.shouldShow(null, true), "an upgrade that never saw it shows it");

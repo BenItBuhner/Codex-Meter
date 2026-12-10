@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** User-facing secure download and PackageInstaller hand-off flow. */
 public final class UpdateActivity extends AppCompatActivity {
     @Override
     protected void attachBaseContext(Context base) {
@@ -110,7 +109,7 @@ public final class UpdateActivity extends AppCompatActivity {
 
     private void checkReleases(String requestedVersion) {
         if (!flow.check()) {
-            return; // already checking or installing
+            return;
         }
         content.removeAllViews();
         content.addView(Ui.indeterminateLoading(this, "Checking for updates"));

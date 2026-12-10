@@ -5,18 +5,6 @@ import android.content.SharedPreferences;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Surprise refills, newly saved resets and used resets for every provider, not only Codex: each
- * refresh is compared with the one before ({@link ProviderEvents}), and what it finds is sent as a
- * notification and kept for a day for the Priority tab, until the person dismisses it there.
- *
- * <p>A saved reset that was used (here, in Claude Code or on claude.ai) is remembered for a few
- * hours, so the refill it causes reads "Fable reset used · Fable only refilled" instead of a
- * surprise.
- *
- * <p>The notifications follow Settings, Notifications: "Surprise limit refills" and "New reset
- * credits". The Priority tab shows the events either way.
- */
 final class ProviderAlerts {
     private ProviderAlerts() {}
 
@@ -27,11 +15,9 @@ final class ProviderAlerts {
     private static final String SUFFIX_RESETS_LAST = ".saved_resets_last";
     private static final String SUFFIX_USER_RESET_UNTIL = ".user_reset_until";
     private static final String SUFFIX_USES = ".saved_resets_used";
-    /** After the person spends a reset, a full limit is their doing, not a surprise. */
     private static final long USER_RESET_QUIET_MS = 15L * 60L * 1000L;
     private static final Object LOCK = new Object();
 
-    /** Call with the snapshot a provider had before, just after its new one is saved. */
     static void onUsageSaved(Context context, UsageProvider provider, UsageSnapshot previous,
             UsageSnapshot current) {
         if (context == null || provider == null || previous == null || current == null) return;
@@ -49,7 +35,6 @@ final class ProviderAlerts {
             List<String> explained = ProviderEvents.explainedByUses(labels, shortLabel, uses(app, provider),
                     current.fetchedAtMillis, rest, by);
             if (!explained.isEmpty()) {
-                // A reset the person used refilled these: say so on the use, and send nothing.
                 attachRefills(app, provider, by, explained, current.fetchedAtMillis);
             }
             ProviderEvents.Event event = ProviderEvents.surpriseRefill(provider, rest, current.fetchedAtMillis);
@@ -63,10 +48,6 @@ final class ProviderAlerts {
         }
     }
 
-    /**
-     * Codex finds its own surprise refills ({@link ResetNotificationManager}, which also knows
-     * about resets the person spent); this only keeps them for the Priority tab.
-     */
     static void onCodexRefill(Context context, int mask, long at) {
         if (context == null || mask == 0) return;
         java.util.List<String> labels = new java.util.ArrayList<>();
@@ -76,7 +57,6 @@ final class ProviderAlerts {
         remember(app(context), ProviderEvents.surpriseRefill(UsageProvider.CODEX, labels, at));
     }
 
-    /** Keeps a rise in Codex's reset-credit count for the Priority tab. */
     static void onCodexCreditCount(Context context, int current) {
         if (context == null || current < 0) return;
         Context app = app(context);
@@ -88,12 +68,6 @@ final class ProviderAlerts {
         s.edit().putInt(KEY_CODEX_CREDITS, current).apply();
     }
 
-    /**
-     * Call before a provider's saved resets are replaced. The first list ever seen is only
-     * remembered, so signing in does not announce resets the person already had. The comparison
-     * is with the last list the provider sent, so one answer without the list announces nothing
-     * when it comes back.
-     */
     static void onSavedResetsChanging(Context context, UsageProvider provider, ClaudeSavedResets stored,
             ClaudeSavedResets current) {
         if (context == null || provider == null || current == null) return;
@@ -106,7 +80,6 @@ final class ProviderAlerts {
                 try {
                     previous = ClaudeSavedResets.fromJson(new org.json.JSONObject(last));
                 } catch (org.json.JSONException ignored) {
-                    // Fall back to what the dashboard had stored.
                 }
             }
             boolean known = previous != null || s.getBoolean(provider.id + SUFFIX_RESETS_SEEN, false);
@@ -114,7 +87,6 @@ final class ProviderAlerts {
             try {
                 editor.putString(provider.id + SUFFIX_RESETS_LAST, current.toJson().toString());
             } catch (org.json.JSONException ignored) {
-                // Only non-finite numbers throw; there are none.
             }
             editor.apply();
             if (!known) return;
@@ -136,10 +108,6 @@ final class ProviderAlerts {
         }
     }
 
-    /**
-     * Saved resets were used: remember them for {@link ProviderEvents#USE_EXPLAINS_MS}, list the
-     * use on Priority, and fold in any surprise refill they already explain.
-     */
     private static void onResetsUsed(Context app, UsageProvider provider, List<ProviderEvents.Use> used, long now) {
         synchronized (LOCK) {
             SharedPreferences s = state(app);
@@ -151,7 +119,6 @@ final class ProviderAlerts {
                 try {
                     array.put(u.toJson());
                 } catch (org.json.JSONException ignored) {
-                    // Only non-finite numbers throw; there are none.
                 }
             }
             ProviderEvents.Event event = ProviderEvents.resetUsed(provider, used, null, now);
@@ -160,12 +127,10 @@ final class ProviderAlerts {
             s.edit().putString(provider.id + SUFFIX_USES, array.toString())
                     .putString(KEY_EVENTS, ProviderEvents.toJson(ProviderEvents.recent(events, now))).apply();
         }
-        // The refill this reset causes is expected, so the next reading shows it at once.
         RefillHold.skipForUserReset(app, provider);
         DiagnosticLog.info(app, "notifications", "provider_reset_used", "provider", provider.id, "count", used.size());
     }
 
-    /** Adds refilled limits to the newest "reset used" event of the provider. */
     private static void attachRefills(Context app, UsageProvider provider, List<ProviderEvents.Use> by,
             List<String> refilled, long at) {
         synchronized (LOCK) {
@@ -194,7 +159,6 @@ final class ProviderAlerts {
         }
     }
 
-    /** Saved resets used in the last few hours, newest first. */
     static List<ProviderEvents.Use> uses(Context context, UsageProvider provider) {
         List<ProviderEvents.Use> out = new java.util.ArrayList<>();
         try {
@@ -205,12 +169,10 @@ final class ProviderAlerts {
                 if (u != null) out.add(u);
             }
         } catch (org.json.JSONException ignored) {
-            // Nothing readable is nothing remembered.
         }
         return out;
     }
 
-    /** Removes one event from Priority for good: the person dismissed it. */
     static void dismiss(Context context, String key) {
         if (context == null || key == null) return;
         Context app = app(context);
@@ -222,7 +184,6 @@ final class ProviderAlerts {
         DiagnosticLog.info(app, "user", "priority_event_dismissed");
     }
 
-    /** Removes every kept event from Priority. */
     static void dismissAll(Context context) {
         if (context == null) return;
         Context app = app(context);
@@ -232,7 +193,6 @@ final class ProviderAlerts {
         DiagnosticLog.info(app, "user", "priority_events_dismissed_all");
     }
 
-    /** The person just spent a reset on this provider. */
     static void markUserReset(Context context, UsageProvider provider) {
         if (context == null || provider == null) return;
         state(app(context)).edit().putLong(provider.id + SUFFIX_USER_RESET_UNTIL,
@@ -240,14 +200,12 @@ final class ProviderAlerts {
         RefillHold.skipForUserReset(context, provider);
     }
 
-    /** The last day's events, newest first. */
     static List<ProviderEvents.Event> recent(Context context) {
         if (context == null) return new java.util.ArrayList<>();
         return ProviderEvents.recent(ProviderEvents.fromJson(state(app(context)).getString(KEY_EVENTS, "")),
                 System.currentTimeMillis());
     }
 
-    /** Forgets a provider's events, for sign-out. */
     static void clear(Context context, UsageProvider provider) {
         if (context == null || provider == null) return;
         Context app = app(context);

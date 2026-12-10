@@ -4,14 +4,6 @@ using CodexMeter.Core.Updates;
 
 namespace CodexMeter.Linux.Services;
 
-/// <summary>
-/// Installs a verified update on Linux. An AppImage writes the new AppImage next to itself and
-/// renames it over the old file (the running copy keeps its mounted image), then reopens. A copy
-/// installed from the .deb installs the new package with <c>pkexec apt-get install</c>, which asks
-/// for the administrator password, and reopens; without pkexec the .deb opens in the software
-/// center. Flatpaks and builds from source only link to the release. The download's SHA-256 has
-/// already been checked against SHA256SUMS-linux-&lt;arch&gt;.txt.
-/// </summary>
 public sealed class LinuxUpdateInstaller : IUpdateInstaller
 {
     private readonly string? appImage = Environment.GetEnvironmentVariable("APPIMAGE");
@@ -60,9 +52,7 @@ public sealed class LinuxUpdateInstaller : IUpdateInstaller
     {
         var target = appImage!;
         var directory = Path.GetDirectoryName(target)!;
-        // Same folder, so the final rename is atomic: the old file is replaced in one step or not at all.
         var temp = Path.Combine(directory, $".{Path.GetFileName(target)}.update-{Environment.ProcessId}");
-        // A rename when the download sits on the same disk (no second 60 MB write); otherwise a copy.
         File.Move(update.Path, temp, overwrite: true);
         File.SetUnixFileMode(temp, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
             | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
@@ -72,7 +62,6 @@ public sealed class LinuxUpdateInstaller : IUpdateInstaller
 
     private async Task<InstallOutcome> InstallDebAsync(DownloadedUpdate update, CancellationToken cancellationToken)
     {
-        // apt reads the package as root; a world-readable copy also keeps its sandboxed download user happy.
         var shared = Path.Combine(Path.GetTempPath(), Path.GetFileName(update.Path));
         File.Copy(update.Path, shared, overwrite: true);
         File.SetUnixFileMode(shared, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
@@ -103,7 +92,6 @@ public sealed class LinuxUpdateInstaller : IUpdateInstaller
         return InstallOutcome.QuitToFinish;
     }
 
-    /// <summary>Starts the updated app once this process has exited (it's single-instance, so not before).</summary>
     private static void Relaunch(string executable)
     {
         var start = new ProcessStartInfo("/bin/sh")
@@ -111,7 +99,6 @@ public sealed class LinuxUpdateInstaller : IUpdateInstaller
             ArgumentList = { "-c", "while kill -0 \"$0\" 2>/dev/null; do sleep 0.5; done; exec setsid \"$1\" >/dev/null 2>&1", Environment.ProcessId.ToString(), executable },
             UseShellExecute = false,
         };
-        // The new AppImage mounts itself; it must not inherit this one's mount point.
         start.Environment.Remove("APPDIR");
         start.Environment.Remove("APPIMAGE");
         start.Environment.Remove("ARGV0");

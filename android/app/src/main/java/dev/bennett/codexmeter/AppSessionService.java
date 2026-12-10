@@ -20,22 +20,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Notices which app is in front so the live monitor can appear while a matched AI app is open
- * and go away after the user leaves it.
- *
- * <p>Two sources feed one decision. When a matched app's screen opens, its window event names
- * it and the monitor is shown straight away. Every event also triggers a read of the window
- * list itself, which says which app window the user is really in. That read does not depend
- * on which events a launcher or firmware happens to send, so opening from Recents, the home
- * screen, a notification or a cold start all behave the same, and going home always counts as
- * leaving. The read runs on its own thread so a busy app never delays the main thread, and
- * each window's package is remembered so a read rarely needs to ask the app. Only package
- * names are read; no text, no taps, no typing.
- */
 public final class AppSessionService extends AccessibilityService {
     static final String TAG = "CodexAppSession";
-    /** Re-reads the window list once transitions settle, in case the last change sent no event. */
     private static final long SETTLE_RECHECK_MILLIS = 400L;
 
     private static AppSessionService running;
@@ -43,24 +29,19 @@ public final class AppSessionService extends AccessibilityService {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private HandlerThread workerThread;
     private Handler worker;
-    /** Window id to the package that owns it; filled from events and from window reads. */
     private final Map<Integer, String> windowPackages = new ConcurrentHashMap<>();
     private final Map<String, Boolean> activityCache = new HashMap<>();
     private final Runnable graceCheck = this::onGraceElapsed;
     private final Runnable readNow = () -> readWindows(false);
     private final Runnable readSettled = () -> readWindows(true);
-    /** Bumped on every event that decided something itself; older window reads are stale. */
     private volatile int eventGeneration;
-    /** The matched app in front and whether it is leaving. Main thread only. */
     private final AppSessionRules.Session session = new AppSessionRules.Session();
     private boolean debuggable;
 
-    /** Whether the detector is connected right now. */
     static boolean isRunning() {
         return running != null;
     }
 
-    /** Turns the detector off from inside the app when the user disables the feature. */
     static void disableIfRunning() {
         AppSessionService service = running;
         if (service != null) service.disableSelf();
@@ -78,7 +59,6 @@ public final class AppSessionService extends AccessibilityService {
         }
         DiagnosticLog.info(this, "app_session", "detector_connected");
         Log.i(TAG, "App detection connected");
-        // The user may already be inside a matched app when detection comes on.
         scheduleRead();
     }
 
@@ -102,10 +82,6 @@ public final class AppSessionService extends AccessibilityService {
         scheduleRead();
     }
 
-    /**
-     * Fast path: a full app screen just opened. A matched app shows at once, without waiting
-     * for the window read. Anything else waits for the read, which knows what is underneath.
-     */
     private void onScreenOpened(String packageName, String className, long eventUptime) {
         if (!AppSessionPreferences.isEnabled(this)) return;
         if (AppSessionPreferences.mapping(this).get(packageName) == null) return;
@@ -122,20 +98,17 @@ public final class AppSessionService extends AccessibilityService {
         worker.postDelayed(readSettled, SETTLE_RECHECK_MILLIS);
     }
 
-    /** Runs on the worker thread. */
     private void readWindows(boolean settled) {
         int generation = eventGeneration;
         long started = SystemClock.uptimeMillis();
         String front = frontAppPackage();
         if (front == null) return;
         handler.post(() -> {
-            // An event decided after this read began; a newer read is already queued.
             if (running != this || generation != eventGeneration) return;
             apply(front, started, settled ? "settled" : "windows");
         });
     }
 
-    /** Acts on the app in front. Main thread only. */
     private void apply(String front, long sinceUptime, String source) {
         if (!AppSessionPreferences.isEnabled(this)) {
             if (session.app() != null) leaveNow();
@@ -154,8 +127,6 @@ public final class AppSessionService extends AccessibilityService {
             case STAY:
                 handler.removeCallbacks(graceCheck);
                 session.stay();
-                // Self-heal: if the monitor went away (expiry, another monitor ending) while the
-                // app stayed in front, bring it back unless the user dismissed it here.
                 if (!NowBarManager.isAppSessionFor(this, front)
                         && !front.equals(AppSessionPreferences.getDismissed(this))) {
                     UsageProvider provider = mapping.get(front);
@@ -203,11 +174,6 @@ public final class AppSessionService extends AccessibilityService {
         }
     }
 
-    /**
-     * The package of the app window the user is using: the active app window, or with the
-     * shade, keyboard or another system overlay on top, the highest app window under it.
-     * Null when no app window is listed (lock screen, a cold start's splash). Worker thread.
-     */
     private String frontAppPackage() {
         List<AccessibilityWindowInfo> windows;
         try {
@@ -229,8 +195,6 @@ public final class AppSessionService extends AccessibilityService {
         int id = best.getId();
         String known = windowPackages.get(id);
         if (known != null) return known;
-        // Unknown window: ask it once. This waits on the app, which is why it is off the main
-        // thread; without prefetching it returns just the root node.
         AccessibilityNodeInfo root;
         try {
             root = Build.VERSION.SDK_INT >= 33 ? best.getRoot(0) : best.getRoot();
@@ -250,7 +214,6 @@ public final class AppSessionService extends AccessibilityService {
         return packageName;
     }
 
-    /** True when the window is a full app screen rather than a popup or the keyboard. */
     private boolean isActivity(String packageName, String className) {
         if (className == null || className.isEmpty()) return false;
         String key = packageName + "/" + className;

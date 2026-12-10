@@ -15,7 +15,7 @@ android {
         minSdk = 30
         targetSdk = 36
         versionCode = 30
-        versionName = "2.9.0-alpha.43"
+        versionName = "2.9.0-alpha.44"
     }
 
     signingConfigs {
@@ -35,8 +35,6 @@ android {
 
     buildTypes {
         debug {
-            // -PshrinkDebug=true shrinks the debug build (with its demo entry points) by the release
-            // rules, so CI can open every screen on R8 output (ci/shrunk-smoke.sh).
             if (providers.gradleProperty("shrinkDebug").orNull == "true") {
                 isMinifyEnabled = true
                 isShrinkResources = true
@@ -44,7 +42,6 @@ android {
             }
         }
         release {
-            // R8 removes unused code and resources: rules in proguard-rules.pro and the libraries'.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -58,15 +55,12 @@ android {
     }
 
     testOptions {
-        // Robolectric tests run the watch's sync and stores against a real Context on the JVM.
         unitTests.isIncludeAndroidResources = true
     }
 
     lint {
-        // Known issues live in the baseline, which only shrinks; anything new fails the build.
         baseline = file("lint-baseline.xml")
         warningsAsErrors = true
-        // Newer versions are Dependabot's to raise; as lint errors they would break CI on any day.
         disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
 }

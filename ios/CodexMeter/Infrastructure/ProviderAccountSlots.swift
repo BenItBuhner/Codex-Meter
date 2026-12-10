@@ -2,30 +2,21 @@ import CodexMeterCore
 import CryptoKit
 import Foundation
 
-/// One of a provider's accounts, as the account menu and the provider's page list it.
 nonisolated struct ProviderAccountInfo: Identifiable, Equatable, Sendable {
-    /// Stable across sign-ins of the same account (`ProviderAccountSlots.key(of:)`).
     let key: String
-    /// The email, or how the account is connected ("API key ending 1a2b").
     let label: String
-    /// The plan badge from its last reading, or "".
     let plan: String
-    /// The account the app shows and refreshes now.
     let active: Bool
 
     var id: String { key }
 
-    /// "email · Plan", or the label alone.
     var summary: String { plan.isEmpty ? label : "\(label) · \(plan)" }
 }
 
 extension Notification.Name {
-    /// Posted (on any thread) when a provider's list of accounts changes; `object` is the provider's raw value.
     nonisolated static let providerAccountsChanged = Notification.Name("codex-meter.provider-accounts-changed")
 }
 
-/// Bumped whenever account slots move files around, so cache and history stores drop what they
-/// hold in memory and read the files again.
 nonisolated final class StoreGeneration: @unchecked Sendable {
     static let shared = StoreGeneration()
     private let lock = NSLock()
@@ -41,18 +32,11 @@ nonisolated final class StoreGeneration: @unchecked Sendable {
     }
 }
 
-/// More than one account per provider, the same design as Android's `ProviderAccountSlots` and
-/// the desktop apps' `AccountSlots`. One account at a time is the provider's account: its tokens
-/// stay in the provider's usual Keychain item and its cache (and Codex's usage history) in the
-/// usual files, so the dashboard, widgets, alerts and background refresh follow it without knowing
-/// other accounts exist. Every other account is set aside under a Keychain item and files of its
-/// own (`….acct-<hash>`), and comes back exactly as it was left. Switching swaps the two.
 public actor ProviderAccountSlots {
     public static let shared = ProviderAccountSlots()
 
     private let defaults: UserDefaults
     private let directory: URL
-    /// The token store for a Keychain account name (tests use memory).
     private let makeStore: @Sendable (String) -> any TokenStoring
 
     init(
@@ -85,8 +69,6 @@ public actor ProviderAccountSlots {
         }
     }
 
-    /// What identifies an account across sign-ins: the provider's account id, else the email,
-    /// else a fingerprint of the API key.
     nonisolated static func key(of tokens: AuthTokens) -> String {
         if !tokens.accountID.isEmpty, tokens.accountID != providerAPIKeyAccount { return "id:\(tokens.accountID)" }
         let email = tokens.email.trimmingCharacters(in: .whitespaces).lowercased()
@@ -132,8 +114,6 @@ public actor ProviderAccountSlots {
 
     // MARK: Reading
 
-    /// Every account of `provider` in the order they were added: the active one (if signed in)
-    /// and the ones set aside. Empty when the provider has no account.
     func accounts(_ provider: UsageProvider) async -> [ProviderAccountInfo] {
         let active = try? await store(provider).load()
         let activeKey = active.flatMap { $0.isUsable ? Self.key(of: $0) : nil }
@@ -156,7 +136,6 @@ public actor ProviderAccountSlots {
         return result
     }
 
-    /// The plan badge from an account's cache file.
     private func plan(_ provider: UsageProvider, key: String?) async -> String {
         guard let name = Self.fileNames(for: provider).first,
               let snapshot = try? await AppCacheStore(fileURL: fileURL(name, key: key)).load(),
@@ -170,9 +149,6 @@ public actor ProviderAccountSlots {
 
     // MARK: Changing
 
-    /// Called just before a sign-in's tokens are saved. Signing in to the account that's already
-    /// active changes nothing; a different account sets the active one aside first; an account set
-    /// aside earlier gets its files back (its tokens are the fresh ones being saved).
     func receive(_ provider: UsageProvider, signingIn tokens: AuthTokens) async {
         guard tokens.isUsable else { return }
         let key = Self.key(of: tokens)
@@ -199,7 +175,6 @@ public actor ProviderAccountSlots {
         Self.announce(provider)
     }
 
-    /// Shows `key` instead of the active account. False when that account is gone.
     @discardableResult
     func switchTo(_ provider: UsageProvider, key: String) async -> Bool {
         guard let target = try? await store(provider, key: key).load(), target.isUsable else { return false }
@@ -218,7 +193,6 @@ public actor ProviderAccountSlots {
         return true
     }
 
-    /// Forgets a set-aside account: its tokens and files.
     func removeParked(_ provider: UsageProvider, key: String) async {
         try? await store(provider, key: key).delete()
         removeFiles(provider, key: key)
@@ -226,8 +200,6 @@ public actor ProviderAccountSlots {
         Self.announce(provider)
     }
 
-    /// After the active account signed out: drops it from the list and shows the next account
-    /// that was set aside, if any. Returns whether one took its place.
     func promoteNext(_ provider: UsageProvider, removing removedKey: String?) async -> Bool {
         var keys = order(provider)
         if let removedKey { keys.removeAll { $0 == removedKey } }
@@ -270,9 +242,6 @@ public actor ProviderAccountSlots {
     }
 }
 
-/// A provider's Keychain item, seen through the account slots: saving a sign-in for a different
-/// account first sets the current one aside (`ProviderAccountSlots.receive`). Token refreshes of
-/// the same account pass straight through.
 public nonisolated struct AccountSlotTokenStore: TokenStoring {
     let provider: UsageProvider
     let inner: any TokenStoring

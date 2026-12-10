@@ -2,10 +2,6 @@ import CodexMeterCore
 import Observation
 import SwiftUI
 
-/// State for the Claude Code tab. Independent from the Codex session in `AppModel`: its own
-/// Keychain item, cache file, and sign-out. Usage is fetched only when the tab opens with data
-/// older than five minutes or on an explicit refresh — never in background refresh, because
-/// the usage route rate-limits polling.
 @MainActor
 @Observable
 final class ClaudeUsageModel {
@@ -22,26 +18,18 @@ final class ClaudeUsageModel {
     var isUsingCachedData = false
     var isRefreshing = false
     var isShowingSignIn = false
-    /// Saved usage-limit resets Anthropic reported with the last usage refresh.
     var savedResets: ClaudeSavedResets?
     var isClaimingReset = false
     var isCheckingResets = false
-    /// The answer to the last reset use or Check with Anthropic, shown under the resets.
     var resetMessage: String?
 
-    /// Reads the current settings for the automatic reset rules; set by `AppModel`.
     @ObservationIgnored var settingsProvider: (@MainActor () -> AppSettings)?
-    /// Called after a fresh reading is shown, with the one it replaced, for refill alerts.
     @ObservationIgnored var onUsageSaved: (@MainActor (UsageProvider, UsageSnapshot?, UsageSnapshot) -> Void)?
-    /// Called when Anthropic sends its saved-reset list, with the list shown before it.
     @ObservationIgnored var onSavedResetsChanging: (@MainActor (ClaudeSavedResets?, ClaudeSavedResets) -> Void)?
-    /// Called when the person spends a saved reset in the app.
     @ObservationIgnored var onUserReset: (@MainActor () -> Void)?
-    /// Called when a live account is signed out, so its alerts and activity are forgotten.
     @ObservationIgnored var onSignedOut: (@MainActor () -> Void)?
     @ObservationIgnored private let refillHold = RefillHoldState()
 
-    // Sign-in sheet state.
     var authorization: ClaudeAuthorizationRequest?
     var pastedCode = ""
     var authenticationError: String?
@@ -67,7 +55,6 @@ final class ClaudeUsageModel {
         phase != .signedOut
     }
 
-    /// Loads Keychain and cache state once, without touching the network.
     func loadIfNeeded() async {
         if let loadTask {
             await loadTask.value
@@ -96,8 +83,6 @@ final class ClaudeUsageModel {
         }
     }
 
-    /// Another of this provider's accounts was switched in (or the shown one signed out and the
-    /// next took its place): forget what's on screen and load that account from storage.
     func reloadAccount() async {
         guard phase != .demo else { return }
         refillHold.reset()
@@ -118,7 +103,6 @@ final class ClaudeUsageModel {
         }
     }
 
-    /// Called whenever the Claude Code tab becomes visible.
     func tabOpened() async {
         await loadIfNeeded()
         switch phase {
@@ -157,7 +141,6 @@ final class ClaudeUsageModel {
             if refillHold.shouldHold(previous: previous, current: snapshot, again: { [weak self] in
                 await self?.refresh()
             }) {
-                // Looks refilled early: keep the last reading until the second look.
                 savedResets = sentResets ?? savedResets
                 return
             }
@@ -191,7 +174,6 @@ final class ClaudeUsageModel {
 
     // MARK: Sign-in
 
-    /// Starts a fresh PKCE attempt and returns the URL to open in the browser.
     func beginSignIn() -> URL {
         let request = ClaudeAuthorizationRequest.make()
         authorization = request
@@ -240,7 +222,6 @@ final class ClaudeUsageModel {
 
     // MARK: Saved resets
 
-    /// Spends one saved reset. Anthropic spends nothing when no limit is in the way.
     func useSavedReset(grantID: String) async {
         guard !isClaimingReset else { return }
         isClaimingReset = true
@@ -272,7 +253,6 @@ final class ClaudeUsageModel {
         }
     }
 
-    /// Re-reads usage and saved resets from Anthropic and says what it found.
     func checkWithAnthropic() async {
         guard !isCheckingResets else { return }
         isCheckingResets = true
@@ -296,7 +276,6 @@ final class ClaudeUsageModel {
         return held.isEmpty ? "\(title). One can be used now." : "\(title). \(held)."
     }
 
-    /// The two automatic rules, run after each successful refresh.
     private func runSavedResetAutoUse() async {
         guard phase == .live, let settings = settingsProvider?(), !isClaimingReset else { return }
         let defaults = UserDefaults.standard
@@ -319,7 +298,6 @@ final class ClaudeUsageModel {
             RefillWaitStore.claudeKey, defaults: defaults
         )
         guard decision.fires, let grant = decision.grant else { return }
-        // Remember the attempt first, so a failure is never retried in a loop.
         defaults.set(decision.attemptKey, forKey: decision.outcome == .fireExpiring
             ? Self.expiryAttemptKey : Self.lowUsageAttemptKey)
         DiagnosticLog.info("reset", "claude_saved_reset_auto_use", details: ["rule": decision.outcome.rawValue])
@@ -331,13 +309,11 @@ final class ClaudeUsageModel {
 
     // MARK: Demo
 
-    /// Mirrors the Codex demo: local data only, never contacts Anthropic.
     func enterDemo() {
         demoRefreshCount = 0
         showDemo()
     }
 
-    /// Leaving the Codex demo also leaves the Claude demo, then restores any real session.
     func leaveDemo() async {
         guard phase == .demo else { return }
         clearState()
@@ -350,7 +326,6 @@ final class ClaudeUsageModel {
         }
     }
 
-    /// Demo: the second (work) account added from the account menu is the one shown.
     var demoShowsWork = false {
         didSet { if phase == .demo, oldValue != demoShowsWork { showDemo() } }
     }
@@ -384,7 +359,6 @@ final class ClaudeUsageModel {
 
     static let demoWorkEmail = "work@demo.local"
 
-    /// The demo's second account: a Team plan with lighter use, so a switch is easy to see.
     static func demoWorkSnapshot(at now: Date) -> UsageSnapshot {
         let personal = demoSnapshot(at: now)
         return UsageSnapshot(

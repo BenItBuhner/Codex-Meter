@@ -13,7 +13,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Sample data shaped like the app's, for rendering the screens off-device. */
 final class FakeSource implements GlassSource {
     private final Set<Runnable> subs = new LinkedHashSet<>();
     private String selected = "codex";
@@ -25,20 +24,15 @@ final class FakeSource implements GlassSource {
     private int schedule = 1;
     GlassModel.Dialog dialog;
     String dialogScreen;
-    /** pull-to-refresh calls */
     int refreshes;
-    /** reorders dropped on a list */
     int moves;
     final List<String> tabOrderView() {
         return tabOrder;
     }
-    /** only the first card, so the dashboard is shorter than the screen */
     boolean shortDashboard;
-    /** only the Usage history card, first on the dashboard */
     boolean historyFirst;
     static final String[] HIGHLIGHTS = {"How to read the charts", "Previous window list", "Pace vs. typical",
         "Projected exhaustion", "Average completed window", "Peak burn rate", "Value estimates ($)"};
-    /** the history page's highlights turned off in its menu */
     final java.util.Set<String> hiddenHighlights = new java.util.LinkedHashSet<>();
 
     FakeSource() {
@@ -78,17 +72,14 @@ final class FakeSource implements GlassSource {
                 new GlassModel.Tab("cursor", "Grok Build", "provider_cursor"),
                 new GlassModel.Tab("copilot", "Copilot", "provider_copilot")));
         if (moreTabs) {
-            // five or more: the bar shows the first three and More (iOS's rule)
             out.add(new GlassModel.Tab("antigravity", "Antigravity", "provider_antigravity"));
             out.add(new GlassModel.Tab("grok", "Grok", "provider_grok"));
         }
         return out;
     }
 
-    /** six providers on, so the last three go under More */
     boolean moreTabs;
 
-    /** a provider name too long for the bar, to check its small title ends with … */
     boolean longTitles;
 
     @Override
@@ -102,11 +93,8 @@ final class FakeSource implements GlassSource {
         changed();
     }
 
-    /** the Priority tab, with Recent activity like the person's phone showed */
     boolean priority;
-    /** what the filter menu switched off, by label */
     final java.util.Set<String> hidden = new java.util.HashSet<>();
-    /** Recent activity rows dismissed so far */
     final List<Integer> dismissed = new ArrayList<>();
 
     private GlassModel.Dashboard priorityDashboard() {
@@ -142,7 +130,6 @@ final class FakeSource implements GlassSource {
         used.detail = used.title;
         used.stats.add(new String[] {"Grok Build · Monthly", "Resets Dec 1"});
         built.put("Used up", used);
-        // New models: the same dismiss model as Recent activity (two-line rows, swipe or hold)
         GlassModel.Card models = new GlassModel.Card(GlassModel.Card.Kind.STATS);
         models.title = "New models";
         models.detail = models.title;
@@ -168,7 +155,6 @@ final class FakeSource implements GlassSource {
         if (!models.stats.isEmpty()) {
             built.put("New models", models);
         }
-        // the sections in Edit mode's order, less the hidden ones
         for (String label : sectionOrder()) {
             GlassModel.Card c = built.get(label);
             if (c != null && !hidden.contains(label)) {
@@ -178,12 +164,9 @@ final class FakeSource implements GlassSource {
         return d;
     }
 
-    /** New models rows dismissed so far */
     final List<Integer> dismissedModels = new ArrayList<>();
-    /** where the dashboard chart was scrubbed (0 to 1), in order */
     final List<Double> scrubbed = new ArrayList<>();
 
-    /** how many times the dashboard model was built */
     int dashboardBuilds;
 
     @Override
@@ -298,10 +281,8 @@ final class FakeSource implements GlassSource {
         return out;
     }
 
-    /** a provider tab shows the account switcher before Settings, as with two accounts signed in */
     boolean accounts;
 
-    /** Edit mode's order of each tab's sections, by label */
     final List<String> priorityOrder = new ArrayList<>(Arrays.asList("Outages and slowdowns", "Recent activity",
             "Limits to watch", "Used up", "Saved resets you can use", "Coming up", "New models"));
     final List<String> cardOrder = new ArrayList<>(Arrays.asList("5-hour limit", "Weekly limit", "Reset credits",
@@ -537,11 +518,8 @@ final class FakeSource implements GlassSource {
         return n;
     }
 
-    /** the next navigation Settings takes (a demo opens a page with it) */
     Nav nav;
-    /** what the dashboard's Settings button does (a demo opens Settings with it) */
     Runnable onSettings;
-    /** The app drops Edit on the Priority page: Edit merges into Settings. */
     boolean noEdit;
 
     void setNoEdit(boolean on) {
@@ -549,7 +527,6 @@ final class FakeSource implements GlassSource {
         changed();
     }
 
-    /** opens a Settings page as a row tap would */
     void navigate(Nav n) {
         nav = n;
         changed();
@@ -573,7 +550,6 @@ final class FakeSource implements GlassSource {
         field.value = "";
         search.rows.add(field);
         p.sections.add(search);
-        // Like the app: tested providers first, then the rest under "Untested".
         GlassModel.Section tested = new GlassModel.Section(null);
         addAccountRows(tested, new String[][] {
                 {"cursor", "Grok", "SuperGrok credits for the billing period · xAI sign-in", null},
@@ -649,7 +625,6 @@ final class FakeSource implements GlassSource {
 
     private GlassModel.Page history() {
         GlassModel.Page p = new GlassModel.Page("x:history", "Usage history");
-        // the highlights pull-down menu, like GlassHistoryScreen's: a toggle per highlight
         GlassModel.Action highlights = new GlassModel.Action("Highlights", "sliders", false, () -> { });
         highlights.menu = new ArrayList<>();
         highlights.menu.add(GlassModel.MenuItem.header("Show on this page"));
@@ -693,7 +668,6 @@ final class FakeSource implements GlassSource {
         return p;
     }
 
-    /** Settings › Providers: accounts and dashboard tabs in one list, as GlassScreens.Tabs builds it. */
     private GlassModel.Page tabsPage() {
         GlassModel.Page p = new GlassModel.Page("x:tabs", "Providers");
         GlassModel.Section list = new GlassModel.Section("On your dashboard");
@@ -729,7 +703,6 @@ final class FakeSource implements GlassSource {
         return p;
     }
 
-    /** Settings › Providers › Codex, as GlassScreens.Provider builds it. */
     private GlassModel.Page providerPage() {
         GlassModel.Page p = new GlassModel.Page("x:provider", "Codex");
         GlassModel.Section account = new GlassModel.Section("Account");
@@ -770,7 +743,6 @@ final class FakeSource implements GlassSource {
         return p;
     }
 
-    /** A stand-in for the widget preview: a backdrop across the whole picture, a widget in the middle. */
     private static byte[] widgetPreview() {
         java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(720, 200,
                 java.awt.image.BufferedImage.TYPE_INT_ARGB);
@@ -843,7 +815,6 @@ final class FakeSource implements GlassSource {
         return p;
     }
 
-    /** The Add reminder time sheet. */
     void showAmount(String screen) {
         GlassModel.Dialog d = new GlassModel.Dialog();
         d.title = "Add reminder time";

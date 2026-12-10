@@ -4,25 +4,13 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * The full-screen "What's new" page shown once after a big update (3.0 first), in every design.
- * Pure Java: what it lists and when it shows, so the self-tests can check both. Each design draws it
- * with its own full-screen layout ({@link WhatsNewActivity}).
- *
- * <p>Only big releases get a page. A smaller update keeps {@link #RELEASE}, so nobody sees it twice;
- * the next big one changes {@link #RELEASE} and its {@link #FEATURES}. The same list and rule live in
- * the Apple ({@code WhatsNew.swift}) and desktop ({@code WhatsNew.cs}) cores, each with that platform's
- * features.
- */
 final class WhatsNew {
     private WhatsNew() {}
 
-    /** The release the page is about. Seen once per value. */
     static final String RELEASE = "3.0";
     static final String TITLE = "What's new in Codex Meter 3.0";
     static final String BUTTON = "Continue";
 
-    /** One feature: an icon name each design maps to its own icon, a title and one line. */
     static final class Feature {
         final String icon;
         final String title;
@@ -35,7 +23,6 @@ final class WhatsNew {
         }
     }
 
-    /** Every brand-new 3.0 feature on Android, most important first. */
     static final List<Feature> FEATURES = Collections.unmodifiableList(Arrays.asList(
             new Feature("providers", "Every AI service in one place",
                     "Claude Code, Grok Build, Copilot, Grok, OpenRouter and more join Codex, each with "
@@ -70,13 +57,6 @@ final class WhatsNew {
             new Feature("settings", "Simpler settings",
                     "The same groups on every device, with settings export and import.")));
 
-    /**
-     * Whether to show the page on this launch: once per {@link #RELEASE}, and only to someone who
-     * used the app before it (a new install finishes setup and is marked seen instead).
-     *
-     * @param seen the release last shown, or null for none
-     * @param setUp whether setup was already finished before this launch
-     */
     static boolean shouldShow(String seen, boolean setUp) {
         return setUp && !RELEASE.equals(seen);
     }

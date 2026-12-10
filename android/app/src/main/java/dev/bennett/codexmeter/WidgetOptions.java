@@ -1,6 +1,5 @@
 package dev.bennett.codexmeter;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class WidgetOptions {
     public static final String ACCENT_APP = "app";
     public static final String ACCENT_AMBER = "amber";
@@ -42,7 +41,6 @@ public final class WidgetOptions {
     public static final String TAP_OPEN_APP = "open_app";
     public static final String TAP_REFRESH = "refresh";
     public static final String TAP_USE_RESET = "use_reset";
-    /** One UI 7-style discrete fill strengths when the widget background is enabled. */
     public static final int[] OPACITY_LEVELS = {56, 88, 100};
     public static final int DEFAULT_OPACITY = 88;
     public final String accent;
@@ -62,7 +60,6 @@ public final class WidgetOptions {
     public final boolean showPercentSymbol;
     public final String surfaceStyle;
     public final String theme;
-    /** Ordered CSV of {@link WidgetMeters} keys; empty means migrate from {@link #metricMode}. */
     public final String visibleMeters;
 
     public WidgetOptions(String layout, String theme, String accent, int opacity, String resetMode, String displayMode) {
@@ -103,8 +100,6 @@ public final class WidgetOptions {
         this.graphicScale = oneOf(graphicScale, "auto", GRAPHIC_LARGE, GRAPHIC_MAX) ? graphicScale : "auto";
         this.theme = oneOf(theme, THEME_SYSTEM, THEME_DARK, THEME_LIGHT) ? theme : THEME_SYSTEM;
         this.accent = validAccent(accent) ? accent : ACCENT_MINT;
-        // Accept legacy four-step and drawable-aligned values, then snap to One UI's three
-        // fill strengths (or fully off) so saved widgets migrate cleanly.
         if (opacity != 0 && opacity != 15 && opacity != 40 && opacity != 56 && opacity != 70 && opacity != 72 && opacity != 88 && opacity != 94
                 && opacity != 100) {
             opacity = DEFAULT_OPACITY;
@@ -149,7 +144,6 @@ public final class WidgetOptions {
                 .withVisibleMeters(WidgetMeters.serialize(WidgetMeters.defaultVisible()));
     }
 
-    /** Nearest allowed opacity when background is on; {@code 0} stays fully off. */
     public static int snapOpacity(int opacity) {
         if (opacity <= 0) {
             return 0;
@@ -158,7 +152,6 @@ public final class WidgetOptions {
         int distance = Integer.MAX_VALUE;
         for (int value : OPACITY_LEVELS) {
             int candidate = Math.abs(value - opacity);
-            // Prefer the stronger fill when two levels are equidistant (e.g. 94 → 100).
             if (candidate < distance || (candidate == distance && value > best)) {
                 best = value;
                 distance = candidate;
@@ -167,7 +160,6 @@ public final class WidgetOptions {
         return best;
     }
 
-    /** Slider index for a stored opacity; background-off restores the medium tick. */
     public static int opacityIndex(int opacity) {
         int snapped = snapOpacity(opacity <= 0 ? DEFAULT_OPACITY : opacity);
         for (int i = 0; i < OPACITY_LEVELS.length; i++) {
@@ -178,12 +170,10 @@ public final class WidgetOptions {
         return 1;
     }
 
-    /** Effective auto / dials / bars preference used by the renderer. */
     public String layoutPreference() {
         return WidgetMeters.layoutPreference(this.layout);
     }
 
-    /** Resolved visible-meters CSV, migrating from metric_mode when unset. */
     public String effectiveVisibleMeters() {
         return WidgetMeters.effectiveVisibleCsv(this.visibleMeters, this.metricMode);
     }
@@ -210,8 +200,6 @@ public final class WidgetOptions {
         if ("compact".equals(style)) {
             return STYLE_MINIMAL;
         }
-        // Keep rings/minimal as stored values for transfer round-trips; layoutPreference()
-        // maps them to adaptive auto at render time.
         return !oneOf(style, "auto", STYLE_BARS, STYLE_RINGS, STYLE_DIALS, STYLE_MINIMAL)
                 ? "auto" : style;
     }

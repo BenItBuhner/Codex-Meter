@@ -1,15 +1,9 @@
 package dev.bennett.codexmeter;
 
-/**
- * Provider marks on the watch. The drawables are the phone's {@code ic_provider_*} vectors
- * (Simple Icons and vendor marks, see the phone copies for sources) with the theme tint removed,
- * so they render white on the watch's dark surfaces and tint cleanly in complications.
- */
 final class WearProviderIcons {
     private WearProviderIcons() {
     }
 
-    /** The mark for {@code providerId}, or the app's own glyph for an id this build lacks. */
     static int forId(String providerId) {
         if (providerId == null) return R.drawable.ic_notification;
         switch (providerId) {

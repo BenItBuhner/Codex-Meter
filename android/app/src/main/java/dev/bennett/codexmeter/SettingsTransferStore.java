@@ -12,7 +12,6 @@ import java.util.Collections;
 import java.util.List;
 import org.json.JSONObject;
 
-/** Reads and writes {@link SettingsTransfer} documents against on-device preferences. */
 public final class SettingsTransferStore {
     private SettingsTransferStore() {
     }
@@ -136,8 +135,6 @@ public final class SettingsTransferStore {
         } else {
             ReleaseUpdateScheduler.cancel(app);
         }
-        // Only reconcile an active Now Bar when that section was imported. Unrelated
-        // imports must not stop a live monitor if a transient repost fails.
         if (applyNowBar && NowBarManager.isActive(app) && !NowBarManager.repostActive(app)) {
             NowBarManager.stop(app, false);
         }
@@ -311,8 +308,6 @@ public final class SettingsTransferStore {
     }
 
     private static void applyNotifications(Context context, JSONObject json) throws Exception {
-        // Fail closed before any preference writes: malformed lead times must leave
-        // style/metric/threshold/enablement flags completely untouched.
         final List<Long> leadTimes = json.has("reset_credit_expiry_lead_times")
                 ? SettingsTransfer.requireLeadTimes(json, "reset_credit_expiry_lead_times")
                 : null;

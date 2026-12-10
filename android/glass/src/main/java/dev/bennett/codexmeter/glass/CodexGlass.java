@@ -78,12 +78,6 @@ import java.util.Map;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 
-/**
- * Codex Meter's Liquid Glass screens, built from Glassé's kit the way Glassé's own demo app builds
- * its screens: the dashboard follows the demo's Music app (large title page, floating nav bar with
- * a trailing menu, the floating tab bar, edge fades), and Settings follows the demo's Settings app
- * (grouped list sections and rows, pushed sub pages, the bottom search field, glass alerts).
- */
 public final class CodexGlass {
     private CodexGlass() {}
 
@@ -94,35 +88,16 @@ public final class CodexGlass {
     private static final String MORE = "more";
     private static final String CHOICE = "choice:";
     private static final Unit U = Unit.INSTANCE;
-    /**
-     * On a wide window (tablet, unfolded foldable) pages keep a readable column this wide, centred,
-     * as Glassé's own pages and iPadOS do; on a phone the 16 pt gutter wins.
-     */
     static final double READABLE_W = 720;
 
-    /**
-     * How far a page scrolls before its large title has gone under the bar: from there the bar shows
-     * the small title and the large one fades, so the name is never on screen twice (iOS's rule).
-     */
     static final double PAST_TITLE = 40;
 
-    /** How far a slider's track steps in from the row's text edges (Glassé's thumb is 38 wide). */
     static final double SLIDER_INSET = 14;
 
     static double readablePad(double width) {
         return Math.max(16, Math.round((width - READABLE_W) / 2));
     }
 
-    // =================================================================== Duo layout
-
-    /**
-     * The Duo layout (Settings › Appearance › Liquid Glass › Duo layout): Glassé's iPhone Duo
-     * interface. Back, the toolbar buttons and the tabs leave the top and bottom bars and stand in
-     * a column on the screen's right edge ({@link com.benitbuhner.glasse.kit.Adaptive#DuoRail}),
-     * and the pages lay out beside it. Made for an unfolded Galaxy Z Fold 8 (about 933 x 704 dp,
-     * close to the iPhone Duo's open screen); "always" also gives it to phones and a folded
-     * Fold's cover screen, as the folded iPhone Duo keeps its column.
-     */
     public static final String DUO_OFF = "off";
     public static final String DUO_WIDE = "wide";
     public static final String DUO_ALWAYS = "always";
@@ -136,12 +111,10 @@ public final class CodexGlass {
         return duoMode;
     }
 
-    /** Wide enough for the Duo layout: Glassé's own rule for leaving the phone layout. */
     static boolean wide(double w, double h) {
         return w >= 600 && Math.min(w, h) >= 500;
     }
 
-    /** The right-edge column's width on this screen, or 0 where the top and bottom bars stay. */
     static double rail(KTheme t) {
         return railWidth(t.W, t.H);
     }
@@ -152,17 +125,14 @@ public final class CodexGlass {
         return on ? Kit.railW("duo-open") : 0;
     }
 
-    /** A rail tab's height, and a rail button's size and spacing: Glassé's standard glass buttons in DuoRail's group. */
     static final double RAIL_TAB = com.benitbuhner.glasse.ui.RailTabView.IH;
     private static final double RAIL_BUTTON = 44;
     private static final double RAIL_GAP = 10;
 
-    /** How tall {@code buttons} glass circles stand in the column. */
     private static double buttonsHeight(int buttons) {
         return buttons <= 0 ? 0 : buttons * RAIL_BUTTON + (buttons - 1) * RAIL_GAP;
     }
 
-    /** Settings › Appearance › Haptics. */
     public static final String HAPTICS_OFF = "off";
     public static final String HAPTICS_LIGHT = "light";
     public static final String HAPTICS_STRONG = "strong";
@@ -171,29 +141,16 @@ public final class CodexGlass {
         setHaptics(HAPTICS_LIGHT);
     }
 
-    /**
-     * Off silences every Glassé haptic. Light gives the tab bar's (and the Duo rail's) tick per
-     * tab a light impact, a step above Android's faint selection tick; Strong a rigid one.
-     */
     public static void setHaptics(String level) {
         com.benitbuhner.glasse.ui.Haptics.setEnabled(!HAPTICS_OFF.equals(level));
         TabView.setTICK(HAPTICS_STRONG.equals(level) ? Haptic.RIGID : Haptic.LIGHT);
     }
 
-    /**
-     * One Duo column for the dashboard and Settings, drawn over both (Glassé's Host overlay), like
-     * the iPhone Duo's vertical bar: it stays where it is while the pages slide beside it, and its
-     * buttons morph in place from page to page (one glass group keyed by identity). The tab bar
-     * belongs to the dashboard: it slides down off the screen as Settings pushes in and comes back
-     * up with a back swipe, following the finger. The dashboard and Settings publish what the column
-     * shows ({@link RailState}).
-     */
     public static void attach(Host host) {
         shared = true;
         host.overlay = new RailOverlay(host);
     }
 
-    /** What a screen's Duo column shows: its buttons (by glass identity), tabs and selected tab. */
     static final class RailState {
         final List<RailButton> buttons;
         final List<TopTab> tabs;
@@ -214,39 +171,25 @@ public final class CodexGlass {
         }
     }
 
-    /** The column is drawn once over both screens (attach); without it each screen draws its own. */
     static boolean shared;
     static volatile RailState dashboardRail;
     static volatile RailState settingsRail;
 
-    /** The glass identity the dashboard's Settings button and Settings' Back share. */
     static final String LEAD = "lead";
 
-    /** The padding between the status bar and the column's first button. */
     static final double RAIL_PAD = 16;
 
-    /**
-     * Where the column's buttons start. The iPhone Duo keeps its status at the top of the column
-     * and its buttons right below it; Android's status bar runs along the top of the screen instead,
-     * so the buttons start a short padding under it (no thumb-reach gap), moved up only when the
-     * tabs would not fit under them.
-     */
     static double railTop(double h, double top, double bottom, int buttons, int tabs) {
         double tabsTop = h - bottom - 8 - (tabs * RAIL_TAB + 8);
         double room = tabsTop - 16 - buttonsHeight(buttons);
         return Math.max(top + 12, Math.min(top + RAIL_PAD, room));
     }
 
-    /** How many tabs fit in the column under its buttons (at least two). */
     static int railTabsFit(double h, double top, double bottom, int buttons) {
         double room = h - bottom - 8 - 8 - (top + RAIL_PAD) - buttonsHeight(buttons) - 16;
         return Math.max(2, (int) Math.floor(room / RAIL_TAB));
     }
 
-    /**
-     * Glassé's DuoRail at the screen's right edge: {@code props} are DuoRail's (onBack, actions,
-     * tabs, value, onChange); {@code buttons} counts the glass buttons it stands at the top.
-     */
     static El duoColumn(KTheme t, double rail, int buttons, int tabs, P props) {
         KTheme column = t.with(t.W, null, rail);
         double top = railTop(t.H, t.T, t.B, buttons, tabs);
@@ -266,29 +209,18 @@ public final class CodexGlass {
         return Kit.makeKitScreen(env, app, ACCENT);
     }
 
-    /**
-     * A screen that starts at page {@code start} (an activity of its own, such as widget
-     * settings): the same pages as Settings; back on the first page calls
-     * {@link GlassSource#closeSettings()}.
-     */
     public static Screen page(Env env, GlassSource source, String start) {
         GlassIcons.register();
         Comp app = p -> R.h(SettingsApp, p.with("src", source, "start", start));
         return Kit.makeKitScreen(env, app, ACCENT);
     }
 
-    /**
-     * The What's new page (a {@link GlassModel.Intro}), drawn like iOS's own welcome screens: the
-     * app icon and a large centred title over the features, each a tinted symbol beside its title and
-     * line, and a prominent Continue button that stays at the bottom while the list scrolls.
-     */
     public static Screen whatsNew(Env env, GlassModel.Intro intro) {
         GlassIcons.register();
         Comp app = p -> R.h(WhatsNewPage, p.with("intro", intro));
         return Kit.makeKitScreen(env, app, ACCENT);
     }
 
-    /** Room the pinned button takes under the list: the button and the space around it. */
     static final double INTRO_BUTTON_H = 52;
 
     private static final Comp WhatsNewPage = p -> {
@@ -317,8 +249,6 @@ public final class CodexGlass {
         return Box(P.of("fill", true, "bg", t.pal.bg),
                 GlassScrollView(P.of("padT", t.T + 56, "padX", Math.max(24, Math.round((t.W - 520) / 2)),
                         "tail", bottom + 8), body.toArray()),
-                // The status bar and the button's bar stay clear: rows fade out under the status bar,
-                // and the button sits on solid page colour with a soft fade above it.
                 EdgeFade(P.of("edge", "top", "h", t.T + 28, "color", bg)),
                 Box(P.of("abs", true, "left", 0, "w", t.W, "top", 0, "h", t.T, "bg", t.pal.bg)),
                 EdgeFade(P.of("edge", "bottom", "h", bottom + 36, "color", bg)),
@@ -330,7 +260,6 @@ public final class CodexGlass {
                                 "label", intro.button, "onPress", intro.onDone))));
     };
 
-    /** Re-renders the calling component whenever the source says something changed. */
     private static int useSource(KitScreen kit, GlassSource src) {
         State<Integer> version = R.useState(0);
         R.useEffect(R.deps(src), () -> {
@@ -346,8 +275,6 @@ public final class CodexGlass {
         return version.get();
     }
 
-    // =================================================================== dashboard
-
     private static final Comp DashboardApp = props -> {
         KitScreen kit = props.g("kit");
         GlassSource src = props.g("src");
@@ -355,14 +282,9 @@ public final class CodexGlass {
         int version = useSource(kit, src);
         State<Boolean> past = R.useState(false);
         State<Boolean> min = R.useState(false);
-        // More's list is showing (More picked, no provider pushed over the list)
         State<Boolean> more = R.useState(false);
         State<Boolean> morePast = R.useState(false);
-        // the provider More last pushed, so More shows it again after another tab (null: the list)
         Ref<String> moreTop = R.useRef(null);
-        // Edit mode (the bar's Edit): the page's sections as one list, each with a check to show or
-        // hide it and a handle to move it, faded in over the page where it stands (Photos' Customize
-        // and Reorder). editPast is that list's own scroll, for the bar's fade.
         State<Boolean> editing = R.useState(false);
         State<Boolean> editPast = R.useState(false);
         OnScroll onEditScroll = R.useMemo(R.deps(), () -> (OnScroll) (y, s) -> editPast.set(y > 46));
@@ -375,9 +297,6 @@ public final class CodexGlass {
             min.set(s.minimized);
         });
 
-        // The model and the cards are built only when the source changes or the tab does: scrolling
-        // flips past/min, and those renders reuse the same card elements, which the kit then skips
-        // instead of reading every snapshot again and diffing the whole page.
         List<GlassModel.Tab> tabs = R.useMemo(R.deps(version), src::tabs);
         String selected = src.selectedTab();
         R.useEffectRun(R.deps(selected), () -> {
@@ -394,13 +313,10 @@ public final class CodexGlass {
         });
         KitMore.useBackHandler(edit, () -> editing.set(false));
 
-        // Up to four providers get a tab each; with more, the first three and More (iOS's rule).
-        // The Duo layout's column fits as many as its height allows.
         double rail = rail(t);
         int railButtonCount = buttons(src.menu()) + (sections != null ? 1 : 0);
         int fit = rail > 0 ? railTabsFit(t.H, t.T, t.B, railButtonCount) : 4;
         if (rail > 0 && tabs.size() > fit && !more.get() && indexOf(tabs, src.selectedTab()) >= fit - 1) {
-            // a provider More pushed: the column also holds Back, so it has room for one tab fewer
             fit = railTabsFit(t.H, t.T, t.B, railButtonCount + 1);
         }
         boolean showsMore = tabs.size() > fit;
@@ -417,11 +333,6 @@ public final class CodexGlass {
             tabKey.append("|more");
         }
         int index = indexOf(tabs, selected);
-        // More is iOS's More tab (UITabBarController's moreNavigationController): a pushed list, not a
-        // sheet. Its root page lists the providers that have no tab of their own; picking one pushes
-        // that provider's page over the list, with Back to the list. More stays the selected tab the
-        // whole time. A tap on More while a provider is pushed pops back to the list, and More keeps
-        // its place when another tab is picked and More again (both as iOS does).
         boolean pushed = showsMore && !more.get() && index >= own;
         boolean moreRoot = showsMore && more.get();
         boolean onMore = moreRoot || pushed;
@@ -431,13 +342,8 @@ public final class CodexGlass {
         String value = onMore ? MORE : selected;
         R.useEffectRun(R.deps(onMore), () -> morePast.set(false));
 
-        // The bar's buttons: Edit, then Settings, each its own glass button side by side like iOS's
-        // toolbar items. Edit works like Photos' Select: in Edit mode its capsule shrinks into a ✓ Done
-        // circle, a white check on blue glass like the Duo column's (the label blur-replaces into the check) and Settings
-        // merges away into it; Done runs it backwards. Pull the page down to refresh. More's list
-        // has no sections, so its bar keeps only Settings.
         boolean hasEdit = sections != null && !moreRoot;
-        List<El> trailing = R.useMemo(R.deps(version, selected, edit, hasEdit), () -> {
+        List<El> trailing = R.useMemo(R.deps(version, selected, edit, hasEdit, pushed), () -> {
             List<El> out = new ArrayList<>();
             if (hasEdit) {
                 out.add(edit
@@ -445,6 +351,24 @@ public final class CodexGlass {
                                 "glass", GlassStyles.tinted(t.accent, 0.92), "color", "#ffffff", "onPress", toggleEdit))
                         : GlassButton(P.of("key", "edit", "id", "edit", "label", "Edit", "h", 44, "padX", 14,
                                 "onPress", toggleEdit)));
+            }
+            if (pushed && !(edit && hasEdit)) {
+                List<GlassModel.MenuItem> items = new ArrayList<>();
+                if (hasEdit) {
+                    out.clear();
+                    items.add(new GlassModel.MenuItem("Edit", "squarePencil", null, toggleEdit));
+                }
+                for (GlassSource.MenuEntry entry : src.menu()) {
+                    if (entry != null && entry.menu != null) {
+                        items.add(GlassModel.MenuItem.header(entry.label));
+                        items.addAll(entry.menu);
+                        items.add(null);
+                    } else if (entry != null) {
+                        items.add(new GlassModel.MenuItem(entry.label, entry.icon, null, entry.onSelect));
+                    }
+                }
+                out.add(pullDown(new GlassModel.Action("More", "ellipsis", false, null), items));
+                return out;
             }
             if (!edit || !hasEdit) {
                 for (GlassSource.MenuEntry entry : src.menu()) {
@@ -467,20 +391,17 @@ public final class CodexGlass {
             }
             return out;
         });
-        // the large title gives way to the bar's small one, so the name never shows twice
         List<Object> body = new ArrayList<>(cards.size() + 1);
         body.add(largeTitle(d.title, 18.0, past.get()));
         body.addAll(cards);
 
         double[] bg = t.pal.groupedRGB;
-        // the bar's fade and title follow whichever list is in front
         boolean fade = moreRoot ? morePast.get() : edit ? editPast.get() : past.get();
         String barTitle = moreRoot ? "More" : d.title;
         List<GlassModel.Tab> rest = showsMore ? tabs.subList(own, tabs.size()) : Collections.<GlassModel.Tab>emptyList();
         int ownTabs = own;
         OnStr pickTab = id -> {
             if (MORE.equals(id)) {
-                // More shows what it showed last: the provider pushed over its list, or the list
                 String last = moreTop.current;
                 if (last != null && indexOf(tabs, last) >= ownTabs) {
                     more.set(false);
@@ -493,7 +414,6 @@ public final class CodexGlass {
                 src.selectTab(id);
             }
         };
-        // Back from a provider More pushed: the list again (the Stack's slide-out runs first)
         Runnable popMore = () -> {
             moreTop.current = null;
             editing.set(false);
@@ -504,7 +424,6 @@ public final class CodexGlass {
                 popMore.run();
             }
         };
-        // a tap on the tab already showing: More with a provider pushed pops back to its list
         OnStr reselect = id -> {
             if (MORE.equals(id) && pushed) {
                 back.run();
@@ -522,7 +441,6 @@ public final class CodexGlass {
                 "tail", tail, "onScroll", onScroll, "onRefresh", (Runnable) src::refresh,
                 "refreshing", src.refreshing()), body.toArray());
         if (onMore) {
-            // More's list at the bottom of the stack, the provider picked from it pushed over it
             List<El> stackPages = new ArrayList<>();
             stackPages.add(Box(P.of("key", "more-list", "fill", true),
                     GlassScrollView(P.of("key", "more-scroll", "padT", t.T + 64, "padX", readablePad(pageW),
@@ -536,25 +454,19 @@ public final class CodexGlass {
         }
         El edits = moreRoot ? null : editLayer(sections, edit, d.title, t, pageW, tail, onEditScroll, editPast.get());
         if (rail > 0) {
-            // Duo: the page beside the right-edge column, which holds the bar's buttons and the tabs
             List<TopTab> railTabs = new ArrayList<>();
             for (Tab tab : kitTabs) {
                 railTabs.add(new TopTab(tab.id, tab.label, tab.icon));
             }
             List<RailButton> railButtons = new ArrayList<>();
             if (pushed) {
-                // a provider More pushed: Back to More's list leads the column, as Settings' Back does
                 railButtons.add(new RailButton("b:back", "back", back, false));
             }
             if (hasEdit) {
-                // Edit: the app's pencil, a filled ✓ in Edit mode (the column has room for icons only)
                 railButtons.add(new RailButton("edit", edit ? "check" : "squarePencil", toggleEdit, edit));
             }
             for (GlassSource.MenuEntry entry : src.menu()) {
                 if (entry != null && !(edit && hasEdit)) {
-                    // the same buttons, icons and order as the dashboard's bar; Settings is the glass
-                    // Settings' Back takes over (LEAD), so opening Settings merges Edit into it the way
-                    // the bar merges Edit into Settings, and its symbol swaps to Back
                     boolean lead = "gearshape".equals(entry.icon);
                     railButtons.add(new RailButton(lead ? LEAD : "b:" + entry.icon, entry.icon, entry.onSelect, false));
                 }
@@ -582,13 +494,12 @@ public final class CodexGlass {
                 page,
                 edits,
                 EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", fade)),
-                // Once content scrolls under the floating bars, the bar's own band gets an even
-                // backdrop (a second fade over just the bar) instead of only the soft fade.
                 EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", fade)),
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
-                GlassNavBar(P.of("key", navKey(t), "title", barTitle, "titleVisible", fade,
+                GlassNavBar(P.of("key", navKey(t), "title", barTitle,
+                        "titleVisible", fade && navTitleShows(barTitle, trailingWidth(hasEdit, edit, pushed, src.menu()), pushed, t.W),
                         "trailing", trailing, "onBack", pushed ? back : null)
-                        .with(navTitleInsets(barTitle, trailingWidth(hasEdit, edit, src.menu()), pushed, t.W))),
+                        .with(navTitleInsets(barTitle, trailingWidth(hasEdit, edit, pushed, src.menu()), pushed, t.W))),
                 kitTabs.size() >= 2 ? GlassTabBar(P.of(
                         "key", tabKey.toString(),
                         "tabs", kitTabs,
@@ -600,12 +511,6 @@ public final class CodexGlass {
                 R.h(CodexGlass.DialogLayer, P.of("src", src, "screen", DASHBOARD, "v", version)));
     };
 
-    /**
-     * Edit mode's page, faded in over the dashboard where it stands: the same large title (so it
-     * holds still while the cards dissolve into the list), a line on what to do, and every section
-     * of the tab, shown or hidden, in one list. Tap a row to show or hide its section; drag its
-     * handle to move it. The changes apply as they are made, and Done fades back to the page.
-     */
     private static El editLayer(GlassModel.Section sections, boolean visible, String title, KTheme t,
             double width, double tail, OnScroll onScroll, boolean past) {
         if (sections == null) {
@@ -634,11 +539,6 @@ public final class CodexGlass {
                                         "renderRow", (KitLists.RenderRow) (k, i) -> editRow(byKey.get(k), t))))));
     }
 
-    /**
-     * Edit mode's list: it mounts with its handles away and turns editing on a frame later, so the ≡
-     * handles slide in from the trailing edge while the page fades in (Glassé's Edit ↔ Done motion)
-     * instead of standing there from the first frame.
-     */
     private static final Comp EditList = p -> {
         State<Boolean> armed = R.useState(false);
         R.useEffectRun(R.deps(), () -> armed.set(true));
@@ -647,7 +547,6 @@ public final class CodexGlass {
 
     static final double EDIT_ROW_H = 60;
 
-    /** An Edit mode row: a check circle (filled blue while the section shows), its name and what it holds. */
     private static El editRow(GlassModel.Row r, KTheme t) {
         if (r == null) {
             return null;
@@ -674,11 +573,6 @@ public final class CodexGlass {
                                 "color", t.pal.label2), r.summary)));
     }
 
-    /**
-     * A page's pull-down menu (UIKit's pull-down button, SwiftUI's Menu in a toolbar): Glassé's
-     * GlassMenu, which morphs out of the bar button. Toggle items show a checkmark and keep the menu
-     * open while they flip; the page rebuilds with the new state, and the open menu redraws it.
-     */
     private static El pullDown(GlassModel.Action a) {
         return pullDown(a, a.menu);
     }
@@ -718,10 +612,6 @@ public final class CodexGlass {
         return -1;
     }
 
-    /**
-     * More's list (iOS's More list): a row for each provider without a tab of its own, its mark, name
-     * and a chevron, since a row pushes the provider's page.
-     */
     private static El moreList(List<GlassModel.Tab> rest, KTheme t, OnStr pick) {
         List<El> rows = new ArrayList<>();
         for (GlassModel.Tab tab : rest) {
@@ -733,7 +623,6 @@ public final class CodexGlass {
         return ListSection(P.of("key", "more-rows"), rows);
     }
 
-    /** One dashboard block. */
     private static El card(GlassModel.Card c, KTheme t, String key) {
         switch (c.kind) {
             case METER:
@@ -748,7 +637,6 @@ public final class CodexGlass {
                                 "chevron", c.onPress != null, "onPress", c.onPress)));
             case HISTORY:
                 if (c.chart != null) {
-                    // the real burn chart (the history page's), under a row that opens the page
                     return GlassChart.card(c, key);
                 }
                 return ListSection(P.of("key", key, "footer", c.summary),
@@ -783,7 +671,6 @@ public final class CodexGlass {
                                 Text(P.of("size", 15, "lh", 20, "lines", 40, "color", t.pal.label2),
                                         c.summary == null ? "" : c.summary)));
             case HEADING:
-                // like a grouped list's section header, for a run of cards that have none of their own
                 return Text(P.of("key", key, "size", 13, "ls", -0.08, "lines", 1, "ml", 16, "mr", 16,
                         "mt", 6, "mb", 7, "color", t.pal.label2), c.title);
             case SIGN_IN:
@@ -808,12 +695,6 @@ public final class CodexGlass {
         }
     }
 
-    /**
-     * One row the person can dismiss (Recent activity, New models): Glassé's SwipeRow, so a swipe
-     * left opens Dismiss and a full swipe dismisses it, and its context menu, so a touch and hold
-     * lifts the row with Dismiss and Dismiss all. Dismiss animates the row away before the app drops
-     * it; Dismiss all asks first in a confirmation dialog, since it clears the whole section for good.
-     */
     private static final Comp DismissRow = p -> {
         KTheme t = Kit.useTheme();
         State<Boolean> confirm = R.useState(false);
@@ -833,7 +714,6 @@ public final class CodexGlass {
                 "actions", java.util.Arrays.asList(
                         new KitPresent.SheetAction("Dismiss All", "destructive", dismissAll),
                         new KitPresent.SheetAction("Cancel", "cancel", null))));
-        // two lines: what happened, then where and when ("Claude Code · 32m ago")
         return Box(P.of(),
                 SwipeRow(P.of("h", h, "actionLabel", "Dismiss", "onDelete", dismiss, "contextMenu", items),
                         Box(P.of("flex", 1, "gap", 2),
@@ -842,13 +722,6 @@ public final class CodexGlass {
                 sheet);
     };
 
-    /**
-     * Label and value rows, like a Settings detail list, in one grouped card. Rows the app lets the
-     * person dismiss (Priority's Recent activity, New models) are DismissRow: swipe left to a Dismiss
-     * capsule, or touch and hold for the context menu with Dismiss (and Dismiss all). The hairlines between rows are drawn in
-     * the rows themselves, 0.5 pt at their top edge, so a row that wraps can never stretch one
-     * into a grey bar.
-     */
     private static El stats(GlassModel.Card c, KTheme t, String key) {
         List<El> rows = new ArrayList<>();
         int n = c.stats.size() + (c.onPress != null ? 1 : 0);
@@ -860,7 +733,6 @@ public final class CodexGlass {
             String value = stat.length > 1 ? stat[1] : "";
             El row;
             if (dismiss != null) {
-                // two lines: what happened, then where and when ("Claude Code · 32m ago")
                 double h = 66;
                 row = R.h(DismissRow, P.of("key", id != null ? "d:" + id : "s" + i + ":" + title, "h", h, "title", title, "value", value,
                         "dismiss", dismiss, "dismissAll", c.dismissAll, "count", c.statDismiss.size(),
@@ -874,7 +746,6 @@ public final class CodexGlass {
             rows.add(withHairline(row, i > 0, t, id != null ? "r:" + id : "r" + i + ":" + title));
         }
         if (c.onPress != null) {
-            // a closing row that acts on the card ("Change model")
             rows.add(withHairline(ListRow(P.of("key", "press", "label", c.value != null ? c.value : "More",
                     "chevron", true, "onPress", c.onPress)), n > 1, t, "press"));
         }
@@ -888,7 +759,6 @@ public final class CodexGlass {
                         "mr", 16, "mt", 8, "color", t.pal.label2), footer) : null);
     }
 
-    /** A grouped-list row with the hairline above it drawn over its top edge (none for the first). */
     private static El withHairline(El row, boolean line, KTheme t, String key) {
         if (!line) {
             return Box(P.of("key", key), row);
@@ -1021,7 +891,6 @@ public final class CodexGlass {
         return "dark".equals(t.scheme) ? "#ff453a" : "#ff3b30";
     }
 
-    /** A capsule progress bar. */
     private static El bar(double v, String fill, String track, double mt) {
         return Draw(P.of("h", 8, "mt", mt, "v", v, "fill", fill, "track", track,
                 "draw", (NodeDraw) (cv, w, h, n, ax, ay) -> {
@@ -1034,7 +903,6 @@ public final class CodexGlass {
                 }));
     }
 
-    /** A row title with a capsule tag after it ("Experimental"), and its summary under. */
     private static Object tagged(GlassModel.Row r, KTheme t) {
         El title = Row(P.of("gap", 8, "align", "center"),
                 Text(P.of("size", 17, "ls", -0.34, "lh", 22, "lines", 1, "color", t.pal.label), r.title),
@@ -1047,7 +915,6 @@ public final class CodexGlass {
                 Text(P.of("size", 13, "lh", 16.5, "lines", 3, "color", t.pal.label2), r.summary));
     }
 
-    /** A row label with a smaller second line under it. */
     private static Object twoLine(String title, String summary, KTheme t) {
         if (summary == null || summary.isEmpty()) {
             return title == null ? "" : title;
@@ -1056,8 +923,6 @@ public final class CodexGlass {
                 Text(P.of("size", 17, "ls", -0.34, "lh", 22, "lines", 1, "color", t.pal.label), title),
                 Text(P.of("size", 13, "lh", 16.5, "lines", 3, "color", t.pal.label2), summary));
     }
-
-    // =================================================================== settings
 
     private static final Comp SettingsApp = props -> {
         KitScreen kit = props.g("kit");
@@ -1068,10 +933,7 @@ public final class CodexGlass {
         State<List<String>> stack = R.useState(Collections.singletonList(start != null ? start : ROOT));
         State<Boolean> past = R.useState(false);
         State<String> query = R.useState("");
-        // the page whose reorderable lists are in edit mode (≡ handles), "" for none
         State<String> editing = R.useState("");
-        // Each page in the stack keeps its own scroll, so going Back shows the right bar title for the
-        // page underneath; only the page on top moves the bar.
         Ref<Map<String, Double>> scrolled = R.useRef(new HashMap<>());
         Ref<String> shownTop = R.useRef(start != null ? start : ROOT);
         Ref<Map<String, OnScroll>> scrolls = R.useRef(new HashMap<>());
@@ -1120,8 +982,6 @@ public final class CodexGlass {
         GlassModel.Page topPage = R.useMemo(R.deps(version, top), () -> top.startsWith(CHOICE) ? null : src.page(top));
         List<El> actions = new ArrayList<>();
         if (topPage != null && reorderable(topPage)) {
-            // iOS: Edit shows the reorder handles, Done puts them away: the same white check on blue
-            // glass as the dashboard's Edit mode and the Duo column
             boolean on = top.equals(editing.get());
             Runnable flip = () -> editing.set(on ? "" : top);
             actions.add(on
@@ -1177,9 +1037,6 @@ public final class CodexGlass {
         };
         double rail = rail(t);
         if (rail > 0) {
-            // the column has room for icons only: Edit is the app's pencil (the dashboard's Edit), Done
-            // and Save a check. Back leads, the dashboard's Settings glass become Back; a page's buttons
-            // split out of it and merge back into it
             List<RailButton> railButtons = new ArrayList<>();
             railButtons.add(new RailButton(LEAD, "back", back, false));
             if (topPage != null && reorderable(topPage)) {
@@ -1197,8 +1054,6 @@ public final class CodexGlass {
                 settingsRail = new RailState(railButtons, null, null, null);
                 RailOverlay.changed();
             }
-            // Duo: Back and the page's buttons stand in the right-edge column; the pages, their bar
-            // (title only) and the search field lay out beside it
             return Box(P.of("fill", true, "bg", t.pal.grouped),
                     Inset(P.of("key", "duo-page", "right", rail),
                             Stack(P.of("onPop", pop, "bg", t.pal.grouped), els),
@@ -1220,8 +1075,6 @@ public final class CodexGlass {
         return Box(P.of("fill", true, "bg", t.pal.grouped),
                 Stack(P.of("onPop", pop, "bg", t.pal.grouped), els),
                 EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", past.get())),
-                // Once content scrolls under the floating bars, the bar's own band gets an even
-                // backdrop (a second fade over just the bar) instead of only the soft fade.
                 EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", past.get())),
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
                 GlassNavBar(P.of("key", navKey(t), "title", navTitle, "titleVisible",
@@ -1236,12 +1089,6 @@ public final class CodexGlass {
                 R.h(CodexGlass.DialogLayer, P.of("src", src, "screen", SETTINGS, "v", version)));
     };
 
-    /**
-     * The nav bar is built again when the window's size or its status bar inset changes, so its
-     * buttons never keep a place worked out for the old window (on a foldable they could stay
-     * under the status bar).
-     */
-    /** A page's large title, faded out once the bar's small title has taken over. */
     static El largeTitle(String title, double mb, boolean past) {
         return Anim(P.of("key", "large-title", "to", P.of("opacity", past ? 0 : 1)), LargeTitle(title, mb));
     }
@@ -1250,9 +1097,10 @@ public final class CodexGlass {
         return "nav:" + Math.round(t.W) + ":" + Math.round(t.T);
     }
 
-    /** About how wide a nav bar button is, in dp: a 44dp icon button, or a label with its padding. */
-    /** About how wide the dashboard bar's buttons are: Edit (or Done's ✓) and the menu's buttons. */
-    static double trailingWidth(boolean hasEdit, boolean edit, List<GlassSource.MenuEntry> menu) {
+    static double trailingWidth(boolean hasEdit, boolean edit, boolean pushed, List<GlassSource.MenuEntry> menu) {
+        if (pushed && !(edit && hasEdit)) {
+            return buttonWidth(null);
+        }
         double w = hasEdit ? buttonWidth(edit ? null : "Edit") : 0;
         if (!(edit && hasEdit)) {
             for (GlassSource.MenuEntry entry : menu) {
@@ -1264,29 +1112,40 @@ public final class CodexGlass {
         return w;
     }
 
-    /**
-     * Where the bar's small title may draw, as UINavigationBar lays it out: centred on the bar while
-     * it fits between the buttons on both sides, otherwise in the space left between Back and the
-     * buttons on the right, ending with … when even that is too narrow. It never runs under the glass.
-     */
+    static final double TITLE_SIZE = 17;
+    static final double TITLE_MIN_SIZE = 14;
+
     static P navTitleInsets(String title, double trailingWidth, boolean back, double width) {
         double lead = back ? 52 : 0;
         double side = Math.max(lead, trailingWidth);
         if (navTitleFits(title, trailingWidth, back, width)) {
-            return P.of("titleL", Math.max(side, 8), "titleR", Math.max(side, 8));
+            return P.of("titleL", Math.max(side, 8), "titleR", Math.max(side, 8), "titleSize", TITLE_SIZE);
         }
-        return P.of("titleL", lead + 8, "titleR", trailingWidth);
+        return P.of("titleL", lead + 8, "titleR", trailingWidth,
+                "titleSize", navTitleSize(title, trailingWidth, back, width));
+    }
+
+    static double navTitleSize(String title, double trailingWidth, boolean back, double width) {
+        double room = width - 32 - (back ? 52 : 0) - 8 - trailingWidth - 8;
+        double need = title == null ? 0 : title.length() * 9.5;
+        if (need <= room) {
+            return TITLE_SIZE;
+        }
+        return Math.max(TITLE_MIN_SIZE, Math.floor(TITLE_SIZE * room / need * 2) / 2);
+    }
+
+    static boolean navTitleShows(String title, double trailingWidth, boolean back, double width) {
+        if (title == null || title.isEmpty()) {
+            return true;
+        }
+        double room = width - 32 - (back ? 52 : 0) - 8 - trailingWidth - 8;
+        return title.length() * 9.5 * TITLE_MIN_SIZE / TITLE_SIZE <= room;
     }
 
     static double buttonWidth(String label) {
         return (label == null ? 44 : Math.max(44, label.length() * 10.0 + 32)) + 8;
     }
 
-    /**
-     * Whether the small centred title has room between the Back button and the buttons on the
-     * right. A long title next to Edit and Save (the widget screens on a phone) would run under
-     * them, so it stays hidden there; the large title on the page still names the screen.
-     */
     static boolean navTitleFits(String title, double trailingWidth, boolean back, double width) {
         if (title == null || title.isEmpty()) {
             return true;
@@ -1304,7 +1163,6 @@ public final class CodexGlass {
         return page == null ? "" : page.title;
     }
 
-    /** The CHOICE row a "choice:page:key" page picks for. */
     private static GlassModel.Row choiceRow(GlassSource src, String id) {
         String rest = id.substring(CHOICE.length());
         int split = rest.indexOf(':');
@@ -1328,10 +1186,6 @@ public final class CodexGlass {
         return null;
     }
 
-    /**
-     * {@link #SettingsPage} redrawn only when its props change (the source's version among them),
-     * so a scroll that moves the nav bar title does not build every page in the stack again.
-     */
     private static final com.benitbuhner.glasse.kit.Memo SettingsPageMemo;
 
     static {
@@ -1389,7 +1243,6 @@ public final class CodexGlass {
             }
         }
         if (page.onRefresh != null) {
-            // Page with pull to refresh: the same scroll view, top and readable width as Page
             return GlassScrollView(P.of("padT", t.T + 64, "padX", readablePad(t.W), "tail", root ? 110 : 60,
                     "onScroll", p.get("onScroll"), "onRefresh", page.onRefresh, "refreshing", page.refreshing),
                     body.toArray());
@@ -1419,7 +1272,6 @@ public final class CodexGlass {
             return Box(P.of("key", key), cards);
         }
         if (section.onMove != null && !section.rows.isEmpty()) {
-            // Glassé's ReorderList: Edit shows ≡ handles, or touch and hold a row to drag it
             List<GlassModel.Row> list = section.rows;
             List<String> items = new ArrayList<>();
             Map<String, GlassModel.Row> byKey = new HashMap<>();
@@ -1451,7 +1303,6 @@ public final class CodexGlass {
         return ListSection(P.of("key", key, "header", section.header, "footer", section.footer), rows);
     }
 
-    /** A row's content inside a ReorderList (which supplies the padding, handle and separators). */
     private static El reorderRow(GlassModel.Row r, String pageId, GlassSource src, KTheme t) {
         if (r == null) {
             return null;
@@ -1483,7 +1334,6 @@ public final class CodexGlass {
                 press != null ? Icon(P.of("name", "chevronRight", "size", 15, "color", t.pal.label3)) : null);
     }
 
-    /** A CHOICE row whose value opens an anchored glass pop-up menu (Picker .menu in a Form). */
     private static final Comp ChoiceRow = p -> {
         KTheme t = Kit.useTheme();
         GlassModel.Row r = p.g("r");
@@ -1536,7 +1386,6 @@ public final class CodexGlass {
                 src.press(pageId, r.key);
             }
         };
-        // Icons: a colored tile (iOS Settings), a plain mark in the text color, or a picture.
         String icon = r.plainIcon || r.image != null ? null : r.icon;
         Object leading = leading(r, t);
         El el;
@@ -1553,7 +1402,6 @@ public final class CodexGlass {
                         Icon(P.of("name", "chevronRight", "size", 15, "color", t.pal.label3)));
                 break;
             case BUTTON:
-                // inset from the card's rounded edges like the other rows
                 el = ListPad(P.of("key", key, "padY", 12, "padX", 16),
                         GlassButton(P.of("variant", "filled", "label", r.title, "h", 50, "r", 25,
                                 "fillColor", r.destructive ? null : t.accent,
@@ -1566,8 +1414,6 @@ public final class CodexGlass {
                                         r.title),
                                 r.value != null ? Text(P.of("size", 17, "lines", 1, "color", t.pal.label2),
                                         r.value) : null),
-                        // the thumb is centred on the track's ends, so the track steps in by about half
-                        // a thumb: at either end, and grown while dragged, it stays inside the card
                         Box(P.of("padX", SLIDER_INSET),
                                 GlassSlider(P.of("value", r.fraction, "min", 0.0, "max", 1.0,
                                         "step", r.steps > 1 ? 1.0 / (r.steps - 1) : 0.0, "ticks", r.steps > 1,
@@ -1617,7 +1463,6 @@ public final class CodexGlass {
                 break;
             case CHOICE:
                 if (r.entries != null && r.entries.length > 0 && r.entries.length <= 12) {
-                    // iOS 26's pop-up menu: the choices grow out of the row's value, the current one checked
                     el = R.h(ChoiceRow, P.of("key", key, "r", r, "h", h, "icon", icon, "label", label,
                             "leading", leading, "choose", choose));
                     break;
@@ -1664,14 +1509,12 @@ public final class CodexGlass {
         return el;
     }
 
-    /** The start of a row: a picture, or a plain mark in the text color; null for a tile or nothing. */
     private static Object leading(GlassModel.Row r, KTheme t) {
         if (r.image != null && r.kind != GlassModel.Row.Kind.IMAGE) {
             double s = r.imageSize;
             return Img(P.of("src", GlassImages.of(r.image), "w", s, "h", s, "r", r.roundImage ? s / 2 : s * 0.225));
         }
         if (r.plainIcon && r.icon != null) {
-            // A bare mark (no tile): provider logos in the text color, or an action's own tint (Add account's plus).
             return Box(P.of("w", 30, "h", 30, "align", "center", "justify", "center"),
                     Icon(P.of("name", r.icon, "size", 22, "color", r.color != null ? r.color : t.pal.label)));
         }
@@ -1688,14 +1531,12 @@ public final class CodexGlass {
         };
     }
 
-    /** Long values ("Every 15 minutes (recommended)") keep their first part in the row. */
     private static String shortValue(String value) {
         int paren = value.indexOf(" (");
         return paren > 0 ? value.substring(0, paren) : value;
     }
 
     private static Object actionLabel(GlassModel.Row r, KTheme t) {
-        // iOS Settings: an action row reads in the label color (Shut Down, Reset); only destructive ones are red
         String color = r.destructive ? ("dark".equals(t.scheme) ? "#ff453a" : "#ff3b30") : t.pal.label;
         El title = Text(P.of("size", 17, "ls", -0.34, "lh", 22, "lines", 1, "color", color), r.title);
         if (r.summary == null || r.summary.isEmpty()) {
@@ -1705,11 +1546,6 @@ public final class CodexGlass {
                 Text(P.of("size", 13, "lh", 16.5, "lines", 3, "color", t.pal.label2), r.summary));
     }
 
-    /**
-     * A balance row: 52pt alone, 66pt with a one-line summary, and 16.5pt more for each further
-     * summary line (up to the three twoLine shows), so a long explanation such as OpenCode Free's
-     * isn't clipped. Lines are estimated like rowHeight's, about 44 characters each.
-     */
     static double balanceHeight(String summary) {
         if (summary == null || summary.isEmpty()) {
             return 52;
@@ -1718,7 +1554,6 @@ public final class CodexGlass {
         return 66 + (lines - 1) * 16.5;
     }
 
-    /** One line: 52pt like iOS; a summary adds a line or two of 13pt text. */
     private static double rowHeight(GlassModel.Row r) {
         double min = r.image != null && r.imageSize > 36 ? r.imageSize + 24 : 0;
         if (r.summary == null || r.summary.isEmpty()) {
@@ -1774,13 +1609,10 @@ public final class CodexGlass {
         }
     }
 
-    // =================================================================== alerts and sheets
-
     private static final Comp DialogLayer = p -> {
         KTheme t = Kit.useTheme();
         GlassSource src = p.g("src");
         GlassModel.Dialog d = src.dialog(p.s("screen"));
-        // The last dialog stays on screen while it animates away.
         Ref<GlassModel.Dialog> last = R.useRef(null);
         if (d != null) {
             last.current = d;
@@ -1816,7 +1648,6 @@ public final class CodexGlass {
                         sheetBody(shown, t)) : null);
     };
 
-    /** The kit sheet's head (title and close button) on this screen. */
     private static double sheetHead(KTheme t) {
         return com.benitbuhner.glasse.kit.KitMore.sheetHead(
                 com.benitbuhner.glasse.ui.Look.concentricR(34.0, 8.0, t.W, t.H));
@@ -1876,7 +1707,6 @@ public final class CodexGlass {
                 buttons.isEmpty() ? null : Row(P.of("gap", 10, "mt", 16), buttons));
     }
 
-    /** − value + over a segmented unit picker, and a note under them. */
     private static El amountPicker(GlassModel.Amount a, KTheme t) {
         List<String> units = new ArrayList<>();
         Collections.addAll(units, a.units);

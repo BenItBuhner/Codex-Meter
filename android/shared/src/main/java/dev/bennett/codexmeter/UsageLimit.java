@@ -3,7 +3,6 @@ package dev.bennett.codexmeter;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** A named, independently metered limit returned in additional_rate_limits. */
 public final class UsageLimit {
     public final String id;
     public final String name;

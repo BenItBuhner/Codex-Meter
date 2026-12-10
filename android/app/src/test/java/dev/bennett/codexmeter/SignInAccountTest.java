@@ -13,11 +13,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
-/**
- * Signing in again over a saved sign-in. A different account must never show the old one's
- * plan, email or history: the refresh after sign-in only fills the email when it is empty and
- * keeps the old plan when the new reply has none, so both used to carry over.
- */
 @RunWith(RobolectricTestRunner.class)
 public final class SignInAccountTest {
     private Application app;
@@ -66,10 +61,6 @@ public final class SignInAccountTest {
                 UsageHistory.MONTHLY).samples.isEmpty());
     }
 
-    /**
-     * Codex keeps its reading and history apart from the other providers, and clearing used to
-     * skip it, so another ChatGPT account kept the old plan, email and history.
-     */
     @Test
     public void anotherCodexAccountForgetsTheOldPlanEmailAndHistory() {
         seed(UsageProvider.CODEX);
@@ -116,7 +107,6 @@ public final class SignInAccountTest {
                 UsageHistory.FIVE_HOUR).samples.isEmpty());
     }
 
-    /** The same path for another provider, end to end rather than one clear at a time. */
     @Test
     public void anotherGrokBuildAccountThroughTheSignInPathForgetsHistory() {
         seed(UsageProvider.GROK_BUILD);
@@ -130,7 +120,6 @@ public final class SignInAccountTest {
     private void seed(UsageProvider provider) {
         DemoMode.seed(app, provider, System.currentTimeMillis());
         ProviderPreferences.setEmail(app, provider, "old@example.com");
-        // The demo seeds Grok Build's monthly meter and Codex's 5-hour and weekly ones.
         String kind = provider == UsageProvider.GROK_BUILD ? UsageHistory.MONTHLY
                 : UsageHistory.FIVE_HOUR;
         assertFalse(ProviderPreferences.loadUsageHistory(app, provider, kind).samples.isEmpty());

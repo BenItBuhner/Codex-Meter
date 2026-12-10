@@ -1,8 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// The main window: a sidebar of providers and the selected provider's dashboard, which is
-/// the same SwiftUI view the iPhone and iPad apps show.
 struct MacRootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
@@ -32,8 +30,6 @@ struct MacRootView: View {
                     DashboardView(provider: model.selectedProvider)
                 }
             }
-            // A fresh stack per provider, so a pushed Edit dashboard or history page never
-            // carries over to another provider.
             .id(model.isPriorityTabSelected ? AppModel.priorityTag : model.selectedProvider.rawValue)
         }
         .frame(minWidth: 780, minHeight: 560)
@@ -51,7 +47,6 @@ struct MacRootView: View {
             .frame(minWidth: 520, idealWidth: 560, minHeight: 440, idealHeight: 520)
             .interactiveDismissDisabled(model.isAuthenticating)
         }
-        // The iOS Add account flow: pick a service, then its sign-in, in one sheet.
         .sheet(isPresented: $isShowingAddAccount) {
             AddAccountFlow()
                 .frame(minWidth: 480, idealWidth: 520, minHeight: 520, idealHeight: 620)
@@ -65,11 +60,8 @@ struct MacRootView: View {
         }
         .sheet(isPresented: $model.isShowingWhatsNew, onDismiss: model.finishWhatsNew) {
             WhatsNewView()
-                // Fits a small window: the list scrolls and Continue stays inside the sheet.
                 .frame(minWidth: 520, idealWidth: 600, minHeight: 460, idealHeight: 680)
         }
-        // The shared dashboards ask for Settings with this flag (a sheet on iOS); on the Mac
-        // it opens the Settings window instead.
         .onChange(of: model.isShowingSettings, initial: true) { _, isShowing in
             guard isShowing else { return }
             model.isShowingSettings = false
@@ -94,7 +86,6 @@ struct MacRootView: View {
     }
 }
 
-/// Providers with a dashboard, each with its current headroom, plus the account mode.
 struct MacSidebar: View {
     @Environment(AppModel.self) private var model
 
@@ -134,7 +125,6 @@ struct MacSidebar: View {
     }
 }
 
-/// The sidebar's first row: Priority, with how many things need attention.
 private struct MacPrioritySidebarRow: View {
     @Environment(AppModel.self) private var model
 
@@ -192,7 +182,6 @@ private struct MacSidebarFooter: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Divider()
-            // Like the + at the foot of Mail's and Finder's sidebars.
             Button {
                 NotificationCenter.default.post(name: .codexMeterAddAccount, object: nil)
             } label: {
@@ -217,7 +206,6 @@ private struct MacSidebarFooter: View {
     }
 }
 
-/// A small ring that empties as the allowance is used, tinted by how much is left.
 struct MacMeterRing: View {
     let remainingPercent: Int
     var lineWidth: CGFloat = 3

@@ -24,7 +24,6 @@ public class LiveUsageTests
         Assert.Equal(GrokBuild, LiveUsage.ChooseProvider(LiveUsage.AutomaticProvider, null, candidates));
         Assert.Equal(Codex, LiveUsage.ChooseProvider("codex", null, candidates));
         Assert.Equal(Claude, LiveUsage.ChooseProvider("codex", Claude, candidates));
-        // A chosen or front provider without usage to show is skipped.
         Assert.Equal(GrokBuild, LiveUsage.ChooseProvider("copilot", UsageProvider.Copilot, candidates));
         Assert.Null(LiveUsage.ChooseProvider("codex", Claude, []));
     }
@@ -37,7 +36,6 @@ public class LiveUsageTests
     [InlineData(" Windsurf ", "windsurf")]
     [InlineData("claude.exe", "claude_code")]
     [InlineData("Grok Build.exe", "cursor")]
-    // The SpaceXSI Grok app's process is "Grok Bot", with a space.
     [InlineData("Grok Bot", "grok")]
     [InlineData("Grok Bot.exe", "grok")]
     [InlineData("grokbot", "grok")]
@@ -58,7 +56,6 @@ public class LiveUsageTests
         Assert.Equal(provider, LiveUsage.ProviderForApp(app)?.Id);
 
     [Theory]
-    // The SpaceXSI desktop family signs its apps "SpaceXAI".
     [InlineData("SomeHost", "Grok Bot", "SpaceXAI", "grok")]
     [InlineData("SomeHost", null, "SpaceXAI", "grok")]
     [InlineData("SomeHost", null, "SpaceXSI", "grok")]
@@ -66,7 +63,6 @@ public class LiveUsageTests
     [InlineData("SomeHost", null, "Anysphere, Inc.", "cursor")]
     [InlineData("SomeHost", null, "Anthropic, PBC", "claude_code")]
     [InlineData("SomeHost", "Claude", null, "claude_code")]
-    // The process name wins over the publisher.
     [InlineData("Grok Build", "Something", "Anthropic", "cursor")]
     [InlineData("notepad", "Notepad", "Microsoft Corporation", null)]
     [InlineData("SomeHost", null, "Anthropic Fans Club", null)]

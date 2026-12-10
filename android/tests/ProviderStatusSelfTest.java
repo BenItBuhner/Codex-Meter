@@ -7,7 +7,6 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 
-/** Official status feeds: component matching, unknown-not-outage, RSS, polling and backoff. */
 public final class ProviderStatusSelfTest {
     private static final long NOW = 1_794_000_000_000L;
 

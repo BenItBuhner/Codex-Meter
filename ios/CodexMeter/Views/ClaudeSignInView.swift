@@ -1,8 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// Claude Code's manual sign-in: approve access on claude.ai, then paste the `CODE#STATE`
-/// Claude shows on its callback page. The password is entered only on Anthropic's page.
 struct ClaudeSignInView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

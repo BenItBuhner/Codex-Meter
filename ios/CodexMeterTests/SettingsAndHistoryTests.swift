@@ -21,8 +21,6 @@ final class SettingsAndHistoryTests: XCTestCase {
         XCTAssertEqual(decoded, custom)
     }
 
-    /// Issue #214: the running-low waits default to 15 minutes, keep their own value per limit
-    /// and provider, and fall back to the default when a stored value isn't on the menu.
     func testRunningLowWaitsDefaultRoundTripAndFallBack() throws {
         let legacy = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
         XCTAssertEqual(legacy.lowUsageFiveHourWaitMinutes, 15)
@@ -91,7 +89,6 @@ final class SettingsAndHistoryTests: XCTestCase {
         settings.setDashboardOrder([spend, DashboardSections.weekly], for: .grokBuild)
         settings.setDashboardSectionVisible(DashboardSections.weekly, visible: false, for: .claudeCode)
 
-        // Codex still uses its original fields, so existing layouts carry over.
         XCTAssertEqual(settings.dashboardOrder, [DashboardSections.weekly, DashboardSections.fiveHour])
         XCTAssertEqual(settings.savedDashboardOrder(for: .grokBuild), [spend, DashboardSections.weekly])
         XCTAssertEqual(settings.savedDashboardOrder(for: .claudeCode), [])

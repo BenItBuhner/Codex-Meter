@@ -3,7 +3,6 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>The app's set of provider services, live or demo.</summary>
 public sealed class ProviderHub
 {
     private readonly Dictionary<string, ProviderService> services;
@@ -15,10 +14,8 @@ public sealed class ProviderHub
         Context = context;
     }
 
-    /// <summary>The stores every service shares.</summary>
     public ProviderContext Context { get; }
 
-    /// <summary>Several accounts per provider, or null when this hub keeps one each.</summary>
     public AccountSlots? Accounts => Context.Accounts;
 
     public bool IsDemo { get; }
@@ -38,7 +35,6 @@ public sealed class ProviderHub
         return new ProviderHub(map, false, context);
     }
 
-    /// <summary>Demo services with every provider already signed in (optionally all but some).</summary>
     public static async Task<ProviderHub> DemoAsync(ProviderContext context, IEnumerable<string>? signedOut = null)
     {
         var skip = (signedOut ?? []).ToHashSet();
@@ -51,10 +47,8 @@ public sealed class ProviderHub
 
     public ProviderService this[UsageProvider provider] => services[provider.Id];
 
-    /// <summary>Whether this build can connect <paramref name="provider"/>.</summary>
     public bool Supports(UsageProvider provider) => services.ContainsKey(provider.Id);
 
-    /// <summary>Every provider this build can connect, in recommended order.</summary>
     public IReadOnlyList<UsageProvider> Providers => UsageProvider.All.Where(Supports).ToList();
 
     public IEnumerable<ProviderService> All => Providers.Select(p => services[p.Id]);
@@ -69,10 +63,6 @@ public sealed class ProviderHub
         return result;
     }
 
-    /// <summary>
-    /// Redeems a reset for <paramref name="provider"/>: a Codex reset credit or a Claude Code saved
-    /// reset, on whichever service is active.
-    /// </summary>
     public async Task<ResetConsumeResult> ConsumeResetAsync(UsageProvider provider, string? creditId) => this[provider] switch
     {
         ClaudeCodeService claude => (await claude.UseSavedResetAsync(creditId).ConfigureAwait(false)).ToConsumeResult(),
@@ -80,7 +70,6 @@ public sealed class ProviderHub
         _ => await ConsumeResetAsync(creditId).ConfigureAwait(false),
     };
 
-    /// <summary>Redeems a Codex reset credit on whichever service is active.</summary>
     public Task<ResetConsumeResult> ConsumeResetAsync(string? creditId) => this[UsageProvider.Codex] switch
     {
         CodexService live => live.ConsumeResetAsync(creditId),

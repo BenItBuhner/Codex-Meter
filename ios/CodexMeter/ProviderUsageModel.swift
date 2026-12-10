@@ -2,9 +2,6 @@ import CodexMeterCore
 import Observation
 import Foundation
 
-/// State for one added provider's tab and its sign-in screen (Copilot, Kimi, Z.ai and the rest).
-/// Each provider is independent: its own Keychain item, cache file and sign-out. Usage is
-/// fetched when the tab opens with data older than five minutes or on an explicit refresh.
 @MainActor
 @Observable
 final class ProviderUsageModel {
@@ -14,16 +11,11 @@ final class ProviderUsageModel {
         case demo
     }
 
-    /// Where the shared sign-in screen is.
     enum SignInStep: Equatable {
         case idle
-        /// Asking the provider for a code.
         case starting
-        /// Showing a code; polling until the user approves it.
         case device(DeviceAuth.DeviceCode)
-        /// Checking a pasted token or key.
         case checking
-        /// The provider's page is open in the browser; waiting for it to come back.
         case browser
     }
 
@@ -33,7 +25,6 @@ final class ProviderUsageModel {
     var phase: Phase = .signedOut
     var usage: UsageSnapshot?
     var accountEmail = ""
-    /// The account is a pasted API key rather than a sign-in.
     var usesAPIKey = false
     var visibleError: String?
     var isUsingCachedData = false
@@ -42,11 +33,8 @@ final class ProviderUsageModel {
     var signInStep: SignInStep = .idle
     var signInError: String?
 
-    /// Called on the main actor after a sign-in succeeds, so the app can turn the tab on.
     @ObservationIgnored var onSignedIn: (@MainActor (UsageProvider) -> Void)?
-    /// Called after a fresh reading is shown, with the one it replaced, for refill alerts.
     @ObservationIgnored var onUsageSaved: (@MainActor (UsageProvider, UsageSnapshot?, UsageSnapshot) -> Void)?
-    /// Called when a live account is signed out, so its alerts and activity are forgotten.
     @ObservationIgnored var onSignedOut: (@MainActor (UsageProvider) -> Void)?
     @ObservationIgnored private let refillHold = RefillHoldState()
 
@@ -82,7 +70,6 @@ final class ProviderUsageModel {
         entry.signIn == .codePaste
     }
 
-    /// Browser sign-in through a local callback (Mac only).
     var supportsLoopback: Bool {
         entry.signIn == .loopback
     }
@@ -91,7 +78,6 @@ final class ProviderUsageModel {
         service?.pasteHint ?? ""
     }
 
-    /// Loads Keychain and cache state once, without touching the network.
     func loadIfNeeded() async {
         if let loadTask {
             await loadTask.value
@@ -120,8 +106,6 @@ final class ProviderUsageModel {
         }
     }
 
-    /// Another of this provider's accounts was switched in (or the shown one signed out and the
-    /// next took its place): forget what's on screen and load that account from storage.
     func reloadAccount() async {
         guard phase != .demo else { return }
         refillHold.reset()
@@ -140,7 +124,6 @@ final class ProviderUsageModel {
         }
     }
 
-    /// Called whenever this provider's tab becomes visible.
     func tabOpened() async {
         await loadIfNeeded()
         switch phase {
@@ -176,7 +159,6 @@ final class ProviderUsageModel {
             if refillHold.shouldHold(previous: previous, current: snapshot, again: { [weak self] in
                 await self?.refresh()
             }) {
-                // Looks refilled early: keep the last reading until the second look.
                 return
             }
             usage = snapshot
@@ -203,7 +185,6 @@ final class ProviderUsageModel {
 
     // MARK: Sign-in
 
-    /// Asks the provider for a device code, then polls until the user approves it.
     func startDeviceSignIn() {
         guard let service else { return }
         cancelSignIn()
@@ -262,7 +243,6 @@ final class ProviderUsageModel {
         }
     }
 
-    /// The page that shows a token to paste back, for a fresh attempt.
     func beginPasteSignIn() -> URL? {
         guard let service else { return nil }
         cancelSignIn()
@@ -272,8 +252,6 @@ final class ProviderUsageModel {
     }
 
     #if os(macOS)
-    /// Opens a one-shot local server and returns the provider's sign-in page; the sign-in
-    /// finishes on its own when the browser comes back to the server.
     func beginLoopbackSignIn() async -> URL? {
         guard let service else { return nil }
         cancelSignIn()
@@ -292,7 +270,6 @@ final class ProviderUsageModel {
                 do {
                     let parameters = try await server.waitForCallback()
                     guard self.attempt === attempt else { return }
-                    // OpenRouter returns the state inside the callback URL we gave it.
                     guard parameters["state"] == attempt.state else {
                         throw ProviderClientError.message("The sign-in reply didn't match. Start again.")
                     }
@@ -341,7 +318,6 @@ final class ProviderUsageModel {
         run { try await service.connect(apiKey: key) }
     }
 
-    /// Providers with no account: saves the placeholder their client returns.
     func turnOn() {
         guard let service else { return }
         cancelSignIn()
@@ -405,7 +381,6 @@ final class ProviderUsageModel {
 
     // MARK: Demo
 
-    /// Local data only, never contacts the provider.
     func enterDemo() {
         demoRefreshCount = 0
         showDemo()

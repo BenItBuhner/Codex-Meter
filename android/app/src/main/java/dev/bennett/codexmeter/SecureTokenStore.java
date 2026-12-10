@@ -15,18 +15,11 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import org.json.JSONObject;
 
-/* JADX INFO: loaded from: classes.dex */
 @SuppressLint({"ApplySharedPref"})
 public final class SecureTokenStore {
     private static final String KEY_ALIAS = "codex_meter_auth_key_v1";
     private static final String KEY_BLOB = "blob";
     private static final Object LOCK = new Object();
-    /**
-     * Whether each provider has usable tokens, by prefs file. Asking means a Keystore decrypt,
-     * which the screens did on the main thread for every provider on every redraw; the answer only
-     * changes on save and clear, which keep it current.
-     */
-    /** Bumps on every save or clear, so screens can tell their cached account list is old. */
     static final java.util.concurrent.atomic.AtomicInteger CHANGES =
             new java.util.concurrent.atomic.AtomicInteger();
     private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> SIGNED_IN =
@@ -37,7 +30,6 @@ public final class SecureTokenStore {
     private SecureTokenStore() {
     }
 
-    /** Codex (ChatGPT) credentials: the original, unchanged storage slot. */
     public static void save(Context context, AuthTokens authTokens) throws Exception {
         save(context, UsageProvider.CODEX, authTokens);
     }
@@ -59,7 +51,6 @@ public final class SecureTokenStore {
         return known != null ? known : load(context, provider) != null;
     }
 
-    /** Each provider gets its own prefs file and Keystore key so sign-outs never cross over. */
     private static String prefsName(UsageProvider provider) {
         return provider == UsageProvider.CODEX ? PREFS : "secure_auth_" + provider.id + "_v1";
     }
@@ -69,11 +60,6 @@ public final class SecureTokenStore {
                 : "codex_meter_" + provider.id + "_auth_key_v1";
     }
 
-    /**
-     * Saves the tokens a sign-in (not a token refresh) returned. Signing in again over a saved
-     * sign-in can be a different account, whose numbers must never show the old account's plan,
-     * email, history or held reading, so those go first; see {@link SignInAccount}.
-     */
     public static void saveSignIn(Context context, UsageProvider provider, AuthTokens authTokens)
             throws Exception {
         AuthTokens previous = DemoMode.isOn(context, provider) ? null : load(context, provider);
@@ -81,10 +67,6 @@ public final class SecureTokenStore {
         forgetPreviousAccount(context, provider, previous, authTokens);
     }
 
-    /**
-     * What a sign-in forgets of the one before it. Split from {@link #saveSignIn} so tests can
-     * run it without the Android Keystore.
-     */
     static SignInAccount.Change forgetPreviousAccount(Context context, UsageProvider provider,
             AuthTokens previous, AuthTokens authTokens) {
         SignInAccount.Change change = SignInAccount.compare(previous, authTokens);
@@ -92,8 +74,6 @@ public final class SecureTokenStore {
         DiagnosticLog.info(context, "auth", "sign_in_account_changed", "provider", provider.id,
                 "change", change.name().toLowerCase(java.util.Locale.ROOT));
         if (change == SignInAccount.Change.DIFFERENT) {
-            // The earlier account isn't lost: it stays as another account to switch back to, and
-            // an account added before comes back with its own numbers and history.
             ProviderAccountSlots.park(context, provider, previous);
             ProviderPreferences.clearProvider(context, provider);
             ProviderAccountSlots.adopt(context, provider, authTokens);
@@ -106,7 +86,6 @@ public final class SecureTokenStore {
 
     public static void save(Context context, UsageProvider provider, AuthTokens authTokens)
             throws Exception {
-        // A real sign-in replaces the demo account: its sample usage goes first.
         if (!DemoMode.isDemoTokens(authTokens) && DemoMode.isOn(context, provider)) {
             DemoMode.clear(context, provider);
         }
@@ -165,15 +144,12 @@ public final class SecureTokenStore {
                     keyStore.deleteEntry(keyAlias(provider));
                 }
             } catch (Exception error) {
-                // The tokens are already gone with the preferences; a leftover key can't decrypt
-                // anything, but it should show up in diagnostics.
                 DiagnosticLog.error(context, "auth", "token_key_delete_failed", error,
                         "provider", provider.id);
             }
         }
     }
 
-    /** Encrypts {@code plain} with the Keystore key {@code alias}: "iv" and "ct" in base64. */
     static String seal(String alias, String plain) throws Exception {
         synchronized (LOCK) {
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
@@ -186,7 +162,6 @@ public final class SecureTokenStore {
         }
     }
 
-    /** Reverses {@link #seal}. */
     static String open(String alias, String sealed) throws Exception {
         synchronized (LOCK) {
             JSONObject blob = new JSONObject(sealed);

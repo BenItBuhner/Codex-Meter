@@ -4,7 +4,6 @@ import dev.bennett.codexmeter.Text;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Phone-owned connection and refresh state shown by the Wear companion. */
 public final class WearSyncStatus {
     public final String lastError;
     public final long lastSuccessAtMillis;

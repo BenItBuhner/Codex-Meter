@@ -31,12 +31,11 @@ public class ProviderSelectionTests
     public void EnabledOrderAndSelection()
     {
         Assert.Equal([Codex], UsageProvider.EnabledFromIds(null, new HashSet<UsageProvider>()));
-        // Only what is signed in, as on Android; Codex only when nothing is.
         Assert.Equal([GrokBuild], UsageProvider.EnabledFromIds([], new HashSet<UsageProvider> { GrokBuild }));
         Assert.Equal([Claude, GrokBuild], UsageProvider.EnabledFromIds(["cursor", "claude_code", "bogus"], new HashSet<UsageProvider>()));
         Assert.Equal([GrokBuild, Codex, Claude], UsageProvider.OrderFromIds(["cursor", "cursor", "nope"]).Take(3));
         Assert.Equal(UsageProvider.All.Count, UsageProvider.OrderFromIds(["cursor"]).Count);
-        Assert.Equal([Codex], UsageProvider.WithEnabled([Codex], Codex, false)); // Last one stays on.
+        Assert.Equal([Codex], UsageProvider.WithEnabled([Codex], Codex, false));
         Assert.Equal([Codex, GrokBuild], UsageProvider.WithEnabled([Codex], GrokBuild, true));
         Assert.Equal(GrokBuild, UsageProvider.VisibleSelection(Claude, [GrokBuild, Codex]));
         Assert.Equal(Claude, UsageProvider.VisibleSelection(Claude, [Claude]));
@@ -94,7 +93,6 @@ public class FormattingTests
     [Fact]
     public void PaceEstimates()
     {
-        // 80% used one hour into a five-hour window: runs out in 15 minutes, well before reset.
         var fast = new UsageWindow(80, 18_000, 0, Now.AddHours(4));
         var pace = UsagePace.Assess(fast, Now, Now);
         Assert.True(pace.IsAccelerated);
@@ -200,7 +198,6 @@ public class PerfBudgetTests
         var previous = CultureInfo.CurrentCulture;
         try
         {
-            // A decimal comma would break the budget scripts' parsing.
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
             Assert.Equal("first_frame_ms=1235\nworking_set_mb=96.5\n", PerfBudget.Report(1234.6, 101_187_584));
         }

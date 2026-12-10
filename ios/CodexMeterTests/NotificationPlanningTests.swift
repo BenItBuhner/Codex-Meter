@@ -20,14 +20,13 @@ final class NotificationPlanningTests: XCTestCase {
 
         let planned = CreditExpiryReminder.plan(
             credits: [credit, redeemed],
-            leadTimes: [3_600, 24 * 3_600, 30], // 30s is below minimum
+            leadTimes: [3_600, 24 * 3_600, 30],
             now: now
         )
 
         XCTAssertEqual(planned.count, 2)
         XCTAssertEqual(Set(planned.map(\.creditId)), ["credit-a"])
         XCTAssertEqual(Set(planned.map(\.lead)), [3_600, 24 * 3_600])
-        // Earliest trigger first (longer lead time).
         XCTAssertEqual(planned[0].lead, 24 * 3_600)
         XCTAssertEqual(
             planned[0].triggerAt,

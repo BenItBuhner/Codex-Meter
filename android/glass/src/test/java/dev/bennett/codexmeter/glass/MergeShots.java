@@ -6,10 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 
-/**
- * Edit merging into Settings and splitting back out (the app drops Edit on the Priority page), in
- * the top bar and in the Duo column, every frame. Only with -Dcap.merge=dir (bar/ and rail/).
- */
 public class MergeShots {
     private void run(String duo, String out) {
         CodexGlass.setDuoMode(duo);

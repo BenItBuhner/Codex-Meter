@@ -12,10 +12,6 @@ import java.util.LinkedHashMap;
 import org.junit.After;
 import org.junit.Test;
 
-/**
- * Liquid Glass's one look (iOS 27-inspired): its tint runs from ultra clear to fully tinted. With
- * {@code -Dcap.out=<dir>} it also renders the dashboard at the tint's ends.
- */
 public class LookShotsTest {
     private static final double W = 393;
     private static final double H = 852;
@@ -66,7 +62,6 @@ public class LookShotsTest {
             Capture c = new Capture(W, H, 32, 24, 2, scheme, env -> CodexGlass.dashboard(env, src),
                     new LinkedHashMap<String, ScreenMaker>());
             c.run(2500);
-            // scrolled so content sits under the floating bars
             c.drag(W / 2, 600, W / 2, 250, 300);
             c.run(1500);
             c.shot(out + "/look-" + look[0] + "-" + scheme + ".png");

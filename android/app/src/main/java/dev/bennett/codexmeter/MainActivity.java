@@ -38,7 +38,6 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import dev.bennett.codexmeter.wear.PhoneWearSync;
 import dev.oneuiproject.oneui.widget.BottomTabLayout;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class MainActivity extends AppCompatActivity implements GlassApp.Host {
     @Override
     protected void attachBaseContext(Context base) {
@@ -48,9 +47,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
     private static final int MENU_SETTINGS = 8101;
     private static final int MENU_REORDER = 8102;
     private static final int MENU_ACCOUNTS = 8103;
-    /** {@link UsageProvider#id} of the tab to open, e.g. from a Claude Code widget. */
     public static final String EXTRA_PROVIDER = "provider";
-    /** With {@code start_sign_in}: which provider to sign in to (Settings → Providers). */
     public static final String EXTRA_SIGN_IN_PROVIDER = "sign_in_provider";
     private String appliedTheme;
     private boolean appliedMaterialYou;
@@ -59,9 +56,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
     private boolean dark;
     private boolean receiverRegistered;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    /** Background lookups (status pages, model catalogs, speed) so they never hold up a usage refresh. */
     private final ExecutorService lookups = Executors.newSingleThreadExecutor();
-    /** Which providers have an on-screen refresh running; the spinner follows the shown tab's. */
     private final RefreshTracker refreshes = new RefreshTracker();
     private final android.os.Handler statusHandler =
             new android.os.Handler(android.os.Looper.getMainLooper());
@@ -69,15 +64,9 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
     private String lastLaunchedAuthUrl = "";
     private boolean launchSignInRequested;
     private UsageProvider launchSignInProvider = UsageProvider.CODEX;
-    /** Provider whose usage the dashboard shows; switched from the One UI bottom tabs. */
     private UsageProvider provider = UsageProvider.DEFAULT;
-    /**
-     * The Priority tab is showing instead of {@link #provider}'s dashboard. Only true while the tab
-     * is turned on (Settings); {@link #provider} keeps the last provider for when it is left.
-     */
     private boolean onPriority;
     private BottomTabLayout providerTabs;
-    /** Menu slots in {@code res/menu/provider_tabs.xml}, filled in tab order. */
     private static final int[] TAB_SLOTS = {
             R.id.provider_tab_0, R.id.provider_tab_1, R.id.provider_tab_2, R.id.provider_tab_3,
             R.id.provider_tab_4, R.id.provider_tab_5, R.id.provider_tab_6, R.id.provider_tab_7,
@@ -87,21 +76,15 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             R.id.provider_tab_18, R.id.provider_tab_19, R.id.provider_tab_20,
             R.id.provider_tab_21, R.id.provider_tab_22, R.id.provider_tab_23,
             R.id.provider_tab_24};
-    /** Providers currently shown in the tab slots, in order. */
     private List<UsageProvider> tabProviders = new ArrayList<>();
-    /** Slot 0 holds the Priority tab, ahead of the providers. */
     private boolean tabPriority;
-    /** Slots still in the tab menu; the layout inflates all of them. */
     private int menuSlots = TAB_SLOTS.length;
     private Ui.Header header;
-    /** One UI 9 and Liquid Glass designs: a floating tab bar instead of the stock tabs. */
     private ProviderBar oneUi9Bar;
-    /** The Liquid Glass design: Glassé's screens in place of the One UI views; null otherwise. */
     private GlassApp glass;
-    /** The Material 3 Expressive dashboard, when that design is chosen. */
     private ExpressiveDashboard expressive;
-    private final BroadcastReceiver authReceiver = new BroadcastReceiver() { // from class: dev.bennett.codexmeter.MainActivity.1
-        @Override // android.content.BroadcastReceiver
+    private final BroadcastReceiver authReceiver = new BroadcastReceiver() {
+        @Override
         public void onReceive(Context context, Intent intent) {
             String action = intent == null ? null : intent.getAction();
             if (AppConstants.ACTION_OAUTH_READY.equals(action)) {
@@ -134,7 +117,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
     };
 
-    @Override // android.app.Activity
+    @Override
     protected void onCreate(Bundle bundle) {
         this.appliedTheme = AppPreferences.getAppTheme(this);
         this.appliedMaterialYou = AppPreferences.isMaterialYouEnabled(this);
@@ -187,7 +170,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         setUpProviderTabs();
         this.swipeRefresh = findViewById(R.id.dashboard_refresh);
         int refreshAccent = Ui.accent(this, this.dark);
-        // OneUI's four-dot SwipeRefresh drawable indexes two palette entries while drawing.
         this.swipeRefresh.setColorSchemeColors(refreshAccent, refreshAccent);
         this.swipeRefresh.setProgressBackgroundColorSchemeColor(Ui.cardColor(this, this.dark));
         this.swipeRefresh.setOnRefreshListener(this::refreshFromPull);
@@ -196,11 +178,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         startupHousekeeping();
     }
 
-    /**
-     * JobScheduler, AppWidgetManager, Keystore and Wear calls are IPCs that took tens to hundreds
-     * of milliseconds each on the main thread, at launch and every time the app went to the
-     * background. They run in order on one background thread instead.
-     */
     private static final java.util.concurrent.ExecutorService HOUSEKEEPING =
             java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
                 Thread t = new Thread(r, "housekeeping");
@@ -228,14 +205,12 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         });
     }
 
-    // The bar's three buttons (Edit, Accounts, Settings) always fit, as in the other designs.
     @SuppressLint("AlwaysShowAction")
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         menu.add(Menu.NONE, MENU_REORDER, 0, "Edit dashboard")
                 .setIcon(R.drawable.ic_oui_edit_outline)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-        // The account switcher, beside Settings: shown on a signed-in provider's tab
         menu.add(Menu.NONE, MENU_ACCOUNTS, 1, "Accounts")
                 .setIcon(R.drawable.ic_oui_contact_outline)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
@@ -249,7 +224,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
     public boolean onPrepareOptionsMenu(Menu menu) {
         MenuItem edit = menu.findItem(MENU_REORDER);
         if (edit != null) {
-            // Priority's Edit chooses and orders its sections, like Liquid Glass's Edit mode
             edit.setTitle(this.onPriority ? "Edit Priority" : "Edit dashboard");
         }
         MenuItem accounts = menu.findItem(MENU_ACCOUNTS);
@@ -288,7 +262,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         return super.onOptionsItemSelected(item);
     }
 
-    @Override // android.app.Activity
+    @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
@@ -299,7 +273,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         rebuild();
     }
 
-    @Override // android.app.Activity
+    @Override
     protected void onResume() {
         super.onResume();
         UpdateNotificationManager.screenResumed(this, this::showsUpdateCard);
@@ -330,7 +304,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
     }
 
-    @Override // android.app.Activity
+    @Override
     @SuppressLint({"UnspecifiedRegisterReceiverFlag"})
     protected void onStart() {
         super.onStart();
@@ -370,7 +344,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
     }
 
-    @Override // android.app.Activity
+    @Override
     protected void onStop() {
         RefreshEngagement.onBackground(this);
         if (AppPreferences.getAutomaticRefresh(this)) {
@@ -381,7 +355,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             try {
                 unregisterReceiver(this.authReceiver);
             } catch (IllegalArgumentException alreadyUnregistered) {
-                // Nothing to undo.
             }
             this.receiverRegistered = false;
         }
@@ -419,7 +392,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         return this.glass != null ? this.glass.dispatchTouchEvent(ev) : super.dispatchTouchEvent(ev);
     }
 
-    /** Liquid Glass: Settings opens as the glass Settings screen, not the One UI activity. */
     @Override
     @SuppressWarnings("deprecation")
     public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
@@ -429,10 +401,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         super.startActivityForResult(intent, requestCode, options);
     }
 
-    /**
-     * Liquid Glass draws its own theme, so a theme change (Settings › Appearance) redraws the
-     * glass screens instead of rebuilding the activity.
-     */
     @Override
     public void recreate() {
         if (this.glass != null) {
@@ -457,26 +425,19 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
     }
 
-    /** True while the Priority tab is showing. */
     boolean onPriorityTab() {
         return this.onPriority;
     }
 
-    /**
-     * The update card lives on the Priority page. Only with no Priority tab (turned off, or no
-     * provider to cover) does it show on the provider dashboards instead, so it is never lost.
-     */
     boolean updateCardOnDashboard() {
         return !priorityTabShown();
     }
 
-    /** Whether the tab on screen carries the update card (see {@link #updateCardOnDashboard}). */
     private boolean showsUpdateCard() {
         boolean onTab = this.onPriority || updateCardOnDashboard();
         return this.glass != null ? this.glass.showsUpdate(onTab) : onTab;
     }
 
-    /** The Priority tab is in the bar: turned on, and at least one provider to cover. */
     boolean priorityTabShown() {
         return PriorityPrefs.isViewEnabled(this) && !ProviderPreferences.getEnabled(this).isEmpty();
     }
@@ -485,7 +446,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         refreshFromPull();
     }
 
-    /** Shows the spinner exactly while the selected tab's provider has a refresh running. */
     private void showRefreshing() {
         long now = System.currentTimeMillis();
         setRefreshing(this.onPriority ? this.refreshes.anyRunning(now) : this.refreshes.running(this.provider.id, now));
@@ -507,7 +467,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
     }
 
-    @Override // android.app.Activity
+    @Override
     protected void onDestroy() {
         if (this.glass != null) {
             this.glass.onDestroy();
@@ -538,8 +498,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             intent.removeExtra(EXTRA_PROVIDER);
             UsageProvider requested = UsageProvider.fromId(requestedProvider);
             if (this.glass != null) {
-                // A tap that names a provider (the live notification) lands on its dashboard,
-                // not on a glass Settings page left open.
                 this.glass.showDashboard();
             }
             if ((requested != this.provider || this.onPriority)
@@ -584,7 +542,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 oauthReturn,
                 AppPreferences.getOnboardingStep(this) > OnboardingFlow.STEP_WELCOME);
         if (action == OnboardingFlow.LAUNCH_MAIN_AND_COMPLETE) {
-            // Existing signed-in installs predate onboarding and should not be interrupted.
             AppPreferences.completeOnboarding(this);
             return false;
         }
@@ -597,7 +554,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             }
             intent.setData(null);
         }
-        // A new install starts on the design that suits the device; onboarding says so.
         AppPreferences.applyFirstRunDesignSuggestion(this);
         startActivity(new Intent(this, OnboardingActivity.class)
                 .putExtra(OnboardingActivity.EXTRA_AUTH_RETURN, oauthReturn)
@@ -624,7 +580,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         this.providerTabs.setOnMenuItemClickListener(this::onProviderTabClicked);
     }
 
-    /** Tabs and the "More" grid both land here. */
     private boolean onProviderTabClicked(MenuItem item) {
         if (this.tabPriority && item.getItemId() == TAB_SLOTS[0]) {
             selectPriority();
@@ -643,16 +598,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         return true;
     }
 
-    /**
-     * Fills the tab slots with the Priority tab (when it is on) and the providers turned on in
-     * Settings → Providers, in the order chosen there, and hides the tabs entirely when there is
-     * only one. A tab turned off while selected falls back to the first provider still on.
-     *
-     * <p>Up to four tabs show side by side. With five or more, One UI's BottomTabLayout keeps
-     * the first three as tabs and moves the rest into its stock "More" grid
-     * ({@link ProviderTabs}). It counts hidden menu items when deciding, so unused slots are
-     * removed from the menu, and the menu is re-inflated when the set of tabs changes.
-     */
     private void applyEnabledProviders() {
         List<UsageProvider> enabled = ProviderPreferences.getEnabled(this);
         UsageProvider visible = UsageProvider.visibleSelection(this.provider, enabled);
@@ -662,7 +607,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
         boolean withPriority = priorityTabShown();
         if (this.onPriority && !withPriority) {
-            // The tab was turned off while it was showing: back to the provider it came from.
             setPriority(false);
         }
         if (this.oneUi9Bar != null) {
@@ -678,7 +622,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             int offset = withPriority ? 1 : 0;
             int needed = Math.min(enabled.size() + offset, TAB_SLOTS.length);
             if (this.menuSlots < needed) {
-                // Removed slots can't come back one by one, so start from a full menu again.
                 for (int slot = 0; slot < this.menuSlots; slot++) {
                     this.providerTabs.removeMenuItem(TAB_SLOTS[slot]);
                 }
@@ -707,12 +650,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 ? View.VISIBLE : View.GONE);
     }
 
-    /**
-     * Stops an ordinary tab from opening the "More" grid. One UI's BottomTabLayout puts a touch
-     * listener on its "More" tab, and TabLayout reuses tab views without clearing it, so after the
-     * menu shrinks to four tabs or fewer a provider's tab could inherit that listener. Tapping it
-     * then opened a "More" grid with nothing in it, which crashed.
-     */
     private void clearStaleMoreTabTouch() {
         for (int i = 0; i < this.providerTabs.getTabCount(); i++) {
             com.google.android.material.tabs.TabLayout.Tab tab = this.providerTabs.getTabAt(i);
@@ -722,7 +659,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
     }
 
-    /** Tab slot showing {@code provider}; slots follow the order from Settings → Providers. */
     private int tabId(UsageProvider provider) {
         int index = this.tabProviders.indexOf(provider) + (this.tabPriority ? 1 : 0);
         return TAB_SLOTS[Math.max(0, Math.min(index, TAB_SLOTS.length - 1))];
@@ -746,7 +682,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         this.provider = selected;
         ProviderPreferences.setSelected(this, selected);
         setPriority(false);
-        // the account switcher shows only on a signed-in provider's tab
         invalidateOptionsMenu();
         showRefreshing();
         rebuild();
@@ -755,7 +690,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         checkProviderStatus();
     }
 
-    /** Shows the Priority tab (from any design's bar). */
     void selectPriority() {
         if (this.onPriority || !priorityTabShown()) {
             return;
@@ -776,22 +710,16 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
     }
 
-    /**
-     * Claude usage is never fetched in the background (its usage route rate-limits hard), so the
-     * tab refreshes itself when opened with data older than a few minutes.
-     */
     private void refreshSelectedProviderIfStale() {
         if (!this.onPriority) {
             refreshIfStale(this.provider);
             return;
         }
-        // The Priority tab covers every signed-in provider, so each one's own rule applies.
         for (UsageProvider p : ProviderPreferences.getEnabled(this)) {
             refreshIfStale(p);
         }
     }
 
-    /** Manage accounts: the provider's page in Settings (its accounts, Add account, Sign out). */
     void openProviderAccounts(UsageProvider target) {
         DiagnosticLog.info(this, "user", "manage_accounts_opened", "provider", target.id);
         if (this.glass != null) {
@@ -801,10 +729,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         Ui.startSecondaryActivity(this, ProviderAccountsActivity.intent(this, target));
     }
 
-    /**
-     * Another account of {@code switched} is showing (the account switcher): redraw with its saved
-     * numbers, then refresh them if they're old.
-     */
     void onAccountSwitched(UsageProvider switched) {
         invalidateOptionsMenu();
         rebuild();
@@ -822,7 +746,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
     }
 
-    /** The large title names the selected provider ("Codex", "Grok Build"), matching iOS. */
     private void applyProviderTitle() {
         if (this.header == null) {
             return;
@@ -890,10 +813,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
     }
 
-    /**
-     * Fetches the newest models' public OpenRouter speed for every signed-in provider when due, so
-     * the Priority tab can warn about a significant slowdown; redraws only when Priority shows.
-     */
     void refreshModelSpeed() {
         if (this.lookups.isShutdown()) {
             return;
@@ -923,11 +842,9 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 }
             });
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
-            // Closing.
         }
     }
 
-    /** Checks the public model catalogs on their own clock (at most every 30 minutes on open). */
     void refreshModelDiscovery() {
         if (this.lookups.isShutdown()) {
             return;
@@ -944,19 +861,12 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 }
             });
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
-            // Closing.
         }
     }
 
-    /**
-     * Asks the selected provider's official status feed again when {@link StatusPollPolicy}
-     * allows (about every 5 minutes while the dashboard is open), and redraws if it changed.
-     */
     private void checkProviderStatus() {
         this.statusHandler.removeCallbacks(this.statusTick);
         UsageProvider target = this.provider;
-        // The Priority view covers every signed-in tab, so their feeds are kept fresh too. Each
-        // feed still follows StatusPollPolicy, and providers that share a feed share its fetch.
         List<UsageProvider> watched = new ArrayList<>();
         if (target != null) {
             watched.add(target);
@@ -993,14 +903,9 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         this.statusHandler.postDelayed(this.statusTick, StatusPollPolicy.FOREGROUND_INTERVAL_MS);
     }
 
-    /**
-     * The Priority view's items across the signed-in tabs, from facts already on the device.
-     * Status older than the poll policy's longest backoff is left out rather than shown stale.
-     */
     List<PriorityView.Item> priorityItems() {
         long now = System.currentTimeMillis();
         List<PriorityView.ProviderFacts> facts = new ArrayList<>();
-        // Every provider turned on, whichever design (and tab bar) is showing.
         List<UsageProvider> providers = ProviderPreferences.getEnabled(this);
         for (UsageProvider p : providers) {
             if (p == null || !SecureTokenStore.isSignedIn(this, p)) {
@@ -1016,10 +921,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         return PriorityView.build(facts);
     }
 
-    /**
-     * The Priority tab in the One UI designs: the same content as {@link GlassCards#priorityPage},
-     * drawn with the One UI cards (meters keep their wave).
-     */
     private void buildPriorityPage() {
         GitHubRelease update = UpdatePreferences.availableUpdate(this);
         if (update != null) {
@@ -1041,11 +942,9 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             this.content.addView(clear, new LinearLayout.LayoutParams(-1, -2));
             Ui.addSpacer(this.content, 20);
         }
-        // the sections in the order Edit mode saved; the hidden ones are already empty
         for (String key : PriorityPrefs.sectionOrder(this)) {
             switch (key) {
                 case "alerts":
-                    // like Liquid Glass: what kind of alert over the card, then the alert itself
                     for (PriorityView.Item alert : page.alerts) {
                         this.content.addView(sectionLabel(alert.kind == PriorityView.Kind.DOWNTIME
                                 ? "Official incident" : "Performance warning", 10));
@@ -1096,10 +995,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
     }
 
-    /**
-     * The used-up limits on Priority: the Used up header, then one grouped list of each limit and
-     * when it resets, soonest first. Nothing when none is used up.
-     */
     private void addUsedUpCard(PriorityPage page) {
         if (page.usedUp.isEmpty()) {
             return;
@@ -1112,13 +1007,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         finishPriorityGroup(group);
     }
 
-    /**
-     * A titled list on Priority, drawn like Liquid Glass's grouped lists: the header over the card,
-     * the rows inside it with a divider between each. Nothing when the list is empty.
-     * Dismissible rows (Recent activity, New models) work the same in every list and every design:
-     * swipe a row away or touch and hold it for Dismiss, and Dismiss all when the list has more
-     * than one; see {@link PriorityPage#dismiss}.
-     */
     private void addNotesCard(String heading, List<PriorityNote> notes) {
         if (notes.isEmpty()) {
             return;
@@ -1127,7 +1015,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         int dismissible = PriorityNote.dismissible(notes);
         for (PriorityNote n : notes) {
             if (n.dismissible()) {
-                // two lines, like Liquid Glass and Material 3 Expressive: what it is, then its fact
                 String[] lines = n.lines();
                 LinearLayout two = new LinearLayout(this);
                 two.setOrientation(LinearLayout.VERTICAL);
@@ -1136,7 +1023,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(-1, -2);
                 second.setMargins(0, Ui.dp(this, 2), 0, 0);
                 two.addView(Ui.text(this, lines[1], 13, Ui.secondaryText(this.dark)), second);
-                // a tall touch target, so the swipe and the hold are easy to start
                 two.setMinimumHeight(Ui.dp(this, 66));
                 two.setBackgroundColor(Ui.cardColor(this, this.dark));
                 SwipeDismiss.attach(two, () -> {
@@ -1154,7 +1040,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         finishPriorityGroup(group);
     }
 
-    /** A Priority list's header, then the card its rows go in; see {@link #finishPriorityGroup}. */
     private LinearLayout priorityGroup(String heading) {
         this.content.addView(sectionLabel(heading, 10));
         return Ui.cardGroup(this, this.dark);
@@ -1165,7 +1050,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         Ui.addSpacer(this.content, 20);
     }
 
-    /** One row of a Priority list, with a divider above it unless it is the first. */
     private void addPriorityRow(LinearLayout group, View row) {
         if (group.getChildCount() > 0) {
             View line = new View(this);
@@ -1178,7 +1062,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         group.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    /** A label and its value on one line ("Grok Build · Monthly", "Resets Dec 1"). */
     private LinearLayout valueRow(String title, String value) {
         LinearLayout row = Ui.horizontal(this, Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(Ui.dp(this, 54));
@@ -1191,7 +1074,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         return row;
     }
 
-    /** A small label over a group of cards, or at the top of a card. */
     private TextView sectionLabel(String text, int sideMarginDp) {
         TextView label = Ui.text(this, text, 14, Ui.accent(this, this.dark));
         label.setTypeface(Ui.mediumTypeface(this));
@@ -1202,7 +1084,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         return label;
     }
 
-    /** An official incident on one of the provider's components; nothing for "unknown". */
     private void addStatusCard(UsageProvider target) {
         ProviderStatus status = ProviderStatusStore.load(this, target);
         if (status == null || !status.shouldShowCard()) {
@@ -1228,7 +1109,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(status.pageUrl)));
                 } catch (android.content.ActivityNotFoundException ignored) {
-                    // No browser; the card still shows the status.
                 }
             });
         }
@@ -1273,7 +1153,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         this.content.addView(textViewText, layoutParams);
     }
 
-    /** Codex's Edit dashboard choices, read through the same per-provider API as the others. */
     private boolean codexShows(Context context, String key) {
         return ProviderPreferences.isDashboardSectionVisible(context, UsageProvider.CODEX, key);
     }
@@ -1307,7 +1186,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             if (codexShows(this, DashboardSections.MONTHLY) && snapshot.monthly != null) {
                 available.add(DashboardSections.MONTHLY);
             }
-            // Accounts without workspace spend controls never see this card.
             if (codexShows(this, DashboardSections.SPEND_CONTROL) && snapshot.spendControl != null) {
                 available.add(DashboardSections.SPEND_CONTROL);
             }
@@ -1318,12 +1196,10 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                     }
                 }
             }
-            // Zero, near-zero, and negative balances are always hidden regardless of settings.
             if (codexShows(this, DashboardSections.USAGE_CREDITS) && snapshot.usageCredits != null
                     && snapshot.usageCredits.shouldDisplay()) {
                 available.add(DashboardSections.USAGE_CREDITS);
             }
-            // Usage history only appears once at least one window can feed a burn chart.
             if (codexShows(this, DashboardSections.USAGE_HISTORY)
                     && snapshot.fetchedAtMillis > 0L
                     && (snapshot.fiveHour != null || snapshot.weekly != null
@@ -1331,7 +1207,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 available.add(DashboardSections.USAGE_HISTORY);
             }
         }
-        // Zero available resets always hide the card, even when the Edit dashboard switch is on.
         if (codexShows(this, DashboardSections.RESET_CREDITS) && shouldShowResetCreditsCard(snapshot)) {
             available.add(DashboardSections.RESET_CREDITS);
         }
@@ -1404,8 +1279,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 snapshot.fetchedAtMillis, now);
         long resetAt = window.effectiveResetAtMillis(snapshot.fetchedAtMillis);
         if (window.showsResetCountdown() && resetAt > 0L && resetAt <= now) {
-            // The saved numbers are from before this window reset. Show it refilled until the
-            // next refresh confirms, instead of the old value next to "Resets now".
             window = new UsageWindow(0, window.windowSeconds, 0L, 0L);
             reset = "Reset passed · refresh to update";
         }
@@ -1432,9 +1305,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         titleParams.setMargins(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
         card.addView(title, titleParams);
 
-        // Windows still waiting for usage data would only render a blank "Waiting for usage
-        // data" chart, so they are dropped from the card until the provider reports them.
-        // Longer windows come first and the 5-hour chart sits at the bottom.
         boolean hasCharts = false;
         if (snapshot != null && snapshot.fetchedAtMillis > 0L) {
             hasCharts |= addBurnChart(card, target, snapshot, "Weekly", snapshot.weekly,
@@ -1487,11 +1357,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         return card;
     }
 
-    /**
-     * Workspace spend-control card: the per-member monthly credit allocation OpenAI reports under
-     * {@code spend_control.individual_limit}. Distinct from purchased usage credits and banked
-     * reset credits, and only built when the snapshot carries one.
-     */
     private LinearLayout buildSpendControlCard(UsageSnapshot snapshot) {
         SpendControl control = snapshot.spendControl;
         long now = System.currentTimeMillis();
@@ -1540,7 +1405,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         return card;
     }
 
-    /** Left-aligned icon + value + summary row used inside the credit dashboard cards. */
     private LinearLayout buildIconDetailRow(int icon, String value, String summary) {
         return buildIconDetailRow(icon, value, summary, Ui.secondaryText(this.dark));
     }
@@ -1627,10 +1491,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         return "Usage";
     }
 
-    /**
-     * A limit's name in a dashboard's Edit list. A limit with one window is one card, so its row
-     * names the window as the card does ("Claude and GPT models · Weekly").
-     */
     static String limitEditTitle(UsageLimit limit) {
         String name = limit.displayName();
         if (limit.primary == null || limit.secondary != null) {
@@ -1696,8 +1556,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         LinearLayout linearLayoutHorizontal = Ui.horizontal(this, 16);
         if (!signedIn) {
             Button button = Ui.button(this, AppPreferences.isOAuthPending(this) ? "Continue sign-in" : "Sign in with ChatGPT", true, this.dark);
-            button.setOnClickListener(new View.OnClickListener() { // from class: dev.bennett.codexmeter.MainActivity.3
-                @Override // android.view.View.OnClickListener
+            button.setOnClickListener(new View.OnClickListener() {
+                @Override
                 public void onClick(View view) {
                     MainActivity.this.startOrContinueSignIn();
                 }
@@ -1706,8 +1566,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         } else {
             final Button refreshButton = Ui.button(this, "Refresh", true, this.dark);
             refreshButton.setCompoundDrawables(null, null, null, null);
-            refreshButton.setOnClickListener(new View.OnClickListener() { // from class: dev.bennett.codexmeter.MainActivity.4
-                @Override // android.view.View.OnClickListener
+            refreshButton.setOnClickListener(new View.OnClickListener() {
+                @Override
                 public void onClick(View view) {
                     MainActivity.this.refreshNow(refreshButton);
                 }
@@ -1718,8 +1578,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             LinearLayout.LayoutParams signOutParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 60.0f), 1.0f);
             signOutParams.setMargins(Ui.dp(this, 10.0f), 0, 0, 0);
             linearLayoutHorizontal.addView(signOutButton, signOutParams);
-            signOutButton.setOnClickListener(new View.OnClickListener() { // from class: dev.bennett.codexmeter.MainActivity.5
-                @Override // android.view.View.OnClickListener
+            signOutButton.setOnClickListener(new View.OnClickListener() {
+                @Override
                 public void onClick(View view) {
                     MainActivity.this.confirmSignOut();
                 }
@@ -1747,7 +1607,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         linearLayout.addView(viewText, barParams);
     }
 
-    /** The Reset credits card, shared by Codex reset credits and Claude Code saved resets. */
     private LinearLayout buildResetCreditsCard(UsageProvider target) {
         boolean claude = target == UsageProvider.CLAUDE_CODE;
         boolean signedIn = SecureTokenStore.isSignedIn(this, target);
@@ -1757,7 +1616,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         ResetCreditsSnapshot credits = ProviderPreferences.loadResetCredits(this, target, now);
         int available = credits == null ? 0 : credits.availableCount;
         long nextExpiry = credits == null ? 0L : credits.nextExpiryMillis(now);
-        // Claude only: Anthropic can hold a reset until you reach a usage limit.
         boolean usableNow = !claude || (saved != null && saved.usableGrant(now) != null);
 
         LinearLayout card = Ui.card(this, this.dark);
@@ -1771,7 +1629,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
 
         if (signedIn) {
             card.setOnClickListener(view -> openResetCredits(target));
-            // Claude Code has several kinds of reset; its screen lets the person pick one.
             Button button = Ui.nativePrimaryButton(this, available <= 0 ? "No resets available"
                     : claude ? "Choose a reset" : "Use 1 reset");
             button.setEnabled(available > 0 && (claude || usableNow));
@@ -1816,10 +1673,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         Ui.startSecondaryActivity(this, ResetCreditActivity.intent(this, target));
     }
 
-    /**
-     * Prefer the detailed reset-credits cache; fall back to the usage-endpoint summary count.
-     * Unknown inventory never surfaces an empty card.
-     */
     boolean shouldShowResetCreditsCard(UsageSnapshot snapshot) {
         ResetCreditsSnapshot credits = AppPreferences.loadResetCredits(this);
         if (credits != null) {
@@ -1847,8 +1700,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         linearLayoutCard.addView(viewText, layoutParams);
         LinearLayout linearLayoutHorizontal = Ui.horizontal(this, 16);
         Button button = Ui.button(this, "Add widget", true, this.dark);
-        button.setOnClickListener(new View.OnClickListener() { // from class: dev.bennett.codexmeter.MainActivity.7
-            @Override // android.view.View.OnClickListener
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override
             public void onClick(View view) {
                 MainActivity.this.requestPinWidget();
             }
@@ -1858,8 +1711,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         LinearLayout.LayoutParams customizeParams = new LinearLayout.LayoutParams(0, Ui.dp(this, 50.0f), 1.0f);
         customizeParams.setMargins(Ui.dp(this, 10.0f), 0, 0, 0);
         linearLayoutHorizontal.addView(customizeButton, customizeParams);
-        customizeButton.setOnClickListener(new View.OnClickListener() { // from class: dev.bennett.codexmeter.MainActivity.8
-            @Override // android.view.View.OnClickListener
+        customizeButton.setOnClickListener(new View.OnClickListener() {
+            @Override
             public void onClick(View view) {
                 Ui.startSecondaryActivity(MainActivity.this, SettingsActivity.class);
             }
@@ -1905,10 +1758,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         launchSignIn(target);
     }
 
-    /**
-     * Opens the provider's sign-in even while a (dead) sign-in is saved. A successful sign-in
-     * replaces the saved tokens in place, so usage history and settings are kept.
-     */
     void launchSignIn(UsageProvider target) {
         String status;
         if (ProviderCatalog.get(target).usesSignInScreen()) {
@@ -1950,14 +1799,14 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         button.setEnabled(false);
         button.setText(R.string.refreshing);
         final Context applicationContext = getApplicationContext();
-        this.executor.execute(new Runnable() { // from class: dev.bennett.codexmeter.MainActivity.9
-            @Override // java.lang.Runnable
+        this.executor.execute(new Runnable() {
+            @Override
             public void run() {
                 try {
                     RefreshScheduler.scheduleAtNextReset(applicationContext, UsageApi.refreshAndCache(applicationContext));
                     WidgetRenderer.updateAll(applicationContext);
-                    MainActivity.this.runOnUiThread(new Runnable() { // from class: dev.bennett.codexmeter.MainActivity.9.1
-                        @Override // java.lang.Runnable
+                    MainActivity.this.runOnUiThread(new Runnable() {
+                        @Override
                         public void run() {
                             DiagnosticLog.info(applicationContext, "user",
                                     "manual_refresh_finished", "source", "button");
@@ -1970,8 +1819,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                             "source", "button");
                     AppPreferences.setLastError(applicationContext, MainActivity.safeMessage(e));
                     WidgetRenderer.updateAll(applicationContext);
-                    MainActivity.this.runOnUiThread(new Runnable() { // from class: dev.bennett.codexmeter.MainActivity.9.2
-                        @Override // java.lang.Runnable
+                    MainActivity.this.runOnUiThread(new Runnable() {
+                        @Override
                         public void run() {
                             Toast.makeText(MainActivity.this, MainActivity.safeMessage(e), Toast.LENGTH_LONG).show();
                             MainActivity.this.rebuild();
@@ -2009,7 +1858,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         refreshCodex("pull");
     }
 
-    /** A pull on the Priority tab refreshes every signed-in provider it covers, side by side. */
     private void refreshPriority() {
         boolean any = false;
         for (UsageProvider p : ProviderPreferences.getEnabled(this)) {
@@ -2035,7 +1883,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         final RefreshTracker.Run run = this.refreshes.begin(UsageProvider.CODEX.id, System.currentTimeMillis());
         showRefreshing();
         if (run == null) {
-            return; // a refresh is already running; this pull joins it
+            return;
         }
         final Context applicationContext = getApplicationContext();
         this.executor.execute(() -> {
@@ -2069,8 +1917,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
     }
 
     public void confirmSignOut() {
-        AlertDialog dialog = new AppDialog(this).setTitle("Sign out?").setMessage("This removes encrypted ChatGPT tokens and cached usage from this device.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Sign out", new DialogInterface.OnClickListener() { // from class: dev.bennett.codexmeter.MainActivity.10
-            @Override // android.content.DialogInterface.OnClickListener
+        AlertDialog dialog = new AppDialog(this).setTitle("Sign out?").setMessage("This removes encrypted ChatGPT tokens and cached usage from this device.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Sign out", new DialogInterface.OnClickListener() {
+            @Override
             public void onClick(DialogInterface dialogInterface, int i) {
                 MainActivity.this.signOut();
             }
@@ -2080,14 +1928,12 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
 
     public void signOut() {
         Context app = getApplicationContext();
-        // Off the main thread: another Codex account taking its place waits for a running refresh.
         housekeeping(() -> {
             ProviderAccountSlots.signOutActive(app, UsageProvider.CODEX);
             runOnUiThread(this::rebuild);
         });
     }
 
-    /** "Explore demo": sample usage for the signed-out Codex, Claude Code and Grok Build tabs. */
     public void enterDemo() {
         try {
             List<UsageProvider> demo = DemoMode.enter(this);
@@ -2102,13 +1948,11 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         rebuild();
     }
 
-    /** Removes the sample usage; real accounts stay signed in. */
     public void leaveDemo() {
         DemoMode.leave(this);
         rebuild();
     }
 
-    /** "Explore demo" under a One UI sign-in button, for the providers demo mode covers. */
     private void addExploreDemoButton(UsageProvider target) {
         if (!DemoMode.PROVIDERS.contains(target)) return;
         Ui.addSpacer(this.content, 12);
@@ -2117,7 +1961,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         this.content.addView(demo, new LinearLayout.LayoutParams(-1, Ui.dp(this, 56)));
     }
 
-    /** One UI's demo banner: says the tab is sample data and offers Leave demo. */
     private void addDemoNotice() {
         TextView note = Ui.text(this, "Demo data. Sign in from Settings, Providers to see your "
                 + "own usage.", 14.0f, Ui.secondaryText(this.dark));
@@ -2130,10 +1973,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         Ui.addSpacer(this.content, 20);
     }
 
-    /**
-     * Dashboard for providers other than Codex. It reuses the Codex metric cards; widgets,
-     * Now Bar, Wear, alerts, and burn history remain Codex-only for now.
-     */
     private void buildProviderDashboard(UsageProvider target) {
         GitHubRelease update = updateCardOnDashboard()
                 ? UpdatePreferences.availableUpdate(this) : null;
@@ -2164,7 +2003,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             this.content.addView(errorText, errorParams);
             if (target == UsageProvider.CLAUDE_CODE
                     && ClaudeUsageApi.SIGN_IN_AGAIN_MESSAGE.equals(error)) {
-                // Signing in again replaces the dead token in place; history and settings stay.
                 Button again = Ui.nativePrimaryButton(this, "Sign in with Claude again");
                 again.setOnClickListener(view -> launchSignIn(target));
                 LinearLayout.LayoutParams againParams =
@@ -2185,7 +2023,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             List<String> available = new ArrayList<>();
             List<String> sections = new ArrayList<>(
                     DashboardSections.providerSections(snapshot, null));
-            // Saved resets hide whenever none are left, like Codex reset credits.
             ClaudeSavedResets savedResets = target == UsageProvider.CLAUDE_CODE
                     ? ProviderPreferences.loadSavedResets(this, target) : null;
             if (savedResets != null && savedResets.shouldDisplay(System.currentTimeMillis())) {
@@ -2227,7 +2064,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 } else {
                     UsageLimit limit = limitsByKey.get(key);
                     if (limit == null) continue;
-                    // Grok Build's pools all share the billing cycle, so the name says enough.
                     boolean cadence = target != UsageProvider.GROK_BUILD;
                     if (limit.primary != null) {
                         addDashboardCard(column, buildMetricCard(cadence
@@ -2265,7 +2101,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         this.content.addView(column);
     }
 
-    /** OpenCode Free has no meter: only when its daily limit resets ({@link OpenCodeFree}). */
     private LinearLayout buildOpenCodeFreeCard() {
         long now = System.currentTimeMillis();
         LinearLayout card = Ui.card(this, this.dark);
@@ -2278,7 +2113,6 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         return card;
     }
 
-    /** Balance card for providers that report credits or a dollar balance. */
     private LinearLayout buildProviderBalanceCard(UsageProvider target, UsageCredits credits) {
         LinearLayout card = Ui.card(this, this.dark);
         TextView title = Ui.text(this, "Balance", 18, Ui.mainText(this.dark));
@@ -2318,7 +2152,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         final RefreshTracker.Run run = this.refreshes.begin(target.id, System.currentTimeMillis());
         showRefreshing();
         if (run == null) {
-            return; // already refreshing this provider
+            return;
         }
         final Context applicationContext = getApplicationContext();
         this.executor.execute(() -> {

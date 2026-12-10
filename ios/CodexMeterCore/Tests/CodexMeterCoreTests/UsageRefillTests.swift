@@ -1,7 +1,6 @@
 import CodexMeterCore
 import XCTest
 
-/// The "usage is back" rules, the same cases as Android's UsageRefill checks.
 final class UsageRefillTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_794_000_000)
 

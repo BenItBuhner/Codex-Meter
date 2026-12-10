@@ -2,7 +2,6 @@ import Foundation
 import XCTest
 @testable import CodexMeterCore
 
-/// An early full refill is held until a second reading agrees; an on-time reset never is.
 final class RefillGuardTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 

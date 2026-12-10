@@ -1,11 +1,5 @@
 package dev.bennett.codexmeter;
 
-/**
- * When a touch on a usage chart starts reading out a moment. The chart sits in a page that scrolls
- * vertically, so a touch only becomes a scrub once it moves sideways past the touch slop or rests
- * for {@link #HOLD_MS}. Until then the page may take it for scrolling. Free of Android for the
- * self-tests.
- */
 final class ScrubClaim {
     static final long HOLD_MS = 150L;
 
@@ -25,7 +19,6 @@ final class ScrubClaim {
         downY = y;
     }
 
-    /** The finger moved to {@code x, y}; {@code slop} is the distance that counts as a drag. */
     State move(float x, float y, float slop) {
         if (state == State.PENDING) {
             float dx = Math.abs(x - downX);
@@ -36,7 +29,6 @@ final class ScrubClaim {
         return state;
     }
 
-    /** The finger has rested since it came down. */
     State held() {
         if (state == State.PENDING) {
             state = State.SCRUBBING;

@@ -101,7 +101,6 @@ final class DashboardSectionsTests: XCTestCase {
     }
 
     func testProviderSectionsListOnlyWhatEachProviderReports() {
-        // Before any data, each provider lists its usual cards.
         XCTAssertEqual(
             DashboardSections.providerSections(
                 snapshot: nil,
@@ -142,7 +141,6 @@ final class DashboardSectionsTests: XCTestCase {
             ]
         )
 
-        // Saved order and hidden keys apply; unavailable saved keys drop out.
         XCTAssertEqual(
             DashboardSections.visibleProviderSections(
                 snapshot: monthly,

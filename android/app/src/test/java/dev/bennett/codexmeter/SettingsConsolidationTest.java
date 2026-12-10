@@ -12,10 +12,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
-/**
- * The consolidated settings: one low-allowance level drives both alerts and the live
- * notification, reset auto-use keeps one rule set per provider, and haptics have one setting.
- */
 @RunWith(RobolectricTestRunner.class)
 public final class SettingsConsolidationTest {
     private Context app;

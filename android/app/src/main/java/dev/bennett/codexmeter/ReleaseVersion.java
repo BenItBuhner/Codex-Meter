@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Small SemVer-compatible comparator for GitHub release tags. */
 public final class ReleaseVersion implements Comparable<ReleaseVersion> {
     private final List<BigInteger> numbers;
     private final String prerelease;

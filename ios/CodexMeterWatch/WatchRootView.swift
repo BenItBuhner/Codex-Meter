@@ -1,8 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// One vertical page per provider tab on the iPhone. The page on screen is the provider the
-/// complications follow, so glancing at Claude Code on the watch puts Claude Code on the face.
 struct WatchRootView: View {
     @Environment(WatchModel.self) private var model
     @State private var isShowingGallery = false
@@ -33,7 +31,6 @@ struct WatchRootView: View {
     }
 }
 
-/// One provider: its first meter as a ring, the next ones as bars, and the soonest reset.
 struct ProviderPage: View {
     @Environment(WatchModel.self) private var model
     let provider: WatchProviderSummary
@@ -75,7 +72,6 @@ struct ProviderPage: View {
         } else if let primary = meters.first {
             let bars = Array(meters.dropFirst().prefix(2))
             VStack(spacing: bars.count > 1 ? 4 : 6) {
-                // Two bars leave less room, so the ring shrinks to keep clear of the title.
                 PrimaryRing(meter: primary, size: bars.count > 1 ? 70 : 92)
                 ForEach(bars) { meter in
                     MeterBar(meter: meter)
@@ -128,7 +124,6 @@ private struct PrimaryRing: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
-            // Keep the caption inside the ring's hole.
             .frame(maxWidth: size - 30)
         }
         .gaugeStyle(RingGaugeStyle(tint: meterTint(remaining: meter.remainingPercent)))
@@ -138,8 +133,6 @@ private struct PrimaryRing: View {
     }
 }
 
-/// A thick ring like the Activity app, since the stock circular gauge is sized for
-/// complications rather than a full screen.
 private struct RingGaugeStyle: GaugeStyle {
     let tint: Color
 

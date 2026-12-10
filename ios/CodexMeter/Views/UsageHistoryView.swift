@@ -91,7 +91,6 @@ struct UsageHistoryView: View {
             || !model.monthlyHistory.samples.isEmpty
     }
 
-    /// The plan for the Estimated value card, including plans whose value is unknown.
     private var plan: PlanPricing? {
         guard model.settings.isHistorySectionVisible(HistorySections.valueEstimates) else {
             return nil
@@ -99,7 +98,6 @@ struct UsageHistoryView: View {
         return PlanPricing.forProvider(.codex, snapshot: model.usage)
     }
 
-    /// The plan when it has a dollar figure; charts and insights only show dollars then.
     private var pricing: PlanPricing? {
         guard let plan, plan.hasValue else { return nil }
         return plan
@@ -183,8 +181,6 @@ struct UsageHistoryView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                // A pull-down menu of toggles (a checkmark per highlight shown); it stays open
-                // so several can flip in a row.
                 Menu {
                     Section("Show on this page") {
                         ForEach(HistorySections.all, id: \.self) { key in
@@ -286,7 +282,6 @@ private struct HistoryDetailCard: View {
                 onScrubEnd: { scrubText = nil }
             )
 
-            // Blank until a finger is on the chart, then the moment under it (no instructions).
             Text(scrubText ?? " ")
                 .font(.caption)
                 .foregroundStyle(.primary)
@@ -452,8 +447,6 @@ private struct HistoryInsightsCard: View {
     }
 }
 
-/// The Estimated value card: Codex shows it in usage history, Claude Code and Grok Build on their
-/// dashboards. Rows come from `PlanPricing.summaryRows`, so every platform shows the same lines.
 struct ValueEstimatesCard: View {
     let usage: UsageSnapshot?
     let pricing: PlanPricing
@@ -624,8 +617,6 @@ private struct UsageBurnChart: View {
                     Rectangle()
                         .fill(.clear)
                         .contentShape(Rectangle())
-                        // A short hold starts the scrub, so a vertical drag that begins on the
-                        // chart still scrolls the page.
                         .gesture(
                             LongPressGesture(minimumDuration: 0.15)
                                 .sequenced(before: DragGesture(minimumDistance: 0))
@@ -638,7 +629,6 @@ private struct UsageBurnChart: View {
                                     onScrubEnd?()
                                 }
                         )
-                        // With a trackpad or mouse on iPad, hovering scrubs the chart too.
                         .onContinuousHover { phase in
                             switch phase {
                             case let .active(location):
@@ -772,7 +762,6 @@ private struct UsageChartPoint: Identifiable {
 }
 
 private extension View {
-    /// Keeps a menu open after a pick (iOS only; the Mac's menus always close).
     @ViewBuilder
     func keepsMenuOpen() -> some View {
         #if targetEnvironment(macCatalyst) || os(macOS)

@@ -6,12 +6,6 @@ import android.view.View;
 import android.widget.ListAdapter;
 import androidx.appcompat.app.AlertDialog;
 
-/**
- * The app's dialog builder: an {@link AlertDialog.Builder} that remembers what it was given, so
- * that in the Liquid Glass design {@link #create()} can show the same dialog as glass (an alert, or
- * a sheet for lists) instead of a One UI dialog. In the other designs it is a
- * plain AlertDialog.Builder.
- */
 final class AppDialog extends AlertDialog.Builder {
     CharSequence title;
     CharSequence message;
@@ -166,7 +160,6 @@ final class AppDialog extends AlertDialog.Builder {
     @Override
     public AlertDialog create() {
         GlassApp glass = GlassApp.of(getContext());
-        // Custom views stay One UI dialogs: the glass sheet has no place for Android views.
         if (glass != null && view == null) {
             return new GlassDialog(getContext(), glass, this);
         }
@@ -176,10 +169,6 @@ final class AppDialog extends AlertDialog.Builder {
         return super.create();
     }
 
-    /**
-     * Material 3 Expressive: the same dialog as a Material alert in the design's colors, instead of
-     * a One UI dialog. Custom views keep their own views inside it.
-     */
     private AlertDialog material() {
         android.content.Context ctx = ExpressiveDashboard.themed(getContext());
         com.google.android.material.dialog.MaterialAlertDialogBuilder b =

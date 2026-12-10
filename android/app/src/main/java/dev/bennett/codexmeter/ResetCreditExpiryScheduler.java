@@ -11,7 +11,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Schedules one alarm for each configured lead time and available reset credit. */
 public final class ResetCreditExpiryScheduler {
     static final String EXTRA_CREDIT_ID = "expiry_credit_id";
     static final String EXTRA_EXPIRES_AT = "expiry_expires_at";

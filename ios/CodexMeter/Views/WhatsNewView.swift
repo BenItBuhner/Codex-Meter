@@ -4,10 +4,6 @@ import SwiftUI
 import AppKit
 #endif
 
-/// The full-screen "What's new" page after a big update, laid out like Apple's own welcome screens:
-/// the app icon and a large title, each new feature beside its symbol, and a prominent Continue
-/// button that stays at the bottom. A sheet everywhere: swiping it down (or Escape on the Mac)
-/// closes it the same as Continue.
 struct WhatsNewView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -53,7 +49,6 @@ struct WhatsNewView: View {
         .safeAreaInset(edge: .bottom) {
             Button {
                 model.finishWhatsNew()
-                // Closes the cover or sheet, or goes back when Settings › About opened it.
                 dismiss()
             } label: {
                 Text(WhatsNew.button)
@@ -70,7 +65,6 @@ struct WhatsNewView: View {
             .padding(.top, 12)
             .padding(.bottom, 16)
             .frame(maxWidth: .infinity)
-            // The list scrolls out of sight behind the button, as on Apple's welcome screens.
             .background(.background)
         }
     }
@@ -107,8 +101,6 @@ struct WhatsNewView: View {
     }
 }
 
-/// Liquid Glass's prominent button where the system has it (iOS 26, macOS 26), the bordered
-/// prominent button on older Macs.
 private struct ProminentGlassButton: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26, macOS 26, *) {

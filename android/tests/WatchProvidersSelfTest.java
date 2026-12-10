@@ -7,10 +7,6 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
-/**
- * Self-tests for the multi-provider watch payload and the meters watch surfaces pick for
- * providers that are not shaped like Codex.
- */
 public final class WatchProvidersSelfTest {
     private static final long NOW = 1_790_000_000_000L;
 

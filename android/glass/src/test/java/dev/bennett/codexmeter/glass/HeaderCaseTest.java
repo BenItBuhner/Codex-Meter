@@ -13,12 +13,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.Test;
 
-/**
- * Section headers keep the case they are written in: Settings → Appearance reads "Theme" and
- * "Design", never "THEME" (iOS 26 doesn't upper-case them, and neither do we). Walks the
- * settings root and Appearance and fails on any drawn text that was turned into capitals.
- * With {@code -Dcap.out=<dir>} it also saves both pages as PNGs.
- */
 public class HeaderCaseTest {
     private static final double W = 393;
     private static final double H = 852;
@@ -59,7 +53,6 @@ public class HeaderCaseTest {
         assertTrue("text drawn in forced capitals: " + shouting, shouting.isEmpty());
     }
 
-    /** A word of four or more letters written entirely in capitals ("THEME", "LIQUID GLASS"). */
     static boolean forcedCaps(String s) {
         return s.matches(".*\\b\\p{Lu}{4,}\\b.*") && s.equals(s.toUpperCase(java.util.Locale.ROOT));
     }

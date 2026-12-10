@@ -1,10 +1,6 @@
 import Foundation
 
-/// The full-screen "What's new" page shown once after a big update (3.0 first). The same rule and
-/// release as Android (`WhatsNew.java`) and the desktop apps (`WhatsNew.cs`); each platform lists
-/// its own new features.
 public enum WhatsNew {
-    /// The release the page is about. Seen once per value; a smaller update keeps it.
     public static let release = "3.0"
     public static let title = "What's new in Codex Meter 3.0"
     public static let button = "Continue"
@@ -14,7 +10,6 @@ public enum WhatsNew {
         case macOS
     }
 
-    /// One feature: an SF Symbol, a title and one line.
     public struct Feature: Equatable, Hashable, Identifiable, Sendable {
         public let id: String
         public let symbol: String
@@ -22,13 +17,10 @@ public enum WhatsNew {
         public let body: String
     }
 
-    /// Whether to show the page on this launch: once per release, and only to someone who used the
-    /// app before it. A new install finishes setup and is marked seen instead.
     public static func shouldShow(seen: String?, setUp: Bool) -> Bool {
         setUp && seen != release
     }
 
-    /// Every brand-new 3.0 feature on `platform`, most important first.
     public static func features(for platform: Platform) -> [Feature] {
         var list = [
             Feature(id: "providers", symbol: "square.grid.2x2", title: "Every AI service in one place",

@@ -1,8 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// Edit dashboard for one provider. Each provider keeps its own card order and visibility, and
-/// the list shows only the cards that provider reports.
 struct DashboardEditView: View {
     var provider: UsageProvider = .codex
     @Environment(AppModel.self) private var model
@@ -45,7 +43,6 @@ struct DashboardEditView: View {
 
             Section {
                 #if os(macOS)
-                // Mac list footers stay on one line, so the hint gets its own row there.
                 Label(arrangeNote, systemImage: "hand.draw")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -160,9 +157,6 @@ struct DashboardEditView: View {
 }
 
 extension DashboardEditView {
-    /// Claude Code, Grok Build, and later providers: only the cards that provider reports, or its
-    /// usual cards before any data. These tabs keep no on-device history, so there is no
-    /// usage-history card to arrange.
     private func rebuildProviderItems() {
         let usage: UsageSnapshot? = switch provider {
         case .codex: model.usage
@@ -174,7 +168,6 @@ extension DashboardEditView {
             snapshot: usage,
             emptyDefaults: provider.usualDashboardSections,
             includeHistory: false,
-            // Shown once the plan has a figure; listed up front so it can be arranged early.
             includeValue: provider == .claudeCode || provider == .grokBuild,
             includeResets: provider == .claudeCode
         )
@@ -220,8 +213,6 @@ extension DashboardEditView {
 }
 
 extension DashboardEditView {
-    /// A limit with one window is one card, so its row names the window as the card does
-    /// ("Claude and GPT models · Weekly").
     static func limitTitle(_ limit: UsageLimit) -> String {
         guard let window = limit.primary, limit.secondary == nil else { return limit.displayName }
         let cadence = ProviderEvents.cadenceLabel(window)

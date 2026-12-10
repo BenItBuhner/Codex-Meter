@@ -8,10 +8,6 @@ using CodexMeter.Linux.Widgets;
 
 namespace CodexMeter.Linux;
 
-/// <summary>
-/// The GTK application. It is single-instance (a second launch presents the running window), keeps
-/// running in the background when the tray is on, and refreshes usage once a minute.
-/// </summary>
 public sealed class App
 {
     private readonly LaunchOptions options;
@@ -77,12 +73,10 @@ public sealed class App
     {
         if (started)
         {
-            // A second launch (app menu, autostart, desktop file) brings the window back.
             window?.ShowAndActivate();
             return;
         }
         started = true;
-        // Keep the app alive while the asynchronous start-up runs (and later while hidden in the tray).
         application.Hold();
         held = true;
         _ = StartAsync();
@@ -138,7 +132,6 @@ public sealed class App
             if (!hidden) window.ShowAndActivate();
             else
             {
-                // Give the tray a moment to register; with no tray host the window must still appear.
                 GLib.Functions.TimeoutAddSeconds(GLib.Constants.PRIORITY_DEFAULT, 5, () =>
                 {
                     if (tray is not { IsShowing: true }) window.ShowAndActivate();
@@ -150,7 +143,6 @@ public sealed class App
 
             if (options.PerfBudgetFile is { } perfFile)
             {
-                // Redraws run at a higher priority than idle work, so this runs once the first frame is drawn.
                 GLib.Functions.IdleAdd(GLib.Constants.PRIORITY_DEFAULT_IDLE, () =>
                 {
                     _ = ReportPerfBudgetAsync(perfFile, PerfBudget.MillisecondsSinceProcessStart());
@@ -164,8 +156,6 @@ public sealed class App
                 Quit();
                 return;
             }
-            // From now on the window (or the tray) keeps the app running; release the start-up hold
-            // unless the tray should keep us alive while the window is closed.
             UpdateHold();
             State.Settings.Changed += (_, _) => UpdateHold();
         }
@@ -191,7 +181,6 @@ public sealed class App
         Quit();
     }
 
-    /// <summary>Holds the application open while "keep running" is on, so hiding the window doesn't quit.</summary>
     private void UpdateHold()
     {
         var settings = State!.Settings.Current;
@@ -200,7 +189,6 @@ public sealed class App
         else if (!keep && held) { application.Release(); held = false; }
     }
 
-    /// <summary>The in-app updater; demo mode never checks on its own unless given a test feed.</summary>
     private void CreateUpdater()
     {
         try
@@ -241,16 +229,13 @@ public sealed class App
             {
                 CloseToTray = false,
                 OnboardingDone = !options.SignedOutDemo,
-                // Demo mode opens on the dashboards; the screenshots open What's new themselves.
                 WhatsNewSeen = WhatsNew.Release,
                 EnabledProviders = connected.Count > 0 ? connected : s.EnabledProviders,
                 ProviderOrder = connected.Concat(s.ProviderOrder).Distinct().ToList(),
             });
-            // A few weeks of sample demoHistory so the chart and its highlights have something to show.
             var now = DateTimeOffset.UtcNow;
             foreach (var provider in hub.Providers.Where(p => connected.Contains(p.Id)))
                 await demoHistory.SetAsync(provider.Id, DemoData.History(provider, now));
-            // --demo-accounts: Codex and Claude Code each have a second (work) account to switch to.
             if (options.DemoAccounts && !options.SignedOutDemo)
             {
                 foreach (var provider in hub.Providers.Where(p => p == Core.Providers.UsageProvider.Codex || p == Core.Providers.UsageProvider.ClaudeCode))
@@ -260,7 +245,6 @@ public sealed class App
                     await context.Accounts.SwitchAsync(provider, AccountSlots.KeyOf(DemoData.Account(provider, now)));
                 }
             }
-            // Demo mode saves nothing: the diagnostic log switch works but keeps no file.
             return new AppState(hub, settings, demoHistory) { Diagnostics = new DiagnosticLog(null) };
         }
 
@@ -276,7 +260,6 @@ public sealed class App
         var history = new UsageHistoryStore(AppPaths.DataDirectory);
         var live = new ProviderContext(CreateHttpClient(), tokens, cache)
         { Accounts = new AccountSlots(tokens, cache, history, AppPaths.DataDirectory), Log = (category, message) => AppLog.Write($"[{category}] {message}") };
-        // Status feeds and OpenRouter speed figures are public: their own client, no account headers.
         var publicHttp = CreateHttpClient();
         return new AppState(ProviderHub.Live(live), new SettingsStore(Path.Combine(AppPaths.ConfigDirectory, "settings.json")),
             history)

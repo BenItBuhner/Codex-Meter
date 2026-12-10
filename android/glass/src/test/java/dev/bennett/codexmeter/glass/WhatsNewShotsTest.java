@@ -14,10 +14,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Assume;
 import org.junit.Test;
 
-/**
- * The Liquid Glass What's new page: Continue, pinned at the bottom, closes it. With
- * {@code -Dcap.out=/dir} it also saves the page, light and dark.
- */
 public class WhatsNewShotsTest {
     private static final double W = 393;
     private static final double H = 852;
@@ -64,7 +60,6 @@ public class WhatsNewShotsTest {
         AtomicInteger done = new AtomicInteger();
         Capture c = capture("light", intro(done));
         c.run(1500);
-        // Continue sits at the bottom, centred, above the home indicator.
         c.tap(W / 2, H - B - 16 - CodexGlass.INTRO_BUTTON_H / 2, 80);
         c.run(600);
         assertEquals(1, done.get());

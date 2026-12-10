@@ -2,8 +2,6 @@ import AppKit
 import CodexMeterCore
 import SwiftUI
 
-/// The Settings window (⌘,). General is the same settings page the iPhone app shows, laid out
-/// as a grouped Mac form; Menu Bar holds the Mac-only options.
 struct MacSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var tab = MacSettingsTab.shared
@@ -121,9 +119,6 @@ struct MacMenuBarSettingsView: View {
     }
 }
 
-/// Settings → Menu Bar → AI apps: the apps that point the menu bar at a provider while they're in
-/// front, as on Android. Add any app, point a built-in one at another provider, remove it, or
-/// switch it off.
 struct MacAIAppsSection: View {
     @Environment(AppModel.self) private var model
     @AppStorage(MacPreferences.menuBarAppsKey) private var storedApps = ""
@@ -209,7 +204,6 @@ struct MacAIAppsSection: View {
     }
 }
 
-/// The app being added (`original` nil) or edited in `MacAppEditSheet`.
 struct MacAppEdit: Identifiable {
     let id = UUID()
     let original: String?
@@ -217,13 +211,11 @@ struct MacAppEdit: Identifiable {
     var provider: UsageProvider
 }
 
-/// Add App… / Edit: an app name (typed, or picked from the apps running now) and its provider.
 struct MacAppEditSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var provider: UsageProvider
     private let isNew: Bool
-    /// Signed-in providers, plus the one this app already shows.
     private let choices: [UsageProvider]
     private let save: (String, UsageProvider) -> Void
 
@@ -285,7 +277,6 @@ struct MacAppEditSheet: View {
     }
 }
 
-/// File → Add Account… (⌘N) and the Usage menu: refresh, provider switching (⌘1–⌘9), and resets.
 struct MacCommands: Commands {
     let model: AppModel
 

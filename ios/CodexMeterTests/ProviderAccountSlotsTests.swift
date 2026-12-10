@@ -3,9 +3,7 @@ import Foundation
 import XCTest
 @testable import CodexMeter
 
-/// Several accounts per provider on iPhone and Mac: the same slot swap as Android and desktop.
 final class ProviderAccountSlotsTests: XCTestCase {
-    /// Keychain stand-in shared by every store of one test, keyed by Keychain account name.
     private final class MemoryKeychain: @unchecked Sendable {
         private let lock = NSLock()
         private var items: [String: AuthTokens] = [:]
@@ -103,7 +101,6 @@ final class ProviderAccountSlotsTests: XCTestCase {
         try await signIn("me@home.example")
         try await writeCache(plan: "max", used: 40)
         try await signIn("me@work.example")
-        // Sign out of the shown (work) account, as the service does, then let the next take over.
         keychain.set(ClaudeCodeService.keychainAccount, nil)
         try? FileManager.default.removeItem(at: claudeCache)
         let promoted = await slots.promoteNext(.claudeCode, removing: ProviderAccountSlots.key(of: tokens("me@work.example")))

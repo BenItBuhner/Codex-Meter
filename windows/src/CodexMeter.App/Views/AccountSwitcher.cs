@@ -7,11 +7,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace CodexMeter.App.Views;
 
-/// <summary>
-/// The dashboard's account button: a command bar button whose WinUI menu flyout lists the
-/// provider's accounts as radio items, then Add account and Manage accounts, the way Windows
-/// account pickers look. Choosing an account shows it; the others keep their numbers.
-/// </summary>
 public sealed class AccountSwitcher
 {
     private readonly AppState state;
@@ -24,7 +19,6 @@ public sealed class AccountSwitcher
         this.state = state;
         this.provider = provider;
         ShowError = showError;
-        // Segoe Fluent Icons "Contact", the person glyph Windows uses for accounts.
         Button = new AppBarButton { Label = "Account", Icon = new FontIcon { Glyph = "" }, Flyout = menu, Visibility = Visibility.Collapsed };
         AutomationProperties.SetAutomationId(Button, "AccountButton");
         AutomationProperties.SetName(Button, "Accounts");
@@ -35,10 +29,8 @@ public sealed class AccountSwitcher
 
     public AppBarButton Button { get; }
 
-    /// <summary>The accounts as last loaded (for tests and the walk-through).</summary>
     public IReadOnlyList<ProviderAccount> Accounts { get; private set; } = Array.Empty<ProviderAccount>();
 
-    /// <summary>Reloads the account list; the button shows once the provider is signed in.</summary>
     public async Task RefreshAsync()
     {
         var ticket = ++version;

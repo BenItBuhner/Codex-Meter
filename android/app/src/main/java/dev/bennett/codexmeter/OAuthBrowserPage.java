@@ -1,6 +1,5 @@
 package dev.bennett.codexmeter;
 
-/** Generates the small localhost page shown after the browser OAuth callback. */
 public final class OAuthBrowserPage {
     private OAuthBrowserPage() {
     }

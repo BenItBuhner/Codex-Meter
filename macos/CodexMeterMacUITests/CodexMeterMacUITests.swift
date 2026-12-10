@@ -1,7 +1,5 @@
 import XCTest
 
-/// End-to-end checks of the Mac shell around the shared dashboards, all offline (demo or
-/// signed out).
 @MainActor
 final class CodexMeterMacUITests: XCTestCase {
     override func setUpWithError() throws {
@@ -62,8 +60,6 @@ final class CodexMeterMacUITests: XCTestCase {
         let app = MacUITestSupport.launch(MacUITestSupport.demo)
         XCTAssertTrue(MacUITestSupport.text("5-hour", in: app).waitForExistence(timeout: 10))
 
-        // The Providers row is a navigation link whose title and summary read as one element.
-        // ⌘, can arrive before the window is key on a cold runner, so press it again once.
         let accounts = app.descendants(matching: .any).matching(identifier: "settings-providers").firstMatch
         MacUITestSupport.openSettings(in: app)
         if !accounts.waitForExistence(timeout: 6) {
@@ -93,7 +89,6 @@ final class CodexMeterMacUITests: XCTestCase {
             XCTAssertTrue(card.waitForExistence(timeout: 10), "menu bar card for \(id)")
         }
         XCTAssertTrue(app.buttons["Open Codex Meter"].exists)
-        // Each meter row combines its texts into one element, so match on any element type.
         let meters = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '% left'"))
         XCTAssertGreaterThanOrEqual(meters.count, 3, "a remaining percentage for every provider")
     }

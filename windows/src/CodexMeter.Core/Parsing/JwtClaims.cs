@@ -1,6 +1,5 @@
 namespace CodexMeter.Core.Parsing;
 
-/// <summary>Account id and email from OpenAI id/access tokens.</summary>
 public sealed record JwtClaims(string AccountId, string Email)
 {
     public static JwtClaims FromTokens(string? idToken, string? accessToken)

@@ -3,8 +3,6 @@ import CodexMeterCore
 import Foundation
 import SwiftUI
 
-/// The provider a widget shows. Offers Codex plus every provider the app has published widget
-/// data for (connected accounts), like Android's per-widget provider choice.
 struct WidgetProviderEntity: AppEntity, Sendable {
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Provider")
     static let defaultQuery = WidgetProviderQuery()
@@ -33,14 +31,12 @@ struct WidgetProviderQuery: EntityQuery, Sendable {
         WidgetSnapshotStore().availableProviders().map { WidgetProviderEntity(id: $0.rawValue) }
     }
 
-    /// The first connected provider, so a new widget never opens on a signed-out Codex.
     func defaultResult() async -> WidgetProviderEntity? {
         WidgetSnapshotStore().availableProviders().first.map { WidgetProviderEntity(id: $0.rawValue) } ?? .codex
     }
 }
 
 extension Optional where Wrapped == WidgetProviderEntity {
-    /// The chosen provider; widgets placed before the choice existed show Codex.
     var resolvedProvider: UsageProvider {
         self?.provider ?? .codex
     }
