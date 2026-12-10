@@ -16,10 +16,6 @@ using Windows.System;
 
 namespace CodexMeter.App.Views;
 
-/// <summary>
-/// One provider's usage, like the phone apps' dashboard: a card per window and limit, credits,
-/// the usage history chart and Codex reset credits, in the order chosen in Edit dashboard.
-/// </summary>
 public sealed class DashboardPage : PageBase
 {
     private readonly UsageProvider provider;
@@ -87,7 +83,6 @@ public sealed class DashboardPage : PageBase
         };
         commands.PrimaryCommands.Add(refreshButton);
         commands.PrimaryCommands.Add(editButton);
-        // The account button sits at the far right, like Android's dashboards.
         switcher = new AccountSwitcher(State, provider, error =>
         {
             if (error is not null) ShowMessage(error, InfoBarSeverity.Error);
@@ -266,7 +261,6 @@ public sealed class DashboardPage : PageBase
         if (provider == UsageProvider.OpencodeFree) cards.Children.Add(OpenCodeFreeCard(settings.ResetDisplay, settings.Use24HourClock));
     }
 
-    /// <summary>OpenCode Free has no meter: only when its daily limit resets (<see cref="OpenCodeFree"/>).</summary>
     private static Border OpenCodeFreeCard(ResetDisplayMode mode, bool use24Hour)
     {
         var now = DateTimeOffset.UtcNow;
@@ -282,7 +276,6 @@ public sealed class DashboardPage : PageBase
         return card;
     }
 
-    /// <summary>The chart keeps its selected window and hover while nothing it shows has changed.</summary>
     private HistoryCard History(ProviderEntry entry, AppSettings settings)
     {
         if (historyCard is { } cached && ReferenceEquals(cached.History, entry.History) && ReferenceEquals(cached.Overrides, settings.HistoryOverrides)
@@ -373,7 +366,6 @@ public sealed class DashboardPage : PageBase
         status.IsOpen = false;
     }
 
-    /// <summary>An official outage or maintenance on a component this service depends on.</summary>
     private void RenderService(ProviderEntry entry, DateTimeOffset now)
     {
         if (!entry.SignedIn || State.ServiceStatus(provider, now) is not { ShouldShowCard: true } report)
@@ -437,7 +429,6 @@ public sealed class DashboardPage : PageBase
         return card;
     }
 
-    /// <summary>Estimated value of the plan the user is on (Codex, Claude Pro/Max/Ultra, or Grok Build's own figure).</summary>
     private static Border ValueCard(PlanPricing pricing, UsageSnapshot usage)
     {
         var panel = new StackPanel { Spacing = 6 };

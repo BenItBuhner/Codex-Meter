@@ -5,30 +5,19 @@ using System.Text;
 
 namespace CodexMeter.Core.Updates;
 
-/// <summary>A failure to show as-is in Settings → Updates.</summary>
 public sealed class UpdateException(string message, Exception? inner = null) : Exception(message, inner)
 {
-    /// <summary>GitHub's rate limit; asking again right away would only hit it again.</summary>
     public bool RateLimited { get; init; }
 }
 
-/// <summary>A verified download, ready for the platform installer.</summary>
 public sealed record DownloadedUpdate(ReleaseInfo Release, string Path, string Sha256);
 
-/// <summary>
-/// Talks to GitHub's public release API without signing in, the way the Android updater does,
-/// but it never reads the full release listing: stable asks for /releases/latest (one release),
-/// alpha for the newest ten plus /releases/latest, and a listing that can't be read is retried
-/// with three. Every response has a size cap, redirects must stay on GitHub, and a download
-/// is only kept when its SHA-256 matches the release's checksum file.
-/// </summary>
 public sealed class UpdateClient
 {
     public const string Repository = "BenItBuhner/Codex-Meter";
     public const string DefaultApi = "https://api.github.com/repos/" + Repository + "/releases";
     public const int RecentCount = 10;
     public const int FallbackCount = 3;
-    /// <summary>Ten releases took about 330 KB in November 2026; this leaves room for many more builds per release.</summary>
     public const int MaxListingBytes = 4 * 1024 * 1024;
     public const int MaxReleaseBytes = 1024 * 1024;
     public const int MaxChecksumBytes = 64 * 1024;
@@ -39,7 +28,6 @@ public sealed class UpdateClient
     private readonly string releasesUrl;
     private readonly Uri? localFeed;
 
-    /// <param name="testFeed">A loopback release feed (http://127.0.0.1:port/releases) used by CI to show the update flow; null for GitHub.</param>
     public UpdateClient(string userAgent, HttpMessageHandler? handler = null, string? testFeed = null)
     {
         if (testFeed is not null)
@@ -71,7 +59,6 @@ public sealed class UpdateClient
         return client;
     }
 
-    /// <summary>Release pages and downloads must live in this repository on GitHub (or the local test feed).</summary>
     public bool IsTrustedReleaseUrl(string value)
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)) return false;
@@ -80,7 +67,6 @@ public sealed class UpdateClient
             && uri.AbsolutePath.StartsWith("/" + Repository + "/releases/", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Where a request may end up after redirects: GitHub's API, or its release file hosts for downloads.</summary>
     private bool IsTrustedFinalUrl(Uri? uri, bool download)
     {
         if (uri is null) return false;
@@ -91,7 +77,6 @@ public sealed class UpdateClient
         return host == "github.com" || host.EndsWith(".githubusercontent.com", StringComparison.Ordinal);
     }
 
-    /// <summary>The releases <paramref name="channel"/> can offer for <paramref name="target"/>, newest first.</summary>
     public async Task<List<ReleaseInfo>> CheckAsync(UpdateChannel channel, UpdateTarget target, CancellationToken cancellationToken = default)
     {
         if (channel == UpdateChannel.Stable)
@@ -102,7 +87,6 @@ public sealed class UpdateClient
             }
             catch (UpdateException error) when (!error.RateLimited)
             {
-                // The single-release endpoint failed; the small listing has the same release.
                 var recent = await RecentAsync(target, FallbackCount, cancellationToken).ConfigureAwait(false);
                 if (recent.Count > 0) return recent;
                 throw;
@@ -117,7 +101,6 @@ public sealed class UpdateClient
         }
         catch (UpdateException error) when (!error.RateLimited)
         {
-            // Too big, cut off or unreadable: ask for fewer releases.
             listingError = error;
             try { listing = await RecentAsync(target, FallbackCount, cancellationToken).ConfigureAwait(false); }
             catch (UpdateException) { }
@@ -137,7 +120,6 @@ public sealed class UpdateClient
     private async Task<List<ReleaseInfo>> LatestAsync(UpdateTarget target, CancellationToken cancellationToken)
     {
         var (status, body) = await GetAsync(releasesUrl + "/latest", MaxReleaseBytes, cancellationToken).ConfigureAwait(false);
-        // 404: the repository has no stable release yet.
         if (status == HttpStatusCode.NotFound) return [];
         return ReleaseFeed.Parse(body, target, IsTrustedReleaseUrl);
     }
@@ -196,12 +178,6 @@ public sealed class UpdateClient
     private static UpdateException TooMuch() =>
         new("GitHub returned more release details than expected. Codex Meter will ask for less next time.");
 
-    /// <summary>
-    /// Downloads the release's build for this platform into <paramref name="directory"/> and keeps it
-    /// only if its size and SHA-256 match the release's checksum file. The checksum file is fetched
-    /// alongside the build, and a verified copy already in <paramref name="directory"/> (an earlier
-    /// attempt, a retry after a failed install) is used again without downloading.
-    /// </summary>
     public async Task<DownloadedUpdate> DownloadAsync(ReleaseInfo release, UpdateTarget target, string directory,
         IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {
@@ -211,7 +187,6 @@ public sealed class UpdateClient
         if (!IsTrustedReleaseUrl(asset.Url) || !IsTrustedReleaseUrl(sums.Url))
             throw new UpdateException("The download isn't hosted on Codex Meter's GitHub releases, so it was skipped.");
 
-        // The checksum file is tiny: ask for it while the build downloads instead of before.
         var expectedTask = ExpectedSha256Async(sums.Url, target.ChecksumEntryName(release.Version), cancellationToken);
         _ = expectedTask.ContinueWith(t => _ = t.Exception, CancellationToken.None,
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
@@ -243,7 +218,7 @@ public sealed class UpdateClient
                     Access = FileAccess.Write,
                     Share = FileShare.None,
                     Options = FileOptions.Asynchronous,
-                    BufferSize = 0, // the chunks below are already large
+                    BufferSize = 0,
                     PreallocationSize = asset.Size,
                 });
                 var buffer = new byte[DownloadChunkBytes];
@@ -256,7 +231,6 @@ public sealed class UpdateClient
                     if (total > asset.Size) throw new UpdateException("The download was larger than GitHub said, so it was discarded.");
                     hash.AppendData(buffer, 0, read);
                     await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-                    // Whole percents only: each report redraws Settings and the Priority card.
                     var percent = asset.Size > 0 ? (int)(total * 100 / asset.Size) : 0;
                     if (percent != reported)
                     {
@@ -286,10 +260,8 @@ public sealed class UpdateClient
         }
     }
 
-    /// <summary>Big reads keep a fast connection busy with few system calls (Android reads 64 KB at a time).</summary>
     public const int DownloadChunkBytes = 256 * 1024;
 
-    /// <summary>The SHA-256 the release's checksum file lists for <paramref name="entry"/>.</summary>
     private async Task<string> ExpectedSha256Async(string url, string? entry, CancellationToken cancellationToken)
     {
         string sumsText;

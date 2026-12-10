@@ -16,12 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 
-/**
- * A mouse, trackpad or stylus resting over Liquid Glass (a Fold on DeX, a tablet with a pen): as on
- * iPadOS the glass button under the pointer lights where the pointer is, without the press's growth,
- * and a list row shows a softer pressed colour. Android's host never passed hover on, so nothing
- * reacted until a click.
- */
 public class PointerHoverTest {
     private Capture c;
 
@@ -82,7 +76,6 @@ public class PointerHoverTest {
         Spring hov = (Spring) row.ctl.get("hov");
         assertNotNull("hover never reached the row", hov);
         assertTrue("row not lit: " + hov.value, hov.value > 0.9);
-        // a touch starts: the hover goes
         c.host.down(200, y);
         c.run(300);
         assertTrue("row still lit by the pointer under a touch: " + hov.value, hov.value < 0.05);

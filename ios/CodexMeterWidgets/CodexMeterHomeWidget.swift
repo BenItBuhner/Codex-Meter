@@ -32,7 +32,6 @@ struct CodexMeterHomeWidgetView: View {
         case .both:
             nil
         case .fiveHour where entry.snapshot.hasNoShortWindow:
-            // No 5-hour limit on this plan (Claude Ultra): show the weekly one instead of a blank.
             FocusedAllowance(
                 title: LocalizedStringKey(entry.snapshot.longWindowTitle),
                 longTitle: LocalizedStringKey("\(entry.snapshot.longWindowTitle) allowance"),

@@ -1,11 +1,5 @@
 package dev.bennett.codexmeter;
 
-/**
- * Chooses which remaining-percentage value drives the Now Bar / Live Update
- * progress pill. Explicit modes lock to one window; automatic mode locks to the
- * window that triggered auto-start (lower remaining when both triggered), or to
- * the lower remaining value for a manual start.
- */
 public final class NowBarPercentMode {
     public static final String AUTO = "auto";
     public static final String FIVE_HOUR = "five_hour";
@@ -28,10 +22,6 @@ public final class NowBarPercentMode {
         return null;
     }
 
-    /**
-     * Among watched windows that are at or below the auto-start threshold, returns
-     * the focus metric with the lower remaining percentage. Ties prefer five-hour.
-     */
     public static String triggeredFocus(String autoStartMetric, int threshold,
             UsageWindow fiveHour, UsageWindow weekly) {
         String watched = NowBarAutoStart.normalizeMetric(autoStartMetric);
@@ -50,7 +40,6 @@ public final class NowBarPercentMode {
         return null;
     }
 
-    /** Picks the window with the lower remaining percentage among those present. */
     public static String lowerRemainingFocus(UsageWindow fiveHour, UsageWindow weekly) {
         if (fiveHour != null && weekly != null) {
             return fiveHour.remainingPercent() <= weekly.remainingPercent()
@@ -61,12 +50,6 @@ public final class NowBarPercentMode {
         return null;
     }
 
-    /**
-     * Resolves which metric's remaining % should drive the Now Bar progress/pill.
-     *
-     * @param lockedFocusMetric focus captured when the monitor started (AUTO only);
-     *        ignored for explicit five-hour / weekly modes
-     */
     public static String resolveFocus(String mode, UsageWindow fiveHour, UsageWindow weekly,
             String lockedFocusMetric) {
         String normalized = normalize(mode);
@@ -101,11 +84,6 @@ public final class NowBarPercentMode {
         return WEEKLY.equals(normalizeFocusMetric(focus));
     }
 
-    /**
-     * Resolves focus when the user changes the percentage preference mid-session.
-     * Explicit modes ignore the session auto-start trigger; AUTO restores it so
-     * cycling AUTO → weekly → AUTO keeps the original trigger lock.
-     */
     public static String focusForSettingsChange(String mode, UsageWindow fiveHour,
             UsageWindow weekly, String sessionAutoTriggerFocus) {
         String normalized = normalize(mode);

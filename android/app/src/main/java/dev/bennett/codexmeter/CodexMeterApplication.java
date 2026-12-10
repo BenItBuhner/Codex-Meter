@@ -8,10 +8,8 @@ import android.os.Handler;
 import android.os.Looper;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Installs opt-in process and screen lifecycle diagnostics without touching normal app data. */
 public final class CodexMeterApplication extends Application
         implements Application.ActivityLifecycleCallbacks {
-    /** How long after the first screen starts the widgets are redrawn, so it stays off cold start. */
     static final long WIDGET_REDRAW_DELAY_MS = 2_000L;
     private final AtomicBoolean widgetsRedrawn = new AtomicBoolean();
 
@@ -62,12 +60,6 @@ public final class CodexMeterApplication extends Application
         redrawWidgetsOnce();
     }
 
-    /**
-     * Redraws the home and lock-screen widgets once per process, shortly after the first screen
-     * shows. A force stop (from Settings, or an installer) cancels every PendingIntent the app
-     * made, so until a widget is drawn again its taps do nothing; the next scheduled refresh can
-     * be far off, and the stop cancels that job too.
-     */
     private void redrawWidgetsOnce() {
         if (!widgetsRedrawn.compareAndSet(false, true)) return;
         new Handler(Looper.getMainLooper()).postDelayed(() -> new Thread(() -> {

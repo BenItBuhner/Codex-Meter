@@ -1,17 +1,11 @@
 import CodexMeterCore
 import Foundation
 
-/// The Mac counterpart of the iOS `BackgroundRefreshCoordinator` (which wraps BGTaskScheduler,
-/// an iOS-only API). Codex Meter keeps running in the menu bar after its window closes, so a
-/// timer in the app itself is enough: it fires at the earlier of the preferred interval and
-/// the next reset, runs the same refresh the iOS background task runs (usage, notifications,
-/// widgets, auto-use of expiring resets), and schedules the next run from the outcome.
 @MainActor
 public final class BackgroundRefreshCoordinator {
     public static let taskIdentifier = "com.bukovinafilip.CodexMeter.refresh"
     public typealias RefreshHandler = @Sendable () async throws -> BackgroundRefreshOutcome
 
-    /// Never wake more often than this, however close the next reset is.
     nonisolated static let minimumDelay: TimeInterval = 60
 
     private let refreshHandler: RefreshHandler
@@ -23,7 +17,6 @@ public final class BackgroundRefreshCoordinator {
         self.refreshHandler = refreshHandler
     }
 
-    /// Nothing to register on the Mac; kept so the shared `AppModel` code is unchanged.
     @discardableResult
     public func register() -> Bool {
         true
@@ -58,8 +51,6 @@ public final class BackgroundRefreshCoordinator {
         nextRunDate = nil
     }
 
-    /// The earlier of the preferred interval and a reset still ahead, never sooner than
-    /// `minimumDelay` from now.
     nonisolated static func fireDate(preferredMinutes: Int, nextReset: Date?, now: Date) -> Date {
         let intervalDate = now.addingTimeInterval(TimeInterval(preferredMinutes * 60))
         let futureReset = nextReset.flatMap { $0 > now ? $0 : nil }

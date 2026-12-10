@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class ResetAlertScheduler {
     private static final long DELIVERY_GRACE_MS = 3000;
     static final String EXTRA_METRIC = "metric";

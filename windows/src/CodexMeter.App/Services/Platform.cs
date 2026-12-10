@@ -7,7 +7,6 @@ using Microsoft.Windows.AppNotifications.Builder;
 
 namespace CodexMeter.App.Services;
 
-/// <summary>Windows Data Protection (DPAPI), scoped to the signed-in Windows user.</summary>
 public sealed class DpapiProtector : IDataProtector
 {
     private static readonly byte[] Entropy = "CodexMeter.Windows.Tokens.v1"u8.ToArray();
@@ -15,7 +14,6 @@ public sealed class DpapiProtector : IDataProtector
     public byte[] Unprotect(byte[] data) => ProtectedData.Unprotect(data, Entropy, DataProtectionScope.CurrentUser);
 }
 
-/// <summary>The version this build was stamped with: "2.9.0-alpha.27" (no build metadata).</summary>
 public static class AppVersion
 {
     public static string Current { get; } = Read();
@@ -36,7 +34,6 @@ public static class AppPaths
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CodexMeter");
 }
 
-/// <summary>"Start with Windows" through the per-user Run key (no admin rights needed).</summary>
 public static class StartupRegistration
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -61,12 +58,10 @@ public static class StartupRegistration
     }
 }
 
-/// <summary>Windows toast notifications for resets and low allowance.</summary>
 public sealed class Notifier
 {
     private bool registered;
 
-    /// <summary>A notification (or its button) was clicked; the argument is its action, like "update".</summary>
     public event Action<string?>? Invoked;
 
     public void Register()

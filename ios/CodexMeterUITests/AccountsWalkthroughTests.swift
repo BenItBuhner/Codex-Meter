@@ -1,9 +1,5 @@
 import XCTest
 
-/// Several accounts per provider, the way a person would use it, in the offline demo: Claude
-/// Code's account menu, Add account, switching back, then Manage accounts to switch and sign one
-/// out. Writes numbered stills to /tmp/codex-meter-gallery with the same start and end markers as
-/// the demo gallery, so ci/record-accounts-walkthrough.sh can record it.
 @MainActor
 final class AccountsWalkthroughTests: XCTestCase {
     private let gallery = DemoGalleryCapture()

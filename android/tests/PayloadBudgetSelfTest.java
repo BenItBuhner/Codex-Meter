@@ -14,15 +14,8 @@ import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * Wire budgets. The GitHub release listing (a real 30-release page, uploader profiles removed) must
- * compact to a small, fixed shape; the phone-to-watch providers item must fit the Data Layer's 100 KB
- * limit at its worst case; and the plan values must match the fixture every platform reads.
- */
 public final class PayloadBudgetSelfTest {
-    /** Compacted release cache ceiling. Measured 56,348 bytes on the fixture; fails past +10%. */
     private static final int RELEASE_CACHE_CEILING = 62_000;
-    /** Wear Data Layer item ceiling (Android rejects items over 100 KB). */
     private static final int WEAR_ITEM_CEILING = 100 * 1024;
     private static final Set<String> RELEASE_KEYS = new HashSet<>(Arrays.asList(
             "tag_name", "name", "body", "draft", "prerelease", "published_at", "html_url", "assets"));
@@ -75,7 +68,6 @@ public final class PayloadBudgetSelfTest {
             entries.add(new WearProvidersState.Entry("provider" + p, "Provider " + p, true,
                     largest, repeat('e', 400)));
         }
-        // The selected tab is the last one, so it only keeps its named limits if it is served first.
         String selected = "provider" + (WearProvidersState.MAX_PROVIDERS - 1);
         WearProvidersState state = new WearProvidersState(entries, selected, NOW);
         String wire = state.toJson().toString();
@@ -97,7 +89,6 @@ public final class PayloadBudgetSelfTest {
         int trimmed = received.find("provider" + (WearProvidersState.MAX_PROVIDERS - 2)).snapshot.additionalLimits.size();
         check(trimmed < full, "named limits are trimmed once the item is full");
 
-        // A normal day (a few providers with a handful of limits each) is never trimmed.
         List<WearProvidersState.Entry> few = new ArrayList<>();
         for (int p = 0; p < 6; p++) {
             few.add(new WearProvidersState.Entry("p" + p, "P" + p, true, largest, ""));
@@ -109,7 +100,6 @@ public final class PayloadBudgetSelfTest {
         }
     }
 
-    /** A snapshot whose JSON sits just under the per-provider cap, so the worst case is measured. */
     private static UsageSnapshot largestSnapshot() throws Exception {
         List<UsageLimit> limits = new ArrayList<>();
         UsageSnapshot best = null;
@@ -148,7 +138,6 @@ public final class PayloadBudgetSelfTest {
         return new UsageWindow(used, windowSeconds, resetInMinutes * 60L, NOW / 1000L + resetInMinutes * 60L);
     }
 
-    /** Read by .github/scripts/payload.sh for the PR's payload table; printed before the check can fail. */
     private static void report(String name, int bytes, int ceiling) {
         System.out.println("PAYLOAD " + name + " " + bytes + " " + ceiling);
     }

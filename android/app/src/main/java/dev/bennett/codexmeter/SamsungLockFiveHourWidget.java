@@ -1,6 +1,5 @@
 package dev.bennett.codexmeter;
 
-/** One-cell Samsung lock/AOD widget for the five-hour allowance. */
 public final class SamsungLockFiveHourWidget extends SamsungLockWidgetProvider {
     @Override
     protected SamsungLockWidgetSupport.Shape shape() {

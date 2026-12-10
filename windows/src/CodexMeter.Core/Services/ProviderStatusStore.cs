@@ -4,13 +4,11 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>Polling state for one feed URL (several providers can share one).</summary>
 public sealed record StatusFeedState
 {
     public DateTimeOffset? LastAttempt { get; init; }
     public int Failures { get; init; }
     public DateTimeOffset? RetryAfterUntil { get; init; }
-    /// <summary>A random number in [0, 1) picked per feed, so desktops don't hit a feed together.</summary>
     public double Jitter { get; init; }
 }
 
@@ -20,12 +18,6 @@ public sealed record ProviderStatusState
     public Dictionary<string, ProviderStatus> Statuses { get; init; } = [];
 }
 
-/// <summary>
-/// Reads each signed-in provider's official status feed when the poll policy allows and keeps the
-/// result in status.json. Only first-party feeds on <see cref="ProviderStatusSources.Hosts"/> are
-/// asked, with no account data. A failed fetch keeps the last status until it is older than the
-/// longest backoff, then reads "unknown", never "down".
-/// </summary>
 public sealed class ProviderStatusStore(string? directory, HttpClient http)
 {
     public const int MaxFeedBytes = 2 * 1024 * 1024;
@@ -34,7 +26,6 @@ public sealed class ProviderStatusStore(string? directory, HttpClient http)
 
     public ProviderStatusState State => state ??= Load();
 
-    /// <summary>The provider's last status, or null when it has none or it is too old to trust.</summary>
     public ProviderStatus? For(UsageProvider provider, DateTimeOffset now) =>
         State.Statuses.TryGetValue(provider.Id, out var status) && now - status.CheckedAt <= StatusPollPolicy.MaxBackoff ? status : null;
 
@@ -64,7 +55,6 @@ public sealed class ProviderStatusStore(string? directory, HttpClient http)
         catch (UnauthorizedAccessException) { }
     }
 
-    /// <summary>Forgets a provider's status (after signing out).</summary>
     public void Forget(UsageProvider provider)
     {
         if (!State.Statuses.ContainsKey(provider.Id)) return;
@@ -73,10 +63,6 @@ public sealed class ProviderStatusStore(string? directory, HttpClient http)
         Set(State with { Statuses = statuses });
     }
 
-    /// <summary>
-    /// Asks each due feed once for <paramref name="providers"/>. Returns true when a shown status
-    /// changed (its state, headline or detail).
-    /// </summary>
     public async Task<bool> RefreshAsync(IEnumerable<UsageProvider> providers, bool foreground, DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {

@@ -62,9 +62,6 @@ nonisolated public struct DeviceCodeChallenge: Sendable, Equatable, Identifiable
     }
 }
 
-/// Implements the same device-code HTTP flow used by the open-source Codex
-/// client. `complete(_:)` is cancellable both through Swift task cancellation
-/// and the explicit `cancel(_:)` API used by the sign-in sheet.
 public actor DeviceCodeAuthClient {
     private let configuration: OpenAIAuthConfiguration
     private let tokenStore: any TokenStoring

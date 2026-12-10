@@ -95,8 +95,6 @@ struct DashboardSectionsView: View {
         ).compactMap { available[$0] }
     }
 
-    /// Cards in dashboard order. An additional model limit becomes one card per window, so
-    /// on iPad its windows can sit in columns beside the standard meters.
     private var cells: [DashboardSectionItem] {
         sections.flatMap { section -> [DashboardSectionItem] in
             guard case let .additional(limit) = section.kind else { return [section] }
@@ -189,7 +187,6 @@ private struct DashboardSectionItem: Identifiable {
 
     var id: String { key }
 
-    /// The usage history chart keeps the full width; every other card can share a row.
     var isWide: Bool {
         if case .usageHistory = kind {
             return true
@@ -211,7 +208,6 @@ struct AdditionalLimitCards: View {
     }
 }
 
-/// One window of an additional model limit, titled with the limit's name and cadence.
 struct AdditionalLimitCard: View {
     @Environment(AppModel.self) private var model
     let window: AdditionalLimitWindow
@@ -411,7 +407,6 @@ private struct SpendControlCard: View {
     }
 }
 
-/// Fills the remaining share, like the meter rings, so every gauge in the app reads the same way.
 private struct SpendControlBar: View {
     let fraction: Double
     let accent: Color
@@ -507,21 +502,17 @@ private struct ResetCreditsDashboardCard: View {
     }
 }
 
-/// Claude Code, Grok Build and added providers' cards, in the order and visibility chosen in that provider's own
-/// Edit dashboard.
 struct ProviderDashboardCards: View {
     let provider: UsageProvider
     let usage: UsageSnapshot
     @Environment(AppModel.self) private var model
 
-    /// A saved card, or one window of an additional limit shown as its own card.
     private struct Cell: Identifiable {
         let id: String
         let key: String
         var limitWindow: AdditionalLimitWindow?
     }
 
-    /// The plan's value estimate, for Claude Code and Grok Build (Codex shows it in history).
     private var pricing: PlanPricing? {
         provider == .codex ? nil : PlanPricing.forProvider(provider, snapshot: usage)
     }
@@ -532,13 +523,10 @@ struct ProviderDashboardCards: View {
             savedOrder: model.settings.savedDashboardOrder(for: provider),
             hidden: model.settings.hiddenDashboardSections(for: provider),
             includeValue: pricing != nil,
-            // Only once Anthropic reports saved resets for this account.
             includeResets: provider == .claudeCode && model.claude.savedResets?.eligible == true
         )
     }
 
-    /// Grok Build pools are one card each; other providers' extra limits split into a card per
-    /// window so they can share rows with the usage windows on iPad.
     private var cells: [Cell] {
         keys.flatMap { key -> [Cell] in
             guard provider != .grokBuild,
@@ -583,7 +571,6 @@ struct ProviderDashboardCards: View {
         switch key {
         case DashboardSections.fiveHour:
             UsageMeterCard(
-                // Added providers' short window isn't always five hours.
                 title: provider.isBuiltIn
                     ? "5-hour"
                     : LocalizedStringKey(ProviderUsageParsers.durationName(usage.fiveHour?.windowSeconds ?? 0)),
@@ -626,8 +613,6 @@ struct ProviderDashboardCards: View {
     }
 }
 
-/// A Grok Build pool or spend cap. The name alone is the title: every Grok Build limit shares the
-/// included usage's cycle, so a cadence suffix would only repeat it, and long titles truncate.
 private struct GrokBuildLimitCard: View {
     let limit: UsageLimit
     let fetchedAt: Date

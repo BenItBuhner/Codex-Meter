@@ -2,21 +2,7 @@ package dev.bennett.codexmeter;
 
 import java.util.concurrent.TimeUnit;
 
-/**
- * Pure decision: should a saved Claude Code reset be spent automatically right now? Same rules,
- * lead times and thresholds as the Codex reset credits:
- * <ul>
- *   <li><b>Before it expires</b> (on by default): use a reset once it is within the chosen lead
- *       time of expiring.</li>
- *   <li><b>When running low</b> (opt-in): use one when a 5-hour or weekly window's remaining
- *       allowance reaches the chosen threshold, once per window, skipping a window that refills
- *       on its own within the chosen wait ({@link ResetCreditLowUsageAutoUse}).</li>
- * </ul>
- * The server decides whether a grant can be used now ({@code usable_now}); some, like a full
- * reset, work any time, others only at a limit. Nothing fires on a grant the server holds back.
- */
 public final class ClaudeResetAutoUse {
-    /** Only a status this fresh may spend a reset. */
     public static final long MAX_STATUS_AGE_MS = TimeUnit.MINUTES.toMillis(2);
 
     public static final String FIRE_EXPIRING = "fire_expiring";
@@ -24,17 +10,13 @@ public final class ClaudeResetAutoUse {
     public static final String WAIT = "wait";
     public static final String SKIP_ALREADY_TRIED = "skip_already_tried";
     public static final String SKIP_NO_MATCHING_RESET = "skip_no_matching_reset";
-    /** Running low, but the limit refills on its own within the chosen wait. */
     public static final String SKIP_REFILLS_SOON = "skip_refills_soon";
 
     public final String outcome;
     public final ClaudeSavedResets.Grant grant;
-    /** Remembered after an attempt so the same grant or window is tried once. */
     public final String attemptKey;
-    /** For the running-low rule: "5-hour" / "weekly" and the remaining percent. */
     public final String windowLabel;
     public final int remainingPercent;
-    /** For {@link #SKIP_REFILLS_SOON}: when that limit refills on its own. */
     public final long resetAtMillis;
 
     private ClaudeResetAutoUse(String outcome, ClaudeSavedResets.Grant grant, String attemptKey,
@@ -56,10 +38,6 @@ public final class ClaudeResetAutoUse {
         return FIRE_EXPIRING.equals(outcome) || FIRE_LOW_USAGE.equals(outcome);
     }
 
-    /**
-     * @param lastExpiryKey the {@link #attemptKey} of the last expiry attempt
-     * @param lastLowUsageToken the {@link #attemptKey} of the last running-low attempt
-     */
     public static ClaudeResetAutoUse evaluate(ClaudeSavedResets status, UsageSnapshot usage,
             boolean expiryEnabled, long leadMillis, boolean lowUsageEnabled, int threshold,
             String metric, String lastExpiryKey, String lastLowUsageToken, long nowMillis) {
@@ -69,7 +47,6 @@ public final class ClaudeResetAutoUse {
                 lastLowUsageToken, nowMillis);
     }
 
-    /** As above, with the running-low rule's own waits for the 5-hour and weekly limits. */
     public static ClaudeResetAutoUse evaluate(ClaudeSavedResets status, UsageSnapshot usage,
             boolean expiryEnabled, long leadMillis, boolean lowUsageEnabled, int threshold,
             String metric, int fiveHourWaitMinutes, int weeklyWaitMinutes, String lastExpiryKey,

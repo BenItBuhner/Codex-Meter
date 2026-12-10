@@ -4,7 +4,6 @@ using CodexMeter.Core.Services;
 
 namespace CodexMeter.Core.Tests;
 
-/// <summary>Device-code, paste and API-key sign-in for added providers, against scripted HTTP.</summary>
 public class AddedProviderFlowTests
 {
     [Fact]

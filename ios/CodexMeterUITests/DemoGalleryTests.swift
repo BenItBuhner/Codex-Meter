@@ -1,12 +1,7 @@
 import XCTest
 
-/// Walks the offline demo for humans who have no iPhone or Mac.
-/// Writes numbered PNGs to /tmp/codex-meter-gallery and is recorded by CI via
-/// simctl; `.tour-started` / `.tour-finished` markers in the same directory
-/// tell ci/record-demo-gallery.sh when to start and stop the recording.
 @MainActor
 final class DemoGalleryTests: XCTestCase {
-    // Built with the test case: setUpWithError isn't main-actor isolated, so it can't assign it.
     private let gallery = DemoGalleryCapture()
 
     override func setUpWithError() throws {
@@ -18,8 +13,6 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(2.0)
         defer { gallery.mark("tour-finished") }
 
-        // What's new after a big update comes first: the whole tour runs close to its time cap.
-        // A sheet; Continue (or swiping it down) closes it for good.
         let app = UITestSupport.launch(arguments: ["-ui-testing-whats-new"])
         XCTAssertTrue(app.buttons["whats-new-continue"].waitForExistence(timeout: 8))
         UITestSupport.settle(1.0)
@@ -135,8 +128,6 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(0.8)
         capture("10-settings")
 
-        // Usage > Reset credits: one section per provider. Codex expiry auto-use is on by
-        // default; running-low asks first.
         UITestSupport.scrollForm(untilExists: app.buttons["settings-reset-credits"], in: app)
         UITestSupport.tap(app.buttons["settings-reset-credits"])
         XCTAssertTrue(app.navigationBars["Reset credits"].waitForExistence(timeout: 5))
@@ -153,7 +144,6 @@ final class DemoGalleryTests: XCTestCase {
             UITestSupport.settle(0.8)
             capture("09d-reset-auto-use-on")
         }
-        // The Claude Code section, with its demo saved resets.
         UITestSupport.scrollForm(untilExists: app.buttons["Check with Anthropic"], in: app, maxAttempts: 4)
         UITestSupport.settle(0.5)
         capture("09e-settings-claude-resets")
@@ -205,8 +195,6 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.tap(app.buttons["Done"])
         XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
 
-        // Relaunch so the dark dashboard is captured from the top, with the
-        // meters visible, instead of at whatever scroll offset the tour left.
         app.terminate()
         app.launchArguments = ["-ui-testing-demo"]
         app.launch()
@@ -229,10 +217,6 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(1.0)
         capture("16-refresh-failure")
 
-        // Largest accessibility text size: the signed-out hero, the meters, the
-        // in-card glyphs, and the settings form all scale with Dynamic Type and
-        // must not clip. Every dashboard still is gated on the dashboard actually
-        // appearing so a missed step cannot pass off another screen as it.
         app.terminate()
         app.launchArguments = [
             "-ui-testing-signed-out",
@@ -244,8 +228,6 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(1.0)
         capture("16a-signed-out-ax5")
 
-        // Relaunch straight into demo: entering it from the signed-out card would
-        // keep that card's scroll offset, and the dashboard must be shot from the top.
         app.terminate()
         app.launchArguments = [
             "-ui-testing-demo",
@@ -261,8 +243,6 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(1.2)
         capture("16b-demo-dashboard-ax5")
 
-        // One long drag brings the first meter card fully into view: ring on top,
-        // full-width title and details stacked beneath it.
         UITestSupport.dragDashboard(in: app, from: 0.92)
         UITestSupport.settle(0.8)
         capture("16c-demo-meter-ax5")
@@ -274,13 +254,9 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.tap(app.buttons["Done"])
         XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
 
-        // Reset credits is the last dashboard card, so the end of the page is the
-        // card; scroll there blind and ask the accessibility tree only once.
         UITestSupport.scrollDashboardToBottom(in: app)
         UITestSupport.settle(0.8)
         let useReset = app.buttons["Use 1 reset"]
-        // A stroke the history chart swallows can leave the blind passes short of the end, so
-        // finish with the checked scroll, which stops once the button is in view.
         if !(useReset.waitForExistence(timeout: 5) && UITestSupport.isFullyVisible(useReset, in: app)) {
             UITestSupport.scrollDashboard(untilVisible: useReset, in: app, maxAttempts: 6)
             UITestSupport.settle(0.6)
@@ -292,8 +268,6 @@ final class DemoGalleryTests: XCTestCase {
         }
         UITestSupport.settle(0.8)
 
-        // Settings → Providers narrows and orders the tabs: two providers keep the bar (in the
-        // chosen order, Grok Build first here), and one hides it.
         app.terminate()
         app.launchArguments = ["-ui-testing-demo", "-ui-testing-providers", "cursor,codex"]
         app.launch()
@@ -321,8 +295,6 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(0.8)
         capture("19-providers-settings")
 
-        // First-run setup on a fresh install: nothing is preselected, each chosen provider
-        // gets its own Connect step.
         app.terminate()
         app.launchArguments = ["-ui-testing-onboarding"]
         app.launch()
@@ -342,8 +314,6 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(0.8)
         capture("22-onboarding-connect")
 
-        // Settings → Providers: each provider with its account line and tab switch, then Add
-        // account (nothing is connected on a signed-out install).
         app.terminate()
         app.launchArguments = [
             "-ui-testing-signed-out",
@@ -361,7 +331,6 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(0.8)
         capture("23b-providers-page")
 
-        // A provider's own page: not signed in here, so it offers Sign in.
         UITestSupport.tap(app.buttons["provider-codex"])
         XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["provider-sign-in"].waitForExistence(timeout: 5))
@@ -369,7 +338,6 @@ final class DemoGalleryTests: XCTestCase {
         capture("23c-provider-page")
         tapBack(in: app, from: "Codex", to: "Providers")
 
-        // Add account: the searchable picker of every provider, then each sign-in style.
         UITestSupport.tap(app.buttons["account-add"])
         XCTAssertTrue(app.navigationBars["Add account"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
@@ -394,7 +362,6 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(0.8)
         capture("27-sign-in-api-key")
 
-        // An added provider's tab, with local demo data.
         app.terminate()
         app.launchArguments = ["-ui-testing-demo", "-ui-testing-providers", "codex,copilot,kimi,zai"]
         app.launch()
@@ -405,8 +372,6 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(1.0)
         capture("28-copilot-demo-tab")
 
-        // More: with more tabs than the bar holds, the system's More tab is a pushed list; a row
-        // pushes its provider with Back to More (Android's Liquid Glass design does the same).
         app.terminate()
         app.launchArguments = ["-ui-testing-demo", "-ui-testing-providers", "codex,claude_code,cursor,copilot,kimi,zai"]
         app.launch()

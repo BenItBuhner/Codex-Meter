@@ -5,10 +5,6 @@ using CodexMeter.Linux.Widgets;
 
 namespace CodexMeter.Linux.Views;
 
-/// <summary>
-/// Edit dashboard: switch cards on or off and move them up or down, per provider, like the phone
-/// and Windows apps. A boxed list in a dialog with Cancel and Save in the header bar.
-/// </summary>
 public static class EditDashboardDialog
 {
     private sealed class Section(string key, string label)

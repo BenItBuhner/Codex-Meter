@@ -8,7 +8,6 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace CodexMeter.App.Views;
 
-/// <summary>First run: what the app does and a one-click start for the common services.</summary>
 public sealed class WelcomePage : PageBase
 {
     private readonly InfoBar status = new() { IsClosable = true, IsOpen = false, Severity = InfoBarSeverity.Error, Title = "Couldn't connect" };

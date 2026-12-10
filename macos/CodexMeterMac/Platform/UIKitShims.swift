@@ -1,11 +1,6 @@
 import AppKit
 import SwiftUI
 
-// Mac stand-ins for the handful of UIKit and SafariServices calls in the shared iOS views.
-// Each one does the native Mac thing: the clipboard is NSPasteboard, announcements go through
-// NSAccessibility, and web sign-in pages open in the user's default browser.
-
-/// `UIPasteboard.general.string = …` copies to the Mac clipboard.
 @MainActor
 final class UIPasteboard {
     static let general = UIPasteboard()
@@ -21,7 +16,6 @@ final class UIPasteboard {
     }
 }
 
-/// VoiceOver announcements.
 enum UIAccessibility {
     enum Notification {
         case announcement
@@ -43,14 +37,11 @@ enum UIAccessibility {
     }
 }
 
-/// Settings → Notifications → "Open notification settings" opens System Settings.
 enum UIApplication {
     static let openNotificationSettingsURLString =
         "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
 }
 
-/// Sign-in pages open in the default browser, which keeps the user's password managers and
-/// passkeys. The sheet stays up as a reminder until the sign-in completes or is closed.
 struct SafariView: View {
     let url: URL
     @Environment(\.openURL) private var openURL
@@ -85,7 +76,6 @@ struct SafariView: View {
     }
 }
 
-/// Diagnostics → Export logs: a share menu plus Show in Finder for the exported file.
 struct ShareSheet: View {
     let items: [Any]
     @Environment(\.dismiss) private var dismiss

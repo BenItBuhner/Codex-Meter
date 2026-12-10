@@ -28,7 +28,6 @@ public enum UsageFormat {
         case "free": return "Free"
         case "go": return "Go"
         case "plus": return "Plus"
-        // OpenAI's Pro tiers are $100, $200 and $500 (learn.chatgpt.com/docs/pricing).
         case "prolite", "pro5x", "pro100": return "Pro 100"
         case "pro", "pro20x", "pro200": return "Pro 200"
         case "pro500": return "Pro 500"
@@ -131,7 +130,6 @@ public enum UsageFormat {
         return totalMinutes > 0 ? "in \(totalMinutes)m" : "now"
     }
 
-    /// `8,000 of 25,000 credits used`, or `nil` when either amount is missing or not numeric.
     public static func spendControlUsage(
         _ limit: SpendControlLimit,
         locale: Locale = .current
@@ -142,7 +140,6 @@ public enum UsageFormat {
         return "\(creditAmount(used, locale: locale)) of \(creditAmount(total, locale: locale)) credits used"
     }
 
-    /// `17,000 credits remaining`, or `nil` when the remaining amount cannot be determined.
     public static func spendControlRemaining(
         _ limit: SpendControlLimit,
         locale: Locale = .current
@@ -154,7 +151,6 @@ public enum UsageFormat {
         return "\(creditAmount(remaining, locale: locale)) \(noun) remaining"
     }
 
-    /// Grouped credit amount with up to two fraction digits (`25,000`, `2,500.5`).
     public static func creditAmount(_ value: Decimal, locale: Locale = .current) -> String {
         let formatter = NumberFormatter()
         formatter.locale = locale

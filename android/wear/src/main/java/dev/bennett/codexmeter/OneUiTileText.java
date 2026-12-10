@@ -16,7 +16,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
 
-/** Renders quota-safe tile copy in Samsung's local One UI Sans system typeface. */
 final class OneUiTileText {
     private static final float MAX_RENDER_SCALE = 1.25f;
     private final float fontScale;

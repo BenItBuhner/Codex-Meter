@@ -3,7 +3,6 @@ import Foundation
 import XCTest
 @testable import CodexMeter
 
-/// The Mac's in-app refresh timer: when it fires next, given the preferred interval and the next reset.
 final class MacBackgroundRefreshTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_900_000_000)
 
@@ -26,7 +25,6 @@ final class MacBackgroundRefreshTests: XCTestCase {
         }
         XCTAssertTrue(coordinator.register())
         XCTAssertNil(coordinator.nextRunDate)
-        // 7 minutes isn't a choice in Settings, so it falls back to 30.
         try coordinator.schedule(preferredMinutes: 7, nextReset: nil, now: now)
         XCTAssertEqual(coordinator.nextRunDate, now.addingTimeInterval(30 * 60))
         try coordinator.schedule(preferredMinutes: 30, nextReset: now.addingTimeInterval(900), now: now)

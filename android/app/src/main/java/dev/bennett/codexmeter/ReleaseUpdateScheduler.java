@@ -6,7 +6,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import java.util.concurrent.TimeUnit;
 
-/** Schedules low-frequency GitHub checks under Android's battery and network policy. */
 public final class ReleaseUpdateScheduler {
     private static final int PERIODIC_JOB_ID = 73400;
     private static final int INITIAL_JOB_ID = 73401;
@@ -14,7 +13,6 @@ public final class ReleaseUpdateScheduler {
     private ReleaseUpdateScheduler() {
     }
 
-    // getRequiredNetwork() is Android 9+; minSdk is 26.
     @SuppressWarnings("deprecation")
     public static boolean ensureScheduled(Context context) {
         Context app = application(context);

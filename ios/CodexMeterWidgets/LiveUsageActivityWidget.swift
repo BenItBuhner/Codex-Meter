@@ -4,8 +4,6 @@ import CodexMeterCore
 import SwiftUI
 import WidgetKit
 
-/// Live usage on the Lock Screen and in the Dynamic Island: the tightest limit across every
-/// connected service, how much is left, and when it resets.
 struct LiveUsageActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LiveUsageAttributes.self) { context in

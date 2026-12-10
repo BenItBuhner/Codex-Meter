@@ -22,29 +22,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * One UI edit screen for arranging the dashboard sections. Rows are dragged with the SESL
- * RecyclerView ItemTouchHelper, either from the reorder handle or with a long-press, and each
- * row carries a visibility switch so sections can be hidden without leaving the list. Order and
- * visibility are saved immediately so the dashboard rebuilds on return.
- */
 public final class DashboardReorderActivity extends AppCompatActivity {
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(DesignChrome.wrap(base));
     }
 
-    /** Provider id whose dashboard is being edited; Codex when missing. */
     public static final String EXTRA_PROVIDER = "provider";
-    /** Edits the Priority tab's sections instead of a provider's cards (see {@link #priority}). */
     static final String EXTRA_PRIORITY = "priority";
-    /** With {@link #EXTRA_PRIORITY}: "key=count" for each section, counted before hiding. */
     static final String EXTRA_PRIORITY_SIZES = "priority_sizes";
 
-    /**
-     * Priority's Edit in the One UI designs: the same sections, switches and order as Liquid
-     * Glass's Edit mode, each with how many items it has now.
-     */
     static Intent priority(Context context, PriorityPage page) {
         ArrayList<String> sizes = new ArrayList<>();
         for (java.util.Map.Entry<String, Integer> e : page.sizes.entrySet()) {
@@ -84,7 +71,6 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         this.provider = UsageProvider.fromId(getIntent().getStringExtra(EXTRA_PROVIDER));
         this.priority = getIntent().getBooleanExtra(EXTRA_PRIORITY, false);
         LinearLayout content = Ui.installPage(this, priority ? "Edit Priority" : "Edit dashboard", true).content;
-        // Pull-to-refresh would swallow downward drag gestures while rearranging rows.
         androidx.swiperefreshlayout.widget.SwipeRefreshLayout refresh =
                 findViewById(R.id.dashboard_refresh);
         refresh.setEnabled(false);
@@ -182,7 +168,6 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         }
     }
 
-    /** Priority's sections in the order the tab shows them, with how many items each has now. */
     private void buildPriorityItems() {
         java.util.Map<String, Integer> sizes = new java.util.HashMap<>();
         List<String> pairs = getIntent().getStringArrayListExtra(EXTRA_PRIORITY_SIZES);
@@ -193,7 +178,6 @@ public final class DashboardReorderActivity extends AppCompatActivity {
                     try {
                         sizes.put(pair.substring(0, eq), Integer.parseInt(pair.substring(eq + 1)));
                     } catch (NumberFormatException ignored) {
-                        // a malformed extra only loses that section's count
                     }
                 }
             }
@@ -203,13 +187,11 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         }
     }
 
-    /** "Nothing right now", "1 item now", "3 items now": the same words as Liquid Glass's Edit. */
     static String itemCount(Integer size) {
         int n = size == null ? 0 : size;
         return n == 0 ? "Nothing right now" : n == 1 ? "1 item now" : n + " items now";
     }
 
-    /** Claude Code, Grok Build, and future providers: only the cards that provider reports. */
     private void buildProviderItems() {
         UsageSnapshot snapshot = ProviderPreferences.loadSnapshot(this, provider);
         List<UsageLimit> limits = snapshot == null
@@ -257,10 +239,6 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         return fallback;
     }
 
-    /**
-     * Stops the scroll containers above the list from intercepting the vertical drag while
-     * leaving the RecyclerView itself free to run the ItemTouchHelper reorder gesture.
-     */
     private void lockAncestorScrolling() {
         if (recycler != null && recycler.getParent() != null) {
             recycler.getParent().requestDisallowInterceptTouchEvent(true);

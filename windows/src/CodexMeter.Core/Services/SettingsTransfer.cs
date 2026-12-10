@@ -3,15 +3,6 @@ using System.Text.Json.Nodes;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>
-/// Settings export and import for Windows and Linux (Privacy &amp; data). The file uses the same
-/// envelope as the phone apps' transfer file (<c>format</c>, <c>version</c>, <c>sections</c>) with
-/// a <c>desktop_settings</c> section, so either desktop app can read the other's file. Unlike the
-/// phone file it never contains sign-ins: accounts, tokens and API keys stay on the device that
-/// made them, and the file is safe to keep or move. Bookkeeping that only makes sense on the device
-/// that wrote it (which limits are waiting for "usage is back", which window an auto-use rule last
-/// fired for, the last update check) is left out of the file and kept as it is on import.
-/// </summary>
 public static class SettingsTransfer
 {
     public const string Format = "codex_meter_transfer";
@@ -22,7 +13,6 @@ public static class SettingsTransfer
 
     public const string Note = "Codex Meter settings. No accounts, tokens or API keys are included.";
 
-    /// <summary>The settings as a transfer file.</summary>
     public static string Export(AppSettings settings, string platform, DateTimeOffset now)
     {
         var portable = Portable(settings);
@@ -38,10 +28,6 @@ public static class SettingsTransfer
         return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
-    /// <summary>
-    /// Reads a transfer file and returns <paramref name="current"/> with the file's settings, keeping
-    /// this device's bookkeeping. Throws <see cref="FormatException"/> with a message for the user.
-    /// </summary>
     public static AppSettings Import(string? json, AppSettings current)
     {
         if (string.IsNullOrWhiteSpace(json)) throw new FormatException("The file is empty.");
@@ -61,7 +47,6 @@ public static class SettingsTransfer
         return KeepLocal(Sanitize(imported), current);
     }
 
-    /// <summary>The settings without this device's bookkeeping.</summary>
     public static AppSettings Portable(AppSettings settings) => settings with
     {
         UsedUpLimits = [],
@@ -70,7 +55,6 @@ public static class SettingsTransfer
         ClaudeResets = settings.ClaudeResets with { LastExpiryKey = null, LastLowToken = null, RefillWait = null },
         Updates = settings.Updates with { LastCheck = null, LastNotified = null },
         WhatsNewSeen = null,
-        // Whether the app starts with the OS is registered with the OS, not just a setting.
         StartWithWindows = false,
     };
 
@@ -92,7 +76,6 @@ public static class SettingsTransfer
         WhatsNewSeen = current.WhatsNewSeen,
     };
 
-    /// <summary>Unknown enum numbers and out-of-range values fall back to the defaults.</summary>
     private static AppSettings Sanitize(AppSettings s)
     {
         var defaults = new AppSettings();

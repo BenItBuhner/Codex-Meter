@@ -1,10 +1,7 @@
 import CodexMeterCore
 import Foundation
 
-/// Several accounts per provider (`ProviderAccountSlots`): the account menu on each dashboard and
-/// the Accounts section of a provider's settings page read and change them through here.
 extension AppModel {
-    /// Starts reloading account menus whenever a provider's accounts change.
     func observeAccountChanges() {
         guard accountsObserver == nil else { return }
         accountsObserver = NotificationCenter.default.addObserver(
@@ -14,7 +11,6 @@ extension AppModel {
         }
     }
 
-    /// Whether `provider` is showing demo data rather than a real account.
     func isDemo(_ provider: UsageProvider) -> Bool {
         switch provider {
         case .codex: mode == .demo
@@ -24,16 +20,13 @@ extension AppModel {
         }
     }
 
-    /// Demo mode can add a second account for Claude Code, with its own numbers.
     func demoSupportsAccounts(_ provider: UsageProvider) -> Bool { provider == .claudeCode }
 
-    /// Every account of `provider`, the shown one marked active.
     func accounts(for provider: UsageProvider) async -> [ProviderAccountInfo] {
         if isDemo(provider) { return demoAccountList(provider) }
         return await ProviderAccountSlots.shared.accounts(provider)
     }
 
-    /// Shows another of `provider`'s accounts; the others keep their numbers.
     func switchAccount(_ provider: UsageProvider, to key: String) async {
         DiagnosticLog.info("user", "account_switched", details: ["provider": provider.rawValue])
         if isDemo(provider) {
@@ -46,8 +39,6 @@ extension AppModel {
         await reloadAccount(provider)
     }
 
-    /// Signs out of one account. The shown account signs out (and the next one, if any, takes its
-    /// place); an account set aside is just forgotten. Only the last account takes the tab away.
     func signOut(provider: UsageProvider, account: ProviderAccountInfo) async {
         if isDemo(provider) {
             var keys = demoAccountList(provider).map(\.key)
@@ -74,8 +65,6 @@ extension AppModel {
         accountsRevision += 1
     }
 
-    /// Starts adding another account of `provider`. Demo mode adds its work account at once and
-    /// returns false; otherwise returns true and the caller shows the provider's sign-in.
     @discardableResult
     func addAccount(to provider: UsageProvider) -> Bool {
         DiagnosticLog.info("user", "add_another_account_opened", details: ["provider": provider.rawValue])
@@ -88,7 +77,6 @@ extension AppModel {
         return false
     }
 
-    /// Loads whatever storage now holds for `provider` into its model.
     func reloadAccount(_ provider: UsageProvider) async {
         switch provider {
         case .codex: await reloadCodexAccount()

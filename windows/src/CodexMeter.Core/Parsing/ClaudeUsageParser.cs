@@ -7,12 +7,6 @@ using CodexMeter.Core.Models;
 
 namespace CodexMeter.Core.Parsing;
 
-/// <summary>
-/// Maps Claude Code's <c>GET /api/oauth/usage</c> response onto <see cref="UsageSnapshot"/>.
-/// The server-built <c>limits</c> list drives the cards (session, weekly, model-scoped weekly
-/// allocations such as Fable); older <c>five_hour</c>/<c>seven_day</c> objects are the fallback.
-/// A port of iOS <c>ClaudeUsageParser</c>.
-/// </summary>
 public static partial class ClaudeUsageParser
 {
     public const long FiveHourSeconds = 5 * 60 * 60;
@@ -27,8 +21,6 @@ public static partial class ClaudeUsageParser
         UsageWindow? fiveHour = null, weekly = null;
         var additional = new List<UsageLimit>();
         var seen = new HashSet<string>();
-        // Claude sends the session row (or five_hour) with no number while no session is running;
-        // that is a 5-hour limit with nothing used, not a plan without one.
         var sessionListed = Json.Obj(Json.Get(root, "five_hour")) is not null;
 
         foreach (var item in Json.Arr(Json.Get(root, "limits")) ?? [])
@@ -143,7 +135,6 @@ public static partial class ClaudeUsageParser
             ? new UsageWindow(utilization, seconds, 0, ParseResetDate(Json.Get(obj, "resets_at")))
             : null;
 
-    /// <summary>Paid overage behaves like a monthly cap when enabled.</summary>
     internal static UsageLimit? ExtraUsage(JsonNode? value)
     {
         if (Json.Obj(value) is not { } obj || !Json.Bool(Json.Get(obj, "is_enabled"), false)
@@ -161,10 +152,6 @@ public static partial class ClaudeUsageParser
     [GeneratedRegex(@"(Z|[+-]\d{2}:?\d{2})$", RegexOptions.IgnoreCase)]
     private static partial Regex ZoneSuffix();
 
-    /// <summary>
-    /// ISO-8601 (fractional seconds truncated; a time with no zone is UTC with its time of day),
-    /// or epoch seconds or milliseconds as a number. Unparseable values become null.
-    /// </summary>
     public static DateTimeOffset? ParseResetDate(JsonNode? value)
     {
         if (value is JsonValue v && v.GetValueKind() == JsonValueKind.Number)
@@ -181,7 +168,6 @@ public static partial class ClaudeUsageParser
         var text = raw?.Trim() ?? "";
         if (text.Length == 0 || text.Equals("null", StringComparison.OrdinalIgnoreCase)) return null;
         if (text.IndexOfAny(['T', 't']) < 0) return null;
-        // A time with no zone is UTC with its time of day, never the machine's local time.
         var styles = ZoneSuffix().IsMatch(text) ? DateTimeStyles.AdjustToUniversal
             : DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
         if (DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, styles, out var parsed)
@@ -190,12 +176,6 @@ public static partial class ClaudeUsageParser
         return null;
     }
 
-    /// <summary>
-    /// Plan badge from <c>GET /api/oauth/profile</c>; never throws. Anthropic renamed Max 5x to
-    /// "Max" and Max 20x to "Ultra" on 30 October 2026. The profile's
-    /// <c>organization.plan_display_name</c> carries the current name and wins; the unchanged
-    /// rate-limit tier (<c>default_claude_max_20x</c> for Ultra) is the fallback.
-    /// </summary>
     public static string PlanLabel(string? profileJson)
     {
         var root = Json.TryParseObject(profileJson);
@@ -218,7 +198,6 @@ public static partial class ClaudeUsageParser
         return "";
     }
 
-    /// <summary>Renames a badge saved before the October 2026 rename (Max 5x/20x).</summary>
     public static string CurrentPlanName(string? saved)
     {
         var trimmed = saved?.Trim() ?? "";
@@ -227,10 +206,8 @@ public static partial class ClaudeUsageParser
         return trimmed;
     }
 
-    /// <summary>Shown where the 5-hour meter would be when the plan has none (verified Ultra).</summary>
     public const string NoSessionLimitNote = "No 5-hour limit on this plan. Only the weekly limits apply.";
 
-    /// <summary>Claude Code's own rule for <c>plan_display_name</c>.</summary>
     [GeneratedRegex(@"^[\p{L}\p{N}](?:[\p{L}\p{N} .+-]{0,38}[\p{L}\p{N}+])?$")]
     private static partial Regex PlanName();
 

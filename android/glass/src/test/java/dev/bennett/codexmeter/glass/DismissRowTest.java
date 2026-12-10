@@ -6,16 +6,10 @@ import java.util.LinkedHashMap;
 import org.junit.Assert;
 import org.junit.Test;
 
-/**
- * New models rows on Priority: a swipe and the touch and hold menu both animate the row away
- * before the app drops it, and Dismiss all asks first.
- */
 public class DismissRowTest {
     private static final double W = 393;
     private static final double H = 852;
-    /** the second New models row's centre (see PriorityGestureFrames) */
     private static final double ROW_Y = 551;
-    /** the menu under that row: Dismiss, then Dismiss all */
     private static final double DISMISS_Y = 621;
     private static final double DISMISS_ALL_Y = 665;
 
@@ -70,7 +64,6 @@ public class DismissRowTest {
         holdAndSlideTo(DISMISS_ALL_Y);
         c.run(2000);
         Assert.assertTrue("Dismiss all opens a confirmation instead of clearing: " + src.dismissedModels, src.dismissedModels.isEmpty());
-        // a tap outside the confirmation cancels it
         c.tap(W / 2, 120, 80);
         c.run(1500);
         Assert.assertTrue("cancelling keeps every row: " + src.dismissedModels, src.dismissedModels.isEmpty());
@@ -86,7 +79,6 @@ public class DismissRowTest {
         }
         c.host.up(W - 170, ROW_Y);
         c.run(1200);
-        // the open capsule at rest: its label is white, not the half-faded pink it used to rest at
         java.io.File f = java.io.File.createTempFile("swipe-open", ".png");
         c.shot(f.getPath());
         java.awt.image.BufferedImage im = javax.imageio.ImageIO.read(f);
@@ -108,8 +100,6 @@ public class DismissRowTest {
         c.run(750);
         c.host.up(W / 2, ROW_Y);
         c.run(800);
-        // a tap outside the menu closes it; the black above the page stays black every frame of the close (the
-        // backdrop used to take the tap as a glass press and light the whole screen grey)
         c.host.down(W / 2, 120);
         c.run(1000.0 / 60);
         c.host.up(W / 2, 120);

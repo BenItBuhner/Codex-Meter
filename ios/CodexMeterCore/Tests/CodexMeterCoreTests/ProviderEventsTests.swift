@@ -1,8 +1,6 @@
 @testable import CodexMeterCore
 import XCTest
 
-/// The same cases as Android's ProviderEventsSelfTest: surprise refills, new and used saved
-/// resets, folding a refill into the reset that caused it, keeping and dismissing events.
 final class ProviderEventsTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_794_000_000)
     private let hour: TimeInterval = 3_600
@@ -53,10 +51,8 @@ final class ProviderEventsTests: XCTestCase {
         XCTAssertTrue(ProviderEvents.refilledEarly(previous: unknown, current: after, shortLabel: "").isEmpty,
                       "no reset time, no claim")
         XCTAssertTrue(ProviderEvents.refilledEarly(previous: nil, current: after, shortLabel: "").isEmpty)
-        // Two minutes early is the scheduled reset arriving a little early.
         let nearly = snapshot(weekly: weekly(80, resetsAt: now + 120), at: now - hour)
         XCTAssertTrue(ProviderEvents.refilledEarly(previous: nearly, current: after, shortLabel: "").isEmpty)
-        // Six minutes early is not.
         let early = snapshot(weekly: weekly(80, resetsAt: now + 360), at: now - hour)
         XCTAssertEqual(ProviderEvents.refilledEarly(previous: early, current: after, shortLabel: ""), ["Weekly"])
     }

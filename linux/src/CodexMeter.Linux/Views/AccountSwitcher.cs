@@ -4,11 +4,6 @@ using CodexMeter.Linux.Services;
 
 namespace CodexMeter.Linux.Views;
 
-/// <summary>
-/// The dashboard's account button: a GNOME menu button (avatar icon) whose popover lists the
-/// provider's accounts as radio items, then Add Account… and Manage Accounts…, like the account
-/// menus in GNOME's own apps. Choosing an account shows it; the others keep their numbers.
-/// </summary>
 public sealed class AccountSwitcher
 {
     private readonly AppState state;
@@ -54,10 +49,8 @@ public sealed class AccountSwitcher
 
     public Gtk.MenuButton Button { get; }
 
-    /// <summary>The menu as last built, for the screenshot run.</summary>
     public IReadOnlyList<ProviderAccount> Accounts => accounts;
 
-    /// <summary>Reloads the account list; shown once the provider is signed in.</summary>
     public async Task RefreshAsync()
     {
         var ticket = ++version;
@@ -85,6 +78,5 @@ public sealed class AccountSwitcher
         Button.SetMenuModel(menu);
     }
 
-    /// <summary>Opens the popover (screenshots and the walk-through).</summary>
     public void Open() => Button.Popup();
 }

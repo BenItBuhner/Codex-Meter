@@ -39,8 +39,6 @@ public final class WearPhoneSync {
         try {
             WearUsageState state = WearUsageState.fromJson(new JSONObject(payload));
             if (state == null) return false;
-            // The Data Layer can replay an older item after a newer one (a reconnect, a late
-            // push): it must not put older numbers, or an older sign-out, over what is shown.
             if (WearPreferences.isOlderThanShownUsage(context, state)) return false;
             if (state.snapshot == null) {
                 WearPreferences.clearSnapshot(context, state.updatedAtMillis,
@@ -134,10 +132,8 @@ public final class WearPhoneSync {
                 if (!state.monitorActive) {
                     WearOngoingMonitor.stop(context, false);
                 } else if (WearPreferences.loadSnapshot(context) != null) {
-                    // Usage may arrive on a separate DataItem; only restore when we can post.
                     WearOngoingMonitor.restore(context);
                 }
-                // else: keep monitorActive desired flag; usage sync starts the surface later.
             }
             return applied;
         } catch (Exception exception) {
@@ -165,8 +161,6 @@ public final class WearPhoneSync {
 
     public static void sendMessageToPhone(Context context, String path) {
         if (context == null || path == null || path.isEmpty()) return;
-        // The watch never talks to the OpenAI/ChatGPT APIs directly; the phone remains the
-        // OAuth/API source of truth and handles refresh/start/stop requests from MessageClient.
         Context app = context.getApplicationContext();
         Wearable.getNodeClient(app).getConnectedNodes()
                 .addOnSuccessListener(nodes -> sendMessageToNodes(app, nodes, path))

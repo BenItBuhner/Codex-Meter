@@ -4,12 +4,8 @@ import SwiftUI
 import UIKit
 #endif
 
-// The tab, sign-in screen and Add account picker for providers added through Settings →
-// Accounts (Copilot, Kimi, Z.ai and the rest). Codex, Claude Code and Grok Build keep their own.
-
 // MARK: Dashboard
 
-/// One added provider's tab: its usage windows with the same meter cards as Codex.
 struct AddedProviderDashboardView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -96,7 +92,6 @@ struct AddedProviderDashboardView: View {
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                 }
-                // The account button sits at the far right, like Android's dashboards.
                 if state.phase != .signedOut {
                     AccountMenu(provider: provider)
                 }
@@ -184,7 +179,6 @@ private struct AddedProviderBalanceCard: View {
     }
 }
 
-/// OpenCode Free has no meter: only when its daily limit resets (`OpenCodeFree`).
 struct OpenCodeFreeResetCard: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
@@ -305,8 +299,6 @@ private struct AddedProviderFootnote: View {
 
 // MARK: Sign-in
 
-/// The shared sign-in screen: a device code to approve on the provider's site, a token to
-/// paste back, or an API key, depending on the provider. Port of Android's `SignInActivity`.
 struct AddedProviderSignInView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -564,7 +556,6 @@ struct AddedProviderSignInView: View {
     }
 }
 
-/// A page to show in the in-app browser sheet.
 private struct BrowserPage: Identifiable {
     let url: URL
     var id: String { url.absoluteString }
@@ -572,13 +563,10 @@ private struct BrowserPage: Identifiable {
 
 // MARK: Add account
 
-/// Settings → Providers → Add account: a searchable list of every provider not yet connected.
-/// Port of Android's `AddAccountActivity` / `ProviderPicker`.
 struct AddAccountView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
-    /// Called with the chosen provider; the caller opens its sign-in.
     let choose: (UsageProvider) -> Void
 
     var body: some View {
@@ -593,7 +581,6 @@ struct AddAccountView: View {
                     rows(groups.tested)
                 }
             }
-            // Providers nobody has checked against a real account yet sit in their own group.
             if !groups.untested.isEmpty {
                 Section {
                     rows(groups.untested)
@@ -626,7 +613,6 @@ struct AddAccountView: View {
     }
 }
 
-/// One provider in a picker: mark, name, what it meters and how it signs in.
 struct ProviderPickerRow: View {
     let provider: UsageProvider
 

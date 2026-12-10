@@ -8,19 +8,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Debug-only (temporary screenshot job): seeds Codex, Claude Code and Grok Build sample usage,
- * turns on "Show in AI apps", then opens a screen. Extras: open (main|now_bar|app_sessions|none),
- * design (oneui9|classic), sessions (on|off), mode (Now Bar "Show as" value), monitor (start),
- * select (provider id of the dashboard tab the monitor follows; Codex by default)
- * diagnostics (on: turns on the diagnostic log, so a check can read what the app did).
- */
 public class DebugSeedActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         if ("yes".equals(getIntent().getStringExtra("stop"))) {
-            // Same broadcast the notification's Stop button sends.
             sendBroadcast(new Intent(this, NowBarActionReceiver.class)
                     .setAction(NowBarManager.ACTION_STOP));
             finish();
@@ -35,7 +27,6 @@ public class DebugSeedActivity extends Activity {
             long now = System.currentTimeMillis();
             long s = now / 1000L;
             AppPreferences.completeOnboarding(this);
-            // Seeded scenes open on their page, not on What's new (galleries open it themselves).
             AppPreferences.markWhatsNewSeen(this);
             getSharedPreferences("codex_meter_settings_v1", 0).edit()
                     .putBoolean("one_ui_9_design", !"classic".equals(design)).commit();
@@ -62,12 +53,9 @@ public class DebugSeedActivity extends Activity {
             AppSessionPreferences.setEnabled(this, !"off".equals(
                     getIntent().getStringExtra("sessions")));
         } catch (SkipSeed skip) {
-            // Only open the screen.
         } catch (Exception e) {
             Log.e("DebugSeed", "seed failed", e);
         }
-        // Live monitor check: mode=<Now Bar display mode> saves "Show as";
-        // monitor=start (re)starts the live monitor on the seeded Codex usage.
         if ("on".equals(getIntent().getStringExtra("diagnostics"))) {
             DiagnosticLog.setEnabled(this, true);
         }
@@ -93,7 +81,6 @@ public class DebugSeedActivity extends Activity {
         return java.time.Instant.ofEpochSecond(epochSeconds).toString();
     }
 
-    /** claude=idle: Claude lists its 5-hour limit with no numbers, as it does with no session running. */
     private boolean claudeIdle;
 
     private void seed(UsageProvider provider, long now, long s) throws Exception {

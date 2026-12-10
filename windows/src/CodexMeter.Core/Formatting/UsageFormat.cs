@@ -7,10 +7,8 @@ public enum UsageDisplayMode { Remaining, Used }
 
 public enum ResetDisplayMode { Relative, Absolute, Both }
 
-/// <summary>User-facing text for meters. Mirrors iOS <c>UsageFormat</c>.</summary>
 public static class UsageFormat
 {
-    /// <summary>ChatGPT plan ids to badges; other providers already send a label.</summary>
     public static string PlanLabel(string? planType)
     {
         var normalized = (planType ?? "").Trim().ToLowerInvariant().Replace("_", "").Replace("-", "");
@@ -19,7 +17,6 @@ public static class UsageFormat
             "free" => "Free",
             "go" => "Go",
             "plus" => "Plus",
-            // OpenAI sells Pro at $100, $200 and $500 (the former Pro 5x and Pro 20x are Pro 100 and 200).
             "prolite" or "pro5x" or "pro100" => "Pro 100",
             "pro" or "pro20x" or "pro200" => "Pro 200",
             "pro500" => "Pro 500",
@@ -41,7 +38,6 @@ public static class UsageFormat
         return compact ? number : $"{number} {(mode == UsageDisplayMode.Used ? "used" : "left")}";
     }
 
-    /// <summary>"38% used" when showing remaining, "62% left" when showing used: the other half.</summary>
     public static string Complement(UsageWindow window, UsageDisplayMode mode) =>
         mode == UsageDisplayMode.Used ? $"{window.RemainingPercent}% left" : $"{window.UsedPercent}% used";
 
@@ -89,7 +85,6 @@ public static class UsageFormat
         return totalMinutes > 0 ? $"in {totalMinutes}m" : "now";
     }
 
-    /// <summary>"2h 15m" style duration for pace estimates.</summary>
     public static string Duration(TimeSpan span)
     {
         var totalMinutes = (long)Math.Max(0, span.TotalMinutes);
@@ -111,7 +106,6 @@ public static class UsageFormat
         return hours < 24 ? $"Updated {hours}h ago" : $"Updated {hours / 24}d ago";
     }
 
-    /// <summary>"5-hour", "Weekly", "Monthly", or "30-day" for odd lengths.</summary>
     public static string WindowName(long seconds) => seconds switch
     {
         86_400 => "Daily",

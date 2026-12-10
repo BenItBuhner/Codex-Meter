@@ -4,7 +4,6 @@ import android.graphics.Bitmap;
 import androidx.wear.protolayout.ResourceBuilders;
 import java.nio.ByteBuffer;
 
-/** Shared conversion for renderer-portable inline images below ProtoLayout's 10 KB quota. */
 final class TileImageResources {
     static final int MAX_INLINE_IMAGE_BYTES = 10 * 1024;
 

@@ -9,13 +9,6 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 
-/**
- * Debug builds only: finds what blocks the main thread. A background thread pings the main
- * looper every 20 ms; while a ping goes unanswered for over {@link #STALL_MS}, it samples the main
- * thread's stack every 16 ms and logs each sample ("MainThreadWatch" tag), then logs the stall's
- * length. The design gallery's perf scenes read these lines to name the code that froze a frame.
- * Started by the manifest (a provider runs before any activity), so every flow is covered.
- */
 public final class MainThreadWatch extends ContentProvider {
     static final String TAG = "MainThreadWatch";
     static final long STALL_MS = 48;

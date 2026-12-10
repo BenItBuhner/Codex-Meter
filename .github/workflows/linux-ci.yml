@@ -11,11 +11,6 @@ on:
       - 'android/app/build.gradle.kts'
       - '.github/workflows/linux-ci.yml'
   push:
-    branches: ['claude/**']
-    paths:
-      - 'linux/**'
-      - 'windows/src/CodexMeter.Core/**'
-      - '.github/workflows/linux-ci.yml'
     tags: ['v*']
   workflow_dispatch:
 

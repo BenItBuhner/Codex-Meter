@@ -8,29 +8,13 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/**
- * Public speed figures for one model, from OpenRouter's endpoint metadata
- * ({@code GET /api/v1/models/{author}/{slug}/endpoints}, no key needed). This is a reference for
- * how a model is running across OpenRouter's providers, not the speed of the user's own Codex,
- * Claude Code or Grok subscription: the app has no request-level timing of its own, sends no test
- * prompts, and never labels these numbers as subscription performance.
- *
- * <p>OpenRouter leaves {@code throughput_last_30m} and {@code latency_last_30m} null when it has
- * too few samples; those are missing (NaN), never zero, and never shown. Only a significant
- * slowdown against the model's own recent history is ever surfaced ({@link #slowdown}). Pure Java
- * so the self-tests cover it.
- */
 public final class ModelSpeed {
 
-    /** One OpenRouter endpoint (a provider serving the model). */
     public static final class Endpoint {
         public final String provider;
         public final String tag;
-        /** Median tokens per second over the last 30 minutes, or NaN with no data. */
         public final double throughput;
-        /** Median time to first token in milliseconds over the last 30 minutes, or NaN. */
         public final double latencyMs;
-        /** Share of successful requests over the last 30 minutes, 0 to 100, or NaN. */
         public final double uptime30m;
         public final double uptime1d;
 
@@ -58,7 +42,6 @@ public final class ModelSpeed {
         this.fetchedAtMillis = fetchedAtMillis;
     }
 
-    /** Parses an endpoints response; null when it isn't one. */
     public static ModelSpeed parse(String body, long now) {
         try {
             JSONObject data = new JSONObject(body).optJSONObject("data");
@@ -87,10 +70,6 @@ public final class ModelSpeed {
         }
     }
 
-    /**
-     * A 30-minute metric: a number, or an object of percentiles (the median, p50, is used). Null,
-     * missing or negative is NaN ("insufficient data").
-     */
     static double metric(Object value) {
         if (value instanceof JSONObject) {
             JSONObject o = (JSONObject) value;
@@ -107,11 +86,6 @@ public final class ModelSpeed {
         return Double.NaN;
     }
 
-    /**
-     * The endpoint whose figures are shown: the model maker's own endpoint (Anthropic for Claude,
-     * OpenAI for GPT, xAI for Grok) when it has any data, otherwise the endpoint with the most
-     * metrics. Null when no endpoint has any.
-     */
     public Endpoint featured() {
         String author = modelId.contains("/") ? modelId.substring(0, modelId.indexOf('/')) : "";
         Endpoint best = null;
@@ -147,12 +121,10 @@ public final class ModelSpeed {
         }
     }
 
-    /** A model running much slower than it usually does (public OpenRouter figures). */
     public static final class Slowdown {
         public final String modelName;
         public final String title;
         public final String detail;
-        /** How much worse than usual, for ordering: 2 means twice as slow. */
         public final double factor;
 
         Slowdown(String modelName, String title, String detail, double factor) {
@@ -163,17 +135,10 @@ public final class ModelSpeed {
         }
     }
 
-    /** Samples needed before "usual" means anything. */
     static final int MIN_BASELINE = 6;
-    /** Throughput under half its usual median, or first-token latency over twice its usual. */
     static final double SLOW_FACTOR = 2.0;
-    /** Uptime under this over the last 30 minutes counts on its own. */
     static final double UPTIME_FLOOR = 90.0;
 
-    /**
-     * A significant slowdown of {@code now} against {@code earlier} samples ({throughput, latency}),
-     * or null when the figures are normal, missing or there is too little history to tell.
-     */
     public static Slowdown slowdown(ModelSpeed now, List<double[]> earlier) {
         Endpoint e = now == null ? null : now.featured();
         if (e == null) {
@@ -203,7 +168,6 @@ public final class ModelSpeed {
         return null;
     }
 
-    /** The median of column {@code k} over samples that have it, or NaN under MIN_BASELINE. */
     static double median(List<double[]> samples, int k) {
         List<Double> v = new ArrayList<>();
         if (samples != null) {
@@ -225,7 +189,6 @@ public final class ModelSpeed {
         return ms < 1000 ? Math.round(ms) + " ms" : String.format(Locale.US, "%.1f s", ms / 1000d);
     }
 
-    /** "via Anthropic" or "via Google Vertex", the endpoint the figures come from. */
     public String sourceLine() {
         Endpoint e = featured();
         return e == null ? "No OpenRouter endpoint has reported figures in the last 30 minutes."
@@ -235,9 +198,6 @@ public final class ModelSpeed {
     public static final String DISCLAIMER =
             "Public OpenRouter figures for this model, not the speed of your own subscription.";
 
-    // ---- Model list -----------------------------------------------------------------------------
-
-    /** A choice for the reference model picker. */
     public static final class Choice {
         public final String id;
         public final String name;
@@ -248,10 +208,6 @@ public final class ModelSpeed {
         }
     }
 
-    /**
-     * The models by {@code author} ("anthropic", "openai", "x-ai") in OpenRouter's
-     * {@code /api/v1/models} list, newest first, without batch variants or "~latest" aliases.
-     */
     public static List<Choice> modelsBy(String body, String author, int limit) {
         List<Object[]> found = new ArrayList<>();
         try {
@@ -284,7 +240,6 @@ public final class ModelSpeed {
         return out;
     }
 
-    /** OpenRouter's author slug for a provider whose models it lists, or null. */
     public static String authorFor(UsageProvider provider) {
         if (provider == null) {
             return null;
@@ -301,7 +256,6 @@ public final class ModelSpeed {
         }
     }
 
-    /** True for an id shaped like "author/model", safe to put in the endpoints path. */
     public static boolean isSafeModelId(String id) {
         return id != null && id.matches("[a-z0-9-]+/[a-z0-9._-]+");
     }

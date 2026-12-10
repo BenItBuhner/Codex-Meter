@@ -15,11 +15,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
-/**
- * Several accounts per provider: signing in to another account sets the first aside with its
- * numbers and history, and signing back in to it brings them back. (Switching itself goes through
- * the Android Keystore, which Robolectric lacks; the CI emulator gallery's accounts scene runs it.)
- */
 @RunWith(RobolectricTestRunner.class)
 public final class ProviderAccountSlotsTest {
     private Application app;
@@ -29,7 +24,6 @@ public final class ProviderAccountSlotsTest {
     public void setUp() {
         app = RuntimeEnvironment.getApplication();
         keystore = ProviderAccountSlots.sealer;
-        // No Keystore under Robolectric: "encrypt" by reversing, so a mix-up still shows.
         ProviderAccountSlots.sealer = new ProviderAccountSlots.Sealer() {
             @Override
             public String seal(String plain) {
@@ -62,9 +56,7 @@ public final class ProviderAccountSlotsTest {
         SecureTokenStore.forgetPreviousAccount(app, UsageProvider.GROK_BUILD,
                 tokens("", "first@example.com"), tokens("", "second@example.com"));
 
-        // The new account starts clean...
         assertNull(ProviderPreferences.loadSnapshot(app, UsageProvider.GROK_BUILD));
-        // ...and the first one is listed, with its email and plan.
         List<ProviderAccountSlots.Account> accounts = ProviderAccountSlots.accounts(app, UsageProvider.GROK_BUILD);
         assertEquals(1, accounts.size());
         assertEquals("first@example.com", accounts.get(0).label);
@@ -91,7 +83,6 @@ public final class ProviderAccountSlotsTest {
         assertEquals(samples, ProviderPreferences.loadUsageHistory(app, UsageProvider.GROK_BUILD,
                 UsageHistory.MONTHLY).samples.size());
         assertEquals("first@example.com", ProviderPreferences.getEmail(app, UsageProvider.GROK_BUILD));
-        // Only the second account is set aside now.
         List<ProviderAccountSlots.Account> accounts = ProviderAccountSlots.accounts(app, UsageProvider.GROK_BUILD);
         assertEquals(1, accounts.size());
         assertEquals("second@example.com", accounts.get(0).label);

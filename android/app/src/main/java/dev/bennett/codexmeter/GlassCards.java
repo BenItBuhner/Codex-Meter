@@ -9,17 +9,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * The Liquid Glass dashboard's content: the same cards, in the same order and with the same rules
- * as {@link MainActivity}'s One UI dashboard, as data for {@link dev.bennett.codexmeter.glass.CodexGlass}.
- */
 final class GlassCards {
     private GlassCards() {}
 
     static GlassModel.Dashboard build(MainActivity activity, UsageProvider provider) {
         GlassModel.Dashboard d = new GlassModel.Dashboard();
         d.title = provider.displayName;
-        // The update card lives on the Priority page (see MainActivity.updateCardOnDashboard).
         GitHubRelease update = activity.updateCardOnDashboard()
                 ? UpdatePreferences.availableUpdate(activity) : null;
         if (update != null) {
@@ -27,7 +22,6 @@ final class GlassCards {
         }
         ProviderStatus status = ProviderStatusStore.load(activity, provider);
         if (status != null && status.shouldShowCard()) {
-            // Official incidents only; "status unknown" and our own failed requests stay out.
             Card s = new Card(Card.Kind.NOTE);
             s.detail = "Service status";
             s.title = status.headline(provider.displayName);
@@ -45,10 +39,8 @@ final class GlassCards {
         if (DemoMode.isOn(activity, provider)) d.cards.add(demoNotice(activity));
         UsageSnapshot snapshot = ProviderPreferences.loadSnapshot(activity, provider);
         long now = System.currentTimeMillis();
-        // Codex's refresh errors show here too, as they do on the One UI dashboard.
         String error = ProviderPreferences.getLastError(activity, provider);
         if (ClaudeUsageApi.SIGN_IN_AGAIN_MESSAGE.equals(error)) {
-            // The saved sign-in was rejected: offer to sign in again over it (history is kept).
             Card again = new Card(Card.Kind.UPDATE);
             again.title = provider.displayName + " sign-in expired";
             again.summary = error;
@@ -69,11 +61,6 @@ final class GlassCards {
         return d;
     }
 
-    /**
-     * The Priority tab: official incidents and significant slowdowns, the limits to watch, the
-     * used-up limits with their reset times, and new models, across the signed-in providers. See
-     * {@link PriorityPage}.
-     */
     static GlassModel.Dashboard priorityPage(MainActivity a) {
         GlassModel.Dashboard d = new GlassModel.Dashboard();
         d.title = PriorityPage.TITLE;
@@ -94,7 +81,6 @@ final class GlassCards {
             clear.title = page.emptyLine();
             d.cards.add(clear);
         }
-        // the sections in the order Edit mode saved; the hidden ones are already empty
         for (String key : PriorityPrefs.sectionOrder(a)) {
             switch (key) {
                 case "alerts":
@@ -119,7 +105,6 @@ final class GlassCards {
                     break;
                 case "used_up":
                     if (!page.usedUp.isEmpty()) {
-                        // Used-up limits and when each resets, as one grouped list like New models.
                         Card used = new Card(Card.Kind.STATS);
                         used.detail = PriorityPage.USED_UP;
                         used.title = PriorityPage.USED_UP;
@@ -145,11 +130,6 @@ final class GlassCards {
         return d;
     }
 
-    /**
-     * A grouped list on Priority, like Used up; nothing when the list is empty. Dismissible rows
-     * (Recent activity, New models) are two lines and share one dismiss model in every design: swipe
-     * left or touch and hold for Dismiss, plus Dismiss all when the list has more than one.
-     */
     private static void addNotes(MainActivity a, GlassModel.Dashboard d, String title, List<PriorityNote> notes) {
         if (notes.isEmpty()) {
             return;
@@ -181,7 +161,6 @@ final class GlassCards {
         return c;
     }
 
-    /** Codex's Edit dashboard choices, read through the same per-provider API as the others. */
     private static boolean codexShows(MainActivity a, String key) {
         return ProviderPreferences.isDashboardSectionVisible(a, UsageProvider.CODEX, key);
     }
@@ -334,7 +313,6 @@ final class GlassCards {
             }
         }
         if (target == UsageProvider.OPENCODE_FREE && snapshot != null) {
-            // No meter to draw: only when the daily free limit resets (OpenCodeFree).
             Card free = credits(UsageFormat.resetAt(a, OpenCodeFree.nextResetMillis(now), "both", now),
                     OpenCodeFree.EXPLANATION, OpenCodeFree.CARD_TITLE);
             free.icon = "clock";
@@ -354,17 +332,14 @@ final class GlassCards {
         }
     }
 
-    /** A usage window, as the One UI wave card shows it. */
     private static Card meter(MainActivity a, UsageProvider provider, String label,
             UsageSnapshot snapshot, UsageWindow window, long now) {
         Card c = new Card(Card.Kind.METER);
         String reset = UsageFormat.reset(a, window, WidgetOptions.RESET_RELATIVE,
                 snapshot.fetchedAtMillis, now);
-        // UsageFormat.reset already reads "Resets in 3h" (or "Reset time unavailable").
         String detail = reset.isEmpty() ? null : reset;
         long resetAt = window.effectiveResetAtMillis(snapshot.fetchedAtMillis);
         if (window.showsResetCountdown() && resetAt > 0L && resetAt <= now) {
-            // Saved numbers from before this window reset: show it refilled until a refresh confirms.
             window = new UsageWindow(0, window.windowSeconds, 0L, 0L);
             detail = "Reset passed · refresh to update";
         }
@@ -448,11 +423,6 @@ final class GlassCards {
         return c;
     }
 
-    /**
-     * The dashboard's Usage history card: the real burn chart of the main window (weekly, else
-     * 5-hour, else monthly), the same chart the history page draws, with its scrub. Tapping the
-     * card's row opens the full history.
-     */
     static Card history(MainActivity a, UsageProvider target, UsageSnapshot snapshot) {
         String kind = snapshot.weekly != null ? UsageHistory.WEEKLY
                 : snapshot.fiveHour != null ? UsageHistory.FIVE_HOUR : UsageHistory.MONTHLY;
@@ -460,7 +430,6 @@ final class GlassCards {
                 : UsageHistory.FIVE_HOUR.equals(kind) ? MainActivity.cadenceLabel(snapshot.fiveHour) : "Monthly";
         UsageWindow live = UsageHistory.WEEKLY.equals(kind) ? snapshot.weekly
                 : UsageHistory.FIVE_HOUR.equals(kind) ? snapshot.fiveHour : snapshot.monthly;
-        // Read against the window reported now: a reset (or idle) window's samples are earlier lines.
         UsageHistory history = ProviderPreferences.loadUsageHistory(a, target, kind)
                 .withLiveWindow(live, snapshot.fetchedAtMillis);
         Card c = new Card(Card.Kind.HISTORY);
@@ -492,7 +461,6 @@ final class GlassCards {
         return c;
     }
 
-    /** Under a sign-in card: look around with sample usage first. */
     private static Card exploreDemo(MainActivity a) {
         Card c = new Card(Card.Kind.UPDATE);
         c.title = "Just looking?";
@@ -503,7 +471,6 @@ final class GlassCards {
         return c;
     }
 
-    /** At the top of a dashboard showing sample usage. */
     private static Card demoNotice(MainActivity a) {
         Card c = new Card(Card.Kind.UPDATE);
         c.title = "Demo data";

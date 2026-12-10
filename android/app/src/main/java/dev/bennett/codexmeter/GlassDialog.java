@@ -9,11 +9,6 @@ import androidx.appcompat.app.AlertDialog;
 import dev.bennett.codexmeter.glass.GlassModel;
 import java.util.Locale;
 
-/**
- * An {@link AppDialog} shown by the Liquid Glass screens: Glassé's alert, or its sheet for lists.
- * It stands in for the AlertDialog the app's code expects (buttons, list, dismiss and the
- * listeners), so the settings code that builds dialogs runs unchanged in both designs.
- */
 final class GlassDialog extends AlertDialog {
     private final GlassApp app;
     private final AppDialog spec;
@@ -47,7 +42,6 @@ final class GlassDialog extends AlertDialog {
             }
             model.onItem = this::pick;
         }
-        // iOS order: cancel first, the action last.
         if (spec.negativeText != null) {
             model.buttons.add(new GlassModel.Dialog.Button(spec.negativeText.toString(),
                     GlassModel.Dialog.CANCEL, () -> press(BUTTON_NEGATIVE)));
@@ -99,7 +93,6 @@ final class GlassDialog extends AlertDialog {
         return showing;
     }
 
-    /** For code that takes over a button (to check input first): a click listener set on it replaces closing. */
     @Override
     public Button getButton(int which) {
         int index = which == BUTTON_POSITIVE ? 0 : which == BUTTON_NEGATIVE ? 1 : 2;
@@ -149,7 +142,6 @@ final class GlassDialog extends AlertDialog {
         dismiss();
     }
 
-    /** Swiped or tapped away: Android's cancel. */
     private void closedByUser() {
         if (showing) {
             cancel();
@@ -187,14 +179,12 @@ final class GlassDialog extends AlertDialog {
             app.changed();
             return;
         }
-        // A plain list closes once an item is picked, as on Android.
         if (spec.itemsListener != null) {
             spec.itemsListener.onClick(this, index);
         }
         dismiss();
     }
 
-    /** The list as the dialog's code sees it: checking an item updates the sheet. */
     private static final class ChoiceList extends ListView {
         private final GlassDialog dialog;
 

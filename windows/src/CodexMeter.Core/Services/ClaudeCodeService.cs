@@ -5,14 +5,6 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>
-/// Claude Code subscription sign-in (Claude OAuth + PKCE with the CLI's loopback <c>/callback</c>)
-/// and <c>/api/oauth/usage</c>, the route Claude Code's <c>/usage</c> reads. Anthropic rate-limits
-/// this route, so background refresh is spaced 30 minutes apart and backs off after a 429.
-/// Usage is read with Claude Code's saved-reset block (<c>cedar_ember</c>) and the CLI's client
-/// headers, as on Android; the sign-in asks for Claude Code's own scopes, without which Anthropic
-/// reports no saved resets. Older sign-ins gain those scopes on their next token refresh.
-/// </summary>
 public sealed class ClaudeCodeService(ProviderContext context) : ProviderService(UsageProvider.ClaudeCode, context)
 {
     public const string ClientId = "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
@@ -21,16 +13,10 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
     public const string UsageUrl = "https://api.anthropic.com/api/oauth/usage";
     public const string ProfileUrl = "https://api.anthropic.com/api/oauth/profile";
     public const string OAuthBeta = "oauth-2025-04-20";
-    /// <summary>Anthropic tells a Claude Code sign-in apart by this scope; without it there are no saved resets.</summary>
     public const string SessionsScope = "user:sessions:claude_code";
     public const string Scope = "user:profile user:inference " + SessionsScope + " user:mcp_servers user:file_upload";
-    /// <summary>The usage route plus saved resets; <c>skip_spend</c> leaves out spend data this app never shows.</summary>
     public const string UsageWithSavedResetsUrl = UsageUrl + "?cedar_ember=1&skip_spend=1";
     public const string ResetRateLimitsUrl = "https://api.anthropic.com/api/organizations/{0}/reset_rate_limits";
-    /// <summary>
-    /// Client headers matching the Claude Code CLI. The server decides saved-reset eligibility per
-    /// client surface and CLI version, so without these the block comes back ineligible or empty.
-    /// </summary>
     public const string CliUserAgent = "claude-cli/2.1.316 (external, cli)";
     public const string CliApp = "cli";
 
@@ -44,7 +30,6 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
         return string.Format(System.Globalization.CultureInfo.InvariantCulture, ResetRateLimitsUrl, org);
     }
 
-    /// <summary>The saved-reset query is optional: when Anthropic refuses it, plain usage still loads.</summary>
     public static bool ShouldRetryPlain(int status) => status is 400 or 403 or 404 or 422 or >= 500;
     public const string CallbackPath = "/callback";
 
@@ -62,7 +47,6 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
         new("state", state),
     ]));
 
-    /// <summary>Claude's manual flow shows <c>code#state</c>; only the part before <c>#</c> is the code.</summary>
     public static string StripStateSuffix(string code) => code.Split('#', 2)[0].Trim();
 
     protected override async Task<AuthTokens> RunSignInAsync(Func<Uri, Task> openBrowser, CancellationToken cancellationToken)
@@ -82,7 +66,6 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
             }, null, "Claude sign-in failed"), cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Sources disagree on form vs JSON; form goes first and a non-grant 400/415 retries as JSON.</summary>
     public static bool ShouldRetryAsJson(int status, string body) =>
         status is 400 or 415 && !body.Contains("invalid_grant", StringComparison.OrdinalIgnoreCase)
                              && !body.Contains("expired", StringComparison.OrdinalIgnoreCase);
@@ -93,7 +76,6 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
         var payload = await SendAsync(ProviderHttp.Form(TokenUrl, body.OrderBy(p => p.Key, StringComparer.Ordinal))).ConfigureAwait(false);
         if (ShouldRetryAsJson(payload.Status, payload.Body))
             payload = await SendAsync(ProviderHttp.Json(HttpMethod.Post, TokenUrl, body)).ConfigureAwait(false);
-        // A rejected scope request doesn't use up the refresh token; the caller retries without it.
         if (scopeUpgrade && payload.Status == 400 && ShouldRetryAsJson(payload.Status, payload.Body))
             throw new ScopeRejectedException();
         if (previous is not null && payload.Status is 400 or 401)
@@ -131,7 +113,6 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
         AuthTokens refreshed;
         if (!previous.Scope.Split(' ').Contains(SessionsScope))
         {
-            // Like Claude Code: ask for its scopes so an older sign-in gains saved resets without signing in again.
             try
             {
                 refreshed = await ExchangeAsync(new Dictionary<string, string>(body) { ["scope"] = Scope }, previous,
@@ -161,7 +142,6 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
         return request;
     }
 
-    /// <summary>Usage with saved resets, refreshing the sign-in once on a 401 and falling back to plain usage when refused.</summary>
     private async Task<(HttpPayload Usage, AuthTokens Tokens, bool WithResets)> GetUsageAsync(AuthTokens tokens)
     {
         if (tokens.ShouldRefresh(Now)) tokens = await RefreshTokensAsync(tokens).ConfigureAwait(false);
@@ -184,7 +164,6 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
         if (!usage.Ok) throw new ProviderException(UsageErrorMessage(usage), signedOut: usage.Status == 401);
         if (withResets) await StoreSavedResetsAsync(ClaudeSavedResets.FromUsageBody(usage.Body, Now)).ConfigureAwait(false);
 
-        // The profile only decorates the plan badge and email; never fail usage over it.
         var plan = "";
         try
         {
@@ -205,7 +184,6 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
         return snapshot;
     }
 
-    /// <summary>Caches saved resets, also as reset credits for the shared card and Priority list. Null clears them.</summary>
     private Task StoreSavedResetsAsync(ClaudeSavedResets? saved) =>
         Context.Cache.UpdateAsync(Provider.Id, entry => entry with
         {
@@ -213,10 +191,6 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
             Credits = saved is { } s && s.AvailableCount(Now) > 0 ? s.ToResetCredits(Now) : null,
         });
 
-    /// <summary>
-    /// Spends one saved reset: <paramref name="creditId"/> (a credit from the cached list) or the one
-    /// the server would spend next. Refreshes usage afterwards when it worked.
-    /// </summary>
     public async Task<SavedResetClaimResult> UseSavedResetAsync(string? creditId = null)
     {
         var saved = (await CachedAsync().ConfigureAwait(false))?.SavedResets;
@@ -231,7 +205,7 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
         {
             await StoreSavedResetsAsync(saved.AfterUse(grant.Id)).ConfigureAwait(false);
             try { await RefreshAsync().ConfigureAwait(false); }
-            catch (ProviderException) { /* The reset worked; the next refresh shows it. */ }
+            catch (ProviderException) { }
         }
         return result;
     }
@@ -265,10 +239,6 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
         }
     }
 
-    /// <summary>
-    /// "Check with Anthropic": asks the usage route for saved resets now and returns a plain report
-    /// of the answer (no tokens). A good answer is cached too, so the card updates.
-    /// </summary>
     public async Task<string> CheckSavedResetsAsync()
     {
         try

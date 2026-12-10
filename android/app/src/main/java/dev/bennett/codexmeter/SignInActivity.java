@@ -28,16 +28,8 @@ import dev.oneuiproject.oneui.widget.RoundedLinearLayout;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Connects one provider. The screen adapts to how the provider signs in
- * ({@link ProviderCatalog.SignIn}): a browser sign-in, a code to enter on the provider's site,
- * a token to copy back, or an API key. Device-code and browser sign-ins run in
- * {@link OAuthService} so they survive leaving the app; paste and key sign-ins finish here.
- */
 public final class SignInActivity extends AppCompatActivity implements GlassApp.Host {
-    /** Liquid Glass: this page drawn by Glassé's kit ({@link #glassPage}), or null for One UI. */
     private GlassApp glass;
-    /** Material 3 Expressive: {@link #glassPage} drawn with Material views, or null. */
     private ExpressivePages expressive;
 
     @Override
@@ -51,10 +43,8 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
     }
 
     public static final String EXTRA_PROVIDER = "provider";
-    /** Sign in to one more account of a provider that's already signed in. */
     public static final String EXTRA_ADD_ACCOUNT = "add_account";
 
-    /** The paste sign-in in progress, kept across screen rotation and trips to the browser. */
     private static ProviderClient.Session pasteSession;
     private static UsageProvider pasteProvider;
 
@@ -64,9 +54,7 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
     private ProviderClient client;
     private LinearLayout content;
     private boolean dark;
-    /** Adding another account: the signed-in one stays until a new sign-in completes. */
     private boolean adding;
-    /** How many accounts the provider had when this page opened (to tell a new one apart). */
     private int startingAccounts;
     private boolean receiverRegistered;
     private final SignInFlow flow = new SignInFlow();
@@ -98,7 +86,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
                     openUrl(url, true);
                 }
             } else if (AppConstants.ACTION_OAUTH_RESULT.equals(action)) {
-                // While adding, the account already signed in says nothing about this sign-in.
                 boolean success = intent.getBooleanExtra(AppConstants.EXTRA_SUCCESS, false)
                         || (!adding && SecureTokenStore.isSignedIn(SignInActivity.this, provider));
                 flow.on(success ? SignInFlow.Event.SERVICE_SUCCEEDED : SignInFlow.Event.SERVICE_FAILED);
@@ -124,12 +111,10 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
         return new Intent(context, SignInActivity.class).putExtra(EXTRA_PROVIDER, provider.id);
     }
 
-    /** Sign-in for one more account; the accounts already added stay as they are. */
     public static Intent addAccountIntent(Context context, UsageProvider provider) {
         return intent(context, provider).putExtra(EXTRA_ADD_ACCOUNT, true);
     }
 
-    /** The hero title: "Connect Claude Code", or "Add a Claude Code account" when adding. */
     private String heroTitle() {
         return adding ? "Add a " + provider.displayName + " account" : "Connect " + provider.displayName;
     }
@@ -156,7 +141,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
             pasteDraft = nonNull(state.getString("paste"));
             keyDraft = nonNull(state.getString("key"));
         }
-        // Coming back to a sign-in that is still running shows its code again.
         if (ProviderPreferences.isSignInPending(this, provider)) {
             flow.on(SignInFlow.Event.RESUME_PENDING);
             status = "Resuming sign-in…";
@@ -165,7 +149,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
             glass.start(state);
         }
         if (expressiveDesign) {
-            // Material 3 Expressive draws the same page as Liquid Glass ({@link #glassPage}).
             expressive = ExpressivePages.attach(this, GlassScreens.PREFIX + "signin:" + provider.id, getIntent());
             if (expressive == null) {
                 this.content = Ui.installPage(this, provider.displayName, true).content;
@@ -234,7 +217,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
             return;
         }
         if (flow.waitingForService()) {
-            // Ask the running sign-in to send its code or link again.
             startService(true);
         }
     }
@@ -245,7 +227,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
             try {
                 unregisterReceiver(receiver);
             } catch (RuntimeException ignored) {
-                // Already gone.
             }
             receiverRegistered = false;
         }
@@ -266,8 +247,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
         finish();
         return true;
     }
-
-    // ------------------------------------------------------------------ layout
 
     private void render() {
         if (glass != null) {
@@ -306,7 +285,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
         addPrivacy();
     }
 
-    /** Providers with no account: one button that turns the provider on. */
     private void addTurnOn() {
         addStatus();
         Button turnOn = primary(flow.connecting() ? "Turning on…" : "Turn on " + provider.displayName);
@@ -563,9 +541,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
         return field;
     }
 
-    // ------------------------------------------------------------------ Liquid Glass
-
-    /** This page for the Liquid Glass design: the same steps, state and actions as the views above. */
     GlassModel.Page glassPage() {
         GlassModel.Page page = new GlassModel.Page(GlassScreens.PREFIX + "signin:" + provider.id,
                 provider.displayName);
@@ -727,7 +702,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
                 }));
     }
 
-    /** A glass text field with a Paste button (the kit's field has no long-press paste menu). */
     private GlassModel.Row glassField(String key, String hint, String value, boolean secret,
             GlassModel.OnText onText) {
         GlassModel.Row row = GlassScreens.row(GlassModel.Row.Kind.FIELD, key, "", null);
@@ -750,8 +724,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
         };
         return row;
     }
-
-    // ------------------------------------------------------------------ actions
 
     private void startService(boolean resume) {
         try {
@@ -778,7 +750,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
             startService(new Intent(this, OAuthService.class)
                     .setAction(OAuthService.ACTION_CANCEL_SILENT));
         } catch (RuntimeException ignored) {
-            // The service may already have stopped.
         }
         AppPreferences.setOAuthPending(this, false, "");
         flow.on(SignInFlow.Event.CANCELLED);
@@ -793,7 +764,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
         AuthTokens run() throws Exception;
     }
 
-    /** Paste and key sign-ins: check, save, load the first usage, then close. */
     private void runConnect(Connect connect) {
         if (!flow.on(SignInFlow.Event.CONNECT)) return;
         status = "";
@@ -808,7 +778,6 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
                 try {
                     ProviderUsageApi.refreshAndCache(app, provider);
                 } catch (Exception refreshError) {
-                    // Saved on the tab as its error; the account is still connected.
                 }
                 RefreshScheduler.schedulePeriodic(app);
                 WidgetRenderer.updateAll(app);

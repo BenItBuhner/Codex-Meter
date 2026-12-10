@@ -2,7 +2,6 @@ package dev.bennett.codexmeter;
 
 import android.os.Build;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class AppConstants {
     public static final String ACTION_OAUTH_READY = "dev.bennett.codexmeter.action.OAUTH_READY";
     public static final String ACTION_OAUTH_RESULT = "dev.bennett.codexmeter.action.OAUTH_RESULT";
@@ -37,13 +36,13 @@ public final class AppConstants {
     public static final String TOKEN_URL = "https://auth.openai.com/oauth/token";
     public static final String USAGE_URL = "https://chatgpt.com/backend-api/wham/usage";
     public static final int VERSION_CODE = 30;
-    public static final String VERSION_NAME = "2.9.0-alpha.43";
+    public static final String VERSION_NAME = "2.9.0-alpha.44";
 
     private AppConstants() {
     }
 
     public static String userAgent() {
-        return "codex-meter-android/2.9.0-alpha.43 (Android " + (Build.VERSION.RELEASE == null ? "unknown" : Build.VERSION.RELEASE) + "; " + (Build.MODEL == null ? "Android" : Build.MODEL) + ")";
+        return "codex-meter-android/2.9.0-alpha.44 (Android " + (Build.VERSION.RELEASE == null ? "unknown" : Build.VERSION.RELEASE) + "; " + (Build.MODEL == null ? "Android" : Build.MODEL) + ")";
     }
 
     public static String updaterUserAgent() {

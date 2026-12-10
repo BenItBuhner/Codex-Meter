@@ -1,20 +1,13 @@
 import Foundation
 
-/// One line of the Priority tab.
 public struct PriorityItem: Sendable, Equatable, Identifiable {
     public let provider: UsageProvider
     public let title: String
     public let detail: String
-    /// Left in the window, 0 to 100, for a meter bar; `nil` for rows without one.
     public let remainingPercent: Int?
-    /// When the row's event happens (reset, run-out, expiry, listing), for ordering.
     public let at: Date?
-    /// A small line above the title: "Official incident", "Performance warning".
     public let eyebrow: String?
-    /// Set on rows the person can dismiss (Recent activity, New models): "event:<key>" or
-    /// "model:<id>". Nothing else can be dismissed.
     public let dismissKey: String?
-    /// Where the row leads instead of the provider's tab (an official status page).
     public let link: URL?
 
     public init(provider: UsageProvider, title: String, detail: String, remainingPercent: Int? = nil, at: Date? = nil,
@@ -34,15 +27,11 @@ public struct PriorityItem: Sendable, Equatable, Identifiable {
     public var isDismissible: Bool { dismissKey != nil }
 }
 
-/// One provider's facts for the Priority tab.
 public struct PriorityInput: Sendable {
     public let provider: UsageProvider
     public let usage: UsageSnapshot?
-    /// Codex reset credits, or Claude Code's saved resets in the same shape.
     public let credits: ResetCreditsSnapshot?
-    /// Claude Code's saved resets, for their names and whether one can be used now.
     public let savedResets: ClaudeSavedResets?
-    /// The official status feed's latest reading, when the provider has one.
     public let status: ProviderStatus?
 
     public init(provider: UsageProvider, usage: UsageSnapshot?, credits: ResetCreditsSnapshot? = nil,
@@ -55,8 +44,6 @@ public struct PriorityInput: Sendable {
     }
 }
 
-/// Priority's sections, in their default order. Edit mode switches and reorders them; the raw
-/// values are stored (and match Android's keys), so keep them when the labels change.
 public enum PrioritySectionKey: String, CaseIterable, Sendable, Identifiable {
     case alerts
     case news
@@ -80,7 +67,6 @@ public enum PrioritySectionKey: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    /// The order Edit mode saved, then any section it did not know about yet in its default place.
     public static func order(saved: [String]) -> [PrioritySectionKey] {
         var order: [PrioritySectionKey] = []
         for raw in saved {
@@ -93,53 +79,35 @@ public enum PrioritySectionKey: String, CaseIterable, Sendable, Identifiable {
     }
 }
 
-/// One shown section of the Priority tab.
 public struct PrioritySection: Sendable, Equatable, Identifiable {
     public let key: PrioritySectionKey
     public let items: [PriorityItem]
 
     public var id: String { key.rawValue }
     public var title: String { key.label }
-    /// Dismiss all is offered only when a list has more than one row to dismiss.
     public var offersDismissAll: Bool { items.filter(\.isDismissible).count > 1 }
 }
 
-/// The Priority tab, ported from Android's `PriorityPage` (and drawn like its Liquid Glass page):
-/// only what needs you, across every signed-in service, each section shown only while it has
-/// something. **Outages and slowdowns** (official incidents, then slowdowns), **Recent activity**
-/// (the last day's surprise refills and resets added or used; dismissible), **Limits to watch**
-/// (running out before they reset, with some left), **Used up** (soonest reset first), **Saved
-/// resets you can use** (a provider with a used-up limit and resets it can spend), **Coming up**
-/// (a monthly limit renewing or resets expiring within three days) and **New models**
-/// (dismissible).
 public struct PriorityReport: Sendable, Equatable {
     public static let comingUpWindow: TimeInterval = 3 * 86_400
     public static let signInLine = "Sign in to a provider to see the limits to watch here."
     public static let allClearLine = "Nothing needs attention right now."
     public static let allFilteredLine = "Everything here is hidden. Tap Edit to show sections again."
 
-    /// The sections with something in them, in the person's order, without the hidden ones.
     public let sections: [PrioritySection]
-    /// How many rows each section has now, hidden or not, for Edit mode.
     public let sizes: [PrioritySectionKey: Int]
-    /// True when a hidden section has something that would show now.
     public let filtered: Bool
-    /// False before any provider is signed in.
     public let signedInAnywhere: Bool
 
     public var isEmpty: Bool { sections.isEmpty }
 
-    /// The start of a Recent activity row's `dismissKey`; the rest is the event's key.
     public static let eventDismissPrefix = "event:"
 
-    /// The line for an empty page: sign in, all clear, or all filtered out.
     public var emptyLine: String {
         if !signedInAnywhere { return Self.signInLine }
         return filtered ? Self.allFilteredLine : Self.allClearLine
     }
 
-    /// The same report without rows whose `dismissKey` is in `keys`, for dismissals that are not
-    /// stored (demo mode). A section left empty goes away.
     public func without(_ keys: Set<String>) -> PriorityReport {
         var sizes = sizes
         let kept = sections.compactMap { section -> PrioritySection? in
@@ -159,7 +127,6 @@ public struct PriorityReport: Sendable, Equatable {
     public var comingUp: [PriorityItem] { items(.comingUp) }
     public var newModels: [PriorityItem] { items(.models) }
 
-    /// Rows that need attention now: outages and slowdowns, limits to watch and used-up limits.
     public var attentionCount: Int {
         items(.alerts).count + watch.count + usedUp.count
     }
@@ -180,7 +147,6 @@ public struct PriorityReport: Sendable, Equatable {
         var lists: [PrioritySectionKey: [PriorityItem]] = [:]
         let names = Set(providers.map(\.provider))
 
-        // Outages first, most severe first, then slowdowns.
         var downtime: [(Int, PriorityItem)] = []
         var performance: [(Int, PriorityItem)] = []
         for input in providers {
@@ -216,7 +182,7 @@ public struct PriorityReport: Sendable, Equatable {
             for (label, window) in limits(provider, usage) {
                 guard window.windowSeconds > 0 else { continue }
                 let resetAt = window.effectiveResetDate(relativeTo: usage.fetchedAt)
-                if window.showsResetCountdown, let resetAt, resetAt <= now { continue } // stale: it has reset since
+                if window.showsResetCountdown, let resetAt, resetAt <= now { continue }
                 let left = max(0, min(100, window.remainingPercent))
                 let title = "\(provider.displayName) · \(label)"
                 let pace = UsagePace.assess(window: window, observedAt: usage.fetchedAt, now: now, sensitivity: sensitivity)
@@ -297,7 +263,6 @@ public struct PriorityReport: Sendable, Equatable {
         }.map(\.element.1)
     }
 
-    /// A provider's 5-hour (or own short cadence), weekly and monthly limits, as Priority names them.
     static func limits(_ provider: UsageProvider, _ usage: UsageSnapshot) -> [(String, UsageWindow)] {
         var result: [(String, UsageWindow)] = []
         if let five = usage.fiveHour { result.append((ProviderEvents.shortLabel(provider, usage), five)) }
@@ -306,8 +271,6 @@ public struct PriorityReport: Sendable, Equatable {
         return result
     }
 
-    /// "Resets 4:14 PM", "Resets tomorrow 9:00 AM", "Resets Fri 9:00 AM" or "Resets Nov 3", the same
-    /// as Android's Priority and Now Bar.
     public static func resetClock(_ date: Date, now: Date, calendar: Calendar = .current, locale: Locale = .current,
                                   uses24HourClock: Bool = false) -> String {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
@@ -339,7 +302,6 @@ public struct PriorityReport: Sendable, Equatable {
         return result
     }
 
-    /// "2h 10m", "3d 4h", "45m".
     static func duration(_ interval: TimeInterval) -> String {
         let minutes = Int64(max(0, interval) / 60)
         let days = minutes / 1_440
@@ -351,7 +313,6 @@ public struct PriorityReport: Sendable, Equatable {
 }
 
 private extension String {
-    /// "Resets Sat 9:05 AM" → "resets Sat 9:05 AM", for the middle of a line.
     func lowercasingFirst() -> String {
         guard let first else { return self }
         return first.lowercased() + dropFirst()

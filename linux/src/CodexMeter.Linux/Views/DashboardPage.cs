@@ -8,7 +8,6 @@ using CodexMeter.Linux.Widgets;
 
 namespace CodexMeter.Linux.Views;
 
-/// <summary>One provider's usage: a card per window and limit, plus Codex reset credits.</summary>
 public sealed class DashboardPage : IPage
 {
     private readonly AppState state;
@@ -48,7 +47,6 @@ public sealed class DashboardPage : IPage
         editButton.SetTooltipText("Edit Dashboard");
         editButton.SetName("EditDashboardButton");
         editButton.OnClicked += (_, _) => EditDashboardDialog.Present(state, provider, window.Window);
-        // The account button sits at the far right, like Android's dashboards.
         switcher = new AccountSwitcher(state, window, provider);
         scaffold.Header.PackEnd(switcher.Button);
         scaffold.Header.PackEnd(editButton);
@@ -62,7 +60,6 @@ public sealed class DashboardPage : IPage
         onSettingsChanged = (_, _) => Render();
         state.ProviderChanged += onProviderChanged;
         state.Settings.Changed += onSettingsChanged;
-        // Countdowns and "updated 3 min ago" stay current.
         ticker = GLib.Functions.TimeoutAddSeconds(GLib.Constants.PRIORITY_DEFAULT, 30, () =>
         {
             if (detached) return false;
@@ -111,7 +108,6 @@ public sealed class DashboardPage : IPage
         refreshButton.SetVisible(entry.SignedIn);
         editButton.SetVisible(entry.SignedIn);
 
-        // Header: mark, name, plan badge, then account and freshness.
         var hero = Gtk.Box.New(Gtk.Orientation.Horizontal, 14);
         hero.AddCssClass("provider-hero");
         hero.Append(ProviderIcons.Create(provider.Id, 36));
@@ -156,8 +152,6 @@ public sealed class DashboardPage : IPage
         if (usage is null) return;
 
         var options = new Cards.MeterOptions(settings.DisplayMode, settings.ResetDisplay, settings.Use24HourClock, settings.ShowPace, settings.PaceSensitivity);
-        // Cards in the order chosen in Edit dashboard. Meter-sized cards flow two to a row; the
-        // history chart takes the full width.
         Gtk.FlowBox? flow = null;
         var flows = 0;
         void Add(Gtk.Widget card, bool wide = false)
@@ -165,7 +159,6 @@ public sealed class DashboardPage : IPage
             if (wide)
             {
                 flow = null;
-                // Line up with the flow boxes' cards, which sit inside 3 px of child padding.
                 card.SetMarginTop(4);
                 card.SetMarginStart(3);
                 card.SetMarginEnd(3);
@@ -242,7 +235,6 @@ public sealed class DashboardPage : IPage
         if (provider == UsageProvider.OpencodeFree) Add(OpenCodeFreeCard(settings.ResetDisplay, settings.Use24HourClock));
     }
 
-    /// <summary>OpenCode Free has no meter: only when its daily limit resets (<see cref="OpenCodeFree"/>).</summary>
     private static Gtk.Widget OpenCodeFreeCard(ResetDisplayMode mode, bool use24Hour)
     {
         var now = DateTimeOffset.UtcNow;
@@ -264,7 +256,6 @@ public sealed class DashboardPage : IPage
         return card;
     }
 
-    /// <summary>The chart keeps its selected window while nothing it shows has changed.</summary>
     private HistoryCard History(ProviderEntry entry, AppSettings settings)
     {
         if (historyCard is { } cached && ReferenceEquals(cached.History, entry.History)
@@ -296,7 +287,6 @@ public sealed class DashboardPage : IPage
         confirm.Present(window.Window);
     }
 
-    /// <summary>An official outage or maintenance on a component this service depends on.</summary>
     private Gtk.Widget? ServiceNotice(ProviderEntry entry, DateTimeOffset now)
     {
         if (!entry.SignedIn || state.ServiceStatus(provider, now) is not { ShouldShowCard: true } report) return null;
@@ -325,7 +315,6 @@ public sealed class DashboardPage : IPage
         return null;
     }
 
-    /// <summary>Like libadwaita's status page: mark, title, explanation and a pill button.</summary>
     private Gtk.Widget SignedOut(ProviderEntry entry)
     {
         var box = Gtk.Box.New(Gtk.Orientation.Vertical, 12);
@@ -403,7 +392,6 @@ public sealed class DashboardPage : IPage
         return card;
     }
 
-    /// <summary>Asks before spending a banked reset. Public so the screenshot run can show it.</summary>
     public Adw.AlertDialog ConfirmUseReset(Gtk.Button? button = null)
     {
         var model = Core.Models.ResetCreditsCard.For(provider, state[provider].Cache, state[provider].Usage?.ResetCreditsAvailable ?? 0,
@@ -432,7 +420,6 @@ public sealed class DashboardPage : IPage
         return confirm;
     }
 
-    /// <summary>Estimated value of the plan the user is on (Codex, Claude Pro/Max/Ultra, or Grok Build's own figure).</summary>
     private static Gtk.Widget ValueCard(PlanPricing pricing, UsageSnapshot usage)
     {
         var panel = Gtk.Box.New(Gtk.Orientation.Vertical, 6);

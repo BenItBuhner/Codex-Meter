@@ -7,20 +7,12 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace CodexMeter.App.Views;
 
-/// <summary>
-/// A page built in code: a scrolling column with the Windows 11 page margins. Pages subscribe to
-/// app state while they are on screen and drop the subscriptions when the window swaps them out.
-/// </summary>
 public abstract class PageBase : UserControl
 {
     protected readonly AppState State = App.Current!.State;
 
     protected PageBase(double maxWidth)
     {
-        // The column gets an explicit width (the viewport, up to maxWidth) and is centred in it, and
-        // the scroller never scrolls sideways. Left to MaxWidth and stretch alone, Providers and
-        // Priority were laid out wider than the window once it passed maxWidth: the column started
-        // mid-window and its right side (Add account, Sign out) was cut off.
         Body = new StackPanel
         {
             MaxWidth = maxWidth,
@@ -28,9 +20,6 @@ public abstract class PageBase : UserControl
             Padding = new Thickness(36, 20, 36, 36),
             Spacing = 4,
         };
-        // The scroller's content is a full-width frame and the column is centred inside it. Content
-        // narrower than the scroller and centred by the scroller itself kept its old place on screen
-        // after the window was resized (the layout moved, the picture didn't).
         var frame = new Grid();
         frame.Children.Add(Body);
         Scroller = new ScrollViewer

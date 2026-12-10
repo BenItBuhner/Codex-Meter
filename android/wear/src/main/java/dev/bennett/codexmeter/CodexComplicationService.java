@@ -48,7 +48,6 @@ abstract class CodexComplicationService extends ComplicationDataSourceService {
 
     protected abstract ComplicationData dataForType(ComplicationType type, boolean preview);
 
-    /** A single-meter complication for the followed provider's meter at {@code slot}. */
     protected ComplicationData meterData(ComplicationType type, boolean preview, int slot) {
         UsageSnapshot snapshot = snapshot(preview);
         long now = System.currentTimeMillis();
@@ -79,7 +78,6 @@ abstract class CodexComplicationService extends ComplicationDataSourceService {
         return preview ? "Codex" : WearPreferences.selectedProviderName(this);
     }
 
-    /** First word of the provider name, so "Claude Code" fits a complication title. */
     protected static String shortProviderName(String name) {
         if (name == null || name.isEmpty()) return "Codex";
         int space = name.indexOf(' ');
@@ -134,7 +132,6 @@ abstract class CodexComplicationService extends ComplicationDataSourceService {
         return builder.build();
     }
 
-    /** Image-only fallback keeps Codex selectable in icon slots on Samsung faces. */
     protected ComplicationData imageForType(ComplicationType type, String description) {
         if (type == ComplicationType.MONOCHROMATIC_IMAGE) {
             return new MonochromaticImageComplicationData.Builder(
@@ -150,7 +147,6 @@ abstract class CodexComplicationService extends ComplicationDataSourceService {
         return null;
     }
 
-    /** The followed provider's mark; the watch face tints it. */
     private MonochromaticImage monochromaticImage() {
         return new MonochromaticImage.Builder(Icon.createWithResource(this, providerIcon()))
                 .build();

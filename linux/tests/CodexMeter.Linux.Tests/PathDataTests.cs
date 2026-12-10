@@ -50,7 +50,6 @@ public class PathDataTests
     [Fact]
     public void CompactNumbersAreSplit()
     {
-        // Android-style data: "-.42.726" is two numbers and "1e-2" is one.
         var steps = PathData.Parse("M0 0L-.42.726l1e-2-1").Steps;
         Assert.Equal(-0.42, steps[1].X, 6);
         Assert.Equal(0.726, steps[1].Y, 6);
@@ -87,7 +86,6 @@ public class PathDataTests
         Assert.All(steps, s => Assert.Equal('C', s.Kind));
         Assert.Equal(10, steps[^1].X, 6);
         Assert.Equal(0, steps[^1].Y, 6);
-        // Every segment's end lies on the circle around (5, 0).
         Assert.All(steps, s => Assert.Equal(5, Math.Sqrt((s.X - 5) * (s.X - 5) + s.Y * s.Y), 4));
     }
 

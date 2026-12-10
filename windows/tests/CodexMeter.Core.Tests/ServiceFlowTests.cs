@@ -4,10 +4,6 @@ using CodexMeter.Core.Services;
 
 namespace CodexMeter.Core.Tests;
 
-/// <summary>
-/// End-to-end sign-in and refresh flows against scripted HTTP, with a real loopback server and a
-/// simulated browser hitting it.
-/// </summary>
 public class ServiceFlowTests
 {
     private static readonly HttpClient Browser = new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false });
@@ -46,7 +42,6 @@ public class ServiceFlowTests
             Assert.Equal("true", query["codex_cli_simplified_flow"]);
             var redirect = query["redirect_uri"];
             Assert.Matches(@"^http://localhost:(1455|1457)/auth/callback$", redirect);
-            // A browser that also asks for a favicon and replays an old state before the real callback.
             _ = Task.Run(async () =>
             {
                 var root = redirect.Replace("/auth/callback", "");
@@ -95,10 +90,10 @@ public class ServiceFlowTests
             .On("GET", CodexService.CreditsUrl, 500, "<html>gateway</html>");
         var service = new CodexService(http.Context(now, store));
         var snapshot = await service.RefreshAsync();
-        Assert.Equal(3, snapshot.ResetCreditsAvailable); // From the usage body; the credits route failed.
+        Assert.Equal(3, snapshot.ResetCreditsAvailable);
         var saved = await store.LoadAsync("codex");
         Assert.Equal("new", saved!.AccessToken);
-        Assert.Equal("refresh-old", saved.RefreshToken); // Rotation preserved when omitted.
+        Assert.Equal("refresh-old", saved.RefreshToken);
         Assert.Equal("acct", saved.AccountId);
         Assert.Equal("Could not load Codex reset credits (HTTP 500).", (await service.CachedAsync())!.CreditsError);
     }
@@ -249,7 +244,7 @@ public class ServiceFlowTests
         await codex.SignOutAsync();
         Assert.Null(await store.LoadAsync("codex"));
         Assert.Null(await codex.CachedAsync());
-        Assert.NotNull(await store.LoadAsync("cursor")); // Other providers untouched.
+        Assert.NotNull(await store.LoadAsync("cursor"));
         Assert.Equal(hub.Providers.Count - 1, (await hub.SignedInAsync()).Count);
     }
 
@@ -259,7 +254,6 @@ public class ServiceFlowTests
         var store = new MemoryTokenStore();
         await store.SaveAsync("codex", new AuthTokens("a", "r", "", DateTimeOffset.UtcNow.AddHours(1)));
         var usageCalls = 0;
-        // The first request holds the usage call open until every other refresh has asked too.
         using var entered = new ManualResetEventSlim();
         using var release = new ManualResetEventSlim();
         var http = new FakeHttp()

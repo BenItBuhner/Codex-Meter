@@ -7,10 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 
-/**
- * Debug: every 60 Hz frame of Providers' Edit → drag a row → let go → Done, for before / after recordings of the
- * reorder motion. Only with {@code -Dcap.frames=<dir>} (PNGs in {@code <dir>/reorder-edit}).
- */
 public class ReorderEditFrames {
     private Capture c;
     private String dir;
@@ -39,14 +35,12 @@ public class ReorderEditFrames {
         double x = ReorderTest.W - 50;
         double y = 32 + 26;
         step(12);
-        // Edit: the handles come in
         c.host.down(x, y);
         step(3);
         c.host.up(x, y);
         step(40);
-        // drag the first row's handle down one row and let go
         double hx = ReorderTest.W - 43;
-        double y0 = 239; // the first row (ReorderTestRows.firstRowY)
+        double y0 = 239;
         c.host.down(hx, y0);
         step(10);
         for (int i = 1; i <= 24; i++) {
@@ -56,7 +50,6 @@ public class ReorderEditFrames {
         step(8);
         c.host.up(hx, y0 + 70);
         step(50);
-        // Done: the handles go away
         c.host.down(x, y);
         step(3);
         c.host.up(x, y);

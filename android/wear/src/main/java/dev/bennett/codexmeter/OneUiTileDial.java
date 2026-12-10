@@ -5,7 +5,6 @@ import androidx.wear.protolayout.DimensionBuilders;
 import androidx.wear.protolayout.LayoutElementBuilders;
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement;
 
-/** Builds Twidget's inset usage ring from quota-free native ProtoLayout arcs. */
 final class OneUiTileDial {
     private static final int TRACK = 0x4DFFFFFF;
     private static final int PROGRESS = 0xFF6B6EE0;

@@ -2,9 +2,6 @@ import CodexMeterCore
 import Foundation
 
 extension AppModel {
-    /// Every provider tab, in tab order, as the Apple Watch shows it. A provider that is
-    /// signed in but hidden from the tab bar still goes to the watch. Read from SwiftUI so the
-    /// watch updates whenever usage, sign-in or the tab list changes.
     var watchProviders: [WatchProviderSummary] {
         let hiddenButSignedIn = providerOrder.filter {
             !enabledProviders.contains($0) && isSignedIn($0)
@@ -32,8 +29,6 @@ extension AppModel {
         }
     }
 
-    /// A refresh the watch asked for: Codex always, every other signed-in provider when its
-    /// cached data is old enough that its rate-limited route allows it.
     func refreshForWatch() async {
         await refresh()
         if isSignedIn(.claudeCode) { await claude.tabOpened() }

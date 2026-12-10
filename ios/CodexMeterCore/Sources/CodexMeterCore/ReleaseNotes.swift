@@ -1,8 +1,5 @@
 import Foundation
 
-/// A release's notes as the app shows them: one short line per change, only the changes that apply
-/// to this platform. The changelog writes each change as `- **Title.** Detail. Android, Mac.`; the
-/// trailing platform list is read and dropped. The same rules as Android's ReleaseNotes.
 public enum ReleaseNotes {
     private static let item = BuiltInPattern.compile(pattern: #"^(?:[-*+]|\d+[.)])\s+(.*)$"#)
     private static let heading = BuiltInPattern.compile(pattern: #"^#{1,6}\s+"#)
@@ -14,7 +11,6 @@ public enum ReleaseNotes {
     private static let platforms = BuiltInPattern.compile(
         pattern: #"(?:^|(?<=[.!?"”)*])\s+)((?:(?:All platforms|Android|Wear OS|iOS|iPhone|iPad|Apple Watch|Mac|macOS|Windows|Linux|Liquid Glass|One UI(?: 9(?:\.5)?)?|Material 3 Expressive|Classic)(?:,\s*|\s+and\s+|,\s+and\s+)?)+)\.?$"#)
 
-    /// The changes in `markdown` that apply to any of `platforms`, one line each.
     public static func lines(_ markdown: String, platforms names: [String]) -> [String] {
         var lines: [String] = []
         var open: String?
@@ -39,7 +35,6 @@ public enum ReleaseNotes {
         return lines
     }
 
-    /// "1 change" or "6 changes"; empty when there are none.
     public static func countLabel(_ count: Int) -> String {
         count == 0 ? "" : count == 1 ? "1 change" : "\(count) changes"
     }

@@ -24,27 +24,6 @@ import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.CollapsingToolbarLayout;
 import com.google.android.material.oneui.floatingactioncontainer.FloatingToolbarLayout;
 
-/**
- * The One UI 9 page (Settings → Appearance → One UI 9 design), built directly on SESL9 rather
- * than on oneui-design's One UI 8 {@code ToolbarLayout}.
- *
- * <p>Layout ({@code oneui9_page.xml}): a {@link CoordinatorLayout} holding a transparent
- * {@link AppBarLayout} with the large title, the page body under SESL's scrolling behavior, and
- * a {@link FloatingToolbarLayout} anchored to the app bar that carries the back button, the
- * small title and the action buttons. This is SESL9's own contract for One UI 9 pages:
- *
- * <ul>
- *   <li>Expanded: large title, plain toolbar buttons.</li>
- *   <li>Collapsed: small title in the toolbar row.</li>
- *   <li>Scrolled further: SESL9 hides the app bar, the title goes away and the toolbar buttons
- *       float in their own pill backgrounds (blurred on Samsung phones) while the content keeps
- *       scrolling under them and the status bar.</li>
- * </ul>
- *
- * <p>Nothing in this shell paints a background: the window color shows through everywhere and
- * the content fades out at the top and bottom with SESL9's native fading edge. That is what
- * keeps One UI 9 from showing a filled, rounded One UI 8 header box behind the floating buttons.
- */
 final class OneUi9Page implements Ui.Header {
     final AppCompatActivity activity;
     final CoordinatorLayout root;
@@ -61,13 +40,6 @@ final class OneUi9Page implements Ui.Header {
     private int bottomReserve;
     private View boundScroller;
     private int scrollerBasePaddingBottom;
-    /**
-     * Page-colored band behind the status bar and the floating back button. Once SESL9 hides the
-     * app bar, content scrolls under both; the native fading edge alone left rows half visible
-     * there on One UI phones (a tester's Now Bar page showed only "ing for a low allowance" of
-     * the first row, cut by the status bar and the round back button). It fades in as the app
-     * bar leaves, so the expanded large title is never covered.
-     */
     private final View topScrim;
 
     private OneUi9Page(AppCompatActivity activity, View root, boolean expandable) {
@@ -92,11 +64,9 @@ final class OneUi9Page implements Ui.Header {
         CoordinatorLayout.LayoutParams scrimParams = new CoordinatorLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, toolbarHeight);
         scrimParams.gravity = android.view.Gravity.TOP;
-        // Above the body, below the floating toolbar, so the buttons stay on top and tappable.
         this.root.addView(topScrim, this.root.indexOfChild(floating), scrimParams);
     }
 
-    /** How opaque the top band is for an app bar offset: clear while the title shows. */
     static float scrimAlpha(int verticalOffset, int totalScrollRange) {
         if (totalScrollRange <= 0) {
             return 1f;
@@ -105,21 +75,10 @@ final class OneUi9Page implements Ui.Header {
         return Math.min(1f, Math.max(0f, (collapsed - 0.7f) / 0.3f));
     }
 
-    /**
-     * Whether pages use the One UI 9 shell. Switching design restarts the app, so it never changes
-     * under a live page. Liquid Glass draws the dashboard and Settings itself ({@link GlassApp});
-     * its other pages use One UI 9 until they have glass versions.
-     */
     static boolean isOn(Activity activity) {
         return AppPreferences.isOneUi9Design(activity) || AppPreferences.isLiquidGlassDesign(activity);
     }
 
-    /**
-     * Builds the page, puts {@code bodyLayout} in it and makes it the activity's content.
-     *
-     * @param expandable whether the page has a large title that collapses on scroll; widget
-     *     settings use a fixed, collapsed header like their classic version.
-     */
     static OneUi9Page install(AppCompatActivity activity, int bodyLayout, CharSequence title,
             boolean back, boolean expandable) {
         ViewGroup parent = activity.findViewById(android.R.id.content);
@@ -141,7 +100,6 @@ final class OneUi9Page implements Ui.Header {
         }
         setBack(back);
         setTitle(title);
-        // A floating toolbar stays on screen; SESL9 decides when its buttons get pill backgrounds.
         floating.enableScrollTransition(false, true);
         floating.enableToolbarItemBackgroundTransition(true);
         if (OneUi95Glass.isOn(activity)) {
@@ -165,16 +123,10 @@ final class OneUi9Page implements Ui.Header {
             applyBottomPadding();
             return insets;
         });
-        // Fragments (Settings) and rebuilt pages attach their scrolling view later.
         root.getViewTreeObserver().addOnGlobalLayoutListener(this::bindScroller);
         ViewCompat.requestApplyInsets(root);
     }
 
-    /**
-     * The page draws behind the status and navigation bars, as One UI 9 pages do: the content
-     * runs under the status bar and fades there instead of stopping at a header edge.
-     */
-    // Android 15 draws apps edge to edge and ignores bar colors; the minSdk 26-34 devices still need them.
     @SuppressWarnings("deprecation")
     private void edgeToEdge() {
         Window window = activity.getWindow();
@@ -193,11 +145,6 @@ final class OneUi9Page implements Ui.Header {
         bars.setAppearanceLightNavigationBars(!dark);
     }
 
-    /**
-     * Keeps the header's controls below the status bar while the page itself fills the window.
-     * The collapsed stop includes the inset too, so content only reaches the toolbar once SESL9
-     * enters its floating phase.
-     */
     private void applyTopInset(int top) {
         if (top == topInset) {
             return;
@@ -210,14 +157,10 @@ final class OneUi9Page implements Ui.Header {
         params.topMargin = top;
         floating.setLayoutParams(params);
         collapsing.setMinimumHeight(toolbarHeight);
-        // Covers the status bar, the floating toolbar row and a short fade below it.
         ViewGroup.LayoutParams scrim = topScrim.getLayoutParams();
         scrim.height = top + toolbarHeight + Ui.dp(activity, 16f);
         topScrim.setLayoutParams(scrim);
         if (expandable) {
-            // SESL sizes the expanded header as a share of the window height. The header here
-            // also reaches under the status bar, so it gets the inset on top of that share;
-            // otherwise the large title sits a status bar's height lower than on classic pages.
             appBar.seslSetProportionExtraHeight(top);
         }
         float collapsedHeight = baseCollapsedHeight + top;
@@ -228,7 +171,6 @@ final class OneUi9Page implements Ui.Header {
         appBar.requestLayout();
     }
 
-    /** Extra room below the content, e.g. for a floating tab bar or Cancel / Save bar. */
     void setBottomReserve(int px) {
         if (bottomReserve != px) {
             bottomReserve = px;
@@ -240,11 +182,6 @@ final class OneUi9Page implements Ui.Header {
         return bottomInset;
     }
 
-    /**
-     * Binds the visible scrolling view: SESL9's native fading edge, the floating toolbar's
-     * scroll tracking (which decides when the app bar may hide) and bottom padding so the last
-     * card can scroll clear of the navigation bar.
-     */
     private void bindScroller() {
         View scroller = firstScroller(body);
         if (scroller == null || scroller == boundScroller) {
@@ -266,20 +203,9 @@ final class OneUi9Page implements Ui.Header {
             floating.setRecyclerView(list);
         }
         applyBottomPadding();
-        // The fading edge reads the status bar inset from the insets it receives.
         ViewCompat.requestApplyInsets(scroller);
     }
 
-    /**
-     * The window background every One UI 9 page shows: SESL's round-and-background color.
-     *
-     * <p>The scrolling views' fading edges fade into this color. Left to its default on
-     * Android 16+, SESL fades by erasing what the list drew at its edges instead, which on One UI
-     * phones uncovers whatever the list painted underneath. For SESL's preference list that is
-     * its own background, ?android:colorBackground (#17171A in dark mode, the card color), which
-     * it normally covers with page-colored gaps between the cards. Erasing the gaps showed that
-     * grey as a band behind the floating back button.
-     */
     int pageColor() {
         return activity.getColor(R.color.oui_des_round_and_bgcolor);
     }
@@ -314,8 +240,6 @@ final class OneUi9Page implements Ui.Header {
         }
         return null;
     }
-
-    // ---- Ui.Header ----
 
     @Override
     public void setTitle(CharSequence title) {

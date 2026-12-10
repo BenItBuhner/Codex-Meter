@@ -15,19 +15,12 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace CodexMeter.App.Views;
 
-/// <summary>
-/// Settings in the Windows 11 Settings app style: grouped setting cards and expanders, with the
-/// same options and names as the phone apps and Linux: Usage (Providers, Dashboard,
-/// Reset credits), Alerts &amp; live usage (Notifications, Live usage), App (Appearance, Updates,
-/// Privacy &amp; data) and About, plus the Windows-only tray and startup choices.
-/// </summary>
 public sealed class SettingsPage : PageBase
 {
     private static readonly LowUsageAutoUseMetric[] AlertFor = [LowUsageAutoUseMetric.Both, LowUsageAutoUseMetric.FiveHour, LowUsageAutoUseMetric.Weekly];
     private const string SlowdownNote = "On the Priority page only when a Codex, Claude Code or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed.";
     private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for Codex, Anthropic for Claude Code, ...). Tools that offer many makers' models, like Grok Build or Copilot, add none.";
     private readonly UpdatesSection? updates;
-    /// <summary>"While using AI apps": one card per app, then Add an app. Plain cards so UI tests reach them.</summary>
     private readonly StackPanel liveApps = new() { Spacing = 4, Margin = new Thickness(32, 0, 0, 0) };
 
     public SettingsPage() : base(1000)
@@ -35,7 +28,6 @@ public sealed class SettingsPage : PageBase
         var s = State.Settings.Current;
         Body.Children.Add(PageTitle("Settings", "SettingsTitle"));
 
-        // Usage: providers and their accounts, each dashboard, reset credits.
         Body.Children.Add(GroupHeader("Usage"));
         Body.Children.Add(SectionHeader("Providers"));
         var manage = new Button { Content = "Manage providers" };
@@ -95,8 +87,6 @@ public sealed class SettingsPage : PageBase
         };
         Body.Children.Add(Card("Usage history", "Saved on this PC each time usage refreshes, and cleared when you sign out. Use Edit dashboard on a service's page to hide or reorder its cards.", "", clear));
 
-        // Reset credits: one section per connected service that has them. Auto-use watches both
-        // the 5-hour and weekly limits, so there is no picker for which one.
         var codexResets = State.Supports(UsageProvider.Codex) && State[UsageProvider.Codex].SignedIn;
         var claudeResets = State.Supports(UsageProvider.ClaudeCode) && State[UsageProvider.ClaudeCode].SignedIn;
         if (codexResets || claudeResets)
@@ -165,7 +155,6 @@ public sealed class SettingsPage : PageBase
             Body.Children.Add(Card("Check with Anthropic", "Asks Anthropic which saved resets this account has, and why one can't be used yet.", "", check));
         }
 
-        // Alerts & live usage
         Body.Children.Add(GroupHeader("Alerts & live usage"));
         Body.Children.Add(SectionHeader("Notifications"));
         var lowAlert = new SettingsExpander
@@ -205,7 +194,6 @@ public sealed class SettingsPage : PageBase
 
         Body.Children.Add(SectionHeader("Live usage"));
         ToggleSwitch closeToTray = null!;
-        // Plain cards rather than an expander: its rows are created lazily, out of reach of UI tests.
         var live = Card("Live usage in the notification area",
             "A ring or number next to the clock that follows your usage, like the live notification on Android. Hover for every service; click for a summary.",
             "",
@@ -251,7 +239,6 @@ public sealed class SettingsPage : PageBase
                 catch (Exception error) { Debug.WriteLine("Startup registration failed: " + error.Message); }
             })));
 
-        // App
         Body.Children.Add(GroupHeader("App"));
         Body.Children.Add(SectionHeader("Appearance"));
         Body.Children.Add(Card("App theme", "Follow Windows, or always use light or dark.", "",
@@ -276,7 +263,6 @@ public sealed class SettingsPage : PageBase
         updates?.Attach();
     }
 
-    /// <summary>Scrolls to Settings → Updates (from Priority's update card or the notification).</summary>
     public void ShowUpdates()
     {
         if (updates?.Elements.FirstOrDefault() is not { } first) return;
@@ -351,11 +337,9 @@ public sealed class SettingsPage : PageBase
         return text;
     }
 
-    /// <summary>Add an app, or edit <paramref name="rule"/>: its name and the service it shows.</summary>
     private async Task EditLiveAppAsync(AppRule? rule)
     {
         if (XamlRoot is not { } root) return;
-        // Only services you're signed in to, plus the one this app already shows.
         var signedIn = State.SignedIn;
         var providers = UsageProvider.All.Where(p => (p.IsAvailable && signedIn.Contains(p)) || p == rule?.Provider).ToList();
         var name = new AutoSuggestBox
@@ -399,7 +383,6 @@ public sealed class SettingsPage : PageBase
         BuildLiveApps();
     }
 
-    /// <summary>Names of apps with a window open right now, for the name box's suggestions.</summary>
     private static List<string> RunningAppNames()
     {
         var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -413,7 +396,6 @@ public sealed class SettingsPage : PageBase
                 }
                 catch (InvalidOperationException)
                 {
-                    // The process exited while we looked.
                 }
             }
         }
@@ -430,7 +412,6 @@ public sealed class SettingsPage : PageBase
         return button;
     }
 
-    /// <summary>A top-level heading above a run of sections.</summary>
     private static TextBlock GroupHeader(string text)
     {
         var header = Cards.Text(text, "SubtitleTextBlockStyle", wrap: false);
@@ -450,7 +431,6 @@ public sealed class SettingsPage : PageBase
         return row;
     }
 
-    /// <summary>"Your resets" with what the service has right now.</summary>
     private SettingsCard ResetsCard(UsageProvider provider)
     {
         var entry = State[provider];
@@ -460,7 +440,6 @@ public sealed class SettingsPage : PageBase
         return result;
     }
 
-    /// <summary>An expander whose switch turns an auto-use rule on, with its one option inside.</summary>
     private static SettingsExpander RuleExpander(string header, string description, string glyph, string id, bool on, Action<bool> changed,
         string optionHeader, FrameworkElement option, params (string Header, FrameworkElement Option)[] more)
     {
@@ -476,10 +455,6 @@ public sealed class SettingsPage : PageBase
         return expander;
     }
 
-    /// <summary>
-    /// Privacy &amp; data: export and import settings (never sign-ins), opt-in diagnostic logs kept
-    /// only on this PC, and where everything is stored.
-    /// </summary>
     private IEnumerable<FrameworkElement> Privacy()
     {
         var export = new Button { Content = "Export" };
@@ -574,7 +549,6 @@ public sealed class SettingsPage : PageBase
         }
         catch (System.Runtime.InteropServices.COMException)
         {
-            // WinUI allows one open ContentDialog; while another is up the note is dropped, not a crash.
         }
     }
 
@@ -624,7 +598,6 @@ public sealed class SettingsPage : PageBase
         return card;
     }
 
-    /// <summary>The running-low rule's wait for one limit: "Don't wait", "15 minutes" … "3 days".</summary>
     private static ComboBox WaitCombo(string id, bool weekly, int minutes, Action<int> changed)
     {
         var options = weekly ? LowUsageAutoUse.WeeklyWaitOptions : LowUsageAutoUse.FiveHourWaitOptions;

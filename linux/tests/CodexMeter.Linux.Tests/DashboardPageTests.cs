@@ -5,10 +5,6 @@ using CodexMeter.Linux.Views;
 
 namespace CodexMeter.Linux.Tests;
 
-/// <summary>
-/// The real dashboard page, built and rendered by GTK: what a person reads on it after each kind of
-/// refresh (fresh numbers, a failure, a reached limit, no account).
-/// </summary>
 [Collection(UiCollection.Name)]
 public sealed class DashboardPageTests(UiHost host)
 {
@@ -24,7 +20,6 @@ public sealed class DashboardPageTests(UiHost host)
         return (window, Assert.IsType<DashboardPage>(window.CurrentPage));
     }
 
-    /// <summary>The ring's number and the line under it: "60" over "% left", then "40% used".</summary>
     private static string Meter(DashboardPage page, string name)
     {
         var texts = Tree.Texts(Tree.Require(page.Page, name));
@@ -44,10 +39,8 @@ public sealed class DashboardPageTests(UiHost host)
             Assert.Equal("25% left · 75% used", Meter(page, "Meter_weekly"));
             Assert.StartsWith("dev@example.com", Tree.Text(Tree.Require(page.Page, "DashboardSubtitle")));
             Assert.Null(Tree.Named(page.Page, "StatusNotice"));
-            // The sidebar row carries the same 5-hour number.
             Assert.Equal("60%", Tree.Texts(Tree.Require(window.Window, "Nav_codex"))[^1]);
 
-            // Refresh asks again and every surface shows the new numbers, not the old ones.
             used = 70;
             Tree.Require(page.Page, "RefreshButton").Activate();
             await UiHost.Until(() => Meter(page, "Meter_fiveHour").StartsWith("30%", StringComparison.Ordinal));
@@ -83,7 +76,6 @@ public sealed class DashboardPageTests(UiHost host)
         var (window, page) = await OpenAsync(host, state, "codex");
         try
         {
-            // Opening the page asks once on its own.
             await UiHost.Until(() => Tree.Named(page.Page, "StatusNotice") is not null);
             Assert.StartsWith("Couldn't load usage", Tree.Text(Tree.Require(page.Page, "StatusNotice")));
             Assert.Null(Tree.Named(page.Page, "MeterCards"));

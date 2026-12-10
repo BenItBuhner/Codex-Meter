@@ -2,7 +2,6 @@ package dev.bennett.codexmeter;
 
 import android.widget.Spinner;
 
-/* JADX INFO: loaded from: classes.dex */
 final class WidgetOptionCatalog {
     static final String[] THEME_LABELS = {"Follow system", "Dark", "Light"};
     static final String[] THEME_VALUES = {WidgetOptions.THEME_SYSTEM, WidgetOptions.THEME_DARK, WidgetOptions.THEME_LIGHT};
@@ -17,7 +16,6 @@ final class WidgetOptionCatalog {
     static final String[] GRAPHIC_VALUES = {"auto", WidgetOptions.GRAPHIC_LARGE, WidgetOptions.GRAPHIC_MAX};
     static final String[] ACCENT_LABELS = {"Mint", "Blue", "Amber", "Violet", "Rose", "Cyan", "Lime", "Monochrome"};
     static final String[] ACCENT_VALUES = {WidgetOptions.ACCENT_MINT, WidgetOptions.ACCENT_BLUE, WidgetOptions.ACCENT_AMBER, WidgetOptions.ACCENT_VIOLET, WidgetOptions.ACCENT_ROSE, WidgetOptions.ACCENT_CYAN, WidgetOptions.ACCENT_LIME, WidgetOptions.ACCENT_MONO};
-    /** One UI 7-style discrete fill strengths when the widget background is enabled. */
     static final String[] OPACITY_LABELS = {"56%", "88%", "100%"};
     static final int[] OPACITY_VALUES = WidgetOptions.OPACITY_LEVELS;
     static final String[] RESET_LABELS = {"Absolute time", "Relative time", "Both", "Hide reset time"};

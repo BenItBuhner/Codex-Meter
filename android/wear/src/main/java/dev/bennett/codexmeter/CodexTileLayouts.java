@@ -14,7 +14,6 @@ import androidx.wear.protolayout.ResourceBuilders;
 import dev.bennett.codexmeter.wear.WearSettingsState;
 import java.util.concurrent.TimeUnit;
 
-/** One UI Watch tile layouts shared by the full-screen and Samsung modular hosts. */
 final class CodexTileLayouts {
     private static final int GRADIENT_FALLBACK = 0xFF1C197E;
     private static final int GRADIENT_START = 0xFF534FA7;
@@ -71,10 +70,6 @@ final class CodexTileLayouts {
                 description);
     }
 
-    /**
-     * A single-meter tile. {@code slot} 0 is the provider's first meter (5-hour for Codex),
-     * 1 its second (weekly or monthly for Codex).
-     */
     static LayoutElement meter(Context context, DeviceParameters deviceParameters, int slot,
             ProtoLayoutScope scope) {
         UsageSnapshot snapshot = WearPreferences.loadSnapshot(context);
@@ -179,7 +174,6 @@ final class CodexTileLayouts {
                 10f, 46f, 92f, description);
     }
 
-    /** Tile copy for a meter: Codex keeps its "5hr" design label, others use their own. */
     private static String designLabel(WatchMeters.Meter meter, String fallback) {
         if (meter == null) return fallback;
         if (WatchMeters.KIND_SHORT.equals(meter.kind) && "5h".equals(meter.shortLabel)) {
@@ -188,7 +182,6 @@ final class CodexTileLayouts {
         return WatchMeters.KIND_LIMIT.equals(meter.kind) ? meter.shortLabel : meter.label;
     }
 
-    /** Provider mark and name, so a glance says whose limits these are. */
     private static LayoutElement providerHeader(Context context, OneUiTileText text,
             ProtoLayoutScope scope) {
         String id = WearPreferences.selectedProviderId(context);

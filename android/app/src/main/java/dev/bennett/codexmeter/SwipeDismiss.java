@@ -8,16 +8,9 @@ import android.view.ViewConfiguration;
 import android.view.ViewParent;
 import android.widget.PopupMenu;
 
-/**
- * Makes a row of a list dismissible, for the One UI and Material 3 Expressive Priority tabs (Liquid
- * Glass uses Glassé's own swipe row and context menu): swipe it sideways past a third of its width,
- * or fling it, and it slides away; touch and hold it for a menu with Dismiss (and Dismiss all when
- * there is more than one).
- */
 final class SwipeDismiss {
     private SwipeDismiss() {}
 
-    /** Past this share of the row's width a released swipe dismisses. */
     private static final float DISMISS_SHARE = 0.33f;
 
     @SuppressLint("ClickableViewAccessibility")
@@ -66,7 +59,7 @@ final class SwipeDismiss {
                         dragging = false;
                         velocity = VelocityTracker.obtain();
                         velocity.addMovement(e);
-                        return false; // long press and taps still work
+                        return false;
                     case MotionEvent.ACTION_MOVE: {
                         if (velocity != null) velocity.addMovement(e);
                         float dx = e.getRawX() - downX;

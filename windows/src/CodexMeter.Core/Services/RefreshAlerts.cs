@@ -4,11 +4,6 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>
-/// The alert rules both desktop apps run after a refresh and on their minute timer, kept here so
-/// the Windows and Linux AppState copies stay small: resets, low and used-up limits, surprise
-/// refills, and "usage is back" with its remembered limits saved in settings.
-/// </summary>
 public static class RefreshAlerts
 {
     public static List<UsageAlert> AfterRefresh(SettingsStore store, UsageProvider provider, UsageSnapshot? previous,
@@ -23,7 +18,6 @@ public static class RefreshAlerts
         return alerts;
     }
 
-    /// <summary>Used-up limits whose reset time has passed since the last refresh.</summary>
     public static List<UsageAlert> Tick(SettingsStore store, DateTimeOffset now)
     {
         var s = store.Current;
@@ -33,7 +27,6 @@ public static class RefreshAlerts
         return s.NotifyUsageBack ? back : [];
     }
 
-    /// <summary>Forgets a provider's remembered limits (after signing out).</summary>
     public static void Forget(SettingsStore store, UsageProvider provider)
     {
         var armed = store.Current.UsedUpLimits.Where(p => !p.Key.StartsWith(provider.Id + ":", StringComparison.Ordinal))
@@ -48,11 +41,6 @@ public static class RefreshAlerts
         store.Update(x => x with { UsedUpLimits = armed });
     }
 
-    /// <summary>The newly listed models worth a notification, for the providers the user is signed in to.</summary>
-    /// <summary>
-    /// Notifications → New reset credits: the available count of Codex reset credits or Claude saved
-    /// resets went up since the last refresh. Nothing on the first count after signing in.
-    /// </summary>
     public static List<UsageAlert> NewResets(SettingsStore store, UsageProvider provider, ResetCreditsSnapshot? before,
         ResetCreditsSnapshot? after)
     {
@@ -64,7 +52,6 @@ public static class RefreshAlerts
             $"newresets:{provider.Id}:{after.AvailableCount}:{after.FetchedAt.ToUnixTimeSeconds() / 3600}")];
     }
 
-    /// <summary>Notifications → Expiring reset credits: one reminder per credit, a day before it expires unused.</summary>
     public static readonly TimeSpan ExpiryReminder = TimeSpan.FromHours(24);
 
     public static List<UsageAlert> ExpiringResets(SettingsStore store, IEnumerable<(UsageProvider Provider, ResetCreditsSnapshot? Credits)> providers,
@@ -82,7 +69,6 @@ public static class RefreshAlerts
                     $"expiring:{provider.Id}:{ClaudeSavedResets.GrantIdOf(credit.Id)}:{credit.ExpiresAt!.Value.ToUnixTimeSeconds()}"));
             }
         }
-        // One reminder per grant: a Claude grant with several resets reads once.
         return alerts.DistinctBy(a => a.Key).ToList();
     }
 

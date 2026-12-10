@@ -99,10 +99,6 @@ public final class WearSettingsState {
                 json.optBoolean("accelerated_start_enabled", false));
     }
 
-    /**
-     * Content equality intentionally ignores updatedAtMillis so devices can compare whether
-     * settings actually changed after conflict resolution timestamps are assigned.
-     */
     @Override
     public boolean equals(Object other) {
         if (this == other) return true;

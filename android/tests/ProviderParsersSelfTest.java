@@ -7,13 +7,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Self-tests for the providers added through Add account: catalog coverage, the bottom-bar
- * rule, device-code parsing, and one usage response per provider. Response samples follow
- * each provider's CLI or open-source trackers; they are shapes, not real account data.
- */
 public final class ProviderParsersSelfTest {
-    private static final long NOW = 1_790_000_000_000L; // 2026-09-21T13:33:20Z
+    private static final long NOW = 1_790_000_000_000L;
     private static final long NOW_S = NOW / 1000L;
 
     public static void main(String[] args) throws Exception {
@@ -310,7 +305,6 @@ public final class ProviderParsersSelfTest {
         check(snapshot.additionalLimits.size() == 1
                 && "Grok Code".equals(snapshot.additionalLimits.get(0).name), "Grok products");
         check("$5.00".equals(snapshot.usageCredits.balance), "Grok prepaid balance");
-        // Grok's percentages are points: 1 is 1%, not a fraction meaning 100%.
         UsageSnapshot light = ProviderUsageParsers.grok("{\"config\":{\"usagePercent\":1,"
                 + "\"productUsage\":[{\"product\":\"grok_code\",\"usagePercent\":0.4}]}}", NOW);
         check(light.monthly.usedPercent == 1 && !light.limitReached
@@ -319,7 +313,6 @@ public final class ProviderParsersSelfTest {
     }
 
     private static void testAntigravity() {
-        // retrieveUserQuotaSummary, as CodexBar's fixtures record it.
         String body = "{\"response\":{\"groups\":[{\"displayName\":\"Gemini Models\","
                 + "\"buckets\":[{\"bucketId\":\"gemini-weekly\",\"displayName\":"
                 + "\"Weekly Limit\",\"remaining\":{\"remainingFraction\":0.5},"
@@ -344,8 +337,6 @@ public final class ProviderParsersSelfTest {
                         && thirdWeekly.primary.windowSeconds == 7 * 86400L
                         && thirdWeekly.secondary == null && !thirdWeekly.limitReached,
                 "Antigravity Claude and GPT get a 5-hour and a weekly card, including the oneof shape");
-        // The daily host's summary without the Gemini group (an outdated client), then its
-        // per-model catalog: Gemini comes from the catalog, Claude and GPT from the summary.
         UsageSnapshot partial = ProviderUsageParsers.antigravity("{\"groups\":[{\"displayName\":"
                 + "\"Claude and GPT models\",\"buckets\":[{\"bucketId\":\"3p-weekly\","
                 + "\"window\":\"weekly\",\"remainingFraction\":1},{\"bucketId\":\"3p-5h\","
@@ -399,7 +390,6 @@ public final class ProviderParsersSelfTest {
                 + "\"name\":\"Free\"}}")), "Antigravity plans");
     }
 
-    /** Replies as CodexBar's tests record them, which these parsers used to miss. */
     private static void testRecordedReplies() {
         UsageSnapshot minimax = ProviderUsageParsers.minimax("{\"base_resp\":{\"status_code\":"
                 + "\"0\"},\"data\":{\"current_subscribe_title\":\"Max\",\"model_remains\":[{"
@@ -498,7 +488,6 @@ public final class ProviderParsersSelfTest {
     }
 
     private static void testOpenCodeFree() {
-        // OpenCode's gateway resets free usage at 00:00 UTC (retry-after = seconds to midnight).
         long day = 86_400_000L;
         long midnight = 20_000L * day;
         check(OpenCodeFree.nextResetMillis(midnight - 1L) == midnight,
@@ -596,7 +585,6 @@ public final class ProviderParsersSelfTest {
         check("Free".equals(snapshot.planType) && snapshot.fiveHour.usedPercent == 25,
                 "Amp free tier");
         check("$5.00".equals(snapshot.usageCredits.balance), "Amp credits");
-        // 2026-09-21T13:33:20Z is 09:33 in New York, so Amp Free refills at 20:00 EDT that day.
         check(snapshot.fiveHour.resetAtEpochSeconds
                         == ProviderUsageParsers.epochSeconds("2026-09-22T00:00:00Z"),
                 "Amp Free resets at 8 PM New York time");
@@ -682,7 +670,7 @@ public final class ProviderParsersSelfTest {
     }
 
     private static void testV0() {
-        long cycleEnd = 1_790_726_400_000L; // 2026-09-30T00:00:00Z, in milliseconds
+        long cycleEnd = 1_790_726_400_000L;
         UsageSnapshot token = ProviderUsageParsers.v0("{\"billingType\":\"token\",\"data\":{"
                 + "\"balance\":{\"total\":20,\"remaining\":15},\"billingCycle\":{\"start\":"
                 + (cycleEnd - 30L * 86_400_000L) + ",\"end\":" + cycleEnd + "},\"onDemand\":{"
@@ -749,12 +737,6 @@ public final class ProviderParsersSelfTest {
         check(DeviceAuth.parseDevinRequest("hello")[0].isEmpty(), "nothing to read");
     }
 
-    /**
-     * Tester report, 12 Nov: with only Claude Code signed in (no Codex), turning on the Now Bar
-     * said "Refresh your signed-in usage before starting the monitor", because the monitor only
-     * read Codex usage. Fixed in 2.9.0-alpha.24; this keeps it fixed, including Claude's idle
-     * 5-hour session, which has no reset time of its own.
-     */
     private static void testClaudeOnlyLiveMonitor() throws Exception {
         long now = 2_000_000_000_000L;
         String weeklyReset = java.time.Instant.ofEpochMilli(now + 3L * 24 * 3600 * 1000).toString();

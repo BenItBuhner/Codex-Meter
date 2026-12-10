@@ -4,10 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Stores a decaying attention score instead of an activity history. Recent opens and foreground
- * time influence automatic refresh without retaining analytics events.
- */
 public final class RefreshEngagement {
     private static final long HALF_LIFE_MS = TimeUnit.HOURS.toMillis(6);
     private static final long OPEN_DEBOUNCE_MS = TimeUnit.MINUTES.toMillis(10);
@@ -68,7 +64,6 @@ public final class RefreshEngagement {
         return Math.max(0.0d, score);
     }
 
-    /** When the app was last opened (debounced), or 0 if never. */
     public static long lastOpenAt(Context context) {
         return prefs(context).getLong(KEY_LAST_OPEN_AT, 0L);
     }

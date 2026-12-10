@@ -6,11 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 
-/**
- * Frames of Settings closing with a back swipe in the Duo layout (Always, on a phone): the app's
- * own swipe from the page, then the system's predictive back gesture. Only with
- * {@code -Dcap.swipe=<dir>}.
- */
 public class SwipeBackShots {
     @Test
     public void swipeBack() {
@@ -32,7 +27,6 @@ public class SwipeBackShots {
         int[] f = {0};
         Runnable shot = () -> c.shot(String.format("%s/f%04d.png", out, f[0]++));
         for (int i = 0; i < 40; i++) { c.run(1000.0 / 60); shot.run(); }
-        // predictive back: the system reports the finger's travel, then commits
         c.host.backStart();
         for (int i = 1; i <= 30; i++) { c.host.backProgress(i * 4.0); c.run(1000.0 / 60); shot.run(); }
         c.host.backCommit(true, -0.5);

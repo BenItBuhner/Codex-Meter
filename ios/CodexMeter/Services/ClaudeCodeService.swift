@@ -17,16 +17,8 @@ extension ClaudeServiceError: LocalizedError {
     }
 }
 
-/// Claude Code subscription sign-in and usage refresh, using the routes the Claude Code CLI
-/// calls for `/login` and `/usage`.
-///
-/// Credentials use their own Keychain item and the usage snapshot its own cache file, so the
-/// Codex session is never touched. The usage route rate-limits aggressively, so Claude usage
-/// is only fetched when the user opens or refreshes the Claude Code tab, never in background
-/// refresh.
 public actor ClaudeCodeService {
     public nonisolated static let keychainAccount = "claude-code-tokens"
-    /// Opening the tab only re-fetches when the cached data is older than this.
     public nonisolated static let staleAfter: TimeInterval = 5 * 60
 
     private let tokenStore: any TokenStoring
@@ -55,7 +47,6 @@ public actor ClaudeCodeService {
         try? await cache.load()
     }
 
-    /// Exchanges the code the user pasted from Claude's callback page for tokens.
     public func signIn(pasted text: String, request: ClaudeAuthorizationRequest) async throws -> AuthTokens {
         let code = try request.pastedCode(text)
         let body = ClaudeCodeAPI.codeExchangeBody(
@@ -80,8 +71,6 @@ public actor ClaudeCodeService {
         guard tokens.isUsable else {
             throw ClaudeAuthorizationError.incompleteCredentials
         }
-        // Saving through the account slots sets a different account aside (files and all) first,
-        // so the cache now holds this account's numbers or none.
         try await tokenStore.save(tokens)
         return tokens
     }
@@ -108,8 +97,6 @@ public actor ClaudeCodeService {
     private func performRefresh() async throws -> UsageSnapshot {
         do {
             var tokens = try await usableTokens()
-            // Claude Code's own `/usage` route also reports saved resets. If Anthropic ever
-            // refuses that variant, fall back to the plain route and keep the last saved resets.
             var usage = try await get(ClaudeSavedResets.usageURL, tokens: tokens, asClaudeCode: true)
             if usage.statusCode == 401 {
                 tokens = try await refreshTokens(tokens)
@@ -124,7 +111,6 @@ public actor ClaudeCodeService {
                 throw ClaudeServiceError.message(Self.usageErrorMessage(usage))
             }
 
-            // The profile only decorates the plan badge and email; never fail usage over it.
             var plan = ""
             if let profile = try? await get(ClaudeCodeAPI.profileURL, tokens: tokens),
                (200..<300).contains(profile.statusCode) {
@@ -179,9 +165,6 @@ public actor ClaudeCodeService {
         return tokens
     }
 
-    /// Claude refresh tokens are single-use. If the saved tokens were rotated since `previous`
-    /// was read (for example by the widget or another window), use them instead of sending the
-    /// retired refresh token, which Anthropic would reject.
     private func refreshTokens(_ previous: AuthTokens) async throws -> AuthTokens {
         var previous = previous
         if let stored = try? await tokenStore.load(), stored.isUsable,
@@ -216,7 +199,6 @@ public actor ClaudeCodeService {
         return refreshed
     }
 
-    /// Form body first; a 400/415 that is not a definitive grant error gets one JSON retry.
     private func postToken(_ body: [String: String]) async throws -> HTTPPayload {
         var form = URLRequest(url: ClaudeCodeAPI.tokenURL)
         form.httpMethod = "POST"
@@ -247,8 +229,6 @@ public actor ClaudeCodeService {
         return try await HTTPClientSupport.send(request, using: session)
     }
 
-    /// Anthropic only reports and redeems saved resets for a Claude Code client, so those
-    /// requests carry Claude Code's user agent and `x-app` header.
     private func authorize(_ request: inout URLRequest, tokens: AuthTokens, asClaudeCode: Bool) {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("Bearer \(tokens.accessToken)", forHTTPHeaderField: "Authorization")
@@ -265,9 +245,6 @@ public actor ClaudeCodeService {
         try? await cache.load()?.claudeSavedResets
     }
 
-    /// Spends one saved reset from `grantID`. Anthropic answers `not_limited` and spends nothing
-    /// when no limit is in the way, so this is safe to call early. The usage is re-read after a
-    /// reset so the dashboard shows the refilled limits.
     public func claimSavedReset(grantID: String) async throws -> ClaudeResetClaimResult {
         var tokens = try await usableTokens()
         let organization = try await organizationID(tokens)
@@ -289,7 +266,6 @@ public actor ClaudeCodeService {
         case 429:
             result = ClaudeResetClaimResult(result: .rateLimited)
         default:
-            // A 4xx body may still carry the server's word (`ineligible`, `cooldown`, ...).
             let parsed = ClaudeResetClaimResult.parse(payload.data)
             result = parsed.result == .error || payload.statusCode >= 500
                 ? ClaudeResetClaimResult(result: .error, reason: "http_\(payload.statusCode)")
@@ -312,7 +288,6 @@ public actor ClaudeCodeService {
         return try await HTTPClientSupport.send(request, using: session)
     }
 
-    /// The organization a reset is claimed for: saved at sign-in, else read from the profile.
     private func organizationID(_ tokens: AuthTokens) async throws -> String {
         if !tokens.accountID.isEmpty { return tokens.accountID }
         let profile = try await get(ClaudeCodeAPI.profileURL, tokens: tokens)
@@ -346,7 +321,6 @@ public actor ClaudeCodeService {
         }
     }
 
-    /// OAuth errors use `error_description`; API errors use `error.message`.
     nonisolated static func oauthErrorMessage(_ data: Data, fallback: String) -> String {
         if let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
            let description = object["error_description"] as? String,
@@ -356,8 +330,6 @@ public actor ClaudeCodeService {
         return HTTPClientSupport.serverMessage(from: data, fallback: fallback)
     }
 
-    /// The token route has been slow during incidents, so sign-in gets a longer budget than
-    /// the shared 25-second resource timeout.
     nonisolated static func makeSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 30

@@ -21,7 +21,6 @@ public class AppTests
     {
         using var app = new AppSession();
         var scale = GetDpiForWindow(app.Window.Properties.NativeWindowHandle.Value) / 96.0;
-        // The window uses the tall (48px) caption buttons, so the title bar must be 48px too.
         Assert.InRange(app.Find("AppTitleBar").BoundingRectangle.Height, 47 * scale, 49 * scale);
     }
 
@@ -101,7 +100,6 @@ public class AppTests
     {
         using var app = new AppSession("--page", "accounts");
         Assert.Equal("Providers", app.TextOf("AccountsTitle"));
-        // A connected service is an expander listing its accounts, each with Sign out.
         var cursor = app.Find("Account_cursor");
         if (cursor.Patterns.ExpandCollapse.TryGetPattern(out var expand)) expand.Expand(); else cursor.Click();
         app.Find("SignOut_cursor").AsButton().Invoke();
@@ -162,7 +160,6 @@ public class AppTests
     public void AddedAiAppCanBeSwitchedOffAndRemoved()
     {
         using var app = new AppSession("--page", "settings");
-        // The demo signs in Grok Build but not Windsurf or Grok: only signed-in services' apps are listed.
         Assert.NotNull(app.Find("LiveApp_cursor"));
         Assert.Null(app.TryFind("LiveApp_windsurf", TimeSpan.FromMilliseconds(300)));
         Assert.Null(app.TryFind("LiveApp_grokbot", TimeSpan.FromMilliseconds(300)));
@@ -172,7 +169,6 @@ public class AppTests
             ?? throw new InvalidOperationException("The app name box has no text field.");
         text.AsTextBox().Text = "Zed";
         app.Find("LiveAppServiceBox").AsComboBox().Select("Grok Build");
-        // Save turns on once the name box reports the text, which it does asynchronously.
         app.WaitUntil(() => app.Find("PrimaryButton").IsEnabled, "Save stayed off after typing a name.");
         app.Find("PrimaryButton").AsButton().Invoke();
         var toggle = app.Find("LiveAppToggle_zed").AsToggleButton();

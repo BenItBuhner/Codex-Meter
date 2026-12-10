@@ -6,7 +6,6 @@ public enum UsageHistoryKind: String, Codable, Sendable, CaseIterable {
     case monthly
 }
 
-/// One locally observed allowance value. It contains no account or credential data.
 public struct UsageSample: Codable, Sendable, Equatable, Identifiable {
     public var id: Date { observedAt }
 
@@ -55,7 +54,6 @@ public struct UsageSample: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// Bounded, local-only samples used by usage charts and trend-aware pace estimates.
 public struct UsageHistory: Codable, Sendable, Equatable {
     public let kind: UsageHistoryKind
     public let samples: [UsageSample]
@@ -110,13 +108,11 @@ public struct UsageHistory: Codable, Sendable, Equatable {
         return Self(kind: kind, samples: updated)
     }
 
-    /// Samples from the latest reset window, oldest first.
     public var currentWindowSamples: [UsageSample] {
         guard let latest = samples.last else { return [] }
         return samples.filter { Self.sameWindow($0, latest) }
     }
 
-    /// The most recent reset windows, oldest window first and oldest sample first.
     public func recentWindows(maximum: Int) -> [[UsageSample]] {
         guard maximum > 0, !samples.isEmpty else { return [] }
         var windows: [[UsageSample]] = []
@@ -149,10 +145,6 @@ public struct UsageHistory: Codable, Sendable, Equatable {
         return count
     }
 
-    /// When usage was reset partway through the latest window without moving its reset time.
-    /// Claude Code saved resets work this way: usage drops back to zero but the weekly deadline
-    /// stays put. The reset is placed halfway between the samples on either side of the drop,
-    /// or at the later one when it still reads zero.
     public var inWindowResetAt: Date? {
         let current = currentWindowSamples
         guard current.count >= 2 else { return nil }
@@ -169,7 +161,6 @@ public struct UsageHistory: Codable, Sendable, Equatable {
         return nil
     }
 
-    /// Latest-window samples taken after the most recent in-window reset, oldest first.
     public var samplesSinceInWindowReset: [UsageSample] {
         let current = currentWindowSamples
         guard current.count >= 2 else { return current }
@@ -180,14 +171,11 @@ public struct UsageHistory: Codable, Sendable, Equatable {
         return current
     }
 
-    /// Usage only falls inside a window when it is reset. A small dip is rounding noise unless
-    /// it lands on zero.
     private static func isResetDrop(_ before: UsageSample, _ after: UsageSample) -> Bool {
         guard after.usedPercent < before.usedPercent else { return false }
         return after.usedPercent <= 0 || before.usedPercent - after.usedPercent >= 3
     }
 
-    /// Recent observed burn in percentage points per second.
     public var observedBurnRate: Double {
         let current = samplesSinceInWindowReset
         guard let latest = current.last, current.count >= 2 else { return 0 }

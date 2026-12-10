@@ -1,12 +1,6 @@
 name: Value estimates gallery
 
 on:
-  pull_request:
-    branches: [main, alpha]
-    paths:
-      - 'android/ci/record-pricing-gallery.sh'
-      - '.github/workflows/pricing-gallery.yml'
-      - 'android/shared/src/main/java/dev/bennett/codexmeter/PlanPricing.java'
   workflow_dispatch:
 
 permissions:

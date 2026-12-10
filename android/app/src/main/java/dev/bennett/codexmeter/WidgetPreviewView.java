@@ -9,7 +9,6 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.View;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class WidgetPreviewView extends View {
     private final RectF cardRect;
     private WidgetOptions options;
@@ -32,7 +31,7 @@ public final class WidgetPreviewView extends View {
         invalidate();
     }
 
-    @Override // android.view.View
+    @Override
     protected void onDraw(Canvas canvas) {
         int cardColor;
         super.onDraw(canvas);

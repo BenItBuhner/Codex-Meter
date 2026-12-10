@@ -18,11 +18,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Full local-history view: scrubbable charts always, with every extra highlight —
- * chart guide, previous-window list, insight rows, and value estimates — individually
- * customizable so the page can stay as minimal as the user likes.
- */
 public final class UsageHistoryActivity extends AppCompatActivity {
     @Override
     protected void attachBaseContext(Context base) {
@@ -81,7 +76,6 @@ public final class UsageHistoryActivity extends AppCompatActivity {
         return super.onOptionsItemSelected(item);
     }
 
-    /** Checklist of every optional highlight; changes persist and apply immediately. */
     private void showCustomizeDialog() {
         List<String> keys = HistorySections.all();
         String[] labels = new String[keys.size()];
@@ -112,10 +106,8 @@ public final class UsageHistoryActivity extends AppCompatActivity {
                 UsageHistory.WEEKLY);
         UsageHistory monthly = ProviderPreferences.loadUsageHistory(this, provider,
                 UsageHistory.MONTHLY);
-        // Dollar figures ride on the value-estimates highlight; hiding it hides them all.
         PlanPricing plan = snapshot == null || !visible(HistorySections.VALUE_ESTIMATES)
                 ? null : PlanPricing.forProvider(provider.id, snapshot);
-        // A plan whose value is unknown still gets its card, but no dollar figures elsewhere.
         PlanPricing pricing = plan != null && plan.hasValue() ? plan : null;
 
         if (visible(HistorySections.GUIDE)) {
@@ -130,8 +122,6 @@ public final class UsageHistoryActivity extends AppCompatActivity {
             Ui.addSpacer(content, 20);
         }
 
-        // Windows still waiting for usage data are skipped instead of rendering blank charts.
-        // Longer windows first, matching the dashboard card; the 5-hour chart is last.
         boolean hasCharts = false;
         UsageWindow weeklyWindow = snapshot == null ? null : snapshot.weekly;
         if (weeklyWindow != null && snapshot.fetchedAtMillis > 0L) {
@@ -159,7 +149,6 @@ public final class UsageHistoryActivity extends AppCompatActivity {
         }
 
         if (plan != null && hasCharts) {
-            // the plan's name over its value rows, and the basis under the card, as Liquid Glass does
             content.addView(Ui.separator(this, plan.title()));
             content.addView(buildValueCard(snapshot, plan));
             TextView basis = Ui.text(this, plan.basis, 12, Ui.secondaryText(dark));
@@ -187,7 +176,6 @@ public final class UsageHistoryActivity extends AppCompatActivity {
 
     private void addWindowSection(String label, UsageWindow window, UsageSnapshot snapshot,
             UsageHistory recorded, PlanPricing pricing) {
-        // Current-window samples are only those of the window reported now (see withLiveWindow).
         UsageHistory history = snapshot == null ? recorded
                 : recorded.withLiveWindow(window, snapshot.fetchedAtMillis);
         content.addView(Ui.separator(this, label + " window"));
@@ -195,7 +183,6 @@ public final class UsageHistoryActivity extends AppCompatActivity {
         Ui.addSpacer(content, 12);
         LinearLayout insights = buildInsightsCard(window, snapshot, history, pricing);
         if (insights != null) {
-            // the list's header above it, like every grouped list in the app
             content.addView(Ui.separator(this, "Insights"));
             content.addView(insights);
             Ui.addSpacer(content, 12);
@@ -221,7 +208,6 @@ public final class UsageHistoryActivity extends AppCompatActivity {
                 UsageStats.windowBreakdown(history, MAX_BREAKDOWN_WINDOWS);
         boolean showWindowRows = visible(HistorySections.WINDOW_LIST) && breakdown.size() > 1;
 
-        // Blank until a finger is on the chart, then the moment under it (no instructions).
         TextView scrubDetail = Ui.text(this, "", 12, Ui.secondaryText(dark));
         scrubDetail.setVisibility(View.INVISIBLE);
         LinearLayout.LayoutParams scrubParams = new LinearLayout.LayoutParams(-1, -2);
@@ -267,7 +253,6 @@ public final class UsageHistoryActivity extends AppCompatActivity {
         return card;
     }
 
-    /** Tappable per-window rows that select a window on the chart for scrubbing. */
     private void addWindowRows(LinearLayout card, UsageBurnChartView chart, UsageHistory history,
             List<UsageStats.WindowStats> breakdown, PlanPricing pricing) {
         boolean dayGranularity = UsageHistory.WEEKLY.equals(history.kind)
@@ -303,8 +288,6 @@ public final class UsageHistoryActivity extends AppCompatActivity {
             card.addView(row, new LinearLayout.LayoutParams(-1, -2));
 
             titles[index] = titleView;
-            // Breakdown and chart read the same recent windows; only an empty current window
-            // is missing from the breakdown, and it is always last.
             int chartWindowIndex = index;
             boolean selectsCurrent = current;
             int rowIndex = index;
@@ -330,7 +313,6 @@ public final class UsageHistoryActivity extends AppCompatActivity {
         LinearLayout card = Ui.card(this, dark);
         int rows = 0;
 
-        // Current position against the typical pace of completed windows.
         long resetAt = window.effectiveResetAtMillis(observedAt);
         long durationMillis = window.windowSeconds * 1000L;
         if (visible(HistorySections.INSIGHT_PACE) && resetAt > 0L && durationMillis > 0L) {

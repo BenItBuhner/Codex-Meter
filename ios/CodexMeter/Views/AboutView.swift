@@ -20,7 +20,6 @@ struct AboutView: View {
         let url: URL
     }
 
-    /// The same people as Android's About page, plus the iPhone app's developer.
     static let credits = [
         Credit(id: "benit", name: "BenIt Buhner", role: "App creator and AI geek",
                url: URL(string: "https://github.com/BenItBuhner")!),

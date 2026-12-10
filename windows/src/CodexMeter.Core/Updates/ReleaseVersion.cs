@@ -2,11 +2,6 @@ using System.Numerics;
 
 namespace CodexMeter.Core.Updates;
 
-/// <summary>
-/// A SemVer-style release version ("v2.9.0-alpha.27"), compared the way the Android updater
-/// compares them (ReleaseVersion.java): numbers first, a prerelease sorts before its release,
-/// and numeric prerelease parts compare as numbers (alpha.10 &gt; alpha.9).
-/// </summary>
 public sealed class ReleaseVersion : IComparable<ReleaseVersion>
 {
     private readonly BigInteger[] numbers;
@@ -20,7 +15,6 @@ public sealed class ReleaseVersion : IComparable<ReleaseVersion>
         Normalized = normalized;
     }
 
-    /// <summary>"2.9.0-alpha.27": no "v", no build metadata, lowercase prerelease.</summary>
     public string Normalized { get; }
 
     public string Prerelease { get; }

@@ -1,6 +1,5 @@
 package dev.bennett.codexmeter;
 
-/** On-screen refreshes: one run per provider, joins instead of queueing, stuck runs time out. */
 public final class RefreshTrackerSelfTest {
     public static void main(String[] args) {
         joinsInsteadOfQueueing();

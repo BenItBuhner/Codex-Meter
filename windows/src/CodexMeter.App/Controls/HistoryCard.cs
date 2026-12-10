@@ -11,11 +11,6 @@ using Windows.Foundation;
 
 namespace CodexMeter.App.Controls;
 
-/// <summary>
-/// The usage history card: a line chart of the current window against your typical path, a
-/// selector for 5-hour / weekly / monthly, and the highlights the phone apps show (pace vs.
-/// typical, projected run-out, average window, peak burn, previous windows).
-/// </summary>
 public sealed class HistoryCard
 {
     private readonly ProviderHistory history;
@@ -268,7 +263,6 @@ public sealed class HistoryCard
         var reference = current[^1];
         var now = DateTimeOffset.UtcNow;
 
-        // Typical path across the whole window, from finished windows.
         var typical = new PointCollection();
         for (var step = 0; step <= 60; step++)
         {
@@ -286,7 +280,6 @@ public sealed class HistoryCard
             });
         }
 
-        // This window: a filled area under an accent line.
         var line = new PointCollection();
         foreach (var sample in current) line.Add(new Point(X(sample.ObservedAt, reference), Y(sample.UsedPercent)));
         if (line.Count == 1) line.Insert(0, new Point(X(reference.WindowStart, reference), Y(0)));
@@ -309,7 +302,6 @@ public sealed class HistoryCard
         Canvas.SetTop(dot, line[^1].Y - 4.5);
         canvas.Children.Add(dot);
 
-        // Axis: window start, now, reset.
         AddAxisLabel(AxisLabel(reference.WindowStart), plot.X, HorizontalAlignment.Left);
         AddAxisLabel(AxisLabel(reference.ResetAt), plot.Right, HorizontalAlignment.Right);
         var nowX = X(now, reference);

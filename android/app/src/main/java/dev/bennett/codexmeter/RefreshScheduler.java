@@ -7,7 +7,6 @@ import android.content.Context;
 import android.os.PersistableBundle;
 import java.util.Calendar;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class RefreshScheduler {
     private static final int IMMEDIATE_JOB_ID = 73101;
     private static final int PERIODIC_JOB_ID = 73100;
@@ -18,18 +17,14 @@ public final class RefreshScheduler {
     private static final int SHORT_JOB_ID_B = 73104;
     private static final int REFILL_CHECK_JOB_ID = 73105;
     private static final int USER_REFRESH_JOB_ID = 73106;
-    /** A widget's Refresh button; its own id, so it never replaces a live monitor tap. */
     private static final int WIDGET_REFRESH_JOB_ID = 73107;
-    /** The user tapped Refresh outside the app: fetch one provider now, however fresh it is. */
     static final String REASON_USER_REFRESH = "user_refresh";
     static final String EXTRA_PROVIDER = "provider";
-    /** A second look at a reading that showed a limit refilled early (see {@link RefillGuard}). */
     static final String REASON_REFILL_CHECK = "refill_check";
 
     private RefreshScheduler() {
     }
 
-    /** Background refresh runs while Codex or any other provider is signed in. */
     static boolean anySignedIn(Context context) {
         for (UsageProvider provider : UsageProvider.values()) {
             if (SecureTokenStore.isSignedIn(context, provider)) {
@@ -165,24 +160,12 @@ public final class RefreshScheduler {
         }
     }
 
-    /**
-     * Fetches {@code provider}'s usage right away for a Refresh the user tapped outside the
-     * app (the live monitor's button). Unlike {@link #scheduleImmediate}, which skips any
-     * provider fetched in the last five minutes, this always asks the service, as the app's
-     * own refresh does. It is an expedited job where Android has them, so it runs within
-     * seconds with the app in the background or under battery restrictions, and it has no
-     * network constraint, so with no connection it fails at once instead of waiting.
-     */
     static boolean scheduleUserRefresh(Context context, UsageProvider provider) {
         if (provider == null) return false;
         return scheduleUserRefresh(context, java.util.Collections.singletonList(provider),
                 USER_REFRESH_JOB_ID);
     }
 
-    /**
-     * A widget's Refresh button: fetches every provider the widget shows, however fresh its
-     * reading is, the same way as {@link #scheduleUserRefresh(Context, UsageProvider)}.
-     */
     static boolean scheduleWidgetRefresh(Context context, java.util.List<UsageProvider> providers) {
         return scheduleUserRefresh(context, providers, WIDGET_REFRESH_JOB_ID);
     }
@@ -209,7 +192,6 @@ public final class RefreshScheduler {
                     return true;
                 }
             } catch (RuntimeException e) {
-                // Out of expedited quota: fall through to a regular job.
                 DiagnosticLog.warn(app, "scheduler", "user_refresh_expedited_refused",
                         "error", e.getClass().getSimpleName());
             }
@@ -222,7 +204,6 @@ public final class RefreshScheduler {
         }
     }
 
-    /** Providers a user refresh job fetches, from its extras; an older single id still reads. */
     static java.util.List<UsageProvider> userRefreshTargets(PersistableBundle extras) {
         return WidgetProviders.parse(extras == null ? null : extras.getString(EXTRA_PROVIDER, ""));
     }
@@ -237,10 +218,6 @@ public final class RefreshScheduler {
                 .setExtras(extras);
     }
 
-    /**
-     * Asks every provider again in {@link RefillGuard#CONFIRM_DELAY_MS}, to confirm or drop a held
-     * refill. A check already waiting is kept, so repeated refreshes do not push it back.
-     */
     static boolean scheduleRefillCheck(Context context) {
         Context app = appContext(context);
         if (app == null) return false;

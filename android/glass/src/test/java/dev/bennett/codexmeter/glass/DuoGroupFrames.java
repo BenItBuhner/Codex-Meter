@@ -6,11 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 
-/**
- * Frames of a provider tab's buttons with an account switcher: Edit → Done → Edit on the Grok Build tab,
- * then Settings open and closed, in the Duo column ({@code -Dcap.duo=always}) or the top bar
- * ({@code -Dcap.duo=off}). Only with {@code -Dcap.grp=<dir>}.
- */
 public class DuoGroupFrames {
     private Capture c;
     private String out;
@@ -59,7 +54,6 @@ public class DuoGroupFrames {
         step(10);
         int late = Integer.getInteger("cap.late", -1);
         if (late >= 0) {
-            // the account switcher arrives a moment after the tab opens, as AccountSwitcher.cached loads it
             src.accounts = false;
             src.selectTab("cursor");
             step(4);

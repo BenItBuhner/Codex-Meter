@@ -15,9 +15,6 @@ struct WatchUsageEntry: TimelineEntry {
     let provider: WatchProviderSummary?
 }
 
-/// Reads the provider the watch app follows from the shared App Group. Entries step every 15
-/// minutes so countdowns and windows that reset roll forward between iPhone syncs; the app
-/// reloads timelines whenever new data arrives or the followed provider changes.
 struct WatchUsageTimeline: TimelineProvider {
     func placeholder(in context: Context) -> WatchUsageEntry {
         WatchUsageEntry(date: .now, provider: WatchSyncPayload.demo().providers.first)

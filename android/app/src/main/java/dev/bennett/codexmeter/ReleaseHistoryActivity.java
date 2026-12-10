@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Advanced release picker with explicit downgrade constraints. */
 public final class ReleaseHistoryActivity extends AppCompatActivity {
     @Override
     protected void attachBaseContext(Context base) {

@@ -3,7 +3,6 @@ import CodexMeterCore
 import Foundation
 import Observation
 
-/// Which window the menu bar follows. Mirrors Android's "Percentage shown" and the Windows tray.
 enum MacLiveWindow: String, CaseIterable, Identifiable {
     case auto
     case fiveHour = "five_hour"
@@ -20,7 +19,6 @@ enum MacLiveWindow: String, CaseIterable, Identifiable {
     }
 }
 
-/// What the menu bar item draws.
 enum MacMenuBarStyle: String, CaseIterable, Identifiable {
     case ringAndText = "ring_text"
     case ring
@@ -40,8 +38,6 @@ enum MacMenuBarStyle: String, CaseIterable, Identifiable {
     var showsText: Bool { self != .ring }
 }
 
-/// One provider's live value for the menu bar. Like the Android live notification, a used-up
-/// window shows how long until it resets instead of 0%.
 struct MacLiveReading: Equatable {
     let provider: UsageProvider
     let meter: MacMeter
@@ -56,7 +52,6 @@ struct MacLiveReading: Equatable {
         return reset.timeIntervalSince(now)
     }
 
-    /// "62%", or "2h 14m" until a used-up window resets.
     func compactText(now: Date) -> String {
         if isExhausted, let left = untilReset(now: now) {
             return MacLiveUsage.shortDuration(left)
@@ -64,7 +59,6 @@ struct MacLiveReading: Equatable {
         return "\(meter.remainingPercent)%"
     }
 
-    /// "Codex · 5-hour 62% left", or "Codex · Weekly resets in 2d 4h".
     func headline(now: Date) -> String {
         if isExhausted {
             if let left = untilReset(now: now) {
@@ -76,9 +70,6 @@ struct MacLiveReading: Equatable {
     }
 }
 
-/// The rules the menu bar shares with the Windows tray and the Android live notification: the AI
-/// app in front wins, then the chosen provider, then the first in the sidebar; the window is the
-/// tighter of 5-hour and weekly unless one is chosen.
 enum MacLiveUsage {
     static func chooseProvider(
         chosen: UsageProvider?,
@@ -107,7 +98,6 @@ enum MacLiveUsage {
         }
     }
 
-    /// "2d 4h", "3h 12m" or "45m".
     static func shortDuration(_ interval: TimeInterval) -> String {
         let minutes = Int((max(0, interval) / 60).rounded(.up))
         let days = minutes / 1_440
@@ -118,16 +108,12 @@ enum MacLiveUsage {
     }
 }
 
-/// Notices which app is active, the Mac version of Android's "While using AI apps". Only app
-/// names are read; the user's app list (`DesktopAppList`) decides which provider that app shows.
 @MainActor
 @Observable
 final class MacFrontmostApp {
     static let shared = MacFrontmostApp()
 
-    /// The active app's name ("Claude", "Grok Bot"), or nil when it's Codex Meter itself or unknown.
     private(set) var name: String?
-    /// The active app's executable name, for apps whose display name differs.
     private(set) var executable: String?
 
     @ObservationIgnored private var observer: NSObjectProtocol?
@@ -154,21 +140,16 @@ final class MacFrontmostApp {
     }
 
     private func activated(bundleID: String?, name: String?, executable: String?) {
-        // Opening our own menu bar panel or window keeps whatever was showing.
         guard name != nil, bundleID != Bundle.main.bundleIdentifier else { return }
         if name != self.name { self.name = name }
         if executable != self.executable { self.executable = executable }
     }
 
-    /// The provider of the active app by the user's list, or nil when it isn't on it or is switched off.
     func provider(using matcher: DesktopAppMatcher) -> UsageProvider? {
         matcher.provider(names: [name, executable])
     }
 }
 
-/// The menu bar ring as an image: drawn on demand at the screen's scale, so it stays sharp. A
-/// healthy ring is a template image and takes the menu bar's own color; low and critical rings are
-/// orange and red, the way the battery icon turns red.
 enum MacMenuBarRing {
     static func image(fraction: Double?, level: MacMeterLevel?, exhausted: Bool, size: CGFloat = 16) -> NSImage {
         let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in

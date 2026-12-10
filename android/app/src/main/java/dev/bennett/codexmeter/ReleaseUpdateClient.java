@@ -9,15 +9,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-/** Public, unauthenticated GitHub release discovery client. */
 public final class ReleaseUpdateClient {
-    /**
-     * Guards against a runaway response only. The listing is compacted right after it is read
-     * (see {@link GitHubReleaseParser#compact}), so its raw size, which grows with every
-     * build a release ships, never reaches the stored cache. Thirty releases took about
-     * 650 KB raw in November 2026, which tripped the old 512 KB cap; compacted they take
-     * well under 100 KB.
-     */
     private static final int MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
     private static final int MAX_ERROR_BYTES = 16 * 1024;
     private static final Object LOCK = new Object();
@@ -48,13 +40,6 @@ public final class ReleaseUpdateClient {
         }
     }
 
-    /**
-     * The full listing, or when that can't be read (too big, cut off, unreadable, a server
-     * error) a small one: the newest few releases plus GitHub's latest stable release, which
-     * is all the updater needs to offer an update on either channel. Only the listing's own
-     * failure is reported if the small one fails too. Rate limits and untrusted redirects are
-     * not retried, since a second request would only hit them again.
-     */
     private static List<GitHubRelease> requestWithFallback(Context app) throws Exception {
         try {
             return request(app, true);
@@ -73,7 +58,6 @@ public final class ReleaseUpdateClient {
         }
     }
 
-    /** Newest releases plus the latest stable one, merged into one compact listing. */
     private static List<GitHubRelease> requestSmall(Context app) throws Exception {
         String endpoint = endpoint();
         boolean localDebugServer = isLocalDebugServer(endpoint);
@@ -94,12 +78,10 @@ public final class ReleaseUpdateClient {
         }
         if (recent == null && latest == null) throw failure;
         String json = GitHubReleaseParser.mergeCompact(recent, latest);
-        // No ETag: the next check goes back to the full listing.
         UpdatePreferences.saveSuccess(app, json, null);
         return UpdatePreferences.releases(app);
     }
 
-    /** One plain GET of a small release endpoint; the body, or an exception on any failure. */
     private static String get(Context app, String url, boolean localDebugServer, String operation)
             throws Exception {
         HttpURLConnection connection = null;
@@ -140,7 +122,6 @@ public final class ReleaseUpdateClient {
         return BuildConfig.DEBUG ? BuildConfig.UPDATE_API_URL : GitHubReleaseSource.RELEASES_API_URL;
     }
 
-    /** GitHub's rate limit; retrying straight away would only hit it again. */
     static final class RateLimitedException extends IllegalStateException {
         private static final long serialVersionUID = 1L;
         RateLimitedException(String message) {
@@ -252,7 +233,6 @@ public final class ReleaseUpdateClient {
         try {
             message = new org.json.JSONObject(detail).optString("message", "");
         } catch (org.json.JSONException | RuntimeException notJson) {
-            // GitHub sometimes answers with HTML; the status alone describes the error.
         }
         if (status == 403 || status == 429) {
             return "GitHub temporarily limited update checks. Try again later.";

@@ -3,10 +3,6 @@ using CodexMeter.Core.Models;
 
 namespace CodexMeter.Core.Parsing;
 
-/// <summary>
-/// Parses ChatGPT's <c>/backend-api/wham/usage</c> response (the route Codex reads). A port of
-/// iOS <c>UsageParser</c>; windows are classified by length, not by their JSON slot.
-/// </summary>
 public static class CodexUsageParser
 {
     private const long FiveHours = 18_000;
@@ -65,7 +61,6 @@ public static class CodexUsageParser
         var monthly = Nearest(primaryCandidates, Month, MonthMin, MonthMax,
             new[] { fiveHour?.Id, weekly?.Id }.OfType<int>().ToArray());
 
-        // Go-style plans can report one window outside the standard buckets; keep it visible.
         if (fiveHour is null && weekly is null && monthly is null && primaryCandidates.Count > 0)
         {
             var leftover = primaryCandidates.MaxBy(c => c.Window.WindowSeconds)!;
@@ -109,7 +104,6 @@ public static class CodexUsageParser
             resetAt > 0 ? DateTimeOffset.FromUnixTimeSeconds(resetAt) : null);
     }
 
-    /// <summary>Amounts arrive as strings or numbers; returns null when nothing usable is present.</summary>
     private static SpendControlLimit? ParseSpendControlLimit(JsonObject? obj)
     {
         if (obj is null) return null;

@@ -4,11 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace CodexMeter.App.Controls;
 
-/// <summary>
-/// Lays cards out in as many equal columns as fit (at least <see cref="MinColumnWidth"/> wide),
-/// row by row, so the dashboard reflows from one column on a narrow window to three on a wide
-/// one. A card marked <see cref="IsWideProperty"/> (the usage chart) takes a row of its own.
-/// </summary>
 public sealed class CardPanel : Panel
 {
     public static readonly DependencyProperty IsWideProperty =
@@ -33,7 +28,6 @@ public sealed class CardPanel : Panel
     private double ColumnWidth(double width, int columns) =>
         double.IsInfinity(width) ? MinColumnWidth : Math.Max(0, (width - Spacing * (columns - 1)) / columns);
 
-    /// <summary>Rows of child indexes: wide cards alone, the rest filled left to right.</summary>
     private List<List<int>> Rows(int columns)
     {
         var rows = new List<List<int>>();

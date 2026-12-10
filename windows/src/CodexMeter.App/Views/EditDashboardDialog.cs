@@ -9,10 +9,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace CodexMeter.App.Views;
 
-/// <summary>
-/// Edit dashboard: drag cards into a new order and switch them on or off, per provider, like the
-/// phone apps. Reset puts the default order back and shows every card.
-/// </summary>
 public static class EditDashboardDialog
 {
     private sealed record Section(string Key, string Label)
@@ -84,7 +80,6 @@ public static class EditDashboardDialog
             Fill();
         }
 
-        // Drag and drop reorders the rows; read the order back from them.
         void Sync() => sections = rows.Select(r => (Section)r.Tag).ToList();
 
         var body = new StackPanel { Spacing = 10, Width = 420 };

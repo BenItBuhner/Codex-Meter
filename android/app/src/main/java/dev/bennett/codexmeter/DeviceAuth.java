@@ -7,20 +7,14 @@ import java.util.Base64;
 import java.util.Locale;
 import org.json.JSONObject;
 
-/**
- * Pure parsing for device-code sign-in (RFC 8628 and the camelCase variants some providers
- * use) and for token responses. Shared by {@link ProviderClients} and the self-tests.
- */
 public final class DeviceAuth {
     private DeviceAuth() {
     }
 
-    /** What the sign-in screen shows: a code to type on the provider's page. */
     public static final class DeviceCode {
         public final String deviceCode;
         public final String userCode;
         public final String verificationUri;
-        /** Page that already has the code filled in, when the provider gives one. */
         public final String verificationUriComplete;
         public final long intervalSeconds;
         public final long expiresInSeconds;
@@ -37,7 +31,6 @@ public final class DeviceAuth {
             this.expiresInSeconds = expiresInSeconds <= 0 ? 900L : expiresInSeconds;
         }
 
-        /** The page to open: the pre-filled one when available. */
         public String openUrl() {
             return verificationUriComplete.isEmpty() ? verificationUri : verificationUriComplete;
         }
@@ -60,7 +53,6 @@ public final class DeviceAuth {
                 object.optLong("expires_in", object.optLong("expiresIn", 900L)));
     }
 
-    /** {@code url} made absolute against {@code origin} when a provider sends a site path. */
     public static String absolute(String origin, String url) {
         if (url == null || url.isEmpty()) return "";
         if (url.startsWith("https://") || url.startsWith("http://")) return url;
@@ -75,10 +67,6 @@ public final class DeviceAuth {
     private static final java.util.regex.Pattern DEVIN_ORG_ID = java.util.regex.Pattern.compile(
             "\\b(org[-_][A-Za-z0-9]{6,})\\b");
 
-    /**
-     * The session token and organization id in a request copied from Devin's Usage & Limits
-     * page ("Copy as cURL", or the two headers): {@code [token, org]}, either "" when missing.
-     */
     public static String[] parseDevinRequest(String pasted) {
         String text = pasted == null ? "" : pasted;
         java.util.regex.Matcher bearer = DEVIN_BEARER.matcher(text);
@@ -101,7 +89,6 @@ public final class DeviceAuth {
         return new String[] {token, org};
     }
 
-    /** Outcome of one poll of a device-code token endpoint. */
     public enum PollState { PENDING, SLOW_DOWN, DENIED, EXPIRED, DONE, FAILED }
 
     public static final class Poll {
@@ -116,7 +103,6 @@ public final class DeviceAuth {
         }
     }
 
-    /** Reads a token endpoint's reply while the user is still approving the code. */
     public static Poll parsePoll(int status, String body) {
         JSONObject object = json(body);
         String error = string(object, "error", "code").toLowerCase(Locale.ROOT);
@@ -144,7 +130,6 @@ public final class DeviceAuth {
                 ? "Sign-in failed (HTTP " + status + ")." : description);
     }
 
-    /** Tokens from any token endpoint. Missing values are empty; expiry is in seconds. */
     public static final class Tokens {
         public final String accessToken;
         public final String refreshToken;
@@ -161,10 +146,6 @@ public final class DeviceAuth {
             this.email = email == null ? "" : email;
         }
 
-        /**
-         * Stored form. Tokens that never expire keep the access token as the refresh token
-         * too, because {@link AuthTokens#isUsable} needs both.
-         */
         public AuthTokens toAuthTokens(long nowMillis, String accountId) {
             long expires = expiresInSeconds > 0 ? nowMillis + expiresInSeconds * 1000L : 0L;
             return new AuthTokens(accessToken, refreshToken.isEmpty() ? accessToken : refreshToken,
@@ -197,14 +178,12 @@ public final class DeviceAuth {
                 email.contains("@") ? email : "");
     }
 
-    /** Random URL-safe value for PKCE verifiers, states and one-time ids. */
     public static String randomToken(int bytes) {
         byte[] random = new byte[bytes];
         new SecureRandom().nextBytes(random);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(random);
     }
 
-    /** {@code base64url(SHA-256(verifier))}. */
     public static String s256(String verifier) {
         try {
             return Base64.getUrlEncoder().withoutPadding().encodeToString(
@@ -215,10 +194,6 @@ public final class DeviceAuth {
         }
     }
 
-    /**
-     * Pulls the useful part out of whatever the user pasted: a bare token, a JSON object, or a
-     * URL with the value in its query or fragment.
-     */
     public static String extractPasted(String pasted, String... keys) {
         String text = pasted == null ? "" : pasted.trim();
         if (text.isEmpty()) return "";

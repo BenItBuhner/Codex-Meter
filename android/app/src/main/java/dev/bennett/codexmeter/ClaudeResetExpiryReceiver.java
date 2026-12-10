@@ -7,11 +7,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-/**
- * Exact alarm at the chosen lead time before the next Claude Code reset expires, like the Codex
- * reset-credit alarm. When it fires it refreshes Claude usage, which runs the auto-use rules on
- * fresh data and schedules the next alarm.
- */
 public final class ClaudeResetExpiryReceiver extends BroadcastReceiver {
     static final String ACTION = "dev.bennett.codexmeter.action.CLAUDE_RESET_EXPIRY_APPLY";
     private static final int REQUEST_CODE = 74220;
@@ -40,7 +35,6 @@ public final class ClaudeResetExpiryReceiver extends BroadcastReceiver {
         }, "claude-reset-expiry-apply").start();
     }
 
-    /** Re-plans the alarm from the cached saved resets. */
     public static void schedule(Context context) {
         if (context == null) return;
         Context app = context.getApplicationContext() == null ? context
@@ -60,7 +54,6 @@ public final class ClaudeResetExpiryReceiver extends BroadcastReceiver {
         long expiry = saved == null ? 0L : saved.nextExpiryMillis(now);
         if (expiry <= 0L) return;
         long triggerAt = expiry - ResetAlertPreferences.claudeSavedResetExpiryLeadMillis(app);
-        // Already inside the lead window: the refresh that called this has just checked it.
         if (triggerAt <= now) return;
         triggerAt = Math.max(now + DELIVERY_GRACE_MS, triggerAt);
         try {

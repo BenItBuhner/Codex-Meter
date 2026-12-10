@@ -13,11 +13,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
-/**
- * Issue #214: how long "Use when running low" waits for a limit to refill on its own is a
- * setting, per provider and separately for the 5-hour and weekly limits, and a held-back use is
- * remembered until that limit refills.
- */
 @RunWith(RobolectricTestRunner.class)
 public final class ResetRefillWaitTest {
     private static final long HOUR = TimeUnit.HOURS.toMillis(1);
@@ -53,7 +48,6 @@ public final class ResetRefillWaitTest {
 
     @Test
     public void aWaitOffTheMenuIsStoredAsTheDefault() {
-        // A day is offered for the weekly limit only; the 5-hour limit refills sooner than that.
         ResetAlertPreferences.setLowUsageWaitMinutes(app, UsageProvider.CODEX, false, 1440);
         assertEquals(15,
                 ResetAlertPreferences.lowUsageWaitMinutes(app, UsageProvider.CODEX, false));

@@ -8,10 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 
-/**
- * Pull to refresh on the dashboard, including one shorter than the screen (a tall phone, few cards), and
- * on a settings page that offers it (App update checks again).
- */
 public class PullRefreshTest {
     private static final double W = 393;
 

@@ -42,7 +42,6 @@ public struct UsagePaceAssessment: Sendable, Equatable {
     )
 }
 
-/// Estimates quota exhaustion from full-window usage and optional recent local history.
 public enum UsagePace {
     public static func assess(
         window: UsageWindow?,
@@ -51,7 +50,6 @@ public enum UsagePace {
         now: Date = Date(),
         sensitivity: UsagePaceSensitivity = .balanced
     ) -> UsagePaceAssessment {
-        // History only refines the estimate when it describes this same window.
         let matchingHistory = history.flatMap { history -> UsageHistory? in
             guard let window,
                   let latest = history.samples.last,
@@ -66,7 +64,6 @@ public enum UsagePace {
             }
             return history
         }
-        // A saved reset partway through the window restarts the average from the reset.
         let usageStart = matchingHistory?.inWindowResetAt.flatMap { $0 < observedAt ? $0 : nil }
         let baseline = baselineAssessment(
             window: window,

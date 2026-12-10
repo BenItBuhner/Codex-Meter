@@ -1,9 +1,7 @@
 package dev.bennett.codexmeter;
 
-/** App design ids: both former Liquid Glass looks read as the one Liquid Glass, unknown ones fall back. */
 public final class DesignIdsSelfTest {
     public static void main(String[] args) {
-        // Liquid Glass is one design: the two former looks (iOS 26- and 27-inspired) both read as it.
         check(DesignIds.normalize("liquid_glass", false).equals(DesignIds.LIQUID_GLASS), "Liquid Glass kept");
         check(DesignIds.normalize("liquid_glass_ios_26", false).equals(DesignIds.LIQUID_GLASS), "iOS 26 look moves to Liquid Glass");
         check(DesignIds.normalize("liquid_glass_ios_27", false).equals(DesignIds.LIQUID_GLASS), "iOS 27 look moves to Liquid Glass");
@@ -19,11 +17,9 @@ public final class DesignIdsSelfTest {
         check(DesignIds.label("liquid_glass_ios_26").equals("Liquid Glass")
                 && DesignIds.label("liquid_glass_ios_27").equals("Liquid Glass"), "former looks label as Liquid Glass");
         check(DesignIds.label("classic").equals("One UI 8.5"), "label classic");
-        // One UI 9.5 is its own saved design, and part of the One UI 9 family (same page shell).
         check(DesignIds.normalize("one_ui_9_5", false).equals(DesignIds.ONE_UI_9_5), "One UI 9.5 kept");
         check(DesignIds.normalize("one_ui_9_5", true).equals(DesignIds.ONE_UI_9_5), "One UI 9.5 beats the old switch");
         check(DesignIds.label("one_ui_9_5").equals("One UI 9.5"), "label One UI 9.5");
-        // Builds without One UI 9.5 (alphas and stable while it is internal) read and save it as One UI 9.
         check(DesignIds.normalize("one_ui_9_5", false, false).equals(DesignIds.ONE_UI_9), "hidden 9.5 reads as 9");
         check(DesignIds.normalize("one_ui_9_5", false, true).equals(DesignIds.ONE_UI_9_5), "available 9.5 kept");
         check(DesignIds.forSave("one_ui_9_5", false).equals(DesignIds.ONE_UI_9), "hidden 9.5 saves as 9");
@@ -34,7 +30,6 @@ public final class DesignIdsSelfTest {
         check(DesignIds.normalize("material_3_expressive", true).equals(DesignIds.MATERIAL_3_EXPRESSIVE), "expressive kept");
         check(DesignIds.isMaterialExpressive("material_3_expressive") && !DesignIds.isMaterialExpressive("classic"), "expressive id");
         check(DesignIds.label("material_3_expressive").equals("Material 3 Expressive"), "label expressive");
-        // First-run suggestion: advisory, and never a One UI version guessed from Android's.
         check(DesignIds.MATERIAL_3_EXPRESSIVE.equals(DesignIds.suggestFor("Google", "google", 0)), "Pixel");
         check(DesignIds.MATERIAL_3_EXPRESSIVE.equals(DesignIds.suggestFor("Google", null, 0)), "Google maker");
         check(DesignIds.ONE_UI_9.equals(DesignIds.suggestFor("samsung", "samsung", 90000)), "One UI 9 reported");

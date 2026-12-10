@@ -2,11 +2,9 @@ import Foundation
 import XCTest
 @testable import CodexMeterCore
 
-/// Mirrors the Android `testClaudeUsageParsing` / `testClaudeOAuthRequests` self-tests.
 final class ClaudeUsageParserTests: XCTestCase {
     private let fetchedAt = Date(timeIntervalSince1970: 1_000)
 
-    /// Current shape: a server-built `limits` list plus the legacy windows.
     private let fullBody = """
     {
       "five_hour": {"utilization": 6.0, "resets_at": "2026-10-19T18:59:59.943648+00:00"},
@@ -49,7 +47,6 @@ final class ClaudeUsageParserTests: XCTestCase {
         XCTAssertEqual(snapshot.planType, "Max 20x")
         XCTAssertEqual(snapshot.fetchedAt, fetchedAt)
 
-        // Only Fable and extra usage: no Opus/Sonnet, "All models" and null rows skipped.
         XCTAssertEqual(snapshot.additionalLimits.map(\.displayName), ["Fable only", "Extra usage"])
         let fable = snapshot.additionalLimits[0]
         XCTAssertEqual(fable.id, "claude_weekly_scoped_fable")
@@ -165,7 +162,6 @@ final class ClaudeUsageParserTests: XCTestCase {
         )
     }
 
-    /// A reset with no zone is UTC with its time of day; a number is epoch seconds or milliseconds.
     func testResetTimesWithNoZoneOrAsNumbersKeepTheirTime() throws {
         let expected = date("2026-12-01T15:30:00Z")
         XCTAssertEqual(ClaudeUsageParser.parseResetDate("2026-12-01T15:30:00"), expected)
@@ -180,7 +176,6 @@ final class ClaudeUsageParserTests: XCTestCase {
         XCTAssertEqual(snapshot.weekly?.resetAt, expected)
     }
 
-    /// Verified Ultra (October 2026): `five_hour` is null and `limits` has no session row.
     func testUltraWithoutFiveHourLimitStillLoads() throws {
         let body = #"""
         {"five_hour":null,
@@ -200,8 +195,6 @@ final class ClaudeUsageParserTests: XCTestCase {
         XCTAssertTrue(snapshot.hasDisplayableData)
     }
 
-    /// Pro/Max with no session running: the session row (or five_hour) comes with no number.
-    /// That is a 5-hour limit with nothing used, not "No 5-hour limit on this plan".
     func testIdleSessionIsAnEmptyFiveHourLimit() throws {
         let fromLimits = try ClaudeUsageParser.parse(
             """

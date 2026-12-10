@@ -7,7 +7,6 @@ using CodexMeter.Core.Updates;
 
 namespace CodexMeter.App.Services;
 
-/// <summary>What the UI knows about one provider right now.</summary>
 public sealed class ProviderEntry(UsageProvider provider)
 {
     public UsageProvider Provider { get; } = provider;
@@ -17,26 +16,17 @@ public sealed class ProviderEntry(UsageProvider provider)
     public bool Refreshing { get; set; }
     public bool SigningIn { get; set; }
     public DateTimeOffset? RateLimitedAt { get; set; }
-    /// <summary>When a reading that showed an early refill was first held (<see cref="RefillGuard"/>), or null.</summary>
     public DateTimeOffset? RefillHeldSince { get; set; }
-    /// <summary>After the user spends a reset, its refill is expected and shows at once.</summary>
     public DateTimeOffset? SkipRefillHoldUntil { get; set; }
     public bool SignedIn => Account is { IsUsable: true };
     public UsageSnapshot? Usage => Cache?.Usage;
 
-    /// <summary>The last refresh failed after the shown data was fetched.</summary>
     public bool HasError => SignedIn && Cache?.LastError is not null && (Usage is null || Cache.LastErrorAt > Usage.FetchedAt);
 
-    /// <summary>Some window is at or under 15% left, or a limit is reached.</summary>
     public bool IsLow => Usage is { } usage && (usage.LimitReached
         || new[] { usage.FiveHour, usage.Weekly, usage.Monthly }.Any(w => w is { RemainingPercent: <= 15 }));
 }
 
-/// <summary>
-/// The app's single source of truth: accounts, cached usage, history, refresh scheduling, alerts
-/// and reset auto-use. Everything runs on the UI thread; awaits resume there through the
-/// dispatcher context.
-/// </summary>
 public sealed class AppState
 {
     private readonly Dictionary<string, ProviderEntry> entries;
@@ -64,19 +54,14 @@ public sealed class AppState
     public UsageHistoryStore HistoryStore { get; }
     public bool IsDemo => Hub.IsDemo;
 
-    /// <summary>Settings → Updates; null in screenshot runs.</summary>
     public DesktopUpdater? Updater { get; set; }
 
-    /// <summary>New models for the Priority page and notification; null in demo mode.</summary>
     public ModelDiscoveryStore? Models { get; set; }
 
-    /// <summary>Official status feeds for the providers that have one; null in screenshot runs without demo status.</summary>
     public ProviderStatusStore? Status { get; set; }
 
-    /// <summary>Public OpenRouter speed figures for slowdown warnings; null in demo mode.</summary>
     public ModelSpeedStore? Speed { get; set; }
 
-    /// <summary>Opt-in, privacy-filtered diagnostic logs (Privacy &amp; data); follows the setting.</summary>
     public DiagnosticLog? Diagnostics
     {
         get => diagnostics;
@@ -89,7 +74,6 @@ public sealed class AppState
 
     private DiagnosticLog? diagnostics;
 
-    /// <summary>The Priority page: service status, slowdowns, limits to watch, used up, coming up and new models across signed-in providers.</summary>
     public PriorityReport Priority(DateTimeOffset now)
     {
         var signedIn = EnabledProviders.Where(p => this[p].SignedIn).ToList();
@@ -98,7 +82,6 @@ public sealed class AppState
             .WithService(signedIn.Select(p => (p, ServiceStatus(p, now), Slowdowns(p, now))));
     }
 
-    /// <summary>The provider's official status when Service status is on and it is recent enough to trust.</summary>
     public ProviderStatus? ServiceStatus(UsageProvider provider, DateTimeOffset now) =>
         !Settings.Current.ShowServiceStatus ? null
         : IsDemo ? DemoData.Status(provider, now)
@@ -107,13 +90,8 @@ public sealed class AppState
     private IReadOnlyList<ModelSlowdown> Slowdowns(UsageProvider provider, DateTimeOffset now) =>
         Settings.Current.ShowSlowdowns && Speed is { } speed && Models is { } models ? speed.Slowdowns(models.State, provider, now) : [];
 
-    /// <summary>Official status or speed figures changed.</summary>
     public event Action? ServiceChanged;
 
-    /// <summary>
-    /// Checks status feeds and model speed when due: every 5 minutes or so while a page shows them
-    /// (<paramref name="foreground"/>), every 30 from the background tick. Off with Service status.
-    /// </summary>
     public async Task RefreshServiceAsync(bool foreground)
     {
         var settings = Settings.Current;
@@ -137,25 +115,20 @@ public sealed class AppState
         }
     }
 
-    /// <summary>One provider's account or usage changed.</summary>
     public event Action<UsageProvider>? ProviderChanged;
 
-    /// <summary>Which providers are shown, or their order, changed.</summary>
     public event Action? ProvidersChanged;
 
-    /// <summary>A refresh produced alerts worth a desktop notification.</summary>
     public event Action<IReadOnlyList<UsageAlert>>? Alerts;
 
     public ProviderEntry this[UsageProvider provider] => entries[provider.Id];
 
     public bool Supports(UsageProvider provider) => entries.ContainsKey(provider.Id);
 
-    /// <summary>Every provider this build can connect, in recommended order.</summary>
     public IEnumerable<ProviderEntry> Entries => Hub.Providers.Select(p => entries[p.Id]);
 
     public IReadOnlyList<UsageProvider> SignedIn => Entries.Where(e => e.SignedIn).Select(e => e.Provider).ToList();
 
-    /// <summary>Providers shown in the navigation pane, in the user's order.</summary>
     public IReadOnlyList<UsageProvider> EnabledProviders
     {
         get
@@ -166,7 +139,6 @@ public sealed class AppState
         }
     }
 
-    /// <summary>Providers listed in Settings → Sidebar: enabled or connected, in the user's order.</summary>
     public IReadOnlyList<UsageProvider> SidebarCandidates
     {
         get
@@ -195,7 +167,6 @@ public sealed class AppState
         return entry.Usage is not { } usage || DateTimeOffset.UtcNow - usage.FetchedAt > Hub[provider].StaleAfter;
     }
 
-    /// <summary>Refreshes one provider. Without <paramref name="force"/>, fresh data is kept.</summary>
     public async Task RefreshAsync(UsageProvider provider, bool force)
     {
         var entry = this[provider];
@@ -218,7 +189,6 @@ public sealed class AppState
             entry.RefillHeldSince = verdict.HeldSince;
             if (verdict.Hold)
             {
-                // Looks refilled early: keep showing the last reading, and ask again shortly.
                 held = true;
                 _ = RecheckRefillAsync(provider);
                 return;
@@ -250,14 +220,12 @@ public sealed class AppState
         if (provider == UsageProvider.ClaudeCode) await AutoUseClaudeResetsAsync();
     }
 
-    /// <summary>The second look at a held refill: it confirms the refill or drops the odd reading.</summary>
     private async Task RecheckRefillAsync(UsageProvider provider)
     {
         await Task.Delay(RefillGuard.ConfirmDelay);
         if (this[provider].RefillHeldSince is null) return;
         if (this[provider].Refreshing)
         {
-            // A refresh already running will decide; try once more after it if it could not.
             await Task.Delay(TimeSpan.FromSeconds(10));
         }
         if (this[provider].RefillHeldSince is not null) await RefreshAsync(provider, force: true);
@@ -266,7 +234,6 @@ public sealed class AppState
     public Task RefreshAllAsync(bool force) =>
         Task.WhenAll(EnabledProviders.Where(p => this[p].SignedIn).Select(p => RefreshAsync(p, force)));
 
-    /// <summary>Called every minute: refreshes providers whose background interval has passed.</summary>
     public async Task BackgroundTickAsync()
     {
         var minutes = Math.Max(5, Settings.Current.RefreshMinutes);
@@ -296,7 +263,6 @@ public sealed class AppState
         }
     }
 
-    /// <summary>Runs any sign-in style: a browser round trip, a device code, or a pasted token.</summary>
     public async Task SignInAsync(UsageProvider provider, SignInPrompt prompt, CancellationToken cancellationToken)
     {
         var entry = this[provider];
@@ -317,7 +283,6 @@ public sealed class AppState
         await RefreshAsync(provider, force: true);
     }
 
-    /// <summary>Connects with a pasted API key; the key is checked against the provider first.</summary>
     public async Task SignInWithApiKeyAsync(UsageProvider provider, string key, CancellationToken cancellationToken)
     {
         var entry = this[provider];
@@ -344,16 +309,13 @@ public sealed class AppState
         if (Hub.Accounts is null)
         {
             entry.Cache = null;
-            // A different account's history must not carry over.
             await HistoryStore.ClearAsync(provider.Id);
             entry.History = new ProviderHistory();
         }
         else
         {
-            // The account slots already set the previous account aside (or brought this one back).
             await ReloadAsync(provider);
         }
-        // Signing in to a provider turns its page on.
         Settings.Update(s =>
         {
             var enabled = UsageProvider.EnabledFromIds(s.EnabledProviders, SignedIn.ToHashSet());
@@ -365,27 +327,19 @@ public sealed class AppState
         });
     }
 
-    /// <summary>Every account of <paramref name="provider"/>, the shown one marked active.</summary>
     public async Task<IReadOnlyList<ProviderAccount>> AccountsAsync(UsageProvider provider) =>
         Hub.Accounts is { } slots ? await slots.AccountsAsync(provider)
         : this[provider].Account is { IsUsable: true } account
             ? new List<ProviderAccount> { new(AccountSlots.KeyOf(account), AccountSlots.LabelOf(provider, account), "", true) }
             : new List<ProviderAccount>();
 
-    /// <summary>Raised when a provider's list of accounts changes (added, switched, removed).</summary>
     public event Action<UsageProvider>? AccountsChanged;
 
-    /// <summary>
-    /// Shows another account of <paramref name="provider"/>. A refresh that's running finishes on
-    /// the account it started with first, so its reading never lands on the other one.
-    /// </summary>
     public async Task SwitchAccountAsync(UsageProvider provider, string key)
     {
         if (Hub.Accounts is not { } slots) return;
         var entry = this[provider];
         while (entry.Refreshing) await Task.Delay(100);
-        // Holds refreshes off while the accounts swap: one that started now would fetch with the
-        // old account's sign-in and save its numbers over the new account's.
         entry.Refreshing = true;
         try
         {
@@ -410,10 +364,6 @@ public sealed class AppState
         entry.History = await HistoryStore.LoadAsync(provider.Id);
     }
 
-    /// <summary>
-    /// Signs out of one account. The shown account is signed out (and the next one, if any, takes
-    /// its place); a set-aside account is just forgotten. Only the last account hides the page.
-    /// </summary>
     public async Task SignOutAsync(UsageProvider provider, string? key)
     {
         var entry = this[provider];
@@ -425,7 +375,6 @@ public sealed class AppState
             if (Hub.Accounts is { } accounts)
             {
                 bool promoted;
-                // As in SwitchAccountAsync: no refresh may start mid-swap.
                 entry.Refreshing = true;
                 try
                 {
@@ -467,7 +416,6 @@ public sealed class AppState
         entry.Account = null;
         entry.Cache = null;
         entry.History = new ProviderHistory();
-        // Hide its page unless it's the last one.
         if (EnabledProviders.Contains(provider) && EnabledProviders.Count > 1) SetEnabled(provider, false);
         ProviderChanged?.Invoke(provider);
         ProvidersChanged?.Invoke();
@@ -485,7 +433,6 @@ public sealed class AppState
 
     public Task<ResetConsumeResult> UseResetAsync(string? creditId) => UseResetAsync(UsageProvider.Codex, creditId);
 
-    /// <summary>Spends a Codex reset credit or a Claude Code saved reset.</summary>
     public async Task<ResetConsumeResult> UseResetAsync(UsageProvider provider, string? creditId)
     {
         var result = await Hub.ConsumeResetAsync(provider, creditId);
@@ -498,7 +445,6 @@ public sealed class AppState
         return result;
     }
 
-    /// <summary>"Check with Anthropic": a plain report of what the usage route says about saved resets.</summary>
     public async Task<string> CheckClaudeResetsAsync()
     {
         if (Hub[UsageProvider.ClaudeCode] is not ClaudeCodeService claude) return "Saved resets are shown with sample data in demo mode.";
@@ -508,11 +454,6 @@ public sealed class AppState
         return report;
     }
 
-    /// <summary>
-    /// Claude Code saved-reset auto-use (Settings → Reset credits): uses one about to expire while
-    /// Anthropic says it can be used, or one when a window it refills runs low. Each rule fires once
-    /// per grant or window; a retryable failure lets the next refresh try again.
-    /// </summary>
     private async Task AutoUseClaudeResetsAsync()
     {
         var rules = Settings.Current.ClaudeResets;
@@ -556,10 +497,6 @@ public sealed class AppState
         }
     }
 
-    /// <summary>
-    /// Codex reset auto-use: spends a credit that is about to expire, or one when a window runs
-    /// low, as chosen in Settings. Each rule fires at most once per credit or window.
-    /// </summary>
     private async Task AutoUseResetsAsync()
     {
         var settings = Settings.Current;
@@ -616,7 +553,6 @@ public sealed class AppState
         });
     }
 
-    /// <summary>Saves a new sidebar order (from drag and drop); providers not listed keep their place after.</summary>
     public void SetOrder(IEnumerable<UsageProvider> order)
     {
         var ids = order.Select(p => p.Id).ToList();
@@ -635,7 +571,6 @@ public sealed class AppState
         SetOrder(order);
     }
 
-    /// <summary>The cards a dashboard shows, in the user's order, without hidden ones.</summary>
     public List<string> VisibleSections(UsageProvider provider)
     {
         var entry = this[provider];
@@ -644,7 +579,6 @@ public sealed class AppState
             settings.HiddenSectionsFor(provider.Id), providerId: provider.Id);
     }
 
-    /// <summary>Codex reset credits, or Claude Code saved resets that still have one left.</summary>
     public bool HasResetCredits(UsageProvider provider) =>
         provider == UsageProvider.Codex ? this[provider].Cache?.Credits is not null || this[provider].Usage?.ResetCreditsAvailable is not null
         : provider == UsageProvider.ClaudeCode && (this[provider].Cache?.SavedResets is { Eligible: true } || this[provider].Cache?.Credits is { AvailableCount: > 0 });

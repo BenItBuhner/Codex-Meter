@@ -2,13 +2,8 @@ using System.Security.Cryptography;
 
 namespace CodexMeter.Core.Updates;
 
-/// <summary>SHA256SUMS parsing and file hashing for downloaded builds (Android's ReleaseIntegrity).</summary>
 public static class ReleaseIntegrity
 {
-    /// <summary>
-    /// The lowercase SHA-256 the checksum file lists for <paramref name="fileName"/>, or empty when
-    /// it lists none, or lists it twice (an ambiguous file is never trusted).
-    /// </summary>
     public static string ExpectedSha256(string? checksumFile, string? fileName)
     {
         if (checksumFile is null || string.IsNullOrWhiteSpace(fileName) || fileName.Contains('/') || fileName.Contains('\\')) return "";

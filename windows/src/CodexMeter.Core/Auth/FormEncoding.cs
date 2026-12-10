@@ -2,10 +2,6 @@ using System.Text;
 
 namespace CodexMeter.Core.Auth;
 
-/// <summary>
-/// <c>application/x-www-form-urlencoded</c> encoding that matches Java's <c>URLEncoder</c>: spaces
-/// become <c>+</c>, everything outside <c>A-Z a-z 0-9 - . _ *</c> is percent-encoded.
-/// </summary>
 public static class FormEncoding
 {
     public static string Encode(IEnumerable<KeyValuePair<string, string>> parameters) =>

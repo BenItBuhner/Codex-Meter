@@ -1,8 +1,5 @@
 import XCTest
 
-/// Walks the offline demo on the Mac and saves numbered stills (window and full screen) for
-/// people who review the app without a Mac. Run by ci/record-mac-gallery.sh, skipped in the
-/// regular test pass.
 @MainActor
 final class MacGalleryTests: XCTestCase {
     private var gallery: MacGalleryCapture!
@@ -53,7 +50,6 @@ final class MacGalleryTests: XCTestCase {
     }
 
     private func tour(appearance: String, prefix: String) {
-        // A user's own "While using AI apps" entry, as Settings → Menu Bar stores it.
         let apps = #"{"added":[{"app":"Grok Bot","providerID":"grokBuild"}],"off":[],"removed":[]}"#
         let app = MacUITestSupport.launch(
             MacUITestSupport.demo + ["-codex-meter.mac.menu-bar-apps-v1", apps],
@@ -93,7 +89,6 @@ final class MacGalleryTests: XCTestCase {
             MacUITestSupport.settle(0.6)
         }
 
-        // File → Add Account… (⌘N): the service picker as a sheet.
         app.typeKey("n", modifierFlags: .command)
         if app.sheets.firstMatch.waitForExistence(timeout: 5) {
             MacUITestSupport.settle(1.0)
@@ -109,7 +104,6 @@ final class MacGalleryTests: XCTestCase {
             if MacUITestSupport.click(app.buttons["Menu Bar"], timeout: 4) {
                 MacUITestSupport.settle(0.8)
                 capture("\(prefix)-07-settings-menu-bar", app)
-                // The AI apps list, with Grok Bot pointed at Grok Build (seeded at launch).
                 let settingsScroll = app.windows.firstMatch.scrollViews.firstMatch
                 if settingsScroll.exists {
                     settingsScroll.scroll(byDeltaX: 0, deltaY: -500)
@@ -125,7 +119,6 @@ final class MacGalleryTests: XCTestCase {
             MacUITestSupport.settle(0.6)
         }
 
-        // The real status item panel, captured with the whole screen.
         let statusItem = app.statusItems.firstMatch
         if statusItem.waitForExistence(timeout: 5) {
             statusItem.click()
@@ -136,7 +129,6 @@ final class MacGalleryTests: XCTestCase {
         }
         app.terminate()
 
-        // The same panel in a plain window, for a crisp close-up.
         let preview = MacUITestSupport.launch(
             MacUITestSupport.demo + ["-ui-testing-menu-bar-preview"],
             appearance: appearance

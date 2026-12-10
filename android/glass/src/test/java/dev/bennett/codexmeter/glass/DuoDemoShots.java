@@ -6,14 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 
-/**
- * Every 60 Hz frame of the Duo column at work: switching tabs (tap and drag), opening Settings from
- * the column's gear, About's buttons splitting out of Back and merging back, Providers' Edit,
- * closing Settings with Back, the app's own back swipe (scrubbed back and forth, then let go) and
- * the system's predictive back (cancelled once, then committed). Only with
- * {@code -Dcap.demo=<dir>}; cap.w, cap.h, cap.duo (always, wide), cap.scheme and cap.dpr pick the
- * screen. ffmpeg makes the frames a video.
- */
 public class DuoDemoShots {
     private Capture c;
     private String out;
@@ -66,7 +58,6 @@ public class DuoDemoShots {
         double tab0 = h - bottom - 8 - (tabs * CodexGlass.RAIL_TAB + 8) + 4 + CodexGlass.RAIL_TAB / 2;
 
         step(20);
-        // tabs: a tap on the third, then a drag back up to the first
         tap(x, tab0 + 2 * CodexGlass.RAIL_TAB);
         step(45);
         c.host.down(x, tab0 + 2 * CodexGlass.RAIL_TAB);
@@ -74,23 +65,18 @@ public class DuoDemoShots {
         drag(x, tab0 + 2 * CodexGlass.RAIL_TAB, x, tab0, 40);
         c.host.up(x, tab0);
         step(45);
-        // the gear (the second button, under Edit) opens Settings, which pushes in with its own column
         tap(x, buttons + 22 + 54);
         step(70);
-        // About: GitHub and App info split out of Back, then merge back into it
         src.navigate(new GlassSource.Nav(false, "x:about"));
         step(70);
         tap(x, buttons + 22);
         step(70);
-        // Providers: Edit splits out of Back
         src.navigate(new GlassSource.Nav(false, "x:tabs"));
         step(60);
         tap(x, buttons + 22);
         step(60);
-        // Back on Settings' first page closes it
         tap(x, buttons + 22);
         step(80);
-        // the app's back swipe: open Settings, drag from the left edge, back and forth, let go
         tap(x, buttons + 22 + 54);
         step(70);
         c.host.down(12, h / 2);
@@ -100,7 +86,6 @@ public class DuoDemoShots {
         drag(w * 0.2, h / 2, w * 0.6, h / 2, 16);
         c.host.up(w * 0.6, h / 2);
         step(80);
-        // the system's predictive back: once cancelled, then committed
         tap(x, buttons + 22 + 54);
         step(70);
         c.host.backStart();

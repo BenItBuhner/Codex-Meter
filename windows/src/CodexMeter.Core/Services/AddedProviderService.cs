@@ -4,12 +4,6 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Core.Services;
 
-/// <summary>
-/// Sign-in storage and usage refresh for one provider added through Accounts → Add account.
-/// Mirrors Android's <c>ProviderUsageApi</c> and iOS's <c>ProviderUsageService</c>: the provider's
-/// <see cref="ProviderClient"/> knows the routes; this class runs the flows, refreshes tokens and
-/// keeps the provider's own credentials and cache.
-/// </summary>
 public sealed class AddedProviderService(UsageProvider provider, ProviderClient client, ProviderContext context)
     : ProviderService(provider, context)
 {
@@ -17,7 +11,6 @@ public sealed class AddedProviderService(UsageProvider provider, ProviderClient 
 
     public ProviderClient Client { get; } = client;
 
-    /// <summary>Null for Codex, Claude Code, Grok Build and providers this build can't connect.</summary>
     public static AddedProviderService? Create(UsageProvider provider, ProviderContext context) =>
         provider.IsAvailable && ProviderClients.For(provider) is { } client ? new AddedProviderService(provider, client, context) : null;
 
@@ -58,7 +51,6 @@ public sealed class AddedProviderService(UsageProvider provider, ProviderClient 
             }
             catch (ProviderException) when (Now < deadline)
             {
-                // A dropped connection while the user is still approving; try again next tick.
                 continue;
             }
             switch (poll.State)
@@ -85,7 +77,6 @@ public sealed class AddedProviderService(UsageProvider provider, ProviderClient 
         return await Client.FinishPasteAsync(attempt, pasted, Context, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>What the paste dialog says under the text box.</summary>
     public string PasteHint => Client.PasteHint;
 
     protected override Task<AuthTokens> RunApiKeySignInAsync(string key, CancellationToken cancellationToken) =>
@@ -109,7 +100,6 @@ public sealed class AddedProviderService(UsageProvider provider, ProviderClient 
         }
 
         var snapshot = fetched.Snapshot;
-        // Some providers only name the plan on some calls; keep the last one seen.
         if (snapshot.PlanType.Length == 0
             && (await Context.Cache.LoadAsync(Provider.Id).ConfigureAwait(false))?.Usage?.PlanType is { Length: > 0 } previous)
             snapshot = snapshot with { PlanType = previous };
@@ -127,7 +117,6 @@ public sealed class AddedProviderService(UsageProvider provider, ProviderClient 
         }
         catch (ProviderException) when (tokens.ExpiresAt > Now)
         {
-            // A token that has not expired yet still works; only fail once it has.
             return tokens;
         }
     }

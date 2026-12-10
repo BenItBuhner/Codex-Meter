@@ -83,9 +83,6 @@ nonisolated public enum NotificationDeduplication {
     }
 }
 
-/// Evaluates usage and credit snapshots into ordinary local notifications.
-/// Identifiers include the metric and reset window, making repeated refreshes
-/// naturally idempotent. Includes 2.1/2.2-style refill and credit-expiry alerts.
 public actor NotificationCoordinator {
     private static let knownCreditCountKey = "codex-meter.notification.known-credit-count"
     private static let lowUsageStatePrefix = "codex-meter.notification.low-window."
@@ -241,7 +238,6 @@ public actor NotificationCoordinator {
         await post(content, identifier: "codex-meter.low-usage-auto-use.failure")
     }
 
-    /// A model newly listed on OpenRouter from a maker the user is signed in to. Opens Priority.
     public func notifyNewModel(title: String, body: String, identifier: String) async {
         let content = UNMutableNotificationContent()
         content.title = title
@@ -254,8 +250,6 @@ public actor NotificationCoordinator {
         ))
     }
 
-    /// A surprise refill or new saved resets on a provider other than Codex (Codex has its own).
-    /// Opens Priority, where the event is listed under Recent activity.
     func notifyAccountActivity(_ event: ProviderEvents.Event) async {
         let content = UNMutableNotificationContent()
         content.title = event.title
@@ -269,8 +263,6 @@ public actor NotificationCoordinator {
         ))
     }
 
-    /// Carries out what `ProviderActivityStore.usageBack` decided for each limit. A scheduled
-    /// request fires at the reset time even while the app is closed.
     func applyUsageBack(_ actions: [UsageBackAction], now: Date = Date()) async {
         for action in actions {
             switch action {
@@ -292,7 +284,6 @@ public actor NotificationCoordinator {
         }
     }
 
-    /// Drops waiting "usage is back" requests, for sign-out.
     func cancelRequests(_ identifiers: [String]) {
         center.removePendingNotificationRequests(withIdentifiers: identifiers)
     }
@@ -314,7 +305,6 @@ public actor NotificationCoordinator {
         )
     }
 
-    /// Suppresses false “surprise refill” alerts after the user redeems a reset credit.
     public func markUserReset(usage: UsageSnapshot, now: Date = Date()) {
         if let deadline = CelebrationDetector.userResetSuppressionDeadline(
             snapshot: usage,
@@ -437,7 +427,6 @@ public actor NotificationCoordinator {
             )
             defaults.set(NotificationDeduplication.windowToken(for: resetDate), forKey: stateKey)
         } catch {
-            // Leave the state unset so a later refresh can retry delivery.
         }
     }
 
@@ -586,7 +575,6 @@ public actor NotificationCoordinator {
             keeping.insert(identifier)
             guard !announced.contains(reminder.token) else { continue }
 
-            // If the trigger is already past but the credit is still valid, deliver soon.
             let fireDate = max(now.addingTimeInterval(1), reminder.triggerAt)
             guard fireDate < reminder.expiresAt else { continue }
 
@@ -617,7 +605,6 @@ public actor NotificationCoordinator {
         await removeObsoleteExpiryRequests(keeping: keeping)
     }
 
-    /// Marks an expiry reminder as announced after delivery so rescheduling will not repeat it.
     public func markCreditExpiryAnnounced(token: String) {
         var tokens = announcedExpiryTokens()
         tokens.insert(token)
@@ -635,7 +622,6 @@ public actor NotificationCoordinator {
             }
         )
         let pruned = announcedExpiryTokens().filter { token in
-            // token format: creditId:expiresAt:lead
             let parts = token.split(separator: ":", maxSplits: 2, omittingEmptySubsequences: false)
             guard parts.count == 3 else { return false }
             let creditId = String(parts[0])

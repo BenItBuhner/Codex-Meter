@@ -2,8 +2,6 @@ import CodexMeterCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Settings, in four groups: Usage (providers and their accounts, dashboard, reset credits), Alerts &
-/// live usage, App, and About. The same groups and names as Android and Windows.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -115,20 +113,16 @@ private struct SavesSettings: ViewModifier {
 }
 
 extension View {
-    /// Every settings page saves its own edits, so a pushed page never depends on its parent.
     func savesSettings() -> some View {
         modifier(SavesSettings())
     }
 }
 
-/// Usage > Dashboard: the selected provider's layout, the Priority tab, usage estimates and
-/// refresh.
 struct DashboardSettingsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         @Bindable var model = model
-        // Edit dashboard follows the selected tab; each provider keeps its own layout.
         let dashboardProvider = model.selectedProvider
 
         Form {
@@ -194,7 +188,6 @@ struct DashboardSettingsView: View {
     }
 }
 
-/// Usage > Reset credits: one section per provider that has resets.
 struct ResetCreditsSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmingLowUsageAutoUse = false
@@ -253,7 +246,6 @@ struct ResetCreditsSettingsView: View {
         return count == 1 ? "1 reset" : "\(count) resets"
     }
 
-    /// Turning the running-low rule on asks first, because it spends credits on its own.
     private var lowUsageAutoUseBinding: Binding<Bool> {
         Binding(
             get: { model.settings.lowUsageAutoUseEnabled },
@@ -268,7 +260,6 @@ struct ResetCreditsSettingsView: View {
     }
 }
 
-/// Alerts & live usage > Notifications.
 struct NotificationsSettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -354,7 +345,6 @@ struct NotificationsSettingsView: View {
                 if isOn != currentlyOn {
                     settings.toggleCreditExpiryLeadMinutes(minutes)
                 }
-                // Keep at least the default when the user clears every lead time.
                 if settings.creditExpiryLeadMinutes.isEmpty {
                     settings.creditExpiryLeadMinutes = AppSettings.defaultCreditExpiryLeadMinutes
                 }
@@ -386,8 +376,6 @@ struct NotificationsSettingsView: View {
 }
 
 #if os(iOS)
-/// Alerts & live usage > Live Activity: the tightest limit on the Lock Screen and in the
-/// Dynamic Island. Auto-start uses the one Low allowance level from Notifications.
 struct LiveActivitySettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var isRunning = LiveActivityController.shared.isRunning
@@ -439,8 +427,6 @@ struct LiveActivitySettingsView: View {
 }
 #endif
 
-/// App > Privacy & data: usage history, settings export and import, diagnostics, and the
-/// privacy notes, on one page.
 struct PrivacyDataSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var isExportingSettings = false

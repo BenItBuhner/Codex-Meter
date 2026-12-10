@@ -12,14 +12,6 @@ import android.util.Log;
 import android.view.View;
 import android.widget.FrameLayout;
 
-/**
- * Debug-only: hosts real Codex Meter home-screen widgets the way a launcher does (an
- * AppWidgetHost and its AppWidgetHostViews, with Android 12+'s corner enforcement), one light and
- * one dark, over a flat backdrop, so a device check can zoom into the corners of the widget's
- * glass. Needs the bind permission first: {@code adb shell appwidget grantbind --package
- * dev.bennett.codexmeter}. Logs each widget's on-screen rectangle as
- * {@code WidgetHostDemo rect <theme> x y w h}.
- */
 public final class WidgetHostDemoActivity extends Activity {
     private static final String TAG = "WidgetHostDemo";
     private static final int HOST_ID = 4242;

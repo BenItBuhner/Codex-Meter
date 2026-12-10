@@ -17,9 +17,6 @@ nonisolated public struct BackgroundRefreshOutcome: Sendable, Equatable {
     }
 }
 
-/// A tiny value-type gate that distinguishes cancellation by app policy from
-/// expiration of the currently running system task. Explicit cancellation and
-/// replacement advance the generation; expiration deliberately does not.
 nonisolated struct BackgroundRefreshRunGate: Sendable, Equatable {
     private(set) var currentGeneration: UInt64 = 0
 
@@ -37,12 +34,7 @@ nonisolated struct BackgroundRefreshRunGate: Sendable, Equatable {
     }
 }
 
-// The Mac app has its own coordinator with this API in macos/CodexMeterMac (BGTaskScheduler
-// is iOS-only).
 #if os(iOS)
-/// Owns the single best-effort BGAppRefresh request used by the app.
-/// Registration must be called during app launch before the scene finishes
-/// connecting.
 @MainActor
 public final class BackgroundRefreshCoordinator {
     public static let taskIdentifier = "com.bukovinafilip.CodexMeter.refresh"

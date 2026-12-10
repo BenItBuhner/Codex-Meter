@@ -1,18 +1,11 @@
 package dev.bennett.codexmeter;
 
-/**
- * In-app update policy gates. Builds before {@link #FIRST_IN_APP_UPDATE_VERSION} pointed at a
- * stale update source or had no updater at all, so installing or remaining on them requires a
- * manual GitHub APK install and cannot be reversed through the in-app flow.
- */
 public final class ReleaseUpdatePolicy {
-    /** First release with a working in-app updater against the canonical repository. */
     public static final String FIRST_IN_APP_UPDATE_VERSION = "2.3.0";
 
     private ReleaseUpdatePolicy() {
     }
 
-    /** True when {@code version} is strictly older than {@link #FIRST_IN_APP_UPDATE_VERSION}. */
     public static boolean isIrreversible(String version) {
         ReleaseVersion candidate = ReleaseVersion.parse(version);
         ReleaseVersion threshold = ReleaseVersion.parse(FIRST_IN_APP_UPDATE_VERSION);

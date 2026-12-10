@@ -2,7 +2,6 @@ package dev.bennett.codexmeter;
 
 import android.content.Context;
 
-/** Serializes samples through the same refresh lock used by UsageApi. */
 final class UsageHistoryRecorder {
     private UsageHistoryRecorder() {
     }
@@ -11,7 +10,6 @@ final class UsageHistoryRecorder {
         record(context, UsageProvider.CODEX, snapshot);
     }
 
-    /** Each provider keeps its own burn history so charts and pace never mix accounts. */
     static void record(Context context, UsageProvider provider, UsageSnapshot snapshot) {
         if (context == null || snapshot == null) return;
         recordWindow(context, provider, UsageHistory.FIVE_HOUR, snapshot.fiveHour,

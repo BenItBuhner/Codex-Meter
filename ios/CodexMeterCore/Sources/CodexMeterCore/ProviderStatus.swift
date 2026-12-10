@@ -1,27 +1,13 @@
 import Foundation
 
-/// A provider's service status, read from its official status feed and limited to the components
-/// that provider depends on (Claude Code, not the Claude API; Grok Bot, not the whole SpaceXAI
-/// feed). A port of Android's and the desktop apps' `ProviderStatus`, with the same rules:
-///
-/// - No feed, a failed fetch, or a feed that doesn't list the provider is `unknown`, never an outage.
-/// - One degraded component never reads as the whole provider being down: the state is the worst
-///   matching component, and the copy names the component.
-/// - An incident feed without component states (RSS) can only say "no active incidents reported",
-///   not "operational".
-/// - Official incidents are kept apart from the app's own failed requests.
 public struct ProviderStatus: Codable, Sendable, Equatable {
     public enum State: String, Codable, Sendable, CaseIterable {
-        /// Every matching component reports operational.
         case operational
-        /// An incident-only feed (RSS) has no unresolved incident for the provider's components.
         case noActiveIncidents = "no_active_incidents"
-        /// Maintenance in progress on a matching component.
         case maintenance
         case degraded
         case partialOutage = "partial_outage"
         case majorOutage = "major_outage"
-        /// No feed, no data, or the feed doesn't list this provider. Never shown as an outage.
         case unknown
 
         public var severity: Int {
@@ -38,11 +24,9 @@ public struct ProviderStatus: Codable, Sendable, Equatable {
         public var isProblem: Bool { severity >= 1 }
     }
 
-    /// One affected component or incident, as the feed names it.
     public struct Issue: Codable, Sendable, Equatable {
         public let component: String
         public let state: State
-        /// Incident title, or "" when the feed only gave a component state.
         public let title: String
         public let link: String
         public let startedAt: Date?
@@ -59,7 +43,6 @@ public struct ProviderStatus: Codable, Sendable, Equatable {
     public let provider: String
     public let state: State
     public let issues: [Issue]
-    /// The status page people can open, e.g. https://status.claude.com.
     public let pageURL: String
     public let checkedAt: Date
 
@@ -75,10 +58,8 @@ public struct ProviderStatus: Codable, Sendable, Equatable {
         ProviderStatus(provider: provider, state: .unknown, pageURL: pageURL, checkedAt: now)
     }
 
-    /// True when the dashboard and Priority should show it (an official problem, not "unknown").
     public var shouldShowCard: Bool { state.isProblem }
 
-    /// The card's title, naming the component so one component never reads as the whole provider.
     public func headline(_ providerName: String) -> String {
         var place = issues.first.map { $0.component.isEmpty ? providerName : $0.component } ?? providerName
         if issues.count > 1 { place += " and \(issues.count - 1) more" }
@@ -93,13 +74,11 @@ public struct ProviderStatus: Codable, Sendable, Equatable {
         }
     }
 
-    /// One line under the headline: the incident title when there is one.
     public var detail: String {
         if let titled = issues.first(where: { !$0.title.isEmpty }) { return titled.title }
         return state == .unknown ? "Couldn't read the official status page." : ""
     }
 
-    /// The incident's own page when the feed gave one, else the status page.
     public var link: URL? {
         let incident = issues.first { !$0.link.isEmpty }?.link
         return URL(string: incident ?? pageURL)
@@ -107,10 +86,6 @@ public struct ProviderStatus: Codable, Sendable, Equatable {
 
     // MARK: Statuspage summary.json (OpenAI, Claude, Grok Build)
 
-    /// Reads a Statuspage-compatible `/api/v2/summary.json`. Only components whose name contains
-    /// one of `componentNames` (ignoring case) count. An unresolved incident that lists a matching
-    /// component raises the state and supplies the title; incidents that list no components are
-    /// ignored, since they can't be tied to this provider.
     public static func parseSummary(_ provider: String, body: String?, componentNames: [String],
                                     pageURL: String, now: Date) -> ProviderStatus {
         guard let root = object(body), let components = root["components"] as? [Any] else {
@@ -153,7 +128,6 @@ public struct ProviderStatus: Codable, Sendable, Equatable {
                 guard matches(name, names) else { continue }
                 let listed: State = component.map { Self.componentState(string($0["status"])) } ?? .unknown
                 let use = listed.severity > incidentState.severity ? listed : incidentState
-                // "monitoring" with impact none: the component is back; nothing to show.
                 guard use.severity >= State.maintenance.severity else { continue }
                 let started = string(incident["started_at"]).isEmpty ? incident["created_at"] : incident["started_at"]
                 out.append(Issue(component: name, state: use, title: string(incident["name"]),
@@ -185,10 +159,6 @@ public struct ProviderStatus: Codable, Sendable, Equatable {
 
     // MARK: SpaceXAI RSS (status.x.ai/feed.xml)
 
-    /// Reads the SpaceXAI incident feed. Each item's title starts with the component in brackets
-    /// ("[Grok Bot] …") and carries a severity category (outage, disruption, info) and a status
-    /// category (resolved when over). Unresolved items for a matching component are the issues;
-    /// with none the state is `noActiveIncidents`, because the feed lists incidents only.
     public static func parseRSS(_ provider: String, body: String?, componentNames: [String],
                                 pageURL: String, now: Date) -> ProviderStatus {
         guard let body, body.contains("<rss") else { return unknown(provider, pageURL: pageURL, now: now) }
@@ -229,14 +199,12 @@ public struct ProviderStatus: Codable, Sendable, Equatable {
     }
 
     private static func sortWorstFirst(_ issues: [Issue]) -> [Issue] {
-        // A stable sort, like Java's Collections.sort.
         issues.enumerated().sorted { a, b in
             a.element.state.severity != b.element.state.severity
                 ? a.element.state.severity > b.element.state.severity : a.offset < b.offset
         }.map(\.element)
     }
 
-    /// Keeps the worst issue per component, so one incident on one component reads once.
     private static func mergeByComponent(_ sorted: [Issue]) -> [Issue] {
         var out: [Issue] = []
         for issue in sorted {
@@ -307,17 +275,6 @@ public struct ProviderStatus: Codable, Sendable, Equatable {
     }
 }
 
-/// Which official status feed each provider uses, and which of its components count. Only
-/// first-party feeds are listed; nothing is scraped. Providers without an official feed have no
-/// status. Same table as Android's `ProviderStatusSources`:
-///
-/// - Codex: OpenAI's page has no plain "Codex" component, only "Codex in ChatGPT Desktop"; any
-///   component naming Codex counts.
-/// - Claude Code: only Claude Code, not the Claude API or claude.ai.
-/// - Grok Build: status.cursor.com redirects to status.x.ai's compat summary, whose page is named
-///   "Grok Build"; the page name is checked before it's trusted.
-/// - Grok: the SpaceXAI RSS incident feed's Grok components.
-/// - Antigravity: Google has no Antigravity status, and Gemini or Cloud status is not it.
 public enum ProviderStatusSources {
     public enum Format: Sendable { case statuspageJSON, rss }
 
@@ -325,13 +282,10 @@ public enum ProviderStatusSources {
         public let feedURL: String
         public let pageURL: String
         public let format: Format
-        /// For JSON, the page name the feed must report, or "" to skip the check.
         public let expectedPageName: String
-        /// Component names to match (substring for JSON, exact bracket name for RSS).
         public let components: [String]
     }
 
-    /// The only hosts a status request may end up on.
     public static let hosts: Set<String> = ["status.openai.com", "status.claude.com", "status.x.ai"]
 
     public static func source(for provider: UsageProvider) -> Source? {
@@ -355,8 +309,6 @@ public enum ProviderStatusSources {
         }
     }
 
-    /// Parses a fetched body for `provider`; anything unexpected is "status unknown". Nil for a
-    /// provider with no feed.
     public static func parse(_ provider: UsageProvider, body: String?, now: Date) -> ProviderStatus? {
         guard let source = source(for: provider) else { return nil }
         if source.format == .rss {
@@ -370,7 +322,6 @@ public enum ProviderStatusSources {
                                            pageURL: source.pageURL, now: now)
     }
 
-    /// `expected` lists the accepted page names, separated by `|`.
     static func pageNameMatches(_ body: String?, _ expected: String) -> Bool {
         guard let data = body?.data(using: .utf8),
               let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
@@ -380,18 +331,12 @@ public enum ProviderStatusSources {
     }
 }
 
-/// When to ask a status feed again: about every 5 minutes while the app is open, every 30 minutes
-/// from background work, with jitter, exponential backoff after failures, and the feed's
-/// Retry-After honoured. Feeds are shared by several providers (Grok Build and Grok both live on
-/// status.x.ai), so callers key this by feed URL. Same numbers as Android's `StatusPollPolicy`.
 public enum StatusPollPolicy {
     public static let foregroundInterval: TimeInterval = 5 * 60
     public static let backgroundInterval: TimeInterval = 30 * 60
     public static let maxBackoff: TimeInterval = 2 * 3_600
-    /// Up to this share of the interval is added at random.
     public static let jitterFraction = 0.2
 
-    /// Earliest time the feed may be asked again. `random01` is a number in [0, 1) for jitter.
     public static func nextAllowed(lastAttempt: Date?, failures: Int, retryAfterUntil: Date?, foreground: Bool,
                                    random01: Double) -> Date {
         guard let lastAttempt else { return retryAfterUntil ?? .distantPast }
@@ -413,8 +358,6 @@ public enum StatusPollPolicy {
                            foreground: foreground, random01: random01)
     }
 
-    /// A Retry-After header (seconds, or an HTTP date) as an absolute time, or nil when missing or
-    /// unreadable. Capped at the longest backoff so a bad header can't silence status for days.
     public static func retryAfterUntil(_ header: String?, now: Date) -> Date? {
         guard let value = header?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
         let until: Date?

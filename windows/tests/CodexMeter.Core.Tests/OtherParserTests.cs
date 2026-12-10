@@ -6,7 +6,6 @@ using CodexMeter.Core.Services;
 
 namespace CodexMeter.Core.Tests;
 
-/// <summary>Mirrors iOS <c>ClaudeUsageParserTests</c> / Android <c>testClaudeUsageParsing</c>.</summary>
 public class ClaudeUsageParserTests
 {
     private static readonly DateTimeOffset At = DateTimeOffset.FromUnixTimeSeconds(1_000);
@@ -111,10 +110,8 @@ public class ClaudeUsageParserTests
     public void ResetTimesWithNoZoneOrAsNumbersKeepTheirTime()
     {
         var expected = Fixtures.Utc("2026-12-01T15:30:00Z");
-        // No zone means UTC with its time of day, not dropped and not the machine's local time.
         Assert.Equal(expected, ClaudeUsageParser.ParseIsoDate("2026-12-01T15:30:00"));
         Assert.Equal(expected, ClaudeUsageParser.ParseIsoDate("2026-12-01T15:30:00.250"));
-        // Numbers are epoch seconds or milliseconds.
         Assert.Equal(expected, ClaudeUsageParser.ParseResetDate(JsonValue.Create(1796139000L)));
         Assert.Equal(expected, ClaudeUsageParser.ParseResetDate(JsonValue.Create(1796139000000L)));
         var s = ClaudeUsageParser.Parse("""
@@ -134,8 +131,6 @@ public class ClaudeUsageParserTests
     [Fact]
     public void ClaudeIdleSessionIsAnEmptyFiveHourLimit()
     {
-        // Pro/Max with no session running: the session row (or five_hour) has no number. That is
-        // a 5-hour limit with nothing used, not "No 5-hour limit on this plan".
         var fromLimits = ClaudeUsageParser.Parse("""
             {"limits": [{"kind": "session", "group": "session", "percent": null},
                         {"kind": "weekly_all", "group": "weekly", "percent": 20}]}
@@ -155,7 +150,6 @@ public class ClaudeUsageParserTests
     [Fact]
     public void ClaudeUltraWithoutFiveHourLimitStillLoads()
     {
-        // Verified Ultra (October 2026): five_hour is null and limits[] has no session row.
         const string body = """
             {"five_hour":null,
              "seven_day":{"utilization":47.0,"resets_at":"2026-11-03T17:00:00.036205+00:00","limit_dollars":null,"used_dollars":null,"remaining_dollars":null,"locked_reason":null},
@@ -176,7 +170,6 @@ public class ClaudeUsageParserTests
     [Fact]
     public void PlanLabelsFromProfile()
     {
-        // Anthropic renamed Max 5x to Max and Max 20x to Ultra (October 2026); the tier string stayed.
         Assert.Equal("Ultra", ClaudeUsageParser.PlanLabel("""{"organization":{"organization_type":"claude_max","rate_limit_tier":"default_claude_max_20x"}}"""));
         Assert.Equal("Max", ClaudeUsageParser.PlanLabel("""{"organization":{"rate_limit_tier":"default_claude_max_5x"}}"""));
         Assert.Equal("Ultra", ClaudeUsageParser.PlanLabel("""{"organization":{"organization_type":"claude_max","rate_limit_tier":"default_claude_max_20x","plan_display_name":"Ultra","plan_display_label":"Ultra plan"}}"""));
@@ -217,7 +210,6 @@ public class ClaudeUsageParserTests
     }
 }
 
-/// <summary>Mirrors iOS <c>GrokBuildUsageParserTests</c>.</summary>
 public class GrokBuildUsageParserTests
 {
     private static readonly DateTimeOffset At = DateTimeOffset.FromUnixTimeSeconds(1_000);

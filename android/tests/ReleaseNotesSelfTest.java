@@ -2,7 +2,6 @@ package dev.bennett.codexmeter;
 
 import java.util.List;
 
-/** Release notes: one short line per change, this platform's changes only. */
 public final class ReleaseNotesSelfTest {
     private static final String NOTES = "\n### Added\n\n"
             + "- **Several accounts on iPhone and Mac.** An account button switches accounts. iPhone, Mac, Windows, Linux.\n"

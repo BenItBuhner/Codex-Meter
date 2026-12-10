@@ -43,11 +43,6 @@ public final class PhoneWearSync {
         pushProviders(context);
     }
 
-    /**
-     * Sends every provider tab with its cached usage so the watch can show any of them. Called
-     * whenever a provider's usage, sign-in, or the tab list changes. Tokens and emails stay on
-     * the phone.
-     */
     public static void pushProviders(Context context) {
         if (context == null) return;
         Context app = context.getApplicationContext();
@@ -62,7 +57,6 @@ public final class PhoneWearSync {
     static WearProvidersState providersState(Context context, long now) {
         List<WearProvidersState.Entry> entries = new ArrayList<>();
         List<UsageProvider> shown = new ArrayList<>(ProviderPreferences.getEnabled(context));
-        // A provider signed in but hidden from the tab bar still belongs on the watch.
         for (UsageProvider provider : ProviderPreferences.getOrder(context)) {
             if (!shown.contains(provider) && SecureTokenStore.isSignedIn(context, provider)) {
                 shown.add(provider);
@@ -73,7 +67,6 @@ public final class PhoneWearSync {
             UsageSnapshot snapshot = signedIn
                     ? ProviderPreferences.loadSnapshot(context, provider) : null;
             if (snapshot != null && provider == UsageProvider.CLAUDE_CODE) {
-                // Codex's count comes with its usage; Claude Code's saved resets are kept apart.
                 ResetCreditsSnapshot resets = ProviderPreferences.loadResetCredits(context,
                         provider, now);
                 if (resets != null) snapshot = snapshot.withResetCredits(resets.availableCount);
@@ -153,8 +146,6 @@ public final class PhoneWearSync {
             NowBarPreferences.setAcceleratedStartEnabled(app, remote.acceleratedStartEnabled);
             UsagePacePreferences.setEnabled(app, remote.usagePaceEnabled);
             UsagePacePreferences.setSensitivity(app, remote.usagePaceSensitivity);
-            // Phone owns the refresh interval. Wear may echo a cached/default value before the
-            // first phone→Wear settings item arrives; never let that clobber the phone schedule.
             if (remote.monitorActive != wasActive) {
                 if (remote.monitorActive) {
                     NowBarManager.start(app);

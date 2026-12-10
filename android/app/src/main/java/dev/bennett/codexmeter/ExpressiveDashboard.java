@@ -17,17 +17,7 @@ import com.google.android.material.loadingindicator.LoadingIndicator;
 import dev.bennett.codexmeter.glass.GlassModel;
 import java.util.List;
 
-/**
- * The Material 3 Expressive design's dashboard, drawn with Material Components' own Expressive
- * views: a large header, filled cards (meters grouped as one segmented list) with wavy progress
- * bars, pull to refresh with the contained loading indicator, and a floating toolbar of provider
- * tabs. Settings use the same design ({@link ExpressiveSettings}).
- *
- * <p>It shows the same cards as Liquid Glass ({@link GlassCards}), so both designs always list the
- * same things.
- */
 final class ExpressiveDashboard {
-    /** The One UI blue the app uses when Material You is off, as the color scheme's seed. */
     private static final int SEED = 0xFF0381FE;
 
     private final MainActivity activity;
@@ -47,11 +37,9 @@ final class ExpressiveDashboard {
     private final View done;
     private final View settings;
     private final View accounts;
-    /** the provider tab showing (null on Priority), for the account switcher */
     private UsageProvider shownProvider;
     private final LinearLayout editList;
     private boolean editing;
-    /** The tab drawn last, so a new one fades through and a redraw of the same one doesn't. */
     private String shownTab;
     private final androidx.activity.OnBackPressedCallback editBack =
             new androidx.activity.OnBackPressedCallback(false) {
@@ -61,7 +49,6 @@ final class ExpressiveDashboard {
                 }
             };
 
-    /** Edit mode's rows carry their own handlers; there are no settings preferences behind them. */
     private static final ExpressiveSettings.Model NO_SETTINGS = new ExpressiveSettings.Model() {
         @Override
         public GlassModel.Page page() {
@@ -81,11 +68,6 @@ final class ExpressiveDashboard {
         }
     };
 
-    /**
-     * Sets the Expressive theme and its colors. Call in place of {@link Ui#applySelectedTheme}
-     * before {@code super.onCreate}: Material You takes the wallpaper colors, otherwise the scheme
-     * is built from the app's blue. Light or dark follows the app's theme setting.
-     */
     static void applyTheme(android.app.Activity activity) {
         Ui.applySelectedTheme(activity);
         activity.setTheme(R.style.AppTheme_Expressive);
@@ -97,10 +79,6 @@ final class ExpressiveDashboard {
         }
     }
 
-    /**
-     * A context with the Expressive theme and colors, for Expressive views inside an activity
-     * that keeps another theme (Settings, whose preference fragments need the One UI theme).
-     */
     static android.content.Context themed(android.content.Context base) {
         android.content.Context themed = new android.view.ContextThemeWrapper(base, R.style.AppTheme_Expressive);
         if (AppPreferences.isMaterialYouEnabled(base)) {
@@ -135,8 +113,6 @@ final class ExpressiveDashboard {
         ViewCompat.setOnApplyWindowInsetsListener(this.root, (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
-            // The status bar stays clear (cards don't scroll under it); the floating toolbar and the
-            // last card sit above the navigation bar.
             view.setPadding(0, bars.top, 0, 0);
             this.scroll.setPadding(bars.left, 0, bars.right, bars.bottom);
             ViewGroup.MarginLayoutParams params =
@@ -163,7 +139,6 @@ final class ExpressiveDashboard {
             setEditing(true);
         });
         this.done.setOnClickListener(v -> setEditing(false));
-        // Back leaves Edit mode first, as in the other designs.
         activity.getOnBackPressedDispatcher().addCallback(activity, this.editBack);
         for (View button : new View[] {this.edit, this.done, this.accounts, this.settings}) {
             ExpressiveMotion.pressable(button);
@@ -182,7 +157,6 @@ final class ExpressiveDashboard {
         this.pull.setRefreshing(on);
     }
 
-    /** Draws the selected tab's cards (a provider's, or the Priority page) and the tabs. */
     void render(UsageProvider provider, List<UsageProvider> enabled) {
         boolean priority = this.activity.onPriorityTab();
         String tab = priority ? PriorityPage.TAB_ID : provider.id;
@@ -208,7 +182,6 @@ final class ExpressiveDashboard {
             if (above != null) {
                 this.cards.addView(this.look.heading(above));
             }
-            // Meters in a row form one segmented group: large outer corners, small inner ones.
             boolean joinsPrev = i > 0 && grouped(c) && grouped(list.get(i - 1));
             boolean joinsNext = i + 1 < list.size() && grouped(c) && grouped(list.get(i + 1));
             this.cards.addView(this.look.card(c, joinsPrev, joinsNext));
@@ -226,16 +199,11 @@ final class ExpressiveDashboard {
         }
         renderTabs(priority ? null : provider, enabled);
         if (first || switched) {
-            // the new tab's cards spring up in turn under a title that fades through
             ExpressiveMotion.staggerIn(this.cards);
             ExpressiveMotion.fadeThrough(this.title);
         }
     }
 
-    /**
-     * Edit mode: the cards give way to the tab's list (each card or section with a switch and a
-     * drag handle), Edit and Settings to Done, and the tabs slide away; Done or back returns.
-     */
     void setEditing(boolean on) {
         if (on && DashboardEdit.sections(this.activity) == null) {
             return;
@@ -268,7 +236,6 @@ final class ExpressiveDashboard {
         if (on) {
             ExpressiveMotion.slideToolbar(this.toolbar, false);
         } else {
-            // the cards pick up what changed, and the tabs come back if there are several
             this.activity.rebuild();
             ExpressiveMotion.slideToolbar(this.toolbar, true);
         }
@@ -280,7 +247,6 @@ final class ExpressiveDashboard {
         if (section == null) {
             return;
         }
-        // The section's header is the list's instructions: drawn as an intro, not a label.
         String intro = section.header;
         section.header = null;
         if (intro != null) {
@@ -303,7 +269,6 @@ final class ExpressiveDashboard {
                 ? View.VISIBLE : View.GONE);
         LayoutInflater inflater = LayoutInflater.from(this.activity);
         if (withPriority) {
-            // The Priority tab leads, selected when no provider is (selected == null).
             boolean on = selected == null;
             MaterialButton tab = (MaterialButton) inflater.inflate(
                     on ? R.layout.expressive_tab_selected : R.layout.expressive_tab, this.tabs, false);

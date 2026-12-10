@@ -82,7 +82,6 @@ public final class LockWidgetConfigActivity extends AppCompatActivity
     private List<UsageProvider> providers = new ArrayList<>();
     private final java.util.Map<UsageProvider, SwitchCompat> providerSwitches =
             new java.util.EnumMap<>(UsageProvider.class);
-    /** 1 for the single-gauge widget, 2 for the wide ones. */
     private int slots = 2;
 
     @Override
@@ -175,7 +174,6 @@ public final class LockWidgetConfigActivity extends AppCompatActivity
                 available.add(key);
             }
         }
-        // Prefer saved selection order so the first enabled meter stays primary.
         List<String> ordered = new ArrayList<>();
         for (String key : this.selectedMeters) {
             if (available.contains(key) && !ordered.contains(key)) {
@@ -309,7 +307,6 @@ public final class LockWidgetConfigActivity extends AppCompatActivity
     private void onProviderToggled(UsageProvider provider, boolean checked) {
         List<UsageProvider> updated;
         if (this.slots <= 1 && checked) {
-            // Single gauge: picking a provider replaces the current one.
             updated = new ArrayList<>();
             updated.add(provider);
         } else {

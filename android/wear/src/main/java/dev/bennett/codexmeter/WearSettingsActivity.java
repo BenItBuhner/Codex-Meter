@@ -151,9 +151,6 @@ public final class WearSettingsActivity extends Activity {
     }
 
     private void saveCurrent(boolean monitorChanged) {
-        // Preserve whatever refresh interval is cached locally. The phone owns the schedule:
-        // PhoneWearSync deliberately ignores Wear refresh_minutes so a fresh-watch default
-        // cannot clobber 5/10/15/etc. after the first Wear settings edit.
         WearSettingsState existing = WearPreferences.settingsState(this, 0L,
                 WearSettingsState.SOURCE_WEAR);
         WearSettingsState state = new WearSettingsState(

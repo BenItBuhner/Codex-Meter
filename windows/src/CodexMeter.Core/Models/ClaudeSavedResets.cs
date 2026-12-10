@@ -7,7 +7,6 @@ using CodexMeter.Core.Parsing;
 
 namespace CodexMeter.Core.Models;
 
-/// <summary>One saved-reset grant. A grant can hold several resets.</summary>
 public sealed record SavedResetGrant
 {
     public string Id { get; init; } = "";
@@ -15,15 +14,12 @@ public sealed record SavedResetGrant
     public int ResetsTotal { get; init; }
     public int ResetsLeft { get; init; }
     public DateTimeOffset? EndsAt { get; init; }
-    /// <summary>Limits this grant refills: "five_hour", "seven_day", ...</summary>
     public List<string> Clears { get; init; } = [];
     public bool Paused { get; init; }
     public bool UsableNow { get; init; }
     public bool UseRequiresLimit { get; init; } = true;
-    /// <summary>"session", "weekly", "full", or empty.</summary>
     public string Type { get; init; } = "";
     public string UnavailableReason { get; init; } = "";
-    /// <summary>The one model this reset covers ("Fable"), or empty when it covers every model.</summary>
     public string Scope { get; init; } = "";
 
     [JsonIgnore] public bool ModelOnly => Scope.Length > 0;
@@ -32,12 +28,10 @@ public sealed record SavedResetGrant
 
     [JsonIgnore] public bool ClearsFiveHour => Clears.Contains("five_hour") || Type is "session" or "full";
 
-    /// <summary>Whether it refills the all-models weekly limit; a model-only reset does not.</summary>
     [JsonIgnore]
     public bool ClearsWeekly => Clears.Any(l => l == "seven_day" || (!ModelOnly && l.StartsWith("seven_day", StringComparison.Ordinal)))
         || Type is "weekly" or "full";
 
-    /// <summary>"5-hour limit", "weekly limit", "5-hour and weekly limits", or "Fable limit".</summary>
     [JsonIgnore]
     public string ClearsLabel => ModelOnly ? Scope + " limit"
         : ClearsFiveHour && ClearsWeekly ? "5-hour and weekly limits"
@@ -45,7 +39,6 @@ public sealed record SavedResetGrant
         : ClearsFiveHour ? "5-hour limit"
         : "usage limit";
 
-    /// <summary>What using it does, in a sentence.</summary>
     [JsonIgnore]
     public string RefillsText => ModelOnly ? $"Refills only your {Scope} limit. Your 5-hour and weekly limits stay as they are."
         : ClearsFiveHour && ClearsWeekly ? "Refills your 5-hour and weekly limits."
@@ -53,7 +46,6 @@ public sealed record SavedResetGrant
         : ClearsFiveHour ? "Refills your 5-hour limit. Your weekly limit stays as it is."
         : "Refills a usage limit you've hit.";
 
-    /// <summary>Why it can't be used right now, in words, or empty when the server says it can.</summary>
     [JsonIgnore]
     public string HeldText => UsableNow ? "" : UnavailableReason switch
     {
@@ -64,7 +56,6 @@ public sealed record SavedResetGrant
         _ => ModelOnly ? $"Works once you hit your {Scope} limit" : "Works once you hit a usage limit",
     };
 
-    /// <summary>The name claude.ai uses: "Full reset", "Session reset", or "Fable reset" for one model.</summary>
     [JsonIgnore]
     public string Title => ModelOnly ? Scope + " reset" : Type switch
     {
@@ -75,14 +66,6 @@ public sealed record SavedResetGrant
     };
 }
 
-/// <summary>
-/// Claude Code's saved usage-limit resets ("cedar_ember" in the CLI), a port of the Android
-/// <c>ClaudeSavedResets</c>. Claude Code reads them from <c>GET /api/oauth/usage?cedar_ember=1</c>
-/// and spends one with <c>POST /api/organizations/{org}/reset_rate_limits</c>. A reset normally only
-/// works at a usage limit; the server then answers <c>not_limited</c> and nothing is used.
-/// Anthropic does not document any of this, so parsing is defensive and an absent or malformed
-/// block simply means "no saved resets".
-/// </summary>
 public sealed record ClaudeSavedResets
 {
     public const string Program = "cedar_ember";
@@ -106,7 +89,6 @@ public sealed record ClaudeSavedResets
     private static readonly Regex LabelScope = new(@"^([\p{L}][\p{L}\p{N}.-]{1,23})(?:[ -]only)? reset$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    /// <summary>Reads the <c>cedar_ember</c> block out of a usage response body; null when missing or unreadable.</summary>
     public static ClaudeSavedResets? FromUsageBody(string? body, DateTimeOffset fetchedAt) =>
         FromApiJson(Json.Obj(Json.Get(Json.TryParseObject(body), "cedar_ember")), fetchedAt);
 
@@ -151,7 +133,6 @@ public sealed record ClaudeSavedResets
         };
     }
 
-    /// <summary>The model a grant row is limited to ("Fable"), or empty when it covers every model.</summary>
     public static string ScopeOf(JsonObject? row, string type, string label, IReadOnlyList<string> clears)
     {
         var name = ModelName(Json.Get(row, "scope"));
@@ -177,7 +158,6 @@ public sealed record ClaudeSavedResets
         return "";
     }
 
-    /// <summary>The one model every entry of <paramref name="clears"/> names, when none is an all-models limit.</summary>
     public static string ScopeFromClears(IReadOnlyList<string>? clears)
     {
         var found = "";
@@ -190,7 +170,6 @@ public sealed record ClaudeSavedResets
         return found;
     }
 
-    /// <summary>"fable_5" as "Fable 5"; empty for words that do not name a model.</summary>
     private static string Named(string? raw)
     {
         var words = Regex.Replace((raw ?? "").Replace('_', ' ').Replace('-', ' ').Trim(), @"\s+", " ");
@@ -198,10 +177,8 @@ public sealed record ClaudeSavedResets
         return string.Join(' ', words.Split(' ').Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
     }
 
-    /// <summary>Resets that can still be spent, across all grants.</summary>
     public int AvailableCount(DateTimeOffset now) => Grants.Where(g => g.HasResets(now)).Sum(g => g.ResetsLeft);
 
-    /// <summary>One credit per remaining reset, so the shared reset-credits card and Priority list render Claude resets too.</summary>
     public ResetCreditsSnapshot ToResetCredits(DateTimeOffset now)
     {
         var credits = new List<RateLimitResetCredit>();
@@ -214,10 +191,8 @@ public sealed record ClaudeSavedResets
         return new ResetCreditsSnapshot(credits.Count, credits, FetchedAt);
     }
 
-    /// <summary>The grant id behind a credit id from <see cref="ToResetCredits"/> ("g_1#2" is "g_1").</summary>
     public static string GrantIdOf(string creditId) => creditId.Split('#', 2)[0];
 
-    /// <summary>"3 Fable resets and 1 Full reset"; empty when nothing is left.</summary>
     public string InventoryLabel(DateTimeOffset now)
     {
         var counts = new List<(string Title, int Count)>();
@@ -231,12 +206,10 @@ public sealed record ClaudeSavedResets
         return parts.Count <= 1 ? string.Join("", parts) : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1];
     }
 
-    /// <summary>"3 Fable resets available", or "No resets available".</summary>
     public string AvailableTitle(DateTimeOffset now) => InventoryLabel(now) is { Length: > 0 } inventory ? inventory + " available" : "No resets available";
 
     private static DateTimeOffset ExpiryOrder(SavedResetGrant grant) => grant.EndsAt ?? DateTimeOffset.MaxValue;
 
-    /// <summary>The grant the server wants spent next, else the one that expires first.</summary>
     public SavedResetGrant? NextGrant(DateTimeOffset now)
     {
         SavedResetGrant? best = null;
@@ -250,7 +223,6 @@ public sealed record ClaudeSavedResets
 
     private bool Open(DateTimeOffset now) => Eligible && !(CooldownUntil > now);
 
-    /// <summary>The grant a claim would spend right now, or null when none can be used yet.</summary>
     public SavedResetGrant? UsableGrant(DateTimeOffset now)
     {
         if (!Open(now)) return null;
@@ -258,7 +230,6 @@ public sealed record ClaudeSavedResets
         return Grants.Where(g => g.HasResets(now) && g.UsableNow).OrderBy(ExpiryOrder).FirstOrDefault();
     }
 
-    /// <summary>A usable grant that refills the given window ("5-hour", "weekly", "monthly"), else null.</summary>
     public SavedResetGrant? UsableGrantFor(string windowLabel, DateTimeOffset now)
     {
         if (!Open(now)) return null;
@@ -272,7 +243,6 @@ public sealed record ClaudeSavedResets
         return best;
     }
 
-    /// <summary>Why the next reset can't be used right now, in words; empty when it can.</summary>
     public string UnavailableMessage(DateTimeOffset now)
     {
         if (UsableGrant(now) is not null) return "";
@@ -281,7 +251,6 @@ public sealed record ClaudeSavedResets
         return NextGrant(now)?.HeldText is { Length: > 0 } held ? held : "Works once you hit a usage limit";
     }
 
-    /// <summary>A copy with one reset taken off <paramref name="grantId"/>, so the card updates straight away.</summary>
     public ClaudeSavedResets AfterUse(string grantId) => this with
     {
         AtLimit = false,
@@ -289,7 +258,6 @@ public sealed record ClaudeSavedResets
         Grants = Grants.Select(g => g.Id == grantId ? g with { ResetsLeft = Math.Max(0, g.ResetsLeft - 1), UsableNow = false } : g).ToList(),
     };
 
-    /// <summary>Request body for <c>POST /api/organizations/{org}/reset_rate_limits</c>.</summary>
     public static Dictionary<string, string> ClaimBody(string grantId, string requestId)
     {
         if (!GrantId.IsMatch(grantId ?? "") || !RequestId.IsMatch(requestId ?? ""))
@@ -297,7 +265,6 @@ public sealed record ClaudeSavedResets
         return new() { ["program"] = Program, ["grant_id"] = grantId!, ["request_id"] = requestId! };
     }
 
-    /// <summary>True when the granted scopes are known and lack the Claude Code sign-in scope.</summary>
     public static bool NeedsClaudeCodeSignIn(string? grantedScope) =>
         !string.IsNullOrWhiteSpace(grantedScope)
         && !grantedScope.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(Services.ClaudeCodeService.SessionsScope);
@@ -309,10 +276,6 @@ public sealed record ClaudeSavedResets
     private static List<string> Strings(JsonArray? array) =>
         (array ?? []).Select(n => Json.Str(n).Trim().ToLowerInvariant()).Where(v => v.Length > 0).ToList();
 
-    /// <summary>
-    /// Plain report of what Anthropic's usage route said about saved resets, for "Check with
-    /// Anthropic". Shows the raw <c>cedar_ember</c> block so it can be copied. Never includes tokens.
-    /// </summary>
     public static string DescribeCheck(int status, string? body, string? grantedScope, DateTimeOffset now)
     {
         var output = new StringBuilder();
@@ -348,7 +311,6 @@ public sealed record ClaudeSavedResets
 
 public enum SavedResetClaimOutcome { Reset, AlreadyUsed, NotLimited, Cooldown, Ineligible, Unavailable, RateLimited, AuthError, Error }
 
-/// <summary>Outcome of spending a saved reset. Mirrors the server's word, plus local failures.</summary>
 public sealed record SavedResetClaimResult(SavedResetClaimOutcome Outcome, string Reason = "", int ResetsLeft = -1, IReadOnlyList<string>? Cleared = null)
 {
     public static SavedResetClaimResult Parse(string? body)
@@ -370,10 +332,8 @@ public sealed record SavedResetClaimResult(SavedResetClaimOutcome Outcome, strin
 
     public bool Applied => Outcome == SavedResetClaimOutcome.Reset;
 
-    /// <summary>Network or server trouble worth retrying later.</summary>
     public bool Retryable => Outcome is SavedResetClaimOutcome.Error or SavedResetClaimOutcome.RateLimited;
 
-    /// <summary>Same wording as Codex's <see cref="ResetConsumeResult.UserMessage"/>.</summary>
     public string UserMessage => Outcome switch
     {
         SavedResetClaimOutcome.Reset => Cleared is { Count: > 0 } c
@@ -387,7 +347,6 @@ public sealed record SavedResetClaimResult(SavedResetClaimOutcome Outcome, strin
         _ => "The reset could not be applied.",
     };
 
-    /// <summary>As a Codex-style result, so the shared reset card shows one kind of answer.</summary>
     public ResetConsumeResult ToConsumeResult() => new(Outcome switch
     {
         SavedResetClaimOutcome.Reset => ResetConsumeOutcome.Reset,
@@ -401,13 +360,6 @@ public sealed record SavedResetClaimResult(SavedResetClaimOutcome Outcome, strin
 
 public enum ClaudeAutoUseOutcome { Wait, FireExpiring, FireLowUsage, SkipAlreadyTried, SkipNoMatchingReset, SkipRefillsSoon }
 
-/// <summary>
-/// Automatic use of Claude saved resets, a port of the Android <c>ClaudeResetAutoUse</c>: one that
-/// is about to expire is used while the server says it can be, or one is used when a window it
-/// refills runs low. Each rule fires once per grant or window, never from a stale status.
-/// <see cref="ClaudeAutoUseOutcome.SkipRefillsSoon"/>: running low, but that limit refills on its
-/// own within the chosen wait (<see cref="ResetAt"/>).
-/// </summary>
 public sealed record ClaudeResetAutoUse(ClaudeAutoUseOutcome Outcome, SavedResetGrant? Grant, string AttemptKey, string WindowLabel, int RemainingPercent,
     DateTimeOffset? ResetAt = null)
 {

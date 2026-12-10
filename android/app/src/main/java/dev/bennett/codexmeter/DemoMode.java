@@ -8,16 +8,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-/**
- * "Explore demo": Codex, Claude Code and Grok Build tabs filled with local sample usage, for someone
- * who wants to see the app before signing in (the Apple apps' demo mode). Only providers that are
- * signed out get demo data, so a real account is never overwritten. A demo provider holds marked
- * placeholder tokens, so every screen, widget and the watch treat it as signed in; its refreshes
- * re-date the sample data and never touch the network. Signing in for real, signing out, or
- * Leave demo removes the sample data.
- */
 public final class DemoMode {
-    /** The providers demo mode fills, in tab order. */
     public static final List<UsageProvider> PROVIDERS = Collections.unmodifiableList(Arrays.asList(
             UsageProvider.CODEX, UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD));
     static final String ACCESS_TOKEN = "codex-meter-demo";
@@ -31,7 +22,6 @@ public final class DemoMode {
     private DemoMode() {
     }
 
-    /** Raised instead of a network request for a provider showing demo data. */
     public static final class DemoDataException extends Exception {
         private static final long serialVersionUID = 1L;
 
@@ -44,12 +34,10 @@ public final class DemoMode {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** Whether this provider is showing demo data. */
     public static boolean isOn(Context context, UsageProvider provider) {
         return provider != null && active(context).contains(provider);
     }
 
-    /** Whether any provider is showing demo data. */
     public static boolean isAnyOn(Context context) {
         return !active(context).isEmpty();
     }
@@ -58,7 +46,6 @@ public final class DemoMode {
         return tokens != null && ACCESS_TOKEN.equals(tokens.accessToken);
     }
 
-    /** Throws instead of letting a request go out with the demo's placeholder tokens. */
     static void requireRealAccount(Context context, UsageProvider provider)
             throws DemoDataException {
         if (isOn(context, provider)) throw new DemoDataException();
@@ -86,17 +73,12 @@ public final class DemoMode {
         prefs(context).edit().putString(KEY_PROVIDERS, ids.toString()).apply();
     }
 
-    /**
-     * Fills every signed-out demo provider with sample usage and shows their tabs. Returns the
-     * providers now in demo mode (empty when all three already have real accounts).
-     */
     public static List<UsageProvider> enter(Context context) throws Exception {
         Context app = context.getApplicationContext();
         List<UsageProvider> active = active(app);
         long now = System.currentTimeMillis();
         for (UsageProvider provider : PROVIDERS) {
             if (active.contains(provider) || SecureTokenStore.isSignedIn(app, provider)) continue;
-            // Marked first, so the token save below knows these are demo tokens.
             active.add(provider);
             saveActive(app, active);
             SecureTokenStore.save(app, provider, new AuthTokens(ACCESS_TOKEN, ACCESS_TOKEN, "",
@@ -116,24 +98,18 @@ public final class DemoMode {
         return active;
     }
 
-    /** Removes every provider's demo data, leaving real accounts as they are. */
     public static void leave(Context context) {
         for (UsageProvider provider : active(context)) {
             ProviderAccounts.signOut(context, provider);
         }
     }
 
-    /**
-     * Forgets that a provider is in demo mode and deletes its sample usage. Called when the demo
-     * account is signed out or replaced by a real sign-in; the caller handles the tokens.
-     */
     static void clear(Context context, UsageProvider provider) {
         Context app = context.getApplicationContext();
         List<UsageProvider> active = active(app);
         if (!active.remove(provider)) return;
         saveActive(app, active);
         if (provider == UsageProvider.CODEX) {
-            // Also clears the Codex reset credits and usage history.
             AppPreferences.clearSnapshot(app);
         } else {
             ProviderPreferences.clearProvider(app, provider);
@@ -141,13 +117,11 @@ public final class DemoMode {
         DiagnosticLog.info(app, "user", "demo_left", "provider", provider.id);
     }
 
-    /** A demo provider's "refresh": the same sample usage, dated now. */
     static UsageSnapshot refresh(Context context, UsageProvider provider) {
         seed(context.getApplicationContext(), provider, System.currentTimeMillis());
         return ProviderPreferences.loadSnapshot(context, provider);
     }
 
-    /** The sample usage for one provider, with resets and history relative to {@code now}. */
     static void seed(Context context, UsageProvider provider, long now) {
         long hour = TimeUnit.HOURS.toMillis(1);
         long day = TimeUnit.DAYS.toMillis(1);
@@ -202,10 +176,6 @@ public final class DemoMode {
         }
     }
 
-    /**
-     * Earlier windows' climbs (oldest first), then the current window climbing to its last value
-     * over the past hour.
-     */
     private static void seedHistory(Context context, UsageProvider provider, String kind,
             long windowSeconds, long resetAt, int[][] earlier, int[] current, long now) {
         long windowMillis = windowSeconds * 1000L;

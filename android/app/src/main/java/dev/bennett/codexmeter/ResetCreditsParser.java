@@ -6,7 +6,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Parses Codex's {@code rate_limit_reset_credits} response. */
 public final class ResetCreditsParser {
     private ResetCreditsParser() {
     }

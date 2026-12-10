@@ -1,17 +1,11 @@
 import CodexMeterCore
 import SwiftUI
 
-// iPad layout: the dashboards measure the width their cards get and lay them out in one, two
-// or three columns (`DashboardGrid`). Because the count follows the measured width rather than
-// the device, the same code covers iPhone, iPad full screen, Split View, Slide Over and
-// Stage Manager windows of any size, and re-flows live while a window is resized.
-
 private struct DashboardColumnsKey: EnvironmentKey {
     static let defaultValue = 1
 }
 
 extension EnvironmentValues {
-    /// Cards per row for the dashboard being laid out. One unless a dashboard measured more.
     var dashboardColumns: Int {
         get { self[DashboardColumnsKey.self] }
         set { self[DashboardColumnsKey.self] = newValue }
@@ -19,7 +13,6 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Measures this dashboard column's width and tells the cards inside how many fit per row.
     func dashboardColumnsFromWidth() -> some View {
         modifier(DashboardColumnsReader())
     }
@@ -46,9 +39,6 @@ private struct DashboardColumnsReader: ViewModifier {
     }
 }
 
-/// Lays dashboard cards out in rows of `dashboardColumns`, in their saved order. Wide cards
-/// (the usage history chart) take a row of their own. Cards in a row share one height, so a
-/// row of rings lines up like a grid instead of a ragged list.
 struct DashboardCardGrid<Item: Identifiable, Cell: View>: View {
     @Environment(\.dashboardColumns) private var columns
 
@@ -69,8 +59,6 @@ struct DashboardCardGrid<Item: Identifiable, Cell: View>: View {
 
     var body: some View {
         let rows = self.rows
-        // A short last row keeps the column width of the full rows above it, so a card never
-        // grows to twice the width of its neighbours just because it is alone.
         let hasFullRow = rows.contains { $0.indexes.count == columns }
         VStack(spacing: AppChrome.sectionSpacing) {
             ForEach(rows) { row in
@@ -94,15 +82,12 @@ struct DashboardCardGrid<Item: Identifiable, Cell: View>: View {
     }
 }
 
-/// One window of an additional model limit (for example "GPT-5.3-Codex-Spark · Weekly").
-/// Each window is its own card so it can sit in a column beside the others on iPad.
 struct AdditionalLimitWindow: Identifiable {
     let limit: UsageLimit
     let window: UsageWindow
     let accent: Color
     let id: String
 
-    /// The limit's primary window (teal) and secondary window (purple), whichever it reports.
     static func windows(of limit: UsageLimit, keyPrefix: String? = nil) -> [AdditionalLimitWindow] {
         let key = keyPrefix ?? DashboardSections.limitKey(limit)
         var result: [AdditionalLimitWindow] = []
@@ -117,8 +102,6 @@ struct AdditionalLimitWindow: Identifiable {
 }
 
 extension View {
-    /// The iPad pointer highlight for a plain-styled row. A no-op where hover effects don't
-    /// exist (the Mac app compiles these views too).
     func pointerHighlight(cornerRadius: CGFloat = 10) -> some View {
 #if os(iOS)
         contentShape(.hoverEffect, RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))

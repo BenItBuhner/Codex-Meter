@@ -5,13 +5,6 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 
-/**
- * Stable keys for the optional Usage history highlights: the chart guide, the tappable
- * previous-window list, each insight row, and the dollar value estimates. Visibility is
- * stored as a comma-separated list of keys the user toggled away from their default, so
- * changing a default later never overrides an explicit user choice. The chart itself and
- * the clear-history action are always shown and have no key here.
- */
 public final class HistorySections {
     public static final String GUIDE = "guide";
     public static final String WINDOW_LIST = "window_list";
@@ -27,17 +20,14 @@ public final class HistorySections {
     private HistorySections() {
     }
 
-    /** Every customizable highlight, in the order the customize sheet lists them. */
     public static List<String> all() {
         return ALL;
     }
 
-    /** The guide is opt-in extra reading; every other highlight starts visible. */
     public static boolean defaultVisible(String key) {
         return !GUIDE.equals(key);
     }
 
-    /** User-facing label for a highlight key. */
     public static String label(String key) {
         switch (key == null ? "" : key) {
             case GUIDE:
@@ -59,12 +49,10 @@ public final class HistorySections {
         }
     }
 
-    /** Whether a highlight is visible given the saved override CSV. */
     public static boolean isVisible(String overridesCsv, String key) {
         return defaultVisible(key) != parseCsv(overridesCsv).contains(key);
     }
 
-    /** Returns the override CSV updated so the key resolves to the requested visibility. */
     public static String setVisible(String overridesCsv, String key, boolean visible) {
         if (key == null || key.trim().isEmpty()) {
             return serialize(parseCsv(overridesCsv));

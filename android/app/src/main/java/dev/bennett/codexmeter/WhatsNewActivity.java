@@ -39,18 +39,6 @@ import dev.oneuiproject.oneui.widget.RoundedLinearLayout;
 
 import java.util.Collections;
 
-/**
- * The full-screen What's new page ({@link WhatsNew}) after a big update, in the design's own
- * full-screen layout: the app's logo, a large title, every new feature and one button.
- * One UI 8.5 and One UI 9 follow One UI's app info page (large centred logo and name over rounded
- * cards), Material 3 Expressive uses Material's display type and tonal icon shapes, and Liquid Glass
- * is drawn by Glassé like iOS's welcome screens ({@link CodexGlass#whatsNew}).
- *
- * <p>It opens on its own once per {@link WhatsNew#RELEASE} ({@link #showOnce}); About opens it again.
- * Showing it marks it seen. Continue closes it, and so does Back: the page takes no back callback of
- * its own, so the system back gesture closes it with Android's predictive back animation, like any
- * other page.
- */
 public final class WhatsNewActivity extends AppCompatActivity {
     private GlasseHost glasse;
     private GlassLoop loop;
@@ -61,7 +49,6 @@ public final class WhatsNewActivity extends AppCompatActivity {
         super.attachBaseContext(DesignChrome.wrap(base));
     }
 
-    /** Opens the page over {@code from} when this release's page hasn't been shown yet. */
     static void showOnce(Activity from) {
         if (WhatsNew.shouldShow(AppPreferences.getWhatsNewSeen(from),
                 AppPreferences.isOnboardingComplete(from))) {
@@ -87,7 +74,6 @@ public final class WhatsNewActivity extends AppCompatActivity {
             Ui.applySelectedTheme(this);
         }
         super.onCreate(bundle);
-        // Seen once it is on screen, so Back (or leaving the app) never brings it back next launch.
         AppPreferences.markWhatsNewSeen(this);
         if (AppPreferences.isLiquidGlassDesign(this)) {
             showGlass();
@@ -103,10 +89,6 @@ public final class WhatsNewActivity extends AppCompatActivity {
         finish();
     }
 
-    // ------------------------------------------------------------------ Liquid Glass
-
-    // The 96dp logo is encoded to PNG on the main thread before the page draws. Lint 9.5 marks
-    // Bitmap.compress @WorkerThread (flagged at onCreate); it is a few kilobytes, as in GlassWidgetScreens.
     private void showGlass() {
         GlassApp.applyLook(this);
         GlassModel.Intro intro = new GlassModel.Intro();
@@ -121,7 +103,6 @@ public final class WhatsNewActivity extends AppCompatActivity {
             row.icon = glassIcon(feature.icon);
             intro.features.add(row);
         }
-        // Glassé runs the button on its own thread of events; finishing belongs on the UI thread.
         intro.onDone = () -> runOnUiThread(this::done);
         this.glasse = new GlasseHost(this, env -> CodexGlass.whatsNew(env, intro),
                 Collections.emptyMap(), ev -> super.dispatchTouchEvent(ev));
@@ -188,8 +169,6 @@ public final class WhatsNewActivity extends AppCompatActivity {
         if (this.glasse != null) this.glasse.onConfigurationChanged(config);
     }
 
-    // ------------------------------------------------------------------ One UI 8.5 and One UI 9
-
     static int oneUiIcon(String icon) {
         switch (icon) {
             case "providers": return R.drawable.ic_oui_apps_outline;
@@ -207,10 +186,6 @@ public final class WhatsNewActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * One UI's app info layout: the logo large and centred in the top of the screen, the name under
-     * it, then the features in a rounded card list and the button pinned at the bottom.
-     */
     private void showOneUi() {
         boolean dark = Ui.isDark(this);
         boolean oneUi9 = AppPreferences.isOneUi9Design(this);
@@ -279,12 +254,6 @@ public final class WhatsNewActivity extends AppCompatActivity {
         edgeToEdge(root, scroll, bar, dark, Ui.dp(this, 14), Ui.dp(this, 20));
     }
 
-    // ------------------------------------------------------------------ Material 3 Expressive
-
-    /**
-     * Material 3 Expressive: the logo over a display-size headline, each feature beside its icon
-     * in a tonal rounded shape, and a large filled button at the bottom.
-     */
     private void showExpressive() {
         boolean dark = Ui.isDark(this);
         Context ctx = this;
@@ -395,13 +364,6 @@ public final class WhatsNewActivity extends AppCompatActivity {
         return MaterialColors.getColor(ctx, attr, Color.GRAY);
     }
 
-    // ------------------------------------------------------------------ shared
-
-    /**
-     * Draws under the status and navigation bars: the page scrolls under a status bar in the page colour, and the
-     * button bar sits above the navigation bar with the list running out behind it.
-     */
-    // Android 15 draws apps edge to edge and ignores bar colors; the minSdk 26-34 devices still need them.
     @SuppressWarnings("deprecation")
     private void edgeToEdge(ViewGroup root, NestedScrollView scroll, LinearLayout bar, boolean dark,
             int barTop, int barSide) {
@@ -410,8 +372,6 @@ public final class WhatsNewActivity extends AppCompatActivity {
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         WindowCompat.getInsetsController(getWindow(), root).setAppearanceLightStatusBars(!dark);
         WindowCompat.getInsetsController(getWindow(), root).setAppearanceLightNavigationBars(!dark);
-        // The status bar keeps the page colour, as in One UI's and Material's own pages, so scrolled
-        // rows never run under the clock and icons.
         View scrim = new View(this);
         Drawable barFill = bar.getBackground();
         if (barFill instanceof ColorDrawable) {
@@ -429,7 +389,6 @@ public final class WhatsNewActivity extends AppCompatActivity {
             bar.setPadding(barSide + bars.left, barTop, barSide + bars.right, bars.bottom + barTop);
             return WindowInsetsCompat.CONSUMED;
         });
-        // The list ends above the button bar, whatever height the bar takes.
         bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             View list = scroll.getChildAt(0);
             int reserve = (b - t) + Ui.dp(this, 16);

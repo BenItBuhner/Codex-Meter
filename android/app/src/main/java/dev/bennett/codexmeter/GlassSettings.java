@@ -17,14 +17,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Settings for the Liquid Glass design. Each page's behavior is the app's own settings code
- * ({@link SettingsActivity.SettingsFragment}, the same code the One UI pages run): the fragment
- * is attached out of sight and its preferences are the model. Glassé's list rows, switches and
- * pickers show those preferences and drive them the way their One UI rows would.
- */
 final class GlassSettings {
-    /** Root rows' icon tiles, iOS Settings style: icon name and tile color. */
     private static final Map<String, String[]> ICONS = new HashMap<>();
 
     static {
@@ -153,7 +146,6 @@ final class GlassSettings {
             EditTextPreference field = (EditTextPreference) pref;
             r = new Row(Row.Kind.FIELD, key);
             r.value = field.getText() == null ? "" : field.getText();
-            // The label already names the field, so the placeholder says what it is for
             CharSequence message = field.getDialogMessage();
             r.hint = text(message != null && message.length() > 0 ? message : pref.getTitle());
             r.onText = value -> {
@@ -179,7 +171,6 @@ final class GlassSettings {
             if (!clickable) {
                 r = new Row(Row.Kind.INFO, key);
             } else if (linkOf(key) == null && isAction(pref)) {
-                // A row that opens a page is a link even when its title reads like a verb ("Reset credits").
                 r = new Row(Row.Kind.ACTION, key);
                 r.destructive = isDestructive(pref);
             } else {
@@ -196,7 +187,6 @@ final class GlassSettings {
         r.summary = text(pref.getSummary());
         if (r.kind == Row.Kind.CHOICE && r.summary != null && r.selected >= 0 && r.entries != null
                 && r.selected < r.entries.length && r.summary.equals(r.entries[r.selected])) {
-            // The row already shows the choice on its right.
             r.summary = null;
         }
         if (r.kind == Row.Kind.SEGMENTED) {
@@ -208,8 +198,6 @@ final class GlassSettings {
             r.icon = icon[0];
             r.color = icon[1];
             if (r.summary != null && "root".equals(page)) {
-                // iOS Settings keeps the first page to one line a row with no state beside it ("3 on",
-                // "Both limits at 25%" were clutter), except a waiting update: "v3.0.0 available".
                 int dot = r.summary.indexOf(" · ");
                 String first = dot > 0 ? r.summary.substring(0, dot) : r.summary;
                 r.value = "settings_updates".equals(key) && first.endsWith(" available") ? first : null;
@@ -219,7 +207,6 @@ final class GlassSettings {
         return r;
     }
 
-    /** Rows that do something here (send, start, check, export...) rather than open a page. */
     private static boolean isAction(Preference pref) {
         String title = text(pref.getTitle());
         if (title == null) {
@@ -288,7 +275,6 @@ final class GlassSettings {
         }
     }
 
-    /** The glass page a Settings row opens, so search can look inside it; null when unknown. */
     private static String linkOf(String key) {
         if (key == null) {
             return null;

@@ -5,18 +5,6 @@ import java.math.RoundingMode;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/**
- * Workspace spend-control state from the {@code spend_control} object of the main Codex usage
- * endpoint. Its {@code individual_limit} is the per-member monthly credit allocation that the
- * official Codex clients render as "Monthly credit limit". It is a different concept from
- * purchased usage credits ({@link UsageCredits}) and from banked rate-limit reset credits, and
- * it is absent for accounts without workspace spend controls, in which case {@link #fromJson}
- * returns null and nothing changes for them.
- *
- * <p>The endpoint reports amounts as strings ({@code "25000"}) and percentages as numbers, but
- * both shapes are accepted for every field, so a payload that switches types keeps parsing.
- * Unknown percentages are {@code -1}; unknown amounts are empty strings.
- */
 public final class SpendControl {
     public static final String SOURCE_WORKSPACE = "workspace_spend_controls";
 
@@ -44,17 +32,11 @@ public final class SpendControl {
         this.resetAtEpochSeconds = Math.max(0L, resetAtEpochSeconds);
     }
 
-    /** Whether the payload carried anything worth rendering: an amount or a percentage. */
     public boolean hasUsageData() {
         return numericLimit() != null || numericUsed() != null || numericRemaining() != null
                 || usedPercent >= 0 || remainingPercent >= 0;
     }
 
-    /**
-     * Remaining share of the allocation, 0-100, or -1 when neither percentage nor a pair of
-     * amounts was reported. Prefers the explicit remaining percentage, then the complement of
-     * the used percentage, then a ratio of the amounts.
-     */
     public int effectiveRemainingPercent() {
         if (remainingPercent >= 0) {
             return remainingPercent;
@@ -71,7 +53,6 @@ public final class SpendControl {
                 .divide(total, 0, RoundingMode.HALF_UP).intValue());
     }
 
-    /** Used share of the allocation, 0-100, or -1 when unknown. */
     public int effectiveUsedPercent() {
         if (usedPercent >= 0) {
             return usedPercent;
@@ -80,20 +61,14 @@ public final class SpendControl {
         return left < 0 ? -1 : 100 - left;
     }
 
-    /** Reported allocation as a number, or null when absent or not numeric. */
     public BigDecimal numericLimit() {
         return parseAmount(limit);
     }
 
-    /** Reported consumption as a number, or null when absent or not numeric. */
     public BigDecimal numericUsed() {
         return parseAmount(used);
     }
 
-    /**
-     * Reported remainder as a number, falling back to limit minus used when the endpoint omits
-     * it, or null when neither is available.
-     */
     public BigDecimal numericRemaining() {
         BigDecimal explicit = parseAmount(remaining);
         if (explicit != null) {
@@ -104,7 +79,6 @@ public final class SpendControl {
         return total == null || spent == null ? null : total.subtract(spent);
     }
 
-    /** Whether OpenAI reported a reset timeline for the allocation. */
     public boolean showsResetCountdown() {
         return resetAtEpochSeconds > 0L || resetAfterSeconds > 0L;
     }
@@ -113,7 +87,6 @@ public final class SpendControl {
         return resetAtEpochSeconds > 0L ? resetAtEpochSeconds * 1000L : 0L;
     }
 
-    /** Absolute reset instant, deriving it from {@code reset_after_seconds} when needed. */
     public long effectiveResetAtMillis(long observedAtMillis) {
         long explicit = resetAtMillis();
         if (explicit > 0L) {
@@ -126,17 +99,11 @@ public final class SpendControl {
         return observedAtMillis + resetAfterSeconds * 1000L;
     }
 
-    /** Human label for where the limit comes from. */
     public String sourceLabel() {
         return SOURCE_WORKSPACE.equals(source) || source.isEmpty()
                 ? "Workspace spend limit" : "Spend limit";
     }
 
-    /**
-     * Quantity that selects the plurals form for a credit amount: the integral value itself,
-     * or a plural-only sentinel for fractional and oversized amounts, because only an integral
-     * 1 is singular ("1 credit remaining").
-     */
     public static int pluralQuantity(BigDecimal amount) {
         if (amount == null) {
             return 0;
@@ -182,11 +149,6 @@ public final class SpendControl {
         return object;
     }
 
-    /**
-     * Parses the endpoint's {@code spend_control} object (also the cached shape written by
-     * {@link #toJson}). Returns null when the object or its {@code individual_limit} is missing,
-     * null, or carries no usable amount or percentage.
-     */
     public static SpendControl fromJson(JSONObject object) {
         if (object == null || object.isNull("individual_limit")) {
             return null;

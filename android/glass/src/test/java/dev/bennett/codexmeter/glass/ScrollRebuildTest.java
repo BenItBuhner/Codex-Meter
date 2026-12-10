@@ -6,11 +6,6 @@ import java.util.LinkedHashMap;
 import org.junit.Assert;
 import org.junit.Test;
 
-/**
- * Scrolling the dashboard moves the title into the bar and shrinks the tab bar; neither may build
- * the dashboard's cards again (that read every snapshot from storage on each flip, which made
- * Liquid Glass stutter while scrolling). A change from the app still does.
- */
 public class ScrollRebuildTest {
     @Test
     public void scrollingDoesNotRebuildTheDashboard() {

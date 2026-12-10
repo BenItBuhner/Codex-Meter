@@ -8,7 +8,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Codex's saved reset credits: how many are available and each one's expiry. */
 public final class ResetCreditsSnapshot {
     public final int availableCount;
     public final List<RateLimitResetCredit> credits;
@@ -25,19 +24,10 @@ public final class ResetCreditsSnapshot {
         return new ResetCreditsSnapshot(availableCount, Collections.<RateLimitResetCredit>emptyList(), fetchedAtMillis);
     }
 
-    /**
-     * Whether inventory is worth surfacing on the dashboard. Zero available resets always
-     * hide the card, even when the Edit dashboard switch is on — matching usage-credit
-     * auto-hide and data-gated 5-hour / weekly cards.
-     */
     public boolean shouldDisplay() {
         return availableCount > 0;
     }
 
-    /**
-     * Same rule for a summary count from the usage endpoint when the detailed credits
-     * snapshot is not cached yet. Negative / unknown counts never display.
-     */
     public static boolean shouldDisplayCount(int availableCount) {
         return availableCount > 0;
     }

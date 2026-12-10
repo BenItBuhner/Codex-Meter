@@ -1,35 +1,22 @@
 import Foundation
 
-/// Recent activity on a provider's limits, worked out by comparing one refresh with the one before:
-/// a limit that refilled before its scheduled reset, newly saved resets or reset credits, and a
-/// saved reset that was used (in this app, in Claude Code or on claude.ai). A refill that a used
-/// reset explains is put down to that reset, not called a surprise. The same rules as Android's
-/// `ProviderEvents`; the app keeps the recent events for the Priority tab's Recent activity and
-/// turns each one into a notification.
 public enum ProviderEvents {
     public static let surpriseRefillKind = "surprise_refill"
     public static let newResetsKind = "new_resets"
     public static let resetUsedKind = "reset_used"
-    /// How long after a saved reset is used a refill is still put down to it.
     public static let useExplains: TimeInterval = 6 * 3_600
-    /// How long an event stays on the Priority tab.
     public static let keep: TimeInterval = 24 * 3_600
     public static let maxKept = 12
-    /// A monthly limit this close to its reset is "renewing soon" on the Priority tab.
     public static let renewalSoon: TimeInterval = 3 * 86_400
-    /// Saved resets this close to expiring are listed on the Priority tab.
     public static let expirySoon: TimeInterval = 3 * 86_400
 
     public struct Event: Codable, Sendable, Equatable, Identifiable {
         public let kind: String
-        /// The provider's raw value.
         public let provider: String
-        /// The short form for a list row: "Weekly refilled early", "3 Fable resets added".
         public let line: String
         public let title: String
         public let detail: String
         public let at: Date
-        /// The limits it is about ("Weekly", "Fable only"), for a surprise refill; else empty.
         public let labels: [String]
 
         public init(kind: String, provider: String, line: String, title: String, detail: String, at: Date,
@@ -43,7 +30,6 @@ public enum ProviderEvents {
             self.labels = labels
         }
 
-        /// Names this event among the kept ones, so the person can dismiss it.
         public var key: String {
             "\(kind)|\(provider)|\(Int64((at.timeIntervalSince1970 * 1_000).rounded()))|\(line)"
         }
@@ -51,8 +37,6 @@ public enum ProviderEvents {
         public var id: String { key }
     }
 
-    /// One saved reset that was used: what it was called ("Fable reset"), the one model it covers
-    /// ("Fable", or empty for every model), and which of the all-models limits it refills.
     public struct Use: Codable, Sendable, Equatable {
         public let title: String
         public let scope: String
@@ -75,10 +59,6 @@ public enum ProviderEvents {
                 clearsLabel: grant.clearsLabel, at: at)
         }
 
-        /// Whether this reset refills the limit a refill row names: "5-hour" (or the provider's
-        /// own short cadence), "Weekly", "Monthly", or a model limit such as "Fable only". A reset
-        /// for one model covers only the limit named for it; an all-models weekly or full reset
-        /// covers the weekly limits, the model ones included.
         public func covers(_ label: String, fiveHourLabel: Bool) -> Bool {
             guard !label.isEmpty else { return false }
             if !scope.isEmpty { return label.lowercased().contains(scope.lowercased()) }
@@ -90,8 +70,6 @@ public enum ProviderEvents {
         }
     }
 
-    /// A window's cadence name, the same as Android's: "Weekly", "Monthly", "5-hour", "Daily",
-    /// "3-day", or "Usage" when the length says nothing.
     public static func cadenceLabel(_ window: UsageWindow) -> String {
         let seconds = window.windowSeconds
         if (432_000 ... 777_600).contains(seconds) { return "Weekly" }
@@ -105,16 +83,11 @@ public enum ProviderEvents {
         return "Usage"
     }
 
-    /// The short limit's label for a provider: Codex always says "5-hour"; the others name their
-    /// own cadence ("Daily", "Session"...).
     public static func shortLabel(_ provider: UsageProvider, _ snapshot: UsageSnapshot?) -> String {
         guard provider != .codex, let five = snapshot?.fiveHour else { return "5-hour" }
         return cadenceLabel(five)
     }
 
-    /// The limits that went back to nothing used well before the reset time the previous refresh
-    /// gave: "5-hour", "Weekly", "Monthly" and any extra limit by its name ("Fable only"). A limit
-    /// with no known reset time is left out, because its ordinary reset would look the same.
     public static func refilledEarly(previous: UsageSnapshot?, current: UsageSnapshot?, shortLabel: String) -> [String] {
         guard let previous, let current else { return [] }
         var out: [String] = []
@@ -145,8 +118,6 @@ public enum ProviderEvents {
         return index == 0 && labels.first == five
     }
 
-    /// Splits `labels` (from `refilledEarly`) into the ones a saved reset used in the last
-    /// `useExplains` explains (returned) and the rest, plus the first reset that explains each.
     public static func explainedByUses(
         _ labels: [String], shortLabel: String, uses: [Use], now: Date
     ) -> (explained: [String], rest: [String], by: [Use]) {
@@ -169,9 +140,6 @@ public enum ProviderEvents {
         return (explained, rest, by)
     }
 
-    /// Saved resets used since the last list: a grant that holds fewer resets than before, or one
-    /// that is gone before it expired while the person can still be offered resets. A grant that
-    /// expired, or a list that came back without the program, says nothing.
     public static func usedSavedResets(previous: ClaudeSavedResets?, current: ClaudeSavedResets?, now: Date) -> [Use] {
         guard let previous, let current else { return [] }
         var out: [Use] = []
@@ -190,8 +158,6 @@ public enum ProviderEvents {
         return out
     }
 
-    /// "Fable reset used" for the Priority tab. `refilled` are the limits seen refilling after it,
-    /// or empty when none were seen yet. Nil when nothing was used.
     public static func resetUsed(_ provider: UsageProvider, uses: [Use], refilled: [String], at: Date) -> Event? {
         guard let first = uses.first else { return nil }
         var order: [String] = []
@@ -209,7 +175,6 @@ public enum ProviderEvents {
                      title: "\(provider.displayName): \(what) used", detail: detail, at: at, labels: refilled)
     }
 
-    /// Nil when nothing refilled early.
     public static func surpriseRefill(_ provider: UsageProvider, labels: [String], at: Date) -> Event? {
         guard !labels.isEmpty else { return nil }
         let detail = labels.count == 1
@@ -219,13 +184,10 @@ public enum ProviderEvents {
                      title: "Surprise \(provider.displayName) refill", detail: detail, at: at, labels: labels)
     }
 
-    /// "Fable only" stays as it is; "Weekly" reads "weekly".
     static func limitName(_ label: String) -> String {
         ["Weekly", "Monthly", "Daily", "Session"].contains(label) ? label.lowercased() : label
     }
 
-    /// Claude Code resets saved since the last refresh, by kind, in the order first seen: a grant
-    /// that is new, or holds more resets than before, counts.
     public static func addedSavedResets(previous: ClaudeSavedResets?, current: ClaudeSavedResets?,
                                         now: Date) -> [(title: String, count: Int)] {
         guard let current else { return [] }
@@ -241,8 +203,6 @@ public enum ProviderEvents {
         return order.map { ($0, added[$0] ?? 0) }
     }
 
-    /// "3 Fable resets added" for Claude Code. `expiryText` is when the soonest of them expires,
-    /// already formatted, or empty. Nil when nothing was added.
     public static func newSavedResets(_ provider: UsageProvider, added: [(title: String, count: Int)],
                                       availableNow: Int, expiryText: String, at: Date) -> Event? {
         let count = added.reduce(0) { $0 + max(0, $1.count) }
@@ -254,7 +214,6 @@ public enum ProviderEvents {
                      title: "\(provider.displayName): \(what) added", detail: detail, at: at)
     }
 
-    /// A provider whose reset credits are only a count (Codex). Nil when the count did not grow.
     public static func newResetCredits(_ provider: UsageProvider, previous: Int, current: Int, at: Date) -> Event? {
         guard previous >= 0, current > previous else { return nil }
         let added = current - previous
@@ -263,19 +222,14 @@ public enum ProviderEvents {
                      title: "\(provider.displayName): \(what) added", detail: "You now have \(current).", at: at)
     }
 
-    /// `events` plus `event`, newest first, without the ones too old to show.
     public static func remember(_ events: [Event], _ event: Event?, now: Date) -> [Event] {
         recent((event.map { [$0] } ?? []) + events, now: now)
     }
 
-    /// `events` without the one `key` names.
     public static func without(_ events: [Event], key: String) -> [Event] {
         events.filter { $0.key != key }
     }
 
-    /// After a saved reset turns out to have been used, the provider's recent surprise refills it
-    /// explains are folded into it: explained limits leave the surprise (which goes when none are
-    /// left) and are listed on the returned use event.
     public static func explainEarlierRefills(_ events: [Event], useEvent: Event?, uses: [Use], now: Date) -> [Event] {
         guard let useEvent else { return events }
         var refilled = useEvent.labels
@@ -288,8 +242,6 @@ public enum ProviderEvents {
                 out.append(event)
                 continue
             }
-            // Earlier refills: the reset was used before the refresh that found them, so any time
-            // within the window counts.
             let split = explainedByUses(event.labels, shortLabel: "", uses: uses.map { $0.at(event.at) }, now: event.at)
             if split.explained.isEmpty {
                 out.append(event)
@@ -306,7 +258,6 @@ public enum ProviderEvents {
         return [merged ?? useEvent] + out
     }
 
-    /// Adds refilled limits to the newest "reset used" event of the provider, or starts one.
     public static func attachRefills(_ events: [Event], provider: UsageProvider, by: [Use], refilled: [String],
                                      at: Date) -> [Event] {
         var out: [Event] = []
@@ -327,14 +278,12 @@ public enum ProviderEvents {
         return recent(out, now: at)
     }
 
-    /// The events from the last `keep`, newest first, at most `maxKept`.
     public static func recent(_ events: [Event], now: Date) -> [Event] {
         let kept = events.filter { $0.at <= now && now.timeIntervalSince($0.at) < keep }
             .sorted { $0.at > $1.at }
         return Array(kept.prefix(maxKept))
     }
 
-    /// How long ago, for the Priority tab: "Just now", "12m ago", "3h ago".
     public static func ago(_ at: Date, now: Date) -> String {
         let minutes = Int(max(0, now.timeIntervalSince(at)) / 60)
         if minutes < 2 { return "Just now" }
@@ -342,14 +291,12 @@ public enum ProviderEvents {
         return "\(minutes / 60)h ago"
     }
 
-    /// True when a monthly limit resets within `renewalSoon`.
     public static func renewsSoon(_ monthly: UsageWindow?, observedAt: Date, now: Date) -> Bool {
         guard let monthly, monthly.windowSeconds > 0,
               let resetAt = monthly.effectiveResetDate(relativeTo: observedAt) else { return false }
         return resetAt > now && resetAt.timeIntervalSince(now) <= renewalSoon
     }
 
-    /// "2d 4h", "5h 12m", "9m".
     public static func duration(_ interval: TimeInterval) -> String {
         let minutes = max(1, Int64(interval / 60))
         let days = minutes / 1_440
@@ -358,12 +305,10 @@ public enum ProviderEvents {
         return "\(minutes)m"
     }
 
-    /// "3 Fable resets", or "2 Fable resets and 1 Full reset".
     public static func countsLabel(_ counts: [(title: String, count: Int)]) -> String {
         join(counts.filter { $0.count > 0 }.map { "\($0.count) \($0.title)\($0.count == 1 ? "" : "s")" })
     }
 
-    /// "A", "A and B", "A, B and C".
     static func join(_ parts: [String]) -> String {
         guard let last = parts.last else { return "" }
         return parts.count == 1 ? last : parts.dropLast().joined(separator: ", ") + " and " + last

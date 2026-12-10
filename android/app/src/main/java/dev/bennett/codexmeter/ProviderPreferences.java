@@ -9,13 +9,6 @@ import java.util.Arrays;
 import java.util.List;
 import org.json.JSONObject;
 
-/**
- * Which provider tab is selected, plus cached usage for providers other than Codex.
- *
- * <p>Codex keeps reading and writing {@link AppPreferences} so widgets, Now Bar, Wear,
- * alerts, and history stay exactly as before. Other providers store their state here under
- * keys prefixed with the provider id.
- */
 @SuppressLint("ApplySharedPref")
 public final class ProviderPreferences {
     private static final String PREFS = "codex_meter_providers_v1";
@@ -45,21 +38,15 @@ public final class ProviderPreferences {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** The selected tab, moved to the first enabled provider if its own tab was turned off. */
     public static UsageProvider getSelected(Context context) {
         return UsageProvider.visibleSelection(
                 UsageProvider.fromId(prefs(context).getString(KEY_SELECTED, null)),
                 getEnabled(context));
     }
 
-    /**
-     * Providers shown as dashboard tabs (Settings → Providers), in tab order. Setup saves the
-     * user's choice; an install that never chose gets {@link UsageProvider#migrationDefault}.
-     */
     public static List<UsageProvider> getEnabled(Context context) {
         String saved = prefs(context).getString(KEY_ENABLED, null);
         if (saved == null || saved.trim().isEmpty()) {
-            // Decided once and saved, so the tabs don't shift when a sign-in changes later.
             List<UsageProvider> signedIn = new ArrayList<>();
             for (UsageProvider provider : UsageProvider.values()) {
                 if (SecureTokenStore.isSignedIn(context, provider)) signedIn.add(provider);
@@ -73,14 +60,12 @@ public final class ProviderPreferences {
                 UsageProvider.migrationDefault(null)), getOrder(context));
     }
 
-    /** Saves the providers picked during setup (at least one). */
     public static void setEnabledProviders(Context context, List<UsageProvider> providers) {
         if (providers == null || providers.isEmpty()) return;
         prefs(context).edit().putString(KEY_ENABLED, ids(providers)).apply();
         PhoneWearSync.pushProviders(context);
     }
 
-    /** Every provider in the user's tab order (Settings → Providers). Enum order by default. */
     public static List<UsageProvider> getOrder(Context context) {
         String saved = prefs(context).getString(KEY_ORDER, null);
         return UsageProvider.orderFromIds(saved == null ? null
@@ -101,10 +86,6 @@ public final class ProviderPreferences {
         return ids.toString();
     }
 
-    /**
-     * Turns a provider's tab on or off. Returns false, changing nothing, when that would turn
-     * off the last provider.
-     */
     public static boolean setEnabled(Context context, UsageProvider provider, boolean on) {
         List<UsageProvider> current = getEnabled(context);
         List<UsageProvider> updated = UsageProvider.withEnabled(current, provider, on);
@@ -116,10 +97,6 @@ public final class ProviderPreferences {
         return true;
     }
 
-    /**
-     * Saved card order for one provider's dashboard (Edit dashboard). Codex keeps its original
-     * keys in {@link AppPreferences}; every other provider has its own, so layouts never mix.
-     */
     public static String getDashboardOrder(Context context, UsageProvider provider) {
         if (provider == UsageProvider.CODEX) return AppPreferences.getDashboardOrder(context);
         return prefs(context).getString(provider.id + SUFFIX_DASHBOARD_ORDER, "");
@@ -135,7 +112,6 @@ public final class ProviderPreferences {
                 DashboardSections.serialize(order)).apply();
     }
 
-    /** Whether a card is switched on in one provider's Edit dashboard. */
     public static boolean isDashboardSectionVisible(Context context, UsageProvider provider,
             String key) {
         if (provider != UsageProvider.CODEX) {
@@ -191,7 +167,6 @@ public final class ProviderPreferences {
         prefs(context).edit().putString(KEY_SELECTED, provider.id).apply();
     }
 
-    /** The provider whose browser sign-in is in flight, so only its tab says "Continue". */
     public static UsageProvider getPendingSignIn(Context context) {
         return UsageProvider.fromId(prefs(context).getString(KEY_PENDING_SIGN_IN, null));
     }
@@ -214,7 +189,6 @@ public final class ProviderPreferences {
             return ParsedCache.get("snapshot/" + provider.id, json, raw -> {
                 UsageSnapshot snapshot = UsageSnapshot.fromJson(new JSONObject(raw));
                 if (provider == UsageProvider.CLAUDE_CODE) {
-                    // Badges saved before Anthropic's October 2026 rename read "Max 5x"/"Max 20x".
                     String renamed = ClaudeUsageParser.currentPlanName(snapshot.planType);
                     if (!renamed.equals(snapshot.planType)) {
                         snapshot = snapshot.withPlanType(renamed);
@@ -243,7 +217,6 @@ public final class ProviderPreferences {
         } catch (Exception ignored) {
             return false;
         }
-        // Codex reaches the live monitor through UsageApi.
         if (saved) NowBarManager.onProviderUsageUpdated(context, provider, snapshot);
         if (saved) ResetNotificationManager.onProviderUsageUpdated(context, provider, snapshot);
         if (saved) UsageRefillAlerts.onUsageSaved(context, provider, snapshot);
@@ -280,11 +253,6 @@ public final class ProviderPreferences {
         prefs(context).edit().putString(provider.id + SUFFIX_EMAIL, email).apply();
     }
 
-    /** Saved usage-limit resets (Claude Code); null when none were reported. */
-    /**
-     * A provider's banked resets as one shape: Codex reset credits or Claude Code saved resets.
-     * Null for providers without resets, or before the first check.
-     */
     public static ResetCreditsSnapshot loadResetCredits(Context context, UsageProvider provider,
             long nowMillis) {
         if (provider == UsageProvider.CODEX) {
@@ -323,7 +291,6 @@ public final class ProviderPreferences {
         editor.apply();
     }
 
-    /** Scopes the provider granted at sign-in; empty when signed in before this was saved. */
     public static String getGrantedScope(Context context, UsageProvider provider) {
         return prefs(context).getString(provider.id + SUFFIX_GRANTED_SCOPE, "");
     }
@@ -351,10 +318,6 @@ public final class ProviderPreferences {
         prefs(context).edit().putString(provider.id + SUFFIX_ORGANIZATION, uuid).apply();
     }
 
-    /**
-     * The last grant or window an automatic-use rule ({@code rule} = "expiry" / "low_usage")
-     * tried, so each one gets a single attempt.
-     */
     public static String getSavedResetAttempt(Context context, UsageProvider provider,
             String rule) {
         return prefs(context).getString(provider.id + SUFFIX_SAVED_RESET_ATTEMPT + rule, "");
@@ -366,7 +329,6 @@ public final class ProviderPreferences {
                 key == null ? "" : key).apply();
     }
 
-    /** When the provider last answered HTTP 429, so background refresh can back off. */
     public static long getRateLimitedAt(Context context, UsageProvider provider) {
         return prefs(context).getLong(provider.id + SUFFIX_RATE_LIMITED_AT, 0L);
     }
@@ -375,15 +337,10 @@ public final class ProviderPreferences {
         prefs(context).edit().putLong(provider.id + SUFFIX_RATE_LIMITED_AT, at).apply();
     }
 
-    /** First provider a widget shows; see {@link #getWidgetProviders}. */
     public static UsageProvider getWidgetProvider(Context context, int appWidgetId) {
         return getWidgetProviders(context, appWidgetId).get(0);
     }
 
-    /**
-     * Providers a home or lock-screen widget shows, in order; never empty. A widget that never
-     * saved a choice shows {@link WidgetProviders#fallback}, which keeps older widgets on Codex.
-     */
     public static List<UsageProvider> getWidgetProviders(Context context, int appWidgetId) {
         List<UsageProvider> saved = WidgetProviders.parse(
                 prefs(context).getString(KEY_WIDGET_PROVIDER + appWidgetId, null));
@@ -399,17 +356,11 @@ public final class ProviderPreferences {
         return fallback;
     }
 
-    /** Whether a widget has saved its own provider choice. */
     public static boolean hasSavedWidgetProviders(Context context, int appWidgetId) {
         return !WidgetProviders.parse(prefs(context).getString(KEY_WIDGET_PROVIDER + appWidgetId,
                 null)).isEmpty();
     }
 
-    /**
-     * Providers a lock-screen widget shows, at most {@code max}. One UI rarely opens a lock
-     * widget's own settings, so an unsaved widget shows the signed-in providers in tab order,
-     * the same ones the home widgets and dashboard tabs show.
-     */
     public static List<UsageProvider> getLockWidgetProviders(Context context, int appWidgetId,
             int max) {
         List<UsageProvider> saved = WidgetProviders.parse(
@@ -436,7 +387,6 @@ public final class ProviderPreferences {
         prefs(context).edit().putString(KEY_WIDGET_PROVIDER + appWidgetId, csv).apply();
     }
 
-    /** Moves a restored widget's saved providers to its new id. */
     public static void moveWidgetProviders(Context context, int oldId, int newId) {
         String saved = prefs(context).getString(KEY_WIDGET_PROVIDER + oldId, null);
         SharedPreferences.Editor editor = prefs(context).edit()
@@ -451,7 +401,6 @@ public final class ProviderPreferences {
         prefs(context).edit().remove(KEY_WIDGET_PROVIDER + appWidgetId).apply();
     }
 
-    /** Whether any widget has saved this provider among the ones it shows. */
     public static boolean hasWidgetFor(Context context, UsageProvider provider) {
         for (java.util.Map.Entry<String, ?> entry : prefs(context).getAll().entrySet()) {
             if (entry.getKey().startsWith(KEY_WIDGET_PROVIDER)
@@ -506,11 +455,6 @@ public final class ProviderPreferences {
                 .apply();
     }
 
-    /**
-     * Forgets a provider's last reading and account email but keeps its history: for a new
-     * sign-in that may or may not be the same account. Codex keeps its reading in
-     * {@link AppPreferences}, so that is where its reading goes.
-     */
     public static void clearReading(Context context, UsageProvider provider) {
         if (provider == UsageProvider.CODEX) {
             AppPreferences.clearReading(context);
@@ -526,7 +470,6 @@ public final class ProviderPreferences {
                 .commit();
     }
 
-    /** What {@link #clearProvider} forgets: the saves that belong to the signed-in account. */
     static java.util.List<String> accountKeys(UsageProvider provider) {
         java.util.List<String> keys = new java.util.ArrayList<>();
         for (String suffix : new String[] {SUFFIX_HISTORY + UsageHistory.FIVE_HOUR,
@@ -540,10 +483,6 @@ public final class ProviderPreferences {
         return keys;
     }
 
-    /**
-     * The signed-in account's numbers, history, email and errors as JSON, so another account can
-     * take its place and this one come back later ({@link ProviderAccountSlots}).
-     */
     static org.json.JSONObject exportAccount(Context context, UsageProvider provider) {
         org.json.JSONObject out = new org.json.JSONObject();
         try {
@@ -553,12 +492,10 @@ public final class ProviderPreferences {
                         java.util.Arrays.asList(AppPreferences.ACCOUNT_KEYS)));
             }
         } catch (org.json.JSONException impossible) {
-            // Only strings and numbers go in.
         }
         return out;
     }
 
-    /** Puts back what {@link #exportAccount} saved, in place of the account showing now. */
     static void restoreAccount(Context context, UsageProvider provider, org.json.JSONObject saved) {
         org.json.JSONObject state = saved == null ? new org.json.JSONObject() : saved;
         paste(prefs(context), accountKeys(provider), state.optJSONObject("provider"));
@@ -588,7 +525,6 @@ public final class ProviderPreferences {
         return out;
     }
 
-    // Commits on purpose: the account being switched in must be on disk before refreshes resume.
     @SuppressLint("ApplySharedPref")
     private static void paste(SharedPreferences to, java.util.List<String> keys,
             org.json.JSONObject values) {
@@ -612,11 +548,6 @@ public final class ProviderPreferences {
         edit.commit();
     }
 
-    /**
-     * Removes cached usage, history, errors, and identity for one provider. Codex keeps its
-     * usage, reset credits and history in {@link AppPreferences}; those go too, so a new sign-in
-     * with another ChatGPT account never shows the old account's plan or history.
-     */
     public static void clearProvider(Context context, UsageProvider provider) {
         if (provider == UsageProvider.CODEX) AppPreferences.clearSnapshot(context);
         prefs(context).edit()

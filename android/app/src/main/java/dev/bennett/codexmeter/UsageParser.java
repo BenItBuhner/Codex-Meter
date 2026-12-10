@@ -6,14 +6,10 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Parses the ChatGPT {@code wham/usage} response into a {@link UsageSnapshot}. */
 public final class UsageParser {
     private static final long FIVE_HOURS = 18000;
     private static final long WEEK = 604800;
     private static final long MONTH = 2592000;
-    // Free-tier accounts report a single ~30-day Codex window; accept 10-45 days so calendar
-    // months and drifting billing periods still classify while staying clear of the weekly
-    // window's 9-day ceiling.
     private static final long MONTH_MIN = 864000;
     private static final long MONTH_MAX = 3888000;
 
@@ -55,8 +51,6 @@ public final class UsageParser {
         UsageWindow fiveHour = nearestExcluding(windows, FIVE_HOURS, 10800L, 28800L);
         UsageWindow weekly = nearestExcluding(windows, WEEK, 432000L, 777600L, fiveHour);
         UsageWindow monthly = nearestExcluding(windows, MONTH, MONTH_MIN, MONTH_MAX, fiveHour, weekly);
-        // Go and similar plans sometimes report a single window just outside the standard
-        // 5-hour / weekly / 10-45-day buckets. Keep that window visible, as iOS and Windows do.
         if (fiveHour == null && weekly == null && monthly == null && !windows.isEmpty()) {
             UsageWindow leftover = windows.get(0);
             for (UsageWindow window : windows) {
@@ -101,7 +95,6 @@ public final class UsageParser {
         return parent.optJSONObject(key);
     }
 
-    /** The window closest to {@code target} seconds within the range, skipping ones already used. */
     private static UsageWindow nearestExcluding(List<UsageWindow> list, long target,
             long minimumSeconds, long maximumSeconds, UsageWindow... excluded) {
         UsageWindow best = null;

@@ -22,7 +22,6 @@ public class WhatsNewTests
         Assert.True(show);
         Assert.Null(kept.WhatsNewSeen);
 
-        // Signed in before setup existed counts as set up too.
         Assert.True(WhatsNew.AtLaunch(new AppSettings(), signedIn: 1).Show);
 
         var (fresh, marked) = WhatsNew.AtLaunch(new AppSettings(), signedIn: 0);

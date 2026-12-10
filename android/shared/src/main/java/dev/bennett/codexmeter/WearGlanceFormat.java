@@ -17,17 +17,6 @@ public final class WearGlanceFormat {
     private WearGlanceFormat() {
     }
 
-    /*
-     * Phone Samsung Now Bar extras do NOT exist on Wear. Glanceables on Wear are the
-     * Tiles carousel, Complications, and Ongoing Activity.
-     *
-     * Samsung publishes One UI Watch design principles, but there is no public One UI
-     * Design SDK for Wear like phone oneui-design. Wear surfaces align visually with
-     * OLED-dark backgrounds, high-contrast text, One UI dark #5CA9FF accents,
-     * large round-friendly tap targets, glanceable single-job layouts, and subtle
-     * dark cards (#16181C), and filled control surfaces (#2A2C32).
-     */
-
     public static UsageWindow currentFiveHour(UsageSnapshot snapshot) {
         return snapshot == null ? null
                 : UsageSnapshot.currentWindow(snapshot.fiveHour, snapshot.fetchedAtMillis,
@@ -46,19 +35,16 @@ public final class WearGlanceFormat {
                         System.currentTimeMillis());
     }
 
-    /** Weekly window when reported, otherwise the free-tier monthly window. */
     public static UsageWindow currentLongWindow(UsageSnapshot snapshot) {
         return snapshot == null ? null
                 : UsageSnapshot.currentWindow(snapshot.longWindow(), snapshot.fetchedAtMillis,
                         System.currentTimeMillis());
     }
 
-    /** Short label ("Week"/"Month") for the long-cadence window of {@code snapshot}. */
     public static String longWindowShortLabel(UsageSnapshot snapshot) {
         return snapshot != null && snapshot.longWindowIsMonthly() ? "Month" : "Week";
     }
 
-    /** Full label ("Weekly"/"Monthly") for the long-cadence window of {@code snapshot}. */
     public static String longWindowLabel(UsageSnapshot snapshot) {
         return snapshot != null && snapshot.longWindowIsMonthly() ? "Monthly" : "Weekly";
     }
@@ -167,7 +153,6 @@ public final class WearGlanceFormat {
         UsageWindow fiveHour = currentFiveHour(snapshot);
         UsageWindow longWindow = currentLongWindow(snapshot);
         if (fiveHour == null && longWindow == null) return "No usage yet";
-        // Plans without a 5-hour window (Claude Ultra) show only the long window.
         if (fiveHour == null) {
             return longWindowShortLabel(snapshot) + " " + remainingPercentText(longWindow);
         }

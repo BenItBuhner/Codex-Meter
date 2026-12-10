@@ -1,8 +1,5 @@
 import XCTest
 
-/// Priority, What's new and About as Android has them: the sections in Android's order, Edit
-/// mode that hides and restores a section, dismissing recent activity, What's new closing with a
-/// swipe, and the credits.
 @MainActor
 final class PriorityParityUITests: XCTestCase {
     override func setUpWithError() throws {
@@ -55,8 +52,6 @@ final class PriorityParityUITests: XCTestCase {
         let toggle = app.switches["priority-edit-alerts"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertEqual(toggle.value as? String, "1")
-        // The switch's frame is the whole row; in Edit the reorder handle sits at the trailing
-        // edge, so tap the inner switch when the system exposes one, else just left of the handle.
         let inner = toggle.switches.firstMatch
         if inner.exists, inner.frame.width < toggle.frame.width {
             inner.tap()

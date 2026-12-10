@@ -15,21 +15,19 @@ public class HistoryAndSectionsTests
         var reset = Now.AddHours(3);
         var history = UsageHistory.Empty(UsageHistoryKind.FiveHour)
             .Appending(new UsageWindow(10, 18_000, 0, reset), Now)
-            .Appending(new UsageWindow(10, 18_000, 0, reset.AddSeconds(30)), Now.AddMinutes(2)) // same value, too soon: replaces
+            .Appending(new UsageWindow(10, 18_000, 0, reset.AddSeconds(30)), Now.AddMinutes(2))
             .Appending(new UsageWindow(20, 18_000, 0, reset), Now.AddMinutes(30))
             .Appending(new UsageWindow(5, 18_000, 0, reset.AddHours(5)), reset.AddMinutes(10));
         Assert.Equal(3, history.Samples.Count);
         Assert.Equal(1, history.CompletedWindowCount);
         Assert.Single(history.CurrentWindowSamples);
         Assert.Equal(2, history.RecentWindows(5).Count);
-        // Older observations are ignored.
         Assert.Same(history, history.Appending(new UsageWindow(50, 18_000, 0, reset), Now));
     }
 
     [Fact]
     public void SavedResetRestartsPaceAndKeepsEarlierBurn()
     {
-        // Claude Code saved resets drop usage to zero without moving the weekly reset.
         const long week = 7 * 24 * 3600;
         var start = Now;
         var weeklyReset = start.AddDays(7);
@@ -50,12 +48,9 @@ public class HistoryAndSectionsTests
         Assert.True(sinceReset.IsAvailable);
         Assert.True(sinceReset.IsAccelerated);
         Assert.InRange(sinceReset.EstimatedRemaining, TimeSpan.FromHours(17), TimeSpan.FromHours(19));
-        // A sample from another window gives no restart point.
         Assert.Null(history.UsageStart(new UsageWindow(10, week, 0, weeklyReset.AddDays(7)), now));
 
-        // The drop does not cancel out the burn before it.
         var stats = UsageStats.Breakdown(history, 1).Single();
-        // 6% to 70%, then 0% to 10%: 74 points over 63 hours, not the 4-point net change.
         Assert.Equal(74 / 63.0, stats.AverageBurnPercentPerHour, 3);
     }
 
@@ -122,7 +117,6 @@ public class HistoryAndSectionsTests
         var snapshot = DemoData.Snapshot(UsageProvider.Codex, Now);
         var available = DashboardSections.Available(snapshot, hasResetCredits: true);
         Assert.Equal(["five_hour", "weekly", "limit:codex_bengalfox-0", "usage_credits", "usage_history", "reset_credits"], available);
-        // A saved order keeps its order; a new card lands after its natural predecessor.
         Assert.Equal(["weekly", "five_hour", "limit:codex_bengalfox-0", "usage_history", "usage_credits", "reset_credits"],
             DashboardSections.ResolveOrder(["weekly", "five_hour", "usage_history", "usage_credits", "gone"], available));
         Assert.Equal(["weekly", "limit:codex_bengalfox-0", "usage_credits", "reset_credits", "five_hour"],

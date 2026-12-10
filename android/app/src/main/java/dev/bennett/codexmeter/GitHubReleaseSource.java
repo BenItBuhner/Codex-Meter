@@ -1,6 +1,5 @@
 package dev.bennett.codexmeter;
 
-/** Canonical production repository used for release discovery and project links. */
 public final class GitHubReleaseSource {
     public static final String REPOSITORY_URL =
             "https://github.com/BenItBuhner/Codex-Meter"; // pragma: allowlist secret

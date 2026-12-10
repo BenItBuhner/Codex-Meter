@@ -4,14 +4,8 @@ using System.Text.Json.Nodes;
 
 namespace CodexMeter.Core.Parsing;
 
-/// <summary>The response was valid JSON but not an object.</summary>
 public sealed class UsageParsingException(string message) : Exception(message);
 
-/// <summary>
-/// Tolerant JSON readers that mirror the iOS <c>JSONSupport</c> and Android <c>org.json</c>
-/// behavior: numbers may arrive as strings, booleans are never coerced into numbers, and a
-/// missing key and an explicit null are both "absent".
-/// </summary>
 internal static class Json
 {
     public static JsonObject ParseObject(string text)
@@ -88,7 +82,6 @@ internal static class Json
         }
     }
 
-    /// <summary>A finite number, or null when missing, non-numeric, NaN or infinite.</summary>
     public static double? Finite(JsonNode? node)
     {
         var value = Double(node);
@@ -109,7 +102,6 @@ internal static class Json
         return (int)Math.Clamp(parsed, int.MinValue, int.MaxValue);
     }
 
-    /// <summary>Rounds half up like Java's <c>Math.round</c> and Swift's <c>floor(x + 0.5)</c>.</summary>
     public static int RoundHalfUp(double value)
     {
         var rounded = Math.Floor(value + 0.5);
@@ -118,7 +110,6 @@ internal static class Json
         return (int)rounded;
     }
 
-    /// <summary>Decodes the payload of a JWT, or null.</summary>
     public static JsonObject? JwtPayload(string? token)
     {
         if (string.IsNullOrEmpty(token)) return null;

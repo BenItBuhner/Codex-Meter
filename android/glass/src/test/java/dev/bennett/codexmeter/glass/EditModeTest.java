@@ -11,19 +11,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 
-/**
- * The bar's Edit puts the tab itself into Edit mode (Photos' Select → ✓ morph): every section of
- * the tab in one list, a check to show or hide each and a handle to move it, and Done back to the
- * page. Screenshots with {@code -Dcap.out=<dir>}; every 60 Hz frame of the walk with
- * {@code -Dcap.frames=<dir>}.
- */
 public class EditModeTest {
     static final double W = 393;
     static final double H = 852;
-    /** Edit, the capsule left of Settings in the bar */
     static final double EX = Double.parseDouble(System.getProperty("cap.editX", "296"));
     static final double EY = 32 + 26;
-    /** the first section row in Edit mode, and the rows' pitch */
     static final double ROW0 = Double.parseDouble(System.getProperty("cap.row0", "232"));
     static final double PITCH = CodexGlass.EDIT_ROW_H;
 
@@ -47,7 +39,6 @@ public class EditModeTest {
         return src;
     }
 
-    /** Runs {@code ms}, a frame at a time when recording. */
     private void run(double ms) {
         if (frames == null) {
             c.run(ms);
@@ -80,7 +71,6 @@ public class EditModeTest {
         tap(EX, EY);
         run(900);
         shot("02-priority-edit");
-        // the first row (Outages and slowdowns) off, then Used up (the fourth) off
         tap(W / 2, ROW0);
         run(500);
         assertTrue(src.hidden.contains("Outages and slowdowns"));
@@ -88,14 +78,12 @@ public class EditModeTest {
         run(600);
         shot("03-priority-edit-hidden");
         assertTrue(src.hidden.contains("Used up"));
-        // and both back on: a hidden section can always be switched on again
         tap(W / 2, ROW0 + 3 * PITCH);
         run(500);
         assertFalse(src.hidden.contains("Used up"));
         tap(W / 2, ROW0 + 3 * PITCH);
         run(500);
         assertTrue(src.hidden.contains("Used up"));
-        // Done: back to the page, without Used up
         tap(W - 16 - 22, EY);
         run(900);
         shot("04-priority-done");
@@ -115,7 +103,6 @@ public class EditModeTest {
         FakeSource src = open(true, "reorder");
         tap(EX, EY);
         run(900);
-        // New models (the last row) up to the top by its handle
         double gx = W - 16 - 22 - 4;
         double from = ROW0 + 6 * PITCH;
         c.host.down(gx, from);

@@ -12,13 +12,7 @@ import dev.bennett.codexmeter.glass.GlassModel;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Settings → Providers → Add account: every provider that isn't connected yet, searchable.
- * Picking one opens {@link SignInActivity}; once it connects, this page closes too and the
- * provider gets a dashboard tab.
- */
 public final class AddAccountActivity extends AppCompatActivity {
-    /** Material 3 Expressive: the same page drawn with Material views, or null. */
     private ExpressivePages expressive;
     private String query = "";
 
@@ -40,8 +34,6 @@ public final class AddAccountActivity extends AppCompatActivity {
                         finish();
                     }
                 });
-        // Liquid Glass shows Add account as a page of Settings in MainActivity, so it slides in
-        // and swipes back like the pages around it (no second activity, transition or glass host).
         if (AppPreferences.isLiquidGlassDesign(this) && GlassApp.redirect(this)) {
             return;
         }
@@ -59,7 +51,6 @@ public final class AddAccountActivity extends AppCompatActivity {
         signIn.launch(SignInActivity.intent(this, provider));
     }
 
-    /** This page for Material 3 Expressive, shown in this activity. */
     GlassModel.Page glassPage() {
         return glassPage(this, query, text -> {
             query = text;
@@ -69,16 +60,10 @@ public final class AddAccountActivity extends AppCompatActivity {
         }, this::pick);
     }
 
-    /** What picking a provider on the page does. */
     interface Pick {
         void pick(UsageProvider provider);
     }
 
-    /**
-     * The Add account page for Liquid Glass and Material 3 Expressive: a search field over the
-     * providers not yet connected. Liquid Glass shows it as a page of its own Settings stack
-     * ({@link GlassScreens}), so it slides in and swipes back like every other page.
-     */
     static GlassModel.Page glassPage(Context context, String query, GlassModel.OnText onQuery, Pick onPick) {
         GlassModel.Page page = new GlassModel.Page(GlassScreens.PREFIX + "add_account", "Add account");
         page.intro = "Choose a service to connect. Each one gets its own tab on the dashboard.";

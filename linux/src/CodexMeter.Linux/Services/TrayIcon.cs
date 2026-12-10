@@ -4,13 +4,6 @@ using Tmds.DBus.Protocol;
 
 namespace CodexMeter.Linux.Services;
 
-/// <summary>
-/// The tray icon, as a freedesktop StatusNotifierItem with a com.canonical.dbusmenu menu. KDE
-/// Plasma, Cinnamon, Xfce, Budgie, LXQt and GNOME with the AppIndicator extension (on by default
-/// in Ubuntu) show it. The icon draws the first provider's remaining percentage, the tooltip lists
-/// every signed-in provider, and the menu opens the app, refreshes or quits. It re-registers when
-/// the panel restarts. Without a tray host it stays hidden and the window behaves normally.
-/// </summary>
 public sealed class TrayIcon : IDisposable
 {
     private const string ItemPath = "/StatusNotifierItem";
@@ -32,7 +25,6 @@ public sealed class TrayIcon : IDisposable
     private uint revision = 1;
     private Snapshot current;
 
-    /// <summary>Everything the D-Bus side reads, captured on the UI thread.</summary>
     private sealed record Snapshot(bool Visible, string ToolTip, (int Size, byte[] Argb)[] Pixmaps, string[] Lines);
 
     public TrayIcon(AppState state, Action open, Action refresh, Action quit)
@@ -48,7 +40,6 @@ public sealed class TrayIcon : IDisposable
         state.Settings.Changed += (_, _) => Update();
     }
 
-    /// <summary>True while a tray host has accepted the icon and the setting is on.</summary>
     public bool IsShowing => registered && state.Settings.Current.ShowTrayIcon;
 
     public async Task StartAsync()
@@ -63,8 +54,7 @@ public sealed class TrayIcon : IDisposable
             connection.AddMethodHandler(new Handler(this, MenuPath));
             busName = $"org.kde.StatusNotifierItem-{Environment.ProcessId}-1";
             await CallAsync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName", "su",
-                (ref MessageWriter w) => { w.WriteString(busName); w.WriteUInt32(4 /* DBUS_NAME_FLAG_DO_NOT_QUEUE */); });
-            // Register again whenever a panel (re)starts its watcher.
+                (ref MessageWriter w) => { w.WriteString(busName); w.WriteUInt32(4); });
             await connection.AddMatchAsync(
                 new MatchRule
                 {
@@ -147,14 +137,9 @@ public sealed class TrayIcon : IDisposable
         }
     }
 
-    /// <summary>MessageWriter is a ref struct: it must be passed by reference or the writes are lost.</summary>
     private delegate void WriteBody(ref MessageWriter writer);
 
 
-    /// <summary>
-    /// The app in front, when one can be told (X11 or XWayland). While "While using AI apps" is on,
-    /// an app on that list points the icon at its service.
-    /// </summary>
     public ForegroundApp? Foreground
     {
         get => foreground;
@@ -169,13 +154,11 @@ public sealed class TrayIcon : IDisposable
 
     private ForegroundApp? foreground;
 
-    /// <summary>The service of the app in front, when "While using AI apps" is on and the app is on its list.</summary>
     public static UsageProvider? FrontApp(AppState state, FrontWindow? front) =>
         state.Settings.Current is { LiveFollowApps: true } settings && front is not null
             ? front.ProviderFor(AppMatcher.For(settings))
             : null;
 
-    /// <summary>What the icon shows: the AI app in front, else the chosen service, else the first connected one in the sidebar.</summary>
     public static LiveReading? Current(AppState state, UsageProvider? frontApp = null)
     {
         var settings = state.Settings.Current;
@@ -184,7 +167,6 @@ public sealed class TrayIcon : IDisposable
         return LiveUsage.Read(provider, state[provider].Usage, settings.LiveWindow);
     }
 
-    /// <summary>Tooltip and menu lines: the live value first, then every other service, e.g. "Claude Code: 41% (weekly)".</summary>
     public static IReadOnlyList<string> SummaryLines(AppState state, UsageProvider? frontApp = null)
     {
         var lines = new List<string>();
@@ -248,11 +230,6 @@ public sealed class TrayIcon : IDisposable
         _ => (0x60 / 255.0, 0x5E / 255.0, 0x5C / 255.0),
     };
 
-    /// <summary>
-    /// The live icon at <paramref name="size"/> pixels. Ring: a disc in the level's color with a white
-    /// arc for what's left, readable on light and dark panels alike. Number: a rounded badge with the
-    /// value, or the time until reset once the window is used up.
-    /// </summary>
     internal static Cairo.ImageSurface Draw(LiveReading? live, LiveIconStyle style, UsageDisplayMode mode, int size, DateTimeOffset now)
     {
         var surface = new Cairo.ImageSurface(Cairo.Format.Argb32, size, size);
@@ -261,7 +238,6 @@ public sealed class TrayIcon : IDisposable
         var inset = size / 32.0;
         if (style == LiveIconStyle.Ring)
         {
-            // Panels can be light or dark, so the ring sits on a colored disc of its own.
             var center = size / 2.0;
             cr.Arc(center, center, center - inset, 0, 2 * Math.PI);
             cr.SetSourceRgb(r, g, b);
@@ -307,7 +283,6 @@ public sealed class TrayIcon : IDisposable
         return surface;
     }
 
-    /// <summary>Cairo's native-endian premultiplied pixels to the ARGB32 big-endian, straight-alpha bytes SNI expects.</summary>
     internal static byte[] ToArgb(Cairo.ImageSurface surface, int size)
     {
         var data = surface.GetData();
@@ -331,7 +306,6 @@ public sealed class TrayIcon : IDisposable
         return output;
     }
 
-    /// <summary>Writes sample icons for the screenshot gallery: both styles, healthy, low, critical and used up.</summary>
     public static bool SaveSamples(string directory)
     {
         try
@@ -363,8 +337,6 @@ public sealed class TrayIcon : IDisposable
         connection?.Dispose();
         connection = null;
     }
-
-    // ---- D-Bus side (runs on the connection's thread; reads only the immutable snapshot) ----
 
     private const string ItemXml = """
         <interface name="org.kde.StatusNotifierItem">
@@ -550,7 +522,6 @@ public sealed class TrayIcon : IDisposable
 
         private delegate bool ReplyBody(ref MessageWriter writer);
 
-        /// <summary>Writes a reply; a body that returns false sends <paramref name="error"/> instead.</summary>
         private static void Reply(MethodContext context, string? signature, ReplyBody body, string error = "org.freedesktop.DBus.Error.InvalidArgs")
         {
             if (context.NoReplyExpected) return;
@@ -611,7 +582,6 @@ public sealed class TrayIcon : IDisposable
             if (isItem && iface == ItemInterface)
             {
                 if (member is "Activate" or "SecondaryActivate") owner.OnUi(owner.open);
-                // ContextMenu and Scroll: hosts show the dbusmenu themselves.
                 Empty(context);
                 return;
             }

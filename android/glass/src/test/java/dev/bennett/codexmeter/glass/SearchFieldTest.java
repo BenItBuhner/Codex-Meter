@@ -24,21 +24,10 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/**
- * A tap on the Settings search field, the keyboard sliding in, then the X. The X splits out of the
- * field, and the split's wobble used to stretch the whole 322 dp field by a tenth of its width, so it
- * swung past the screen's left edge and back while it rose (the "search bar jiggle"); the press also
- * grew it and pulled it toward the finger. Every 60 Hz frame the field's drawn box must keep its
- * left edge near the page margin and never grow past its resting width.
- * With {@code -Dcap.frames=<dir>} each frame is saved as a PNG, with {@code field.txt}: the field's
- * drawn box (layout, morph, keyboard lift, press scale and finger follow) and where the system text
- * input sits, frame by frame.
- */
 public class SearchFieldTest {
     static final double W = 412;
     static final double H = 891;
 
-    /** a host keyboard like the Android one: a real text input placed over the field every frame */
     static final class NativeKeyboard implements Keyboard {
         Function0<double[]> rect;
         boolean focused;
@@ -92,7 +81,6 @@ public class SearchFieldTest {
         return find(((KitScreen) c.host.apps.get(CodexGlass.SETTINGS)).scene.root, "field");
     }
 
-    /** the field's drawn box on screen: [cx, cy, w, h] */
     double[] drawn() {
         KNode n = field();
         double[] r = KeyboardLift.screenRect(n);
@@ -108,7 +96,6 @@ public class SearchFieldTest {
             tx = g.getTx();
             ty = g.getTy();
         }
-        // a group morph draws the member at its own (spring) size from the moved corner
         double w = n.ctl.mo != null ? n.ctl.mo.w : r[2];
         double h = n.ctl.mo != null ? n.ctl.mo.h : r[3];
         return new double[] {r[0] + w / 2 + tx, r[1] + h / 2 + ty, w * sx, h * sy};
@@ -131,7 +118,6 @@ public class SearchFieldTest {
         }
     }
 
-    /** the system keyboard sliding in or out over about 280 ms, as Android's IME insets do */
     void keyboard(double from, double to) {
         int n = 17;
         for (int i = 1; i <= n; i++) {
@@ -142,7 +128,6 @@ public class SearchFieldTest {
         }
     }
 
-    /** tap the field (a finger that rolls a few points), the keyboard comes up, then the X closes it */
     void play() {
         open(System.getProperty("cap.scheme", "light"));
         frame = 0;
@@ -157,7 +142,6 @@ public class SearchFieldTest {
         keyboard(0, 310);
         step(50);
         double[] x = drawn();
-        // the X beside the field (10 dp gap, 48 dp wide)
         c.host.down(x[0] + x[2] / 2 + 10 + 24, x[1]);
         step(4);
         c.host.up(x[0] + x[2] / 2 + 10 + 24, x[1]);

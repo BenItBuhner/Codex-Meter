@@ -6,12 +6,6 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * A release's notes as the app shows them: one short line per change, only the changes that
- * apply to this platform, grouped under the changelog's headings. The changelog writes each
- * change as {@code - **Title.** Detail. Android, Windows.}; the trailing platform list is read and
- * dropped. Free of Android for the self-tests.
- */
 public final class ReleaseNotes {
     public static final String PLATFORM = "Android";
 
@@ -30,7 +24,6 @@ public final class ReleaseNotes {
     private ReleaseNotes() {
     }
 
-    /** One change: what changed, and the rest of its sentence or two (may be empty). */
     public static final class Item {
         public final String title;
         public final String detail;
@@ -40,7 +33,6 @@ public final class ReleaseNotes {
             this.detail = detail;
         }
 
-        /** The change as one line of text. */
         public String line() {
             if (detail.isEmpty()) {
                 return title;
@@ -49,7 +41,6 @@ public final class ReleaseNotes {
         }
     }
 
-    /** The changes under one heading such as Added or Fixed (the heading may be empty). */
     public static final class Group {
         public final String heading;
         public final List<Item> items = new ArrayList<>();
@@ -59,7 +50,6 @@ public final class ReleaseNotes {
         }
     }
 
-    /** The changes in {@code markdown} that apply to {@code platform}; groups left empty are dropped. */
     public static List<Group> parse(String markdown, String platform) {
         String source = markdown == null ? "" : COMMENT.matcher(markdown.replace("\r", "")).replaceAll("");
         List<Group> groups = new ArrayList<>();
@@ -106,13 +96,11 @@ public final class ReleaseNotes {
         return count;
     }
 
-    /** "1 change" or "6 changes"; empty when there are none. */
     public static String countLabel(List<Group> groups) {
         int count = count(groups);
         return count == 0 ? "" : count == 1 ? "1 change" : count + " changes";
     }
 
-    /** Plain text: each heading on its own line, then a bullet per change. */
     public static String text(List<Group> groups) {
         StringBuilder out = new StringBuilder();
         for (Group group : groups) {

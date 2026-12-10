@@ -3,8 +3,6 @@ import Foundation
 import XCTest
 @testable import CodexMeter
 
-/// The Mac updater's decisions, against release JSON shaped like GitHub's: which version is
-/// newer, which release and assets it trusts, and which checksum it compares with.
 final class MacUpdaterTests: XCTestCase {
     private func version(_ text: String) throws -> MacReleaseVersion {
         try XCTUnwrap(MacReleaseVersion(text), "\(text) parses")
@@ -101,7 +99,6 @@ final class MacUpdaterTests: XCTestCase {
         XCTAssertEqual(MacReleaseFeed.expectedSha256(sums, for: "CodexMeter-2.9.0-macos.zip"), hash)
         XCTAssertEqual(MacReleaseFeed.expectedSha256(sums, for: "CodexMeter-2.9.0-macos.dmg"), other)
         XCTAssertNil(MacReleaseFeed.expectedSha256(sums, for: "CodexMeter-2.9.0-macos.tar"))
-        // Two different hashes for one file, or one that isn't 64 hex digits, is no checksum at all.
         XCTAssertNil(MacReleaseFeed.expectedSha256("\(hash)  a.zip\n\(other)  a.zip", for: "a.zip"))
         XCTAssertEqual(MacReleaseFeed.expectedSha256("\(hash)  a.zip\n\(hash)  a.zip", for: "a.zip"), hash)
         XCTAssertNil(MacReleaseFeed.expectedSha256("abc123  a.zip", for: "a.zip"))

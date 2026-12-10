@@ -9,12 +9,6 @@ import java.util.Map;
 import org.jetbrains.skia.Bitmap;
 import org.junit.Test;
 
-/**
- * Edit → Done → Edit on Providers blurs one label into the other on a button that never leaves
- * the screen. Before Glassé's fix the button faded to nothing as it turned blue and Done popped in about
- * a second later. Every 60 Hz frame of both taps must still show the button. With
- * {@code -Dcap.frames=<dir>} the frames are saved as PNGs too.
- */
 public class EditDoneMorphTest {
     private static final double W = 393;
     private static final double X = W - 50;
@@ -24,7 +18,6 @@ public class EditDoneMorphTest {
     private String out;
     private int frame;
 
-    /** the share of the button's middle that isn't the page's background, 0 to 1 */
     private double shown() {
         Bitmap b = Bitmap.Companion.makeFromImage(c.image());
         int s = 2;

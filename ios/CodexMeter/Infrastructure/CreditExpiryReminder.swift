@@ -1,7 +1,6 @@
 import CodexMeterCore
 import Foundation
 
-/// Pure scheduling model for reset-credit expiry reminders (parity with upstream 2.2).
 nonisolated public struct CreditExpiryReminder: Sendable, Equatable, Identifiable {
     public static let minimumLead: TimeInterval = 60
     public static let maximumLead: TimeInterval = 365 * 24 * 60 * 60

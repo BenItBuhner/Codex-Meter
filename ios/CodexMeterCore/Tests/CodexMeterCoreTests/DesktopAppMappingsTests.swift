@@ -1,9 +1,7 @@
 import XCTest
 @testable import CodexMeterCore
 
-/// The Mac menu bar's "While using AI apps" list, through its stored (UserDefaults) form.
 final class DesktopAppMappingsTests: XCTestCase {
-    /// What the app in front points the menu bar at, after a save and reload of `list`.
     private func shows(_ list: DesktopAppList, _ names: String?...) -> UsageProvider? {
         DesktopAppList(json: list.json).matcher.provider(names: names)
     }
@@ -23,7 +21,6 @@ final class DesktopAppMappingsTests: XCTestCase {
 
         list.setOn("Grok Bot", false)
         XCTAssertNil(shows(list, "Grok Bot"))
-        // A switched-off app isn't brought back by its other names.
         XCTAssertNil(shows(list, "Grok Bot", "Grok"))
         list.setOn("Grok Bot", true)
         XCTAssertEqual(shows(list, "Grok Bot"), .grokBuild)

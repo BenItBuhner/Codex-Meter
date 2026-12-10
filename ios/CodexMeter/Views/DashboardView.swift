@@ -1,7 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// One provider's dashboard; `ContentView` puts each enabled provider in its own tab.
 struct DashboardView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -94,7 +93,6 @@ struct DashboardView: View {
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                 }
-                // The account button sits at the far right, like Android's dashboards.
                 if model.mode != .signedOut {
                     AccountMenu(provider: .codex)
                 }
@@ -107,8 +105,6 @@ struct DashboardView: View {
     }
 }
 
-/// A provider's mark (OpenAI, Claude, Grok Build, GitHub…) from the asset catalog, drawn as a template so
-/// it tints like an SF Symbol in tab bars and settings rows.
 struct ProviderMark: View {
     let provider: UsageProvider
 
@@ -122,7 +118,6 @@ struct ProviderMark: View {
 }
 
 extension UsageProvider {
-    /// Asset catalog image for this provider's tab and settings row.
     var markImageName: String {
         switch self {
         case .codex: "ProviderCodex"

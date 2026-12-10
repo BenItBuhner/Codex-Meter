@@ -2,7 +2,6 @@ import Foundation
 import XCTest
 @testable import CodexMeterCore
 
-/// Mirrors the Android `testGrokBuildUsageParsing` / `testGrokBuildAuth` self-tests.
 final class GrokBuildUsageParserTests: XCTestCase {
     private let fetchedAt = Date(timeIntervalSince1970: 1_000)
 
@@ -42,7 +41,6 @@ final class GrokBuildUsageParserTests: XCTestCase {
     }
 
     func testWeeklyPlanUsesWeeklyWindowWithoutPools() throws {
-        // Current plans refresh weekly: one included pool, extra spend is "Additional usage".
         let snapshot = try GrokBuildUsageParser.parse(
             """
             {"billingCycleStart":"1791676800000","billingCycleEnd":"1792281600000",
@@ -130,7 +128,6 @@ final class GrokBuildUsageParserTests: XCTestCase {
         let login = GrokBuildLoginRequest.make()
         XCTAssertEqual(login.verifier.count, 43)
         XCTAssertEqual(login.challenge, GrokBuildLoginRequest.challenge(for: login.verifier))
-        // RFC 7636 appendix B test vector.
         XCTAssertEqual(
             GrokBuildLoginRequest.challenge(for: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
             "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
@@ -184,7 +181,6 @@ final class GrokBuildUsageParserTests: XCTestCase {
     }
 
     func testEnabledProviderTabs() {
-        // Nothing saved: an upgrade keeps just Codex, plus providers already signed in.
         XCTAssertEqual(UsageProvider.enabled(from: nil), [.codex])
         XCTAssertEqual(UsageProvider.enabled(from: ["", "bogus"]), [.codex])
         XCTAssertEqual(UsageProvider.enabled(from: nil, signedIn: [.grokBuild]), [.codex, .grokBuild])

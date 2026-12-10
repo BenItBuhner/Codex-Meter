@@ -4,11 +4,6 @@ using CodexMeter.Core.Services;
 
 namespace CodexMeter.Core.Models;
 
-/// <summary>
-/// What the Reset credits card says for Codex reset credits or Claude Code saved resets, shared by
-/// the Windows and Linux dashboards so both read the same: the count, what a reset refills, the
-/// resets with their expiry, the auto-use rules that are on, and whether one can be used now.
-/// </summary>
 public sealed record ResetCreditsCard(
     string Count,
     string Description,
@@ -66,7 +61,6 @@ public sealed record ResetCreditsCard(
             null);
     }
 
-    /// <summary>"Auto-use is on: …." plus, while one is held back, why no reset was used.</summary>
     private static string? AutoUseText(List<string> rules, RefillWait? wait, AppSettings settings, DateTimeOffset now)
     {
         if (rules.Count == 0) return null;
@@ -74,7 +68,6 @@ public sealed record ResetCreditsCard(
         return RefillWaitText(wait, settings, now) is { } held ? text + " " + held : text;
     }
 
-    /// <summary>"Your weekly limit refills on its own tomorrow at 9:00 AM, so no reset was used.", or null.</summary>
     public static string? RefillWaitText(RefillWait? wait, AppSettings settings, DateTimeOffset now) =>
         wait is { } held && held.IsActive(now) ? held.Summary(at => UsageFormat.Absolute(at, now, settings.Use24HourClock)) : null;
 }

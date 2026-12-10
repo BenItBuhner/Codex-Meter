@@ -1,31 +1,5 @@
 import Foundation
 
-/// Maps Grok Build's `DashboardService/GetCurrentPeriodUsage` response onto the shared
-/// `UsageSnapshot`. Mirrors Android's `GrokBuildUsageParser`.
-///
-/// Observed response shape (Connect JSON, so zero-valued fields are omitted and 64-bit numbers
-/// may arrive as strings; money is in cents, percents are already 0–100):
-///
-/// ```json
-/// {
-///   "billingCycleStart": "1791676800000", "billingCycleEnd": "1794355200000",
-///   "planUsage": {"totalSpend": 500, "includedSpend": 400, "limit": 2000,
-///                 "totalPercentUsed": 25, "autoPercentUsed": 10, "apiPercentUsed": 15},
-///   "spendLimitUsage": {"individualLimit": 1000, "individualUsed": 300,
-///                       "pooledLimit": "20000", "pooledUsed": 5000, "limitType": "team"},
-///   "enabled": true
-/// }
-/// ```
-///
-/// Grok Build sells two kinds of plan, and both answer with this shape:
-///
-/// - Current plans have one included pool for Grok Build models that refreshes weekly. It becomes
-///   the weekly window, and spend past it is "Additional usage".
-/// - Legacy plans (Pro, Pro+, Ultra, Teams Standard) keep a monthly cycle with two pools,
-///   "Grok Build models" and "Other models". The included total becomes the monthly window, each
-///   pool a named limit, and spend past it is "On-demand".
-///
-/// The cycle length tells them apart: Grok Build reports the weekly refresh as the cycle.
 public enum GrokBuildUsageParser {
     public static let defaultCycleSeconds: Int64 = 30 * 24 * 60 * 60
     public static let limitIDPrefix = "cursor_"
@@ -67,8 +41,6 @@ public enum GrokBuildUsageParser {
                     resetAt: resetAt
                 )
             }
-            // Only legacy monthly plans split usage into two pools. Connect JSON drops zero
-            // values, so when one pool is reported the other is shown at 0%.
             let pools = [
                 ("autoPercentUsed", "auto", "Grok Build models"),
                 ("apiPercentUsed", "api", "Other models")
@@ -109,21 +81,15 @@ public enum GrokBuildUsageParser {
             weekly: weekly ? plan : nil,
             monthly: weekly ? nil : plan,
             additionalLimits: limits,
-            // planUsage.limit is the plan's included usage at API prices, in cents: Grok Build's own
-            // figure for what the subscription covers this cycle.
             includedValueUsd: includedCents.map { $0 / 100 },
             fetchedAt: fetchedAt
         )
     }
 
-    /// A cycle of up to ten days is the weekly refresh of a current plan.
     public static func isWeeklyCycle(_ cycleSeconds: Int64) -> Bool {
         cycleSeconds > 0 && cycleSeconds <= 10 * 24 * 60 * 60
     }
 
-    /// Paid usage past the included plan: "Additional usage" on current plans, "On-demand" on
-    /// legacy ones. A personal cap wins over a team pool; no cap means unlimited or disabled,
-    /// which has nothing to meter.
     static func onDemand(
         _ spend: [String: Any]?,
         cycleSeconds: Int64,
@@ -154,7 +120,6 @@ public enum GrokBuildUsageParser {
         )
     }
 
-    /// Accepts epoch millis as a number or numeric string, or an ISO-8601 timestamp.
     static func epochMillis(_ value: Any?) -> Int64 {
         if let number = number(value) {
             return number > 0 ? Int64(number) : 0
@@ -163,7 +128,6 @@ public enum GrokBuildUsageParser {
         return Int64(date.timeIntervalSince1970 * 1_000)
     }
 
-    /// A number that Connect JSON may encode as a string; `nil` when missing or unreadable.
     static func number(_ value: Any?) -> Double? {
         guard let value, !(value is NSNull),
               let parsed = JSONSupport.double(value), parsed.isFinite else {
@@ -172,7 +136,6 @@ public enum GrokBuildUsageParser {
         return parsed
     }
 
-    /// Cents to a short dollar label, e.g. 1250 -> "$12.50", 2000 -> "$20".
     public static func dollars(_ cents: Double) -> String {
         let value = cents / 100
         if abs(value - value.rounded()) < 0.005 {
@@ -181,13 +144,11 @@ public enum GrokBuildUsageParser {
         return String(format: "$%.2f", locale: Locale(identifier: "en_US_POSIX"), value)
     }
 
-    /// Any usage shows at least 1% so a light month never reads as untouched.
     private static func roundPercent(_ percent: Double) -> Int {
         guard percent > 0 else { return 0 }
         return max(1, Int(min(1_000, floor(percent + 0.5))))
     }
 
-    /// Plan badge from `auth/full_stripe_profile`.
     public static func planLabel(profile data: Data) -> String {
         guard !data.isEmpty, let root = try? JSONSupport.object(from: data) else { return "" }
         var type = JSONSupport.string(root["membershipType"])
@@ -213,7 +174,6 @@ public enum GrokBuildUsageParser {
         planLabel(profile: Data(string.utf8))
     }
 
-    /// Email on the account row when the profile includes one.
     public static func email(profile data: Data) -> String {
         guard !data.isEmpty, let root = try? JSONSupport.object(from: data) else { return "" }
         let email = JSONSupport.string(root["email"])

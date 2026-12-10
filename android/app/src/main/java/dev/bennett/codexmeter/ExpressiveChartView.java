@@ -11,15 +11,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import dev.bennett.codexmeter.glass.GlassModel;
 
-/**
- * Material 3 Expressive's usage burn chart: the same chart data Liquid Glass draws
- * ({@link GlassModel.Chart}, built by {@link GlassHistoryScreen#chart}), in the Material color
- * scheme. This window's line in the primary color, earlier windows faint on the same axis, the
- * even-pace diagonal, the projection (error color when it runs out early), and a finger scrub that
- * reports the moment under it.
- */
 final class ExpressiveChartView extends View {
-    /** Reads out the scrubbed moment, or null when the finger lifts. */
     interface OnReadout {
         void on(String text);
     }
@@ -34,7 +26,6 @@ final class ExpressiveChartView extends View {
     private GlassModel.Chart chart;
     private OnReadout readout;
     private double scrub = -1;
-    /** The earlier window picked to compare (an index into {@code chart.previous}), or -1 for this one. */
     private int window = -1;
     private int lastBucket = -1;
 

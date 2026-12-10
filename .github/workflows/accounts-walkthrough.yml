@@ -5,16 +5,6 @@ name: Accounts walk-through
 # sign one out from the provider's account list. Uploads a video and a screenshot per step.
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/**']
-    paths:
-      - '.github/workflows/accounts-walkthrough.yml'
-      - 'ios/CodexMeter/**'
-      - 'windows/**'
-      - 'linux/**'
-      - 'ios/CodexMeterUITests/AccountsWalkthroughTests.swift'
-      - 'macos/CodexMeterMac/**'
-      - 'macos/CodexMeterMacUITests/MacAccountsWalkthroughTests.swift'
 
 permissions:
   contents: read

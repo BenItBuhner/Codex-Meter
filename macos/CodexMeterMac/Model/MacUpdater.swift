@@ -4,13 +4,6 @@ import Foundation
 import Observation
 import UserNotifications
 
-// In-app updates for the Mac app, the same flow as Android and the Windows and Linux apps:
-// ask GitHub for at most two small responses (the latest release, plus a short listing on the
-// alpha channel), download the release's .zip, check its SHA-256 against SHA256SUMS-macos.txt,
-// then quit, swap the app bundle in place and reopen it. A sandboxed build, or an app in a
-// folder this user can't write, gets the verified .dmg opened instead.
-
-/// A release version such as 2.9.0 or 2.9.0-alpha.27, compared the SemVer way (Android's rules).
 struct MacReleaseVersion: Comparable, Sendable, CustomStringConvertible {
     let major: Int
     let minor: Int
@@ -124,7 +117,6 @@ enum MacUpdateError: LocalizedError {
     }
 }
 
-/// Small, size-capped requests to GitHub's releases API (the "too much release metadata" fix).
 enum MacReleaseFeed {
     static let repository = "BenItBuhner/Codex-Meter"
     static let api = URL(string: "https://api.github.com/repos/\(repository)/releases")!
@@ -145,7 +137,6 @@ enum MacReleaseFeed {
         return URLSession(configuration: configuration)
     }()
 
-    /// The releases `channel` can offer, newest first.
     static func check(_ channel: MacUpdateChannel) async throws -> [MacRelease] {
         switch channel {
         case .stable:
@@ -180,7 +171,6 @@ enum MacReleaseFeed {
         return components.url!
     }
 
-    /// Keeps only what the updater needs from a release object or a listing; skips drafts.
     static func parse(_ data: Data) -> [MacRelease] {
         guard let json = try? JSONSerialization.jsonObject(with: data) else { return [] }
         let objects = (json as? [[String: Any]]) ?? ((json as? [String: Any]).map { [$0] } ?? [])
@@ -223,7 +213,6 @@ enum MacReleaseFeed {
         return host == "github.com" || host.hasSuffix(".githubusercontent.com")
     }
 
-    /// GET with a hard size cap, read as it streams in.
     static func get(_ url: URL, limit: Int, download: Bool = false) async throws -> Data {
         let (bytes, response) = try await session.bytes(from: url)
         guard let http = response as? HTTPURLResponse else { throw MacUpdateError.http(0) }
@@ -241,7 +230,6 @@ enum MacReleaseFeed {
         return data
     }
 
-    /// The SHA-256 the release lists for `name`, or nil when it's missing or listed twice.
     static func expectedSha256(_ sums: String, for name: String) -> String? {
         let matches = sums.split(whereSeparator: \.isNewline).compactMap { line -> String? in
             let parts = line.split(maxSplits: 1, whereSeparator: \.isWhitespace)
@@ -255,10 +243,6 @@ enum MacReleaseFeed {
         return Set(matches).count == 1 ? matches[0] : nil
     }
 
-    /// Downloads `asset`, checks its size and SHA-256, and returns the verified file. The system
-    /// download task writes straight to disk (reading the response a byte at a time was the slow
-    /// part), the checksum file comes in alongside it, and a verified copy already in `directory`
-    /// is used again without downloading.
     static func download(_ asset: MacReleaseAsset, sums: MacReleaseAsset, into directory: URL,
                          progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         guard asset.size <= downloadLimit else { throw MacUpdateError.tooLarge }
@@ -308,7 +292,6 @@ enum MacReleaseFeed {
         (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
     }
 
-    /// SHA-256 of a file, read in 1 MB pieces.
     private static func sha256(of url: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
@@ -320,7 +303,6 @@ enum MacReleaseFeed {
     }
 }
 
-/// Reports a download's progress in whole percents and stops one that grows past the cap.
 private final class DownloadProgress: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     private let size: Int64
     private let limit: Int64
@@ -362,7 +344,6 @@ enum MacUpdateStatus: Equatable {
     case failed(String)
 }
 
-/// Settings → Updates and the app menu's Check for Updates…
 @MainActor
 @Observable
 final class MacUpdater {
@@ -383,14 +364,11 @@ final class MacUpdater {
     private(set) var available: MacRelease?
     private(set) var latest: MacRelease?
     private(set) var progress: Double = 0
-    /// Priority (with its update card) or Settings → Updates is on screen: an automatic check
-    /// that finds the update then stays quiet instead of notifying about what is showing.
     @ObservationIgnored var priorityOnScreen = false
     @ObservationIgnored var updatesOnScreen = false
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private let defaults = UserDefaults.standard
 
-    /// The channel the user picked, or nil while they haven't.
     private(set) var chosenChannel: MacUpdateChannel?
     var autoCheck: Bool { didSet { defaults.set(autoCheck, forKey: Key.autoCheck) } }
     var checkHours: Int { didSet { defaults.set(checkHours, forKey: Key.checkHours) } }
@@ -408,8 +386,6 @@ final class MacUpdater {
         lastCheck = checked > 0 ? Date(timeIntervalSince1970: checked) : nil
     }
 
-    /// The full release version (2.9.0-alpha.27): CI stamps it into Info.plist because the
-    /// bundle's short version must be numbers only.
     nonisolated static var installedVersionText: String {
         let info = Bundle.main.infoDictionary ?? [:]
         if let full = info["CodexMeterReleaseVersion"] as? String, MacReleaseVersion(full) != nil { return full }
@@ -418,7 +394,6 @@ final class MacUpdater {
 
     var installed: MacReleaseVersion { MacReleaseVersion(Self.installedVersionText) ?? MacReleaseVersion("0.0.0")! }
 
-    /// Alpha builds follow alpha until the user picks a channel, like Android.
     var channel: MacUpdateChannel {
         get { chosenChannel ?? (installed.isPrerelease ? .alpha : .stable) }
         set {
@@ -440,14 +415,11 @@ final class MacUpdater {
         }
     }
 
-    /// Going back to stable from an alpha build installs an older version, so it's only offered
-    /// when the user picked Stable.
     var isReturnToStable: Bool {
         guard let available else { return false }
         return available.version < installed
     }
 
-    /// Why this copy can't replace itself; it opens the verified disk image instead.
     var swapBlockedReason: String? {
         let bundle = Bundle.main.bundleURL
         if ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil {
@@ -479,18 +451,15 @@ final class MacUpdater {
         }
     }
 
-    /// The app is in front on Priority or Settings → Updates, which both show the update.
     private var showingUpdate: Bool {
         NSApp.isActive && (priorityOnScreen || updatesOnScreen)
     }
 
-    /// Priority's update card title (Android's wording), or nil with no update to show.
     var cardTitle: String? {
         guard let available else { return nil }
         return isReturnToStable ? "Return to Codex Meter \(available.version)" : "Codex Meter \(available.version) is ready"
     }
 
-    /// The update card's line: what is happening, or what installing does.
     var cardDetail: String {
         switch status {
         case .downloading: "Downloading · \(Int(progress * 100))%"
@@ -510,12 +479,10 @@ final class MacUpdater {
         return "Version \(Self.installedVersionText). Last checked \(lastCheck.formatted(date: .abbreviated, time: .shortened))."
     }
 
-    /// Automatic checks are off for UI tests and smoke launches, which must not reach GitHub.
     private var automaticChecksAllowed: Bool {
         !ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("-ui-testing") || $0 == "smoke" }
     }
 
-    /// Called every few minutes while the app runs.
     func tick() async {
         guard autoCheck, automaticChecksAllowed, status != .downloading, status != .installing else { return }
         if let lastCheck, Date().timeIntervalSince(lastCheck) < Double(checkHours) * 3600 { return }
@@ -582,9 +549,6 @@ final class MacUpdater {
         task?.cancel()
     }
 
-    /// Unzips the verified app next to the download, then hands off to a small script that waits
-    /// for this process to quit, swaps the bundle (restoring the old one if the move fails) and
-    /// reopens Codex Meter.
     private func swap(zip: URL, directory: URL) async throws {
         let stage = directory.appending(path: "stage", directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: stage)

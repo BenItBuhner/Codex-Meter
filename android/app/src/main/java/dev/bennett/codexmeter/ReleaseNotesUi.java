@@ -10,16 +10,10 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.List;
 
-/**
- * A release's notes, closed until asked for: a "What's new" line with the number of changes that
- * opens the list when tapped. Used by the update page and release history in the designs drawn
- * with Android views.
- */
 public final class ReleaseNotesUi {
     private ReleaseNotesUi() {
     }
 
-    /** The disclosure for {@code markdown}, or null when no change applies to this platform. */
     public static LinearLayout disclosure(Context context, String markdown, boolean dark) {
         List<ReleaseNotes.Group> groups = ReleaseNotes.parse(markdown, ReleaseNotes.PLATFORM);
         if (groups.isEmpty()) {

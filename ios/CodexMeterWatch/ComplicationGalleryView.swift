@@ -1,8 +1,6 @@
 import CodexMeterCore
 import SwiftUI
 
-/// Every complication shape for the followed provider, drawn with the same views the watch
-/// face uses. Opened with `-watch-complications` for screenshots and design checks.
 struct ComplicationGalleryView: View {
     @Environment(WatchModel.self) private var model
 

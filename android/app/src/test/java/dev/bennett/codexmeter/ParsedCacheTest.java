@@ -11,10 +11,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
-/**
- * Rebuilding a page reuses the last parse of each saved value, and a new save is always read back:
- * the cache must never show an older snapshot than the one stored.
- */
 @RunWith(RobolectricTestRunner.class)
 public final class ParsedCacheTest {
     private final Context app = RuntimeEnvironment.getApplication();
@@ -60,7 +56,6 @@ public final class ParsedCacheTest {
             try {
                 ParsedCache.get("test/bad", "bad", parser);
             } catch (IllegalArgumentException expected) {
-                // the caller's fallback runs
             }
         }
         assertEquals("xx", calls[0]);

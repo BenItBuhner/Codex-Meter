@@ -1,6 +1,5 @@
 package dev.bennett.codexmeter;
 
-/* JADX INFO: loaded from: classes.dex */
 public final class ResetConsumeResult {
     public static final String ALREADY_REDEEMED = "already_redeemed";
     public static final String NOTHING_TO_RESET = "nothing_to_reset";

@@ -2,7 +2,6 @@ using CodexMeter.Core.Models;
 
 namespace CodexMeter.Core.Tests;
 
-/// <summary>About › Credits lists the same people on every platform.</summary>
 public sealed class CreditsTests
 {
     private static string RepoFile(params string[] parts)

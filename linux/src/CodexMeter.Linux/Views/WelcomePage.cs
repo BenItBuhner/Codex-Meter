@@ -4,7 +4,6 @@ using CodexMeter.Linux.Services;
 
 namespace CodexMeter.Linux.Views;
 
-/// <summary>First run: what the app does and a one-click start for the common services, as a GNOME status page.</summary>
 public sealed class WelcomePage : IPage
 {
     public WelcomePage(AppState state, MainWindow window)
@@ -66,7 +65,6 @@ public sealed class WelcomePage : IPage
         clamp.SetChild(box);
         status.SetChild(clamp);
 
-        // The status page scrolls on its own.
         Scroller = AccountsPage.FindScroller(status) ?? Gtk.ScrolledWindow.New();
         var view = Adw.ToolbarView.New();
         view.AddTopBar(Adw.HeaderBar.New());

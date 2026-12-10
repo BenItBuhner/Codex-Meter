@@ -27,8 +27,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-// ProtoLayout does not expose a public serializer, but exact resource bytes must survive a
-// service restart so an older layout can always retrieve its matching rasterized text.
 @SuppressLint("RestrictedApi")
 abstract class CodexTileService extends TileService {
     private static final String TAG = "CodexTileService";

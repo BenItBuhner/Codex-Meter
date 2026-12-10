@@ -1,9 +1,7 @@
 namespace CodexMeter.Core.Models;
 
-/// <summary>One person on About › Credits.</summary>
 public sealed record Credit(string Id, string Name, string Role, string Url);
 
-/// <summary>The same people, roles and links as About › Credits on Android, iPhone and Mac.</summary>
 public static class Credits
 {
     public static readonly IReadOnlyList<Credit> All =

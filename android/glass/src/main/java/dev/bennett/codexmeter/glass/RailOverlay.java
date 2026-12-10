@@ -15,19 +15,9 @@ import java.util.Objects;
 import org.jetbrains.skia.Canvas;
 import org.jetbrains.skia.Picture;
 
-/**
- * The Duo column drawn once over the dashboard and Settings (Glassé's Host overlay), so it never
- * slides with a page, like the iPhone Duo's vertical bar. Its buttons are one glass group keyed by
- * identity, morphing in place with Glassé's toolbar morph; its glass samples the pages under it
- * (Screen.under), so it takes the same fused path as glass over a page. The tab bar belongs to the
- * dashboard: it slides down off the screen as Settings pushes in and comes back up with a back
- * swipe, following the finger.
- */
 final class RailOverlay implements Screen {
     private static volatile boolean dirty = true;
-    /** The host the column is drawn over, woken when a screen publishes new buttons. */
     private static volatile Host current;
-    /** The column's width when it last rendered. */
     private static volatile double railW;
     private final Host host;
     private final KitScreen kit;
@@ -42,14 +32,6 @@ final class RailOverlay implements Screen {
         current = this.host;
     }
 
-    /**
-     * A screen published new buttons or tabs: the column renders again on the next frame. A screen
-     * can publish after the column's step in the same frame (a render that runs during drawing, or
-     * the account switcher arriving from another thread); if nothing else was animating, the frame
-     * loop stopped there and the column kept showing the old buttons until something else woke it,
-     * so Edit's merge or a newly added button only showed after a later tap. A zero-delay timer
-     * wakes the loop once the frame ends.
-     */
     static void changed() {
         boolean was = dirty;
         dirty = true;
@@ -74,13 +56,10 @@ final class RailOverlay implements Screen {
         boolean inSettings = CodexGlass.SETTINGS.equals(host.topApp()) && settings != null;
         CodexGlass.RailState shown = inSettings ? settings : dash;
         List<RailButton> buttons = shown != null ? shown.buttons : Collections.emptyList();
-        // how far Settings covers the dashboard: 0 on the dashboard, 1 with Settings on top; a back
-        // swipe drags it down with the finger
         double v = host.app == null ? 0 : Math.max(0, Math.min(1, host.push.value));
         int tabs = dash != null && dash.tabs != null ? dash.tabs.size() : 0;
         double tabsH = tabs * CodexGlass.RAIL_TAB + 8;
         double shift = v * (tabsH + t.B + 24);
-        // where the buttons start stays put from page to page (room for three)
         return Kit.Box(P.of("fill", true), CodexGlass.duoColumn(t, rail, Math.max(3, buttons.size()), tabs,
                 P.of("buttons", buttons,
                         "tabs", tabs > 0 && shift < tabsH + t.B + 23 ? dash.tabs : null,
@@ -92,7 +71,6 @@ final class RailOverlay implements Screen {
 
     @Override
     public void under(Picture pic) {
-        // the column's strip, with room for a morph's swell: the part of the pages its glass samples
         double rail = railW;
         double m = 24;
         kit.glassArea = new double[] {host.env.getW() - rail - m, 0, rail + m, host.env.getH()};

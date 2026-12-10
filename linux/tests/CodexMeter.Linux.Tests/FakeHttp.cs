@@ -7,7 +7,6 @@ using CodexMeter.Linux.Services;
 
 namespace CodexMeter.Linux.Tests;
 
-/// <summary>Scripted HTTP for the live services: each request is answered by the first route whose method and URL prefix match.</summary>
 internal sealed class FakeHttp : HttpMessageHandler
 {
     private readonly List<(string Method, string Prefix, Func<(int Status, string Body)> Answer)> routes = [];
@@ -42,13 +41,11 @@ internal sealed class FakeHttp : HttpMessageHandler
     }
 }
 
-/// <summary>Real Codex responses for the live-service state tests (shapes from ios/CodexMeterCore fixtures).</summary>
 internal static class CodexReplies
 {
     public static string Fixture(string name) =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", name + ".json"));
 
-    /// <summary>A usage reply with the given used percentages; both windows reset far ahead.</summary>
     public static string Usage(double fiveHourUsed, double weeklyUsed, bool limitReached = false, long resetIn = 9_000) => $$"""
         {
           "plan_type": "plus",
@@ -61,7 +58,6 @@ internal static class CodexReplies
         }
         """;
 
-    /// <summary>A live app state whose Codex account is signed in and answers from <paramref name="http"/>.</summary>
     public static async Task<AppState> LiveStateAsync(FakeHttp http, bool signedIn = true)
     {
         var tokens = new MemoryTokenStore();

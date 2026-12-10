@@ -5,13 +5,10 @@ using CodexMeter.Core.Providers;
 
 namespace CodexMeter.Linux.Services;
 
-/// <summary>What Linux knows about the window in front: its process and its X11 window class.</summary>
 public sealed record FrontWindow(int ProcessId, string? Command, string? Executable, string? WindowClass, string? WindowInstance)
 {
-    /// <summary>The names an app goes by, most specific first: the process, the window class, the executable.</summary>
     public IEnumerable<string?> Names => [Command, WindowClass, WindowInstance, Executable];
 
-    /// <summary>The service of this app by the user's "While using AI apps" list, or null when it's not on it or switched off.</summary>
     public UsageProvider? ProviderFor(AppMatcher matcher)
     {
         foreach (var name in Names)
@@ -22,17 +19,8 @@ public sealed record FrontWindow(int ProcessId, string? Command, string? Executa
     }
 }
 
-/// <summary>
-/// Notices which app is in front, so the tray icon can show that service while you use it: the
-/// Linux version of Android's "While using AI apps". It reads the window manager's
-/// _NET_ACTIVE_WINDOW over X11 (through xcb, which reports errors per request rather than through a
-/// process-wide handler) every two seconds, then that window's process name and window class. Only
-/// names are read. On Wayland this sees apps that run through XWayland, which includes Electron apps
-/// like Grok Build and Claude by default; elsewhere it stays quiet.
-/// </summary>
 public sealed class ForegroundApp : IDisposable
 {
-    /// <summary>Panels, docks and the desktop: switching to them is not leaving the app.</summary>
     private static readonly HashSet<string> Shell = new(StringComparer.OrdinalIgnoreCase)
     {
         "plasmashell", "gnome-shell", "xfce4-panel", "xfdesktop", "budgie-panel", "cinnamon", "mate-panel",
@@ -59,13 +47,10 @@ public sealed class ForegroundApp : IDisposable
         });
     }
 
-    /// <summary>The app in front, or null when there's none or it can't be told.</summary>
     public FrontWindow? Current { get; private set; }
 
-    /// <summary>Raised on the UI thread when another app comes to the front.</summary>
     public event Action? Changed;
 
-    /// <summary>Starts watching, or returns null when there's no X11 display to ask.</summary>
     public static ForegroundApp? TryStart()
     {
         if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY"))) return null;
@@ -113,7 +98,6 @@ public sealed class ForegroundApp : IDisposable
         string? instance = null, windowClass = null;
         if (Xcb.Property(connection, window, wmClass) is { Length: > 0 } classBytes)
         {
-            // Two NUL-terminated strings: the instance ("cursor") and the class ("Grok Build").
             var parts = Encoding.UTF8.GetString(classBytes).Split('\0', StringSplitOptions.RemoveEmptyEntries);
             instance = parts.ElementAtOrDefault(0);
             windowClass = parts.ElementAtOrDefault(1);
@@ -155,7 +139,6 @@ public sealed class ForegroundApp : IDisposable
 
     private static class Xcb
     {
-        /// <summary>AnyPropertyType: some window managers store these with unusual types.</summary>
         private const uint AnyType = 0;
         private const string Library = "libxcb.so.1";
 
@@ -210,7 +193,6 @@ public sealed class ForegroundApp : IDisposable
         [DllImport("libc")]
         private static extern void free(IntPtr pointer);
 
-        /// <summary>The first screen's root window (xcb_screen_t starts with it).</summary>
         public static uint FirstRoot(IntPtr connection)
         {
             var screens = xcb_setup_roots_iterator(xcb_get_setup(connection));
@@ -223,13 +205,11 @@ public sealed class ForegroundApp : IDisposable
             var reply = xcb_intern_atom_reply(connection, xcb_intern_atom(connection, 1, (ushort)bytes.Length, bytes), out var error);
             if (error != IntPtr.Zero) free(error);
             if (reply == IntPtr.Zero) return 0;
-            // response_type, pad, sequence (2), length (4), then the atom.
             var atom = (uint)Marshal.ReadInt32(reply, 8);
             free(reply);
             return atom;
         }
 
-        /// <summary>A window property's raw bytes (at most 1 KB), or null when it's missing or the window is gone.</summary>
         public static byte[]? Property(IntPtr connection, uint window, uint property)
         {
             if (property == 0) return null;

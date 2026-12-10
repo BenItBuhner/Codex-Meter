@@ -6,14 +6,10 @@ import android.os.Bundle;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 
-/** Debug-only entry point that opens the dashboard with deterministic usage and reset credits. */
 public final class UsagePaceDemoActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        // Optional: pick the design ("classic", "one_ui_9", "one_ui_9_5", "liquid_glass", "material_3_expressive";
-        // the former "liquid_glass_ios_26" and "liquid_glass_ios_27" read as "liquid_glass") and theme
-        // ("light", "dark", "system") before any page is built.
         String design = getIntent().getStringExtra("design");
         if (design != null && !design.isEmpty()) {
             AppPreferences.setDesign(this, design);
@@ -22,14 +18,10 @@ public final class UsagePaceDemoActivity extends Activity {
         if (theme != null && !theme.isEmpty()) {
             AppPreferences.setAppTheme(this, theme);
         }
-        // Optional: Liquid Glass's Duo layout ("off", "wide" (the default) or "always").
         String duoMode = getIntent().getStringExtra("duo_layout");
         if (duoMode != null && !duoMode.isEmpty()) {
             AppPreferences.setGlassDuoMode(this, duoMode);
         }
-        // Optional: open one activity on top of the app as it stands ("top_activity": a class name,
-        // or "signin:<provider id>"), without clearing its task, so back returns to the page under it
-        // (the back-gesture device check opens Add account and sign-in over Providers this way).
         String top = getIntent().getStringExtra("top_activity");
         if (top != null && !top.isEmpty()) {
             try {
@@ -42,8 +34,6 @@ public final class UsagePaceDemoActivity extends Activity {
             finish();
             return;
         }
-        // Optional: the user-facing demo mode, as "Explore demo" and "Leave demo" do it, for
-        // designs whose buttons a gallery script can't find in the view tree.
         if (getIntent().getBooleanExtra("enter_demo", false)
                 || getIntent().getBooleanExtra("leave_demo", false)) {
             try {
@@ -69,9 +59,6 @@ public final class UsagePaceDemoActivity extends Activity {
             finish();
             return;
         }
-        // Optional: first-run setup at a step ("onboarding_step", 0 = welcome), with the providers
-        // already chosen ("onboarding_providers", comma-separated ids) and Codex signed in when
-        // "onboarding_codex_signed_in" is set. Pair with open_activity=OnboardingActivity.
         String onboardingStep = getIntent().getStringExtra("onboarding_step");
         if (onboardingStep != null && !onboardingStep.isEmpty()) {
             java.util.List<UsageProvider> providers = new java.util.ArrayList<>();
@@ -96,7 +83,6 @@ public final class UsagePaceDemoActivity extends Activity {
                 }
             }
         }
-        // Optional: a provider's sign-in screen ("signin_provider", a provider id).
         String signInProvider = getIntent().getStringExtra("signin_provider");
         if (signInProvider != null && !signInProvider.isEmpty()) {
             startActivity(SignInActivity.intent(this, UsageProvider.fromId(signInProvider))
@@ -104,7 +90,6 @@ public final class UsagePaceDemoActivity extends Activity {
             finish();
             return;
         }
-        // A provider's page in Settings (its accounts), after the main scene below seeds them.
         String accountsPage = getIntent().getStringExtra("open_provider_accounts");
         String screen = getIntent().getStringExtra("open_activity");
         if (screen != null && !screen.isEmpty()) {
@@ -153,13 +138,9 @@ public final class UsagePaceDemoActivity extends Activity {
                 if (getIntent().getBooleanExtra("reset_refill_wait", false)) {
                     seedRefillWait();
                 }
-                // "claude_open": "priority" opens the Priority tab, "reset" the reset screen.
                 String open = getIntent().getStringExtra("claude_open");
                 PriorityPrefs.setViewEnabled(this, true);
                 PriorityPrefs.setTabSelected(this, "priority".equals(open));
-                // The tester's account (see seedTester) adds "history" / "history_cursor" (usage
-                // history pages) and "settings:<page>" (a Settings page).
-                // "history_codex" opens the Codex account that "codex_plan" adds.
                 Intent next = open != null && open.startsWith("settings:")
                         ? new Intent(this, SettingsActivity.class)
                                 .putExtra(SettingsActivity.EXTRA_PAGE, open.substring(9))
@@ -184,11 +165,9 @@ public final class UsagePaceDemoActivity extends Activity {
             return;
         }
         try {
-            // Optional overrides for demoing the non-configurable zero-balance auto-hide.
             String creditsBalance = getIntent().getStringExtra("credits_balance");
             boolean creditsNone = getIntent().getBooleanExtra("credits_none", false);
             long now = System.currentTimeMillis();
-            // Each scene starts with one account per provider; "demo_accounts" adds more.
             ProviderAccountSlots.forgetAll(this);
             long fiveHourReset = now - TimeUnit.HOURS.toMillis(1)
                     + TimeUnit.HOURS.toMillis(5);
@@ -231,9 +210,7 @@ public final class UsagePaceDemoActivity extends Activity {
             AppPreferences.setRefreshOnLaunch(this, false);
             AppPreferences.setDashboardVisibility(this, true, true, true, true, true, true, true);
             AppPreferences.completeOnboarding(this);
-            // Seeded scenes open on their page, not on What's new (galleries open it themselves).
             AppPreferences.markWhatsNewSeen(this);
-            // Each scene starts with nothing waiting to reset, so reseeding never posts "usage is back".
             for (UsageProvider p : UsageProvider.values()) {
                 UsageRefillAlerts.clear(this, p);
             }
@@ -245,7 +222,6 @@ public final class UsagePaceDemoActivity extends Activity {
             }
             UsagePacePreferences.setEnabled(this, true);
             UsagePacePreferences.setSensitivity(this, UsagePace.BALANCED);
-            // Opens on the Priority tab only when asked, so other scenes start on Codex as before.
             PriorityPrefs.setViewEnabled(this, true);
             PriorityPrefs.setTabSelected(this, getIntent().getBooleanExtra("open_priority", false));
             String newModels = getIntent().getStringExtra("demo_new_models");
@@ -257,7 +233,6 @@ public final class UsagePaceDemoActivity extends Activity {
                         ResetAlertPreferences.getMetric(this), ResetAlertPreferences.getThreshold(this));
             }
             if (getIntent().getBooleanExtra("demo_refill_notification", false)) {
-                // The always-on "usage is back" alert as it reads at a reset time.
                 UsageRefillAlerts.post(this, UsageProvider.CLAUDE_CODE, 0, "5-hour", -1);
             }
             boolean livePreview = getIntent().getBooleanExtra("start_live_preview", false);
@@ -284,14 +259,6 @@ public final class UsagePaceDemoActivity extends Activity {
         }
     }
 
-    /**
-     * Claude Code states for screenshots: "ultra" (no 5-hour limit, profile says Ultra),
-     * "legacy_badge" (a badge saved as "Max 20x" before the rename), "sign_in_again" (Anthropic
-     * rejected the refresh token) and "expired" (the saved weekly window reset since the last
-     * refresh) and "resets" (saved resets of three kinds and the Priority tab's recent activity,
-     * see {@link #seedClaudeResets}). Data is marked fresh so opening the tab does not hit the
-     * network.
-     */
     private void seedClaude(String scenario) throws Exception {
         if ("tester".equals(scenario)) {
             seedTester();
@@ -314,7 +281,6 @@ public final class UsagePaceDemoActivity extends Activity {
                 "debug-demo-access", "debug-demo-refresh", "", Long.MAX_VALUE,
                 "debug-demo-org", "demo@codexmeter.local"));
         ProviderPreferences.saveSnapshot(this, UsageProvider.CLAUDE_CODE, snapshot);
-        // Fresh data plus a recent back-off keep the tab from fetching with the fake token.
         ProviderPreferences.setRateLimitedAt(this, UsageProvider.CLAUDE_CODE, now);
         if ("sign_in_again".equals(scenario)) {
             ProviderPreferences.setLastError(this, UsageProvider.CLAUDE_CODE,
@@ -325,20 +291,9 @@ public final class UsagePaceDemoActivity extends Activity {
         }
         AppPreferences.setRefreshOnLaunch(this, false);
         AppPreferences.completeOnboarding(this);
-        // Seeded scenes open on their page, not on What's new (galleries open it themselves).
         AppPreferences.markWhatsNewSeen(this);
     }
 
-    /**
-     * The alpha tester's account (Nov 10-14 reports): Claude Code on Pro plus Grok Build, no Codex.
-     * Claude's 5-hour session went idle 12 minutes ago after a window with 35 samples (the
-     * reported reset spike), the weekly window is 38% used, Grok Build reports $20 of included usage,
-     * and OpenRouter listed a new Anthropic model next to a new Gemini one.
-     *
-     * <p>"claude_plan" swaps the Claude badge (for example "Ultra"), and "codex_plan" adds a
-     * Codex account on that plan ("plus", "prolite", "pro", "pro_500") with a weekly-only
-     * window 45% used, for the value-estimate screens.
-     */
     private void seedTester() throws Exception {
         String claudePlan = getIntent().getStringExtra("claude_plan");
         String codexPlan = getIntent().getStringExtra("codex_plan");
@@ -354,7 +309,6 @@ public final class UsagePaceDemoActivity extends Activity {
                     "", Long.MAX_VALUE, "debug-demo-account", "demo@codexmeter.local"));
             ProviderPreferences.setRateLimitedAt(this, p, now);
         }
-        // Claude: the idle session row Claude sends after a reset, and the weekly meter.
         String body = "{\"five_hour\":{\"utilization\":null,\"resets_at\":null},"
                 + "\"seven_day\":{\"utilization\":38,\"resets_at\":\""
                 + java.time.Instant.ofEpochMilli(weeklyReset) + "\"}}";
@@ -384,7 +338,6 @@ public final class UsagePaceDemoActivity extends Activity {
             weekly = weekly.append(new UsageWindow(i, weekSeconds, 0L, weeklyReset / 1000L), observed);
         }
         ProviderPreferences.saveUsageHistory(this, UsageProvider.CLAUDE_CODE, weekly);
-        // Grok Build: a legacy Pro month with $20 of included usage, 27% used.
         long cycleStart = now - TimeUnit.DAYS.toMillis(19);
         long cycleEnd = cycleStart + TimeUnit.DAYS.toMillis(30);
         ProviderPreferences.saveSnapshot(this, UsageProvider.GROK_BUILD, GrokBuildUsageParser.parse(
@@ -420,8 +373,6 @@ public final class UsagePaceDemoActivity extends Activity {
         }
         ProviderPreferences.setEnabledProviders(this, enabled);
         ProviderPreferences.setSelected(this, UsageProvider.CLAUDE_CODE);
-        // New models: an Anthropic launch (shown, for Claude Code) and a Gemini one (Grok Build's
-        // catalog covers no makers, so it stays hidden).
         ModelDiscovery.State state = new ModelDiscovery.State();
         java.util.List<ModelDiscovery.Model> base = Arrays.asList(
                 new ModelDiscovery.Model("anthropic/claude-fable-5", "Claude Fable 5", "", 0L, ""),
@@ -439,18 +390,12 @@ public final class UsagePaceDemoActivity extends Activity {
         UsagePacePreferences.setEnabled(this, true);
         AppPreferences.setRefreshOnLaunch(this, false);
         AppPreferences.completeOnboarding(this);
-        // Seeded scenes open on their page, not on What's new (galleries open it themselves).
         AppPreferences.markWhatsNewSeen(this);
         for (UsageProvider p : UsageProvider.values()) {
             UsageRefillAlerts.clear(this, p);
         }
     }
 
-    /**
-     * Saved resets of three kinds (two Full, a Weekly and a held Fable reset), and the Priority
-     * tab's Recent activity as the app works it out: a Fable reset used elsewhere, then the Fable
-     * limit refilling (put down to that reset, not a surprise), and a Weekly reset added.
-     */
     private void seedClaudeResets(long now, long weeklyReset) throws Exception {
         UsageProvider p = UsageProvider.CLAUDE_CODE;
         ProviderAlerts.clear(this, p);
@@ -465,12 +410,10 @@ public final class UsagePaceDemoActivity extends Activity {
                 + "\"usable_now\":false,\"unavailable_reason\":\"needs_limit\",\"ends_at\":\""
                 + java.time.Instant.ofEpochMilli(now + TimeUnit.DAYS.toMillis(30)) + "\"}";
         String fable1 = fable2.replace("\"resets_left\":2", "\"resets_left\":1");
-        // The first list is only remembered; the next one has a Fable reset fewer (used on claude.ai).
         ProviderPreferences.saveSavedResets(this, p, ClaudeSavedResets.fromApiJson(new org.json.JSONObject(
                 "{\"eligible\":true,\"grants\":[" + full + "," + fable2 + "]}"), now));
         ProviderPreferences.saveSavedResets(this, p, ClaudeSavedResets.fromApiJson(new org.json.JSONObject(
                 "{\"eligible\":true,\"grants\":[" + full + "," + fable1 + "]}"), now));
-        // The Fable limit was used up, and is back before its reset time.
         long weekSeconds = TimeUnit.DAYS.toSeconds(7);
         ProviderPreferences.saveSnapshot(this, p, new UsageSnapshot("Ultra", true, false, null,
                 new UsageWindow(4, weekSeconds, 0L, weeklyReset / 1000L),
@@ -487,11 +430,6 @@ public final class UsagePaceDemoActivity extends Activity {
                         + fable1 + "]}"), now));
     }
 
-    /**
-     * A catalog record for the "New models" card. "relevant" adds an OpenAI model (Codex is
-     * signed in) next to a Google one; "irrelevant" adds only models no connected provider maps
-     * to, so the card stays hidden. Both seed the baseline first, like a real first fetch.
-     */
     private void seedNewModels(String mode, long now) {
         ModelDiscovery.State state = new ModelDiscovery.State();
         java.util.List<ModelDiscovery.Model> base = Arrays.asList(
@@ -513,7 +451,6 @@ public final class UsagePaceDemoActivity extends Activity {
         PriorityPrefs.setViewEnabled(this, true);
     }
 
-    /** Signs Claude Code and Grok Build in with demo usage, so the dashboard shows provider tabs. */
     private void seedProviders(long now) throws Exception {
         long nowSeconds = now / 1000L;
         String claude = "{\"plan_type\":\"max\",\"allowed\":true,\"limit_reached\":false,"
@@ -528,7 +465,6 @@ public final class UsagePaceDemoActivity extends Activity {
         seedProvider(UsageProvider.CLAUDE_CODE, claude);
         seedProvider(UsageProvider.GROK_BUILD, cursor);
         if (getIntent().getBooleanExtra("demo_more_tabs", false)) {
-            // Five providers: the tab bar shows the first three and More (Antigravity, Grok).
             seedProvider(UsageProvider.ANTIGRAVITY, cursor);
             seedProvider(UsageProvider.GROK, cursor);
             ProviderPreferences.setEnabledProviders(this, Arrays.asList(UsageProvider.CLAUDE_CODE,
@@ -538,7 +474,6 @@ public final class UsagePaceDemoActivity extends Activity {
                     UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD));
         }
         if (getIntent().getBooleanExtra("demo_opencode_free", false)) {
-            // OpenCode Free's no-account sign-in and its local snapshot: the reset card only.
             SecureTokenStore.save(this, UsageProvider.OPENCODE_FREE, new ProviderClients.OpenCodeFreeClient()
                     .connectWithoutAccount(this));
             ProviderPreferences.saveSnapshot(this, UsageProvider.OPENCODE_FREE, OpenCodeFree.snapshot(now));
@@ -550,11 +485,6 @@ public final class UsagePaceDemoActivity extends Activity {
         ProviderPreferences.setSelected(this, UsageProvider.CODEX);
     }
 
-    /**
-     * "demo_accounts": two Claude Code accounts, a personal Pro and a work Max, signed in the way a
-     * person adds one (the second sign-in sets the first aside), then switched back to the work
-     * account, so the dashboard shows it and the switcher lists both.
-     */
     private void seedAccounts(long now) throws Exception {
         long nowSeconds = now / 1000L;
         UsageProvider claude = UsageProvider.CLAUDE_CODE;
@@ -567,7 +497,6 @@ public final class UsagePaceDemoActivity extends Activity {
                         + "\"weekly\":" + window(34, 604800, nowSeconds + 5 * 86400) + ","
                         + "\"fetched_at\":" + now + "}")));
         ProviderPreferences.setRateLimitedAt(this, claude, now);
-        // Adding the personal account: an ordinary sign-in over the work one.
         SecureTokenStore.saveSignIn(this, claude, new AuthTokens("debug-personal-access",
                 "debug-personal-refresh", "", Long.MAX_VALUE, "debug-account-personal",
                 "alex@personal.dev"));
@@ -578,7 +507,6 @@ public final class UsagePaceDemoActivity extends Activity {
                         + "\"weekly\":" + window(62, 604800, nowSeconds + 2 * 86400) + ","
                         + "\"fetched_at\":" + now + "}")));
         ProviderPreferences.setRateLimitedAt(this, claude, now);
-        // "demo_accounts_personal" leaves the personal account showing instead.
         if (!getIntent().getBooleanExtra("demo_accounts_personal", false)
                 && !ProviderAccountSlots.switchTo(this, claude, "id:debug-account-work")) {
             throw new IllegalStateException("The work account wasn't set aside");
@@ -600,8 +528,6 @@ public final class UsagePaceDemoActivity extends Activity {
     }
 
     private void seedHistory(long now, long fiveHourReset, long weeklyReset) {
-        // Varied historical shapes exercise the per-window breakdown, typical-pace
-        // comparison, and scrubbable overlays: quiet, steady, heavy, and bursty windows.
         UsageHistory five = UsageHistory.empty(UsageHistory.FIVE_HOUR);
         int[][] fiveShapes = {
                 {3, 7, 12, 18, 22},
@@ -619,7 +545,6 @@ public final class UsagePaceDemoActivity extends Activity {
                         TimeUnit.HOURS.toSeconds(5), 0L, reset / 1000L), observed);
             }
         }
-        // Current 5-hour window climbs to the snapshot's 37% over the elapsed hour.
         int[] fiveUsed = {8, 15, 22, 30, 37};
         for (int point = 0; point < fiveUsed.length; point++) {
             five = five.append(new UsageWindow(fiveUsed[point],
@@ -645,7 +570,6 @@ public final class UsagePaceDemoActivity extends Activity {
                         TimeUnit.DAYS.toSeconds(7), 0L, reset / 1000L), observed);
             }
         }
-        // Current weekly window climbs to the snapshot's 61% over the elapsed hour.
         int[] weeklyUsed = {12, 28, 41, 53, 61};
         for (int point = 0; point < weeklyUsed.length; point++) {
             weekly = weekly.append(new UsageWindow(weeklyUsed[point],
@@ -655,10 +579,6 @@ public final class UsagePaceDemoActivity extends Activity {
         AppPreferences.saveUsageHistory(this, weekly);
     }
 
-    /**
-     * "reset_refill_wait": running-low use on for both providers with a one-day weekly wait, and
-     * a Codex use held back because the weekly limit refills on its own in 20 hours (issue #214).
-     */
     private void seedRefillWait() {
         long now = System.currentTimeMillis();
         for (UsageProvider provider

@@ -122,7 +122,6 @@ struct ResetCreditView: View {
         }
     }
 
-    /// One line describing the automatic-use rules that are on, or nil when none are.
     private func autoUseSummary(hasExpiry: Bool) -> String? {
         var parts: [String] = []
         if model.settings.creditExpiryAutoApplyEnabled, hasExpiry {

@@ -29,11 +29,6 @@ import java.util.Locale;
 import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Posts a finite Live Update that Samsung may surface in the Now Bar.
- * Users can start it manually, or it can auto-start when remaining allowance hits a
- * configured threshold (same metric/threshold pattern as low-usage notifications).
- */
 public final class NowBarManager {
     static final String ACTION_END = "dev.bennett.codexmeter.action.NOW_BAR_END";
     static final String ACTION_REFRESH = "dev.bennett.codexmeter.action.NOW_BAR_REFRESH";
@@ -49,14 +44,11 @@ public final class NowBarManager {
     private static final String KEY_POSTED_MODE = "posted_mode";
     private static final String KEY_POSTED_PROMOTION_ALLOWED = "posted_promotion_allowed";
     private static final String KEY_PREVIEW = "preview";
-    /** Until when the Refresh button reads "Refreshing…" after a tap. */
     private static final String KEY_REFRESHING_UNTIL = "refreshing_until";
-    /** A refresh that never reports back stops showing as in progress after this long. */
     private static final long REFRESHING_TIMEOUT_MS = 45_000L;
     private static final String KEY_START_REASON = "start_reason";
     private static final String KEY_UNTIL = "until";
     private static final String START_ACCELERATED = "accelerated";
-    /** Shown because a matched AI app is open; ends when the user leaves it. */
     private static final String START_APP = "app";
     private static final String START_LOW = "low";
     private static final String START_MANUAL = "manual";
@@ -141,11 +133,6 @@ public final class NowBarManager {
         return false;
     }
 
-    /**
-     * The notification's Refresh button: shows "Refreshing…" on the button straight away, so
-     * the tap is visibly taken, and fetches the provider the monitor shows. The button goes
-     * back once that fetch ends ({@link #refreshFinished}), with or without new numbers.
-     */
     public static synchronized void refreshRequested(Context context) {
         if (context == null) return;
         if (!hasStoredActiveState(context) || isPreview(context)) {
@@ -160,7 +147,6 @@ public final class NowBarManager {
         if (!RefreshScheduler.scheduleUserRefresh(context, provider)) refreshFinished(context);
     }
 
-    /** The fetch a Refresh tap started has ended: puts the button back. */
     public static synchronized void refreshFinished(Context context) {
         if (context == null || state(context).getLong(KEY_REFRESHING_UNTIL, 0L) == 0L) return;
         state(context).edit().remove(KEY_REFRESHING_UNTIL).apply();
@@ -171,15 +157,10 @@ public final class NowBarManager {
         return state(context).getLong(KEY_REFRESHING_UNTIL, 0L) > now;
     }
 
-    /** Codex usage refreshed. */
     public static synchronized void onUsageUpdated(Context context, UsageSnapshot snapshot) {
         onProviderUsageUpdated(context, UsageProvider.CODEX, snapshot);
     }
 
-    /**
-     * {@code provider}'s usage refreshed: keeps a monitor showing that provider current, or
-     * checks the auto-start triggers when it is the provider the monitor would follow.
-     */
     public static synchronized void onProviderUsageUpdated(Context context,
             UsageProvider provider, UsageSnapshot snapshot) {
         if (context == null || provider == null || isPreview(context)) return;
@@ -226,7 +207,6 @@ public final class NowBarManager {
         if (!post(context, snapshot, until, false)) stop(context, false);
     }
 
-    /** Checks the auto-start triggers against the {@link #monitorProvider}'s saved usage. */
     public static synchronized boolean maybeAutoStart(Context context) {
         if (context == null) return false;
         UsageProvider provider = monitorProvider(context);
@@ -234,10 +214,6 @@ public final class NowBarManager {
                 ProviderPreferences.loadSnapshot(context, provider));
     }
 
-    /**
-     * Starts the live monitor when auto-start is enabled, notifications are allowed,
-     * the user has not dismissed the current window, and remaining usage meets the threshold.
-     */
     private static boolean maybeAutoStart(Context context, UsageProvider provider,
             UsageSnapshot snapshot) {
         if (context == null || isActive(context) || isPreview(context)) return false;
@@ -258,11 +234,6 @@ public final class NowBarManager {
         return until > now && startInternal(context, START_ACCELERATED, focus, until);
     }
 
-    /**
-     * Shows {@code provider}'s usage because its app ({@code packageName}) came to the front.
-     * A monitor the user or a threshold started is left alone; another app's session is
-     * replaced. Returns false when there is nothing to show.
-     */
     public static synchronized boolean startForApp(Context context, UsageProvider provider,
             String packageName) {
         if (context == null || provider == null) return false;
@@ -293,14 +264,11 @@ public final class NowBarManager {
         }
         DiagnosticLog.info(context, "app_session", "started", "provider", provider.id);
         if (now - snapshot.fetchedAtMillis > ProviderUsageApi.STALE_AFTER_MILLIS) {
-            // Opening the app is a good moment to catch up on usage that moved since.
             RefreshScheduler.scheduleImmediate(context);
         }
-        // App sessions are not mirrored to the watch: they come and go with every app switch.
         return true;
     }
 
-    /** Hides a monitor that {@link #startForApp} showed; any other monitor stays. */
     public static synchronized void endAppSession(Context context) {
         if (context == null || !isAppSession(context)) return;
         DiagnosticLog.info(context, "app_session", "ended");
@@ -308,7 +276,6 @@ public final class NowBarManager {
         maybeAutoStart(context);
     }
 
-    /** Keeps an app session current when its provider's usage refreshes. */
     private static void updateAppSession(Context context, UsageSnapshot snapshot) {
         if (!hasWindows(snapshot)) {
             stop(context, false);
@@ -319,31 +286,20 @@ public final class NowBarManager {
         if (!post(context, snapshot, until, false)) stop(context, false);
     }
 
-    /** True while an app session for {@code packageName} is showing. */
     public static boolean isAppSessionFor(Context context, String packageName) {
         return isAppSession(context) && isActive(context) && packageName != null
                 && packageName.equals(state(context).getString(KEY_APP_PACKAGE, null));
     }
 
-    /** True while the monitor is up because a matched app is open. */
     public static boolean isAppSession(Context context) {
         return hasStoredActiveState(context) && START_APP.equals(sessionStartReason(context));
     }
 
-    /**
-     * The provider the monitor shows: the one it started with. Monitors saved before the
-     * provider was recorded showed Codex.
-     */
     public static UsageProvider activeProvider(Context context) {
         String id = state(context).getString(KEY_APP_PROVIDER, null);
         return id == null ? UsageProvider.CODEX : UsageProvider.fromId(id);
     }
 
-    /**
-     * The provider a manual, low-allowance, or fast-usage monitor follows: the selected
-     * dashboard tab when it has limits, otherwise the first signed-in provider (in tab order)
-     * that has limits.
-     */
     public static UsageProvider monitorProvider(Context context) {
         return MonitorProviderPicker.pick(ProviderPreferences.getSelected(context),
                 ProviderPreferences.getOrder(context), provider -> canMonitor(context, provider));
@@ -364,7 +320,6 @@ public final class NowBarManager {
 
     private static long appSessionUntil(UsageSnapshot snapshot, long now) {
         long next = snapshot.nextResetMillis(now);
-        // The session ends when the user leaves the app; this only bounds a forgotten one.
         return next > now ? next : now + TimeUnit.HOURS.toMillis(1);
     }
 
@@ -381,7 +336,6 @@ public final class NowBarManager {
 
     public static synchronized void restore(Context context) {
         if (isAppSession(context)) {
-            // After a reboot or update the detector shows it again once the app is in front.
             stop(context, false);
         }
         if (hasStoredActiveState(context)) {
@@ -431,12 +385,6 @@ public final class NowBarManager {
         return posted;
     }
 
-    /**
-     * Rebuilds an active notification when Android's Live Update permission changes. Without
-     * this, a monitor posted through Samsung compatibility remains stuck on that contract after
-     * the user grants promotion access, and an explicit Android Live Update is not promoted until
-     * some unrelated usage refresh reposts it.
-     */
     public static synchronized boolean refreshActiveNotificationContract(Context context) {
         if (!isActive(context) || !canPostNotifications(context)) return true;
         SharedPreferences postedState = state(context);
@@ -463,12 +411,6 @@ public final class NowBarManager {
         return post(context, preview, until, true);
     }
 
-    /**
-     * Recomputes the progress focus from the current percent-mode setting and usage,
-     * then reposts when a monitor is already active. Used when the user changes the
-     * percentage preference in Settings. AUTO restores the session auto-start trigger
-     * when one was recorded, so cycling modes does not drop that lock.
-     */
     public static synchronized boolean applyPercentModeChange(Context context) {
         if (!hasStoredActiveState(context)) return false;
         long until = activeUntil(context);
@@ -498,7 +440,6 @@ public final class NowBarManager {
         String focus = NowBarPercentMode.focusForSettingsChange(
                 NowBarPreferences.getPercentMode(context), fiveHour, weekly,
                 sessionAutoTriggerFocus(context));
-        // Preserve KEY_AUTO_TRIGGER_FOCUS across mode switches.
         saveState(context, preview, until, focus, false, null, sessionStartReason(context));
         if (post(context, snapshot, until, preview)) return true;
         stop(context, false);
@@ -512,8 +453,6 @@ public final class NowBarManager {
     public static synchronized void stop(Context context, boolean suppressAutoRestart) {
         long until = activeUntil(context);
         boolean wasActive = hasStoredActiveState(context);
-        // Dismissing an app session hides it until the user leaves that app; it must not
-        // also hold back the low-allowance monitor.
         boolean wasAppSession = isAppSession(context);
         String appPackage = wasAppSession ? state(context).getString(KEY_APP_PACKAGE, null) : null;
         DiagnosticLog.info(context, "now_bar", "stop_requested",
@@ -522,7 +461,6 @@ public final class NowBarManager {
         state(context).edit().clear().apply();
         if (suppressAutoRestart && wasActive && !wasAppSession
                 && until > System.currentTimeMillis()) {
-            // Respect an explicit stop/dismiss until the window would have ended anyway.
             NowBarPreferences.markSuppressedUntil(context, until);
         }
         NotificationManager manager = manager(context);
@@ -545,7 +483,6 @@ public final class NowBarManager {
             }
         }
         if (wasAppSession) {
-            // Stop or swipe-away while the app is open: stay hidden until the user leaves it.
             if (suppressAutoRestart) AppSessionPreferences.setDismissed(context, appPackage);
             return;
         }
@@ -599,7 +536,6 @@ public final class NowBarManager {
         return posted == null ? resolveDisplayMode(context) : NowBarDisplayMode.normalize(posted);
     }
 
-    /** The surface the next post will use, after Automatic picks one. */
     public static String resolvedDisplayMode(Context context) {
         return resolveDisplayMode(context);
     }
@@ -629,7 +565,6 @@ public final class NowBarManager {
 
         long now = System.currentTimeMillis();
         UsageWindow fiveHour = snapshot == null ? null : snapshot.fiveHour;
-        // Weekly slot carries the long-cadence window; on the Free tier that is monthly.
         UsageWindow weekly = snapshot == null ? null : snapshot.longWindow();
         boolean longIsMonthly = snapshot != null && snapshot.longWindowIsMonthly();
         String longLabel = longIsMonthly ? "Monthly" : "Weekly";
@@ -659,16 +594,12 @@ public final class NowBarManager {
         int remaining = progressWindow == null ? 0 : progressWindow.remainingPercent();
         int used = progressWindow == null ? 0 : progressWindow.usedPercent;
         boolean weeklyFocus = NowBarPercentMode.isWeeklyFocus(focus);
-        // Preview snapshots invent their own windows without a remote observation time;
-        // live monitors must use fetchedAt so reset_after_seconds stays anchored.
         long observedAt = preview || snapshot == null ? now : snapshot.fetchedAtMillis;
         String fiveHourText = NowBarCopy.limitText("5-hour", fiveHour, observedAt, now);
         String weeklyText = NowBarCopy.limitText(longLabel, weekly, observedAt, now);
         String focusCritical = NowBarCopy.focusCriticalText(
                 weeklyFocus ? (longIsMonthly ? "M " : "W ") : "",
                 progressWindow, observedAt, now);
-        // Minimal layout: the title names the focused window and what is left, the body says
-        // when it resets, then the other window. Pace only appears when it is a warning.
         String focusLabel = weeklyFocus ? longLabel : "5-hour";
         String title = NowBarCopy.headline(focusLabel, progressWindow);
         String resetText = NowBarCopy.resetClockText(progressWindow, observedAt, now,
@@ -680,10 +611,7 @@ public final class NowBarManager {
         UsageWindow otherWindow = weeklyFocus ? fiveHour : weekly;
         String otherText = otherWindow == null ? ""
                 : weeklyFocus ? fiveHourText : weeklyText;
-        // One layout for every surface: headline, reset line, provider name, and a short
-        // percentage chip. Samsung's Now Bar and Android's live notification read the same.
         String text = NowBarCopy.secondaryLine(resetText, estimate, otherText);
-        // Tapping opens the dashboard tab of the provider this notification shows.
         Intent open = new Intent(context, MainActivity.class)
                 .putExtra(MainActivity.EXTRA_PROVIDER, provider.id)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -700,7 +628,6 @@ public final class NowBarManager {
         String displayMode = resolveDisplayMode(context);
 
         Notification.Builder builder = new Notification.Builder(context, CHANNEL_ID)
-                // Official Codex mark (white, no opaque square) — system tints status-bar icons.
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(text)
@@ -721,7 +648,6 @@ public final class NowBarManager {
                     refreshIntent).build());
         }
         if (provider != UsageProvider.CODEX) {
-            // Other providers show their own mark, flattened to a white bitmap.
             builder.setSmallIcon(providerMark(context, provider, Color.WHITE));
         }
         boolean samsungPayload = NowBarDisplayMode.usesSamsungPayload(displayMode);
@@ -739,18 +665,12 @@ public final class NowBarManager {
             }
         }
         if (Build.VERSION.SDK_INT >= 36) {
-            // Always give the status chip its short text. Some firmware promotes the Now Bar
-            // payload into a live notification on its own; without this its chip falls back
-            // to the headline and shows a truncated "Weekly…".
             Api36.applyChipText(builder, focusCritical);
         }
         Notification builtNotification;
         boolean legacyColorizedFallback = false;
         try {
             builtNotification = builder.build();
-            // Early Android 16 releases require colorization for promotability, while newer
-            // releases reject colorized Live Updates. Trust the running framework's predicate:
-            // use the modern uncolorized contract first and retry only where it is required.
             if (Build.VERSION.SDK_INT >= 36
                     && androidLiveUpdate
                     && !Api36.hasPromotableCharacteristics(builtNotification)) {
@@ -785,8 +705,6 @@ public final class NowBarManager {
                 "focus", focus);
         try {
             if (Build.VERSION.SDK_INT >= 36 && androidLiveUpdate) {
-                // The system decides on promotion after notify() returns, so log what it did with the
-                // previous post, which every refresh replaces.
                 Api36.logPostedPromotionState(manager, NOTIFICATION_ID);
             }
             manager.notify(NOTIFICATION_ID, notification);
@@ -819,9 +737,6 @@ public final class NowBarManager {
     private static void applySamsungCompatibility(Context context, Notification.Builder builder,
             UsageProvider provider, int used, String chipText, long until, long now,
             boolean accelerated, String title, String text) {
-        // Chip sits on the accent fill → always-light Codex mark.
-        // Expanded Now Bar: pick an explicit light/dark resource at post time. Night-qualified
-        // drawables can resolve wrong inside Samsung SystemUI (separate process / config).
         boolean codex = provider == UsageProvider.CODEX;
         Icon chipIcon = codex
                 ? Icon.createWithResource(context, R.drawable.ic_codex_logo_on_accent)
@@ -834,11 +749,7 @@ public final class NowBarManager {
         extras.putParcelable(SAMSUNG_ONGOING_PREFIX + "chipIcon", chipIcon);
         extras.putInt(SAMSUNG_ONGOING_PREFIX + "chipBgColor",
                 accelerated ? Ui.warning(false) : Color.rgb(3, 129, 254));
-        // The status-bar pill: the same short text as the Android live notification chip
-        // ("W 54%"), so every Show as choice shows the same pill.
         extras.putCharSequence(SAMSUNG_ONGOING_PREFIX + "chipExpandedText", chipText);
-        // The expanded card and the Now Bar pill carry the same headline and line as the
-        // standard notification, so whichever surface firmware draws, it reads the same.
         extras.putCharSequence(SAMSUNG_ONGOING_PREFIX + "primaryInfo", title);
         extras.putCharSequence(SAMSUNG_ONGOING_PREFIX + "secondaryInfo", text);
         extras.putString(SAMSUNG_ONGOING_PREFIX + "description",
@@ -860,11 +771,6 @@ public final class NowBarManager {
                 .setTimeoutAfter(Math.max(1L, until - now));
     }
 
-    /**
-     * Picks a fixed (non night-qualified) Codex logo resource from the posting process's
-     * current UI mode so SystemUI loads the intended contrast without re-resolving
-     * {@code drawable-night}.
-     */
     private static Icon themeAdaptiveCodexLogo(Context context) {
         return Icon.createWithResource(context, themeAdaptiveCodexLogoRes(context));
     }
@@ -878,10 +784,6 @@ public final class NowBarManager {
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    /**
-     * A provider's mark as a solid-color bitmap. The marks tint themselves from the app theme,
-     * which SystemUI cannot resolve, so they are drawn here in a fixed color instead.
-     */
     private static final java.util.Map<String, Icon> MARKS = new java.util.HashMap<>();
 
     private static Icon providerMark(Context context, UsageProvider provider, int color) {
@@ -933,7 +835,6 @@ public final class NowBarManager {
         return (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
     }
 
-    /** Calls {@code listener} on the main thread whenever the live monitor starts, stops or is reposted. */
     public static void addStateListener(Context context, SharedPreferences.OnSharedPreferenceChangeListener listener) {
         state(context).registerOnSharedPreferenceChangeListener(listener);
     }
@@ -975,7 +876,6 @@ public final class NowBarManager {
     }
 
     private static String focusForPaceWindow(int window) {
-        // The monthly window occupies the long-window (weekly) slot of the monitor.
         return window == UsagePace.WINDOW_WEEKLY || window == UsagePace.WINDOW_MONTHLY
                 ? NowBarPercentMode.WEEKLY : NowBarPercentMode.FIVE_HOUR;
     }
@@ -1013,10 +913,6 @@ public final class NowBarManager {
         return NowBarPercentMode.lowerRemainingFocus(fiveHour, weekly);
     }
 
-    /**
-     * @param updateAutoTrigger when true, writes or clears {@link #KEY_AUTO_TRIGGER_FOCUS};
-     *        when false, leaves any existing session auto-start trigger untouched
-     */
     private static void saveState(Context context, boolean preview, long until, String focus,
             boolean updateAutoTrigger, String autoTriggerFocus, String startReason) {
         SharedPreferences.Editor editor = state(context).edit()
@@ -1045,7 +941,6 @@ public final class NowBarManager {
         return state(context).getBoolean(KEY_ACTIVE, false);
     }
 
-    /** Keeps API 36 class references out of code paths verified on older Android releases. */
     @RequiresApi(36)
     private static final class Api36 {
         static void applyLiveUpdateStyle(Context context, Notification.Builder builder, int used,
@@ -1053,7 +948,6 @@ public final class NowBarManager {
             Notification.ProgressStyle style = new Notification.ProgressStyle()
                     .setProgress(used)
                     .setStyledByProgress(true)
-                    // Plain circle tracker — not the brand glyph (that belongs in setSmallIcon).
                     .setProgressTrackerIcon(
                             Icon.createWithResource(context, R.drawable.ic_now_bar_progress_dot))
                     .setProgressSegments(Collections.singletonList(

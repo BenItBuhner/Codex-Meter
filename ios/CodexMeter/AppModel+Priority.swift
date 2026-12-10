@@ -2,11 +2,8 @@ import CodexMeterCore
 import Foundation
 
 extension AppModel {
-    /// The Priority tab's selection tag, on iPhone, iPad and the Mac sidebar; provider tabs use
-    /// their raw values.
     static let priorityTag = "priority"
 
-    /// The latest usage for any provider, or `nil` when it has none (signed out, not loaded).
     func usageSnapshot(for provider: UsageProvider) -> UsageSnapshot? {
         switch provider {
         case .codex: mode == .signedOut ? nil : usage
@@ -16,25 +13,18 @@ extension AppModel {
         }
     }
 
-    /// Providers the Priority tab covers: every tab, plus providers signed in but hidden from
-    /// the tab bar, in tab order.
     var priorityProviders: [UsageProvider] {
         providerOrder.filter { enabledProviders.contains($0) || isSignedIn($0) }
     }
 
-    /// Whether Priority has anything to cover: a connected account or demo data. Before the
-    /// first sign-in there is no Priority tab.
     var hasPriorityContent: Bool {
         mode == .demo || priorityProviders.contains { isSignedIn($0) || usageSnapshot(for: $0) != nil }
     }
 
-    /// Providers whose makers' new models and speed the Priority tab follows: real sessions only,
-    /// or the demo's providers in demo mode.
     private var modelInsightProviders: [UsageProvider] {
         priorityProviders.filter { isSignedIn($0) }
     }
 
-    /// Everything the Priority tab shows, worked out from data already on the device.
     func priorityReport(now: Date = .now) -> PriorityReport {
         let inputs = priorityProviders.map { provider in
             PriorityInput(provider: provider, usage: usageSnapshot(for: provider),
@@ -61,7 +51,6 @@ extension AppModel {
         return report.without(dismissedDemoKeys)
     }
 
-    /// Saves Priority's section order and switches from Edit.
     func setPriorityLayout(order: [PrioritySectionKey], hidden: Set<PrioritySectionKey>) {
         var next = settings
         next.priorityOrder = order.map(\.rawValue)
@@ -69,9 +58,6 @@ extension AppModel {
         save(settings: next)
     }
 
-    /// Checks OpenRouter's public catalog for new models (every 12 hours) and the followed
-    /// models' speed (every 45 minutes). Each store call does nothing when it isn't due. Demo
-    /// mode and UI tests make no requests and show sample rows instead.
     func refreshModelInsights() async {
         if mode == .demo {
             modelSlowdowns = Self.demoSlowdowns()
@@ -100,8 +86,6 @@ extension AppModel {
         }
     }
 
-    /// Pull to refresh on Priority: every connected provider (each skips a rate-limited route
-    /// that refreshed recently), then the model checks when due.
     func refreshAllForPriority() async {
         await refreshForWatch()
         await refreshProviderStatus()
@@ -117,7 +101,6 @@ extension AppModel {
                       at: now.addingTimeInterval(-6 * 3_600), dismissKey: ModelDiscovery.dismissPrefix + "demo-sonnet-6")]
     }
 
-    /// Sample Recent activity for demo mode and the screenshot gallery.
     static func demoEvents(now: Date) -> [ProviderEvents.Event] {
         [ProviderEvents.Event(kind: ProviderEvents.surpriseRefillKind, provider: UsageProvider.grokBuild.rawValue, line: "Monthly refilled early",
                               title: "Grok Build: Monthly refilled early",
@@ -133,7 +116,6 @@ extension AppModel {
                       detail: "31 tokens/s, usually 74 (OpenRouter, via OpenAI, last 30 minutes; public figures, not your subscription)")]
     }
 
-    /// Codex reset credits, or Claude Code's saved resets in the same shape.
     private func priorityCredits(for provider: UsageProvider) -> ResetCreditsSnapshot? {
         switch provider {
         case .codex: mode != .signedOut ? credits : nil
@@ -142,13 +124,11 @@ extension AppModel {
         }
     }
 
-    /// The limit the Live Activity follows: the tightest one across every connected service.
     func liveUsageState(now: Date = .now) -> LiveUsageState? {
         LiveUsage.pick(priorityProviders.map { PriorityInput(provider: $0, usage: usageSnapshot(for: $0)) },
                        now: now, sensitivity: settings.usagePaceSensitivity)
     }
 
-    /// Keeps the Live Activity in step with the latest usage.
     func syncLiveActivity() async {
         #if os(iOS)
         guard !isUITestingOrPreview else { return }

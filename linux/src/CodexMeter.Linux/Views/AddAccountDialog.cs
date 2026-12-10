@@ -4,13 +4,8 @@ using CodexMeter.Linux.Services;
 
 namespace CodexMeter.Linux.Views;
 
-/// <summary>
-/// Add account: every service not yet connected, searchable by name, company, what it meters or
-/// how it signs in, like the phone and Windows apps. Picking one starts its sign-in.
-/// </summary>
 public static class AddAccountDialog
 {
-    /// <summary>Shows the picker; completes with the chosen provider, or null if it was closed.</summary>
     public static Task<UsageProvider?> PickAsync(AppState state, Gtk.Window parent, Action<Adw.Dialog>? opened = null)
     {
         var done = new TaskCompletionSource<UsageProvider?>();
@@ -32,7 +27,6 @@ public static class AddAccountDialog
         list.AddCssClass("boxed-list");
         list.SetSelectionMode(Gtk.SelectionMode.None);
         list.SetName("AddAccountList");
-        // Providers nobody has checked against a real account yet: their own list under a header.
         var untestedHeader = Gtk.Label.New(UsageProvider.UntestedHeader);
         untestedHeader.AddCssClass("heading");
         untestedHeader.SetXalign(0);
@@ -112,7 +106,6 @@ public static class AddAccountDialog
         scroll.SetChild(clamp);
         scroll.SetVexpand(true);
 
-        // The search field sits in its own bar under the header, like GNOME Settings' search.
         var searchBar = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
         searchBar.SetMarginTop(6);
         searchBar.SetMarginBottom(6);

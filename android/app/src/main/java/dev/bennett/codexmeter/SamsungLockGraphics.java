@@ -11,11 +11,9 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.util.DisplayMetrics;
 
-/** Battery-widget-inspired monochrome dials for Samsung lock and AOD surfaces. */
 final class SamsungLockGraphics {
     private static final int TRACK = Color.argb(51, 0, 0, 0);
     private static final int FOREGROUND = Color.BLACK;
-    /** The five-hour ring inside a weekly dial: the same ink, a lighter shade. */
     private static final int INNER = Color.argb(140, 0, 0, 0);
     private static final int INNER_TRACK = Color.argb(31, 0, 0, 0);
 
@@ -38,10 +36,6 @@ final class SamsungLockGraphics {
                 requestedHeight, options, resetCredits, primaryIconRes, secondaryIconRes);
     }
 
-    /**
-     * Two dials. {@code primaryInner} and {@code secondaryInner} are the optional lighter
-     * five-hour rings drawn inside a weekly dial (-1 for none).
-     */
     static Bitmap render(Context context, SamsungLockWidgetSupport.Shape shape,
             SamsungLockWidgetSupport.Style style, int primary, int primaryInner, int secondary,
             int secondaryInner, boolean signedIn, int requestedWidth, int requestedHeight,
@@ -69,7 +63,6 @@ final class SamsungLockGraphics {
         float top = (height - (56.0f * dialScale)) / 2.0f;
         Drawable primaryIcon = context == null ? null : context.getDrawable(primaryIconRes);
         if (secondaryIconRes == 0) {
-            // Only one meter to show: one centered dial instead of a blank second one.
             drawDial(canvas, paint, width / 2.0f, top, dialScale, fiveHour, primaryInner,
                     primaryIcon);
             return bitmap;
@@ -90,14 +83,12 @@ final class SamsungLockGraphics {
                         ? R.drawable.ic_oui_time : R.drawable.ic_oui_calendar_week);
     }
 
-    /** One gauge with {@code iconRes} (a meter icon or a provider mark) in its center. */
     static Bitmap renderSingle(Context context, int value, boolean signedIn, int requestedWidth,
             int requestedHeight, int iconRes) {
         return renderSingle(context, value, -1, signedIn, requestedWidth, requestedHeight,
                 iconRes);
     }
 
-    /** One gauge; {@code inner} >= 0 adds the lighter five-hour ring inside it. */
     static Bitmap renderSingle(Context context, int value, int inner, boolean signedIn,
             int requestedWidth, int requestedHeight, int iconRes) {
         int width = clamp(requestedWidth, 44, 96, 56);
@@ -154,8 +145,6 @@ final class SamsungLockGraphics {
         }
         boolean nested = inner >= 0;
         if (nested) {
-            // Both windows in one dial: weekly on the outer ring, five-hour as a thinner,
-            // lighter ring just inside it.
             float innerRadius = 13.0f * scale;
             RectF innerArc = new RectF(cx - innerRadius, cy - innerRadius, cx + innerRadius,
                     cy + innerRadius);
