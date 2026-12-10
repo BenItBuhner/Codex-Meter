@@ -30,6 +30,8 @@ public final class LowAllowanceAlertsTest {
                 (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE));
         ResetAlertPreferences.save(app, ResetAlertPreferences.STYLE_NOTIFICATION,
                 ResetAlertPreferences.METRIC_BOTH, 25);
+        ProviderPreferences.setEnabledProviders(app,
+                java.util.Arrays.asList(UsageProvider.CODEX, UsageProvider.GROK_BUILD));
     }
 
     private static UsageSnapshot monthly(int usedPercent) {
