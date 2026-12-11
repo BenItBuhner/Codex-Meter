@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.0-alpha.47 — 2026-12-11
+
+### Changed
+
+- **Edit is back.** Liquid Glass provider pages show Edit as its own button again; only Accounts and Settings share the ··· menu, with one divider between them. Android.
+- **Account menus list accounts only.** Add account and Manage accounts left the account menu; both stay in Settings. Android, iPhone, Mac and Windows.
+
+### Fixed
+
+- **No more false "out of usage" alerts.** A low or used-up alert now needs two readings in a row that agree, fires once per dip, and doesn't repeat when a provider's reset time drifts. Antigravity ignores models that report no quota and no reset. Android, Windows and Linux.
+- **Progressive blur shows on time.** The Liquid Glass scroll-edge blur is prepared while hidden, so it no longer appears about a second late. Android.
+
 ## 2.9.0-alpha.46 — 2026-12-11
 
 ### Changed
