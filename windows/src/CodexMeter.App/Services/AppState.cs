@@ -68,6 +68,7 @@ public sealed class AppState
         set
         {
             diagnostics = value;
+            DiagnosticLog.Shared = value;
             if (value is not null) value.Enabled = Settings.Current.DiagnosticLogging;
         }
     }
@@ -187,12 +188,18 @@ public sealed class AppState
             var snapshot = await service.RefreshAsync();
             entry.RateLimitedAt = null;
             var now = DateTimeOffset.UtcNow;
+            var wasHeld = entry.RefillHeldSince;
             var verdict = entry.SkipRefillHoldUntil > now
                 ? new RefillGuard.Verdict(false, null)
                 : RefillGuard.Check(previous, snapshot, entry.RefillHeldSince, now);
             entry.RefillHeldSince = verdict.HeldSince;
+            if (!verdict.Hold && wasHeld is { } since && RefillGuard.Confirms(since, now) && RefillGuard.Suspect(previous, snapshot))
+                DiagnosticLog.Decision("refill_confirmed", ("provider", provider.Id), ("held_ms", (long)(now - since).TotalMilliseconds),
+                    ("before", RefillGuard.Describe(previous)), ("after", RefillGuard.Describe(snapshot)));
             if (verdict.Hold)
             {
+                DiagnosticLog.Decision("refill_held", ("provider", provider.Id),
+                    ("before", RefillGuard.Describe(previous)), ("after", RefillGuard.Describe(snapshot)));
                 held = true;
                 _ = RecheckRefillAsync(provider);
                 return;

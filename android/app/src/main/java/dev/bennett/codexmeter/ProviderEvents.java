@@ -123,6 +123,7 @@ final class ProviderEvents {
             for (UsageLimit before : previous.additionalLimits) {
                 if (before == null || !now.id.equals(before.id) || before.primary == null) continue;
                 if (RefillGuard.refilled(before.primary, now.primary)
+                        && RefillGuard.noise(previous, current, before.primary, now.primary).isEmpty()
                         && CelebrationDetector.wellBeforeReset(
                                 CelebrationDetector.expectedResetMillis(previous, before.primary),
                                 current.fetchedAtMillis)) {

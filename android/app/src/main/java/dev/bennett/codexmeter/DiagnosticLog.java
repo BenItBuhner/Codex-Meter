@@ -118,6 +118,15 @@ public final class DiagnosticLog {
         write(context, "error", category, event, error, fields);
     }
 
+    /** Refill and alert decisions are kept even with tracing off, so a wrong alert can be explained. */
+    public static void decision(Context context, String event, Object... fields) {
+        write(context, "info", "refill", event, null, true, fields);
+    }
+
+    public static void decision(String event, Object... fields) {
+        decision(applicationContext, event, fields);
+    }
+
     public static void info(String category, String event, Object... fields) {
         info(applicationContext, category, event, fields);
     }
@@ -193,6 +202,54 @@ public final class DiagnosticLog {
         info(app, "diagnostics", "export_finished");
     }
 
+    /** The newest saved events as plain text, one line each, oldest first: for copy and share. */
+    public static String readableText(Context context, int maxLines) {
+        Context app = appContext(context);
+        if (app == null) return "";
+        java.util.ArrayDeque<String> lines = new java.util.ArrayDeque<>();
+        synchronized (FILE_LOCK) {
+            for (File file : orderedFiles(app)) {
+                if (!file.isFile() || file.length() == 0L) continue;
+                try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(
+                        new FileInputStream(file), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        lines.addLast(readableLine(line));
+                        if (lines.size() > maxLines) lines.removeFirst();
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        StringBuilder out = new StringBuilder("Codex Meter ").append(appVersion(app)).append(" logs · Android ")
+                .append(Build.VERSION.SDK_INT).append(" · ").append(Build.MANUFACTURER).append(' ')
+                .append(Build.MODEL).append('\n');
+        for (String line : lines) out.append(line).append('\n');
+        return out.toString();
+    }
+
+    static String readableLine(String json) {
+        try {
+            JSONObject o = new JSONObject(json);
+            StringBuilder b = new StringBuilder(o.optString("timestamp")).append(' ')
+                    .append(o.optString("level")).append(' ').append(o.optString("category")).append(' ')
+                    .append(o.optString("event"));
+            JSONObject d = o.optJSONObject("details");
+            if (d != null) {
+                java.util.Iterator<String> keys = d.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    b.append(' ').append(k).append('=').append(d.opt(k));
+                }
+            }
+            JSONObject e = o.optJSONObject("error");
+            if (e != null) b.append(" error=").append(e.optString("type")).append(':').append(e.optString("message"));
+            return b.toString();
+        } catch (Exception ex) {
+            return json;
+        }
+    }
+
     public static String formatBytes(long bytes) {
         if (bytes < 1024L) {
             return bytes + " B";
@@ -205,8 +262,13 @@ public final class DiagnosticLog {
 
     private static void write(Context context, String level, String category, String event,
             Throwable error, Object... fields) {
+        write(context, level, category, event, error, false, fields);
+    }
+
+    private static void write(Context context, String level, String category, String event,
+            Throwable error, boolean always, Object... fields) {
         Context app = appContext(context);
-        if (app == null || !isEnabled(app)) {
+        if (app == null || (!always && !isEnabled(app))) {
             return;
         }
         try {

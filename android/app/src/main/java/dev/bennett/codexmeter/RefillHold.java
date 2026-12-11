@@ -29,14 +29,16 @@ final class RefillHold {
         }
         if (RefillGuard.confirms(heldSince, now)) {
             s.edit().remove(since).apply();
-            DiagnosticLog.info(app, "refresh", "refill_confirmed", "provider", provider.id,
-                    "held_ms", now - heldSince);
+            DiagnosticLog.decision(app, "refill_confirmed", "provider", provider.id,
+                    "held_ms", now - heldSince, "before", RefillGuard.describe(previous),
+                    "after", RefillGuard.describe(current));
             return false;
         }
         if (heldSince <= 0L || heldSince > now || now - heldSince > RefillGuard.HOLD_EXPIRES_MS) {
             s.edit().putLong(since, now).apply();
         }
-        DiagnosticLog.info(app, "refresh", "refill_held", "provider", provider.id);
+        DiagnosticLog.decision(app, "refill_held", "provider", provider.id,
+                "before", RefillGuard.describe(previous), "after", RefillGuard.describe(current));
         RefreshScheduler.scheduleRefillCheck(app);
         return true;
     }

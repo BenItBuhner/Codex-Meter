@@ -81,4 +81,34 @@ final class RefillGuardTests: XCTestCase {
                                          current: snapshot(fiveHour(0, now.addingTimeInterval(18_000)), at: now),
                                          heldSince: nil, now: now).hold)
     }
+
+    private func weekly(_ used: Int, _ resetAt: Date) -> UsageWindow {
+        UsageWindow(usedPercent: used, windowSeconds: 7 * 86_400, resetAt: resetAt)
+    }
+
+    private func both(_ five: UsageWindow?, _ week: UsageWindow?, at: Date) -> UsageSnapshot {
+        UsageSnapshot(planType: "", allowed: true, limitReached: false, fiveHour: five, weekly: week,
+                      additionalLimits: [], fetchedAt: at)
+    }
+
+    func testFiveHourCannotRefillWhileWeeklyIsUsedUp() {
+        let week = now.addingTimeInterval(34 * 3600)
+        let before = both(fiveHour(100, now.addingTimeInterval(3 * 3600)), weekly(100, week), at: now.addingTimeInterval(-600))
+        let after = both(fiveHour(0, now.addingTimeInterval(5 * 3600)), weekly(100, week), at: now)
+        XCTAssertTrue(ProviderEvents.refilledEarly(previous: before, current: after, shortLabel: "5-hour").isEmpty)
+        XCTAssertEqual(RefillGuard.noise(previous: before, current: after, before: before.fiveHour, after: after.fiveHour),
+                       "longer_limit_used_up")
+        XCTAssertTrue(RefillGuard.blockedByLonger(after, after.fiveHour))
+        XCTAssertFalse(RefillGuard.blockedByLonger(after, after.weekly))
+        let weeklyBack = both(fiveHour(0, now.addingTimeInterval(5 * 3600)), weekly(0, now.addingTimeInterval(7 * 86_400)), at: now)
+        XCTAssertFalse(RefillGuard.blockedByLonger(weeklyBack, weeklyBack.fiveHour))
+    }
+
+    func testRouteSwitchIsNeverARefill() {
+        let fallback = both(fiveHour(100, now.addingTimeInterval(3 * 3600)), nil, at: now.addingTimeInterval(-600))
+        let summary = both(fiveHour(0, now.addingTimeInterval(5 * 3600)), weekly(100, now.addingTimeInterval(34 * 3600)), at: now)
+        XCTAssertTrue(RefillGuard.routeChanged(previous: fallback, current: summary))
+        XCTAssertTrue(ProviderEvents.refilledEarly(previous: fallback, current: summary, shortLabel: "5-hour").isEmpty)
+        XCTAssertTrue(RefillGuard.suspect(previous: fallback, current: summary))
+    }
 }

@@ -24,6 +24,7 @@ nonisolated public enum CelebrationDetector {
         var mask: RefillMask = []
         if isUnexpectedRefill(
             previous: previous,
+            current: current,
             oldWindow: previous.fiveHour,
             newWindow: current.fiveHour,
             observedAt: current.fetchedAt
@@ -32,6 +33,7 @@ nonisolated public enum CelebrationDetector {
         }
         if isUnexpectedRefill(
             previous: previous,
+            current: current,
             oldWindow: previous.weekly,
             newWindow: current.weekly,
             observedAt: current.fetchedAt
@@ -40,6 +42,7 @@ nonisolated public enum CelebrationDetector {
         }
         if isUnexpectedRefill(
             previous: previous,
+            current: current,
             oldWindow: previous.monthly,
             newWindow: current.monthly,
             observedAt: current.fetchedAt
@@ -96,12 +99,16 @@ nonisolated public enum CelebrationDetector {
 
     private static func isUnexpectedRefill(
         previous: UsageSnapshot,
+        current: UsageSnapshot,
         oldWindow: UsageWindow?,
         newWindow: UsageWindow?,
         observedAt: Date
     ) -> Bool {
         guard let oldWindow, let newWindow else { return false }
         guard RefillGuard.refilled(before: oldWindow, after: newWindow) else { return false }
+        guard RefillGuard.noise(previous: previous, current: current, before: oldWindow, after: newWindow).isEmpty else {
+            return false
+        }
         guard let expectedReset = expectedResetDate(snapshot: previous, window: oldWindow) else {
             return false
         }
