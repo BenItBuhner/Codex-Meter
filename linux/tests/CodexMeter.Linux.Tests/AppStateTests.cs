@@ -107,6 +107,7 @@ public sealed class AppStateTests
     [Fact]
     public async Task ALowAlertFiresOncePerWindowNotOnEveryRefresh()
     {
+        UsageAlerts.ResetAnnounced();
         var used = 60.0;
         var http = Codex(() => (200, CodexReplies.Usage(used, 30)));
         var state = await CodexReplies.LiveStateAsync(http);
@@ -116,6 +117,8 @@ public sealed class AppStateTests
         Assert.Empty(alerts);
 
         used = 95;
+        await state.RefreshAsync(UsageProvider.Codex, force: true);
+        Assert.Empty(alerts);
         await state.RefreshAsync(UsageProvider.Codex, force: true);
         var low = Assert.Single(alerts);
         Assert.Equal(UsageAlertKind.Low, low.Kind);
