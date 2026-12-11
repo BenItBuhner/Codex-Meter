@@ -55,8 +55,13 @@ public class AccountTests
         Shot(app, "dashboard-one-account");
 
         Press(app.Find("AccountButton"));
+        Assert.Null(app.TryFind("AddAnotherAccount", TimeSpan.FromSeconds(1)));
         Shot(app, "account-menu-one");
-        Press(app.FindAnywhere("AddAnotherAccount"));
+        PressMenuItem(app.FindAnywhere("SwitchAccount_0"));
+        app.Open("Nav_accounts");
+        Expand(app.Find("Account_claude_code"));
+        Press(app.Find("AddAccount_claude_code"));
+        app.Open("Nav_claude_code");
         app.WaitUntil(() => app.TextOf("PlanBadge") == "Team", "The second (work) account never showed.");
         Assert.Contains("alex@work.example", app.TextOf("DashboardSubtitle"));
         Shot(app, "work-account-shown");

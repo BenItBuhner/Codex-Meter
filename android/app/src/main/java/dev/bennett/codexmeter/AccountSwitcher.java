@@ -64,9 +64,6 @@ final class AccountSwitcher {
                     account.plan.isEmpty() ? null : account.plan, account.active,
                     () -> switchTo(activity, provider, account)));
         }
-        items.add(null);
-        items.add(new GlassModel.MenuItem("Add account", "plus", null, () -> add(activity, provider)));
-        items.add(new GlassModel.MenuItem("Manage accounts", "personCircle", null, manage));
         return items;
     }
 
@@ -87,17 +84,8 @@ final class AccountSwitcher {
             item.setChecked(account.active);
         }
         menu.setGroupCheckable(1, true, true);
-        if (android.os.Build.VERSION.SDK_INT >= 28) {
-            menu.setGroupDividerEnabled(true);
-        }
-        menu.add(2, 1000, 1000, "Add account");
-        menu.add(2, 1001, 1001, "Manage accounts");
         popup.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 1000) {
-                add(activity, provider);
-            } else if (item.getItemId() == 1001) {
-                manage.run();
-            } else if (item.getItemId() < accounts.size()) {
+            if (item.getItemId() < accounts.size()) {
                 switchTo(activity, provider, accounts.get(item.getItemId()));
             }
             return true;
@@ -119,8 +107,6 @@ final class AccountSwitcher {
                     dialog.dismiss();
                     switchTo(activity, provider, accounts.get(which));
                 })
-                .setPositiveButton("Add account", (dialog, which) -> add(activity, provider))
-                .setNeutralButton("Manage", (dialog, which) -> manage.run())
                 .setNegativeButton("Cancel", null)
                 .show();
     }
