@@ -104,9 +104,6 @@ final class ProviderAlerts {
             ProviderEvents.Event event = ProviderEvents.newSavedResets(provider, added,
                     current.availableCount(now), expiry > 0L ? UsageFormat.absolute(app, expiry, now) : "", now);
             if (event == null) return;
-            DiagnosticLog.decision(app, "surprise_refill_alerted", "provider", provider.id,
-                    "labels", String.join(",", rest), "before", RefillGuard.describe(previous),
-                    "after", RefillGuard.describe(current));
             remember(app, event);
             if (ResetAlertPreferences.resetCreditIncreasesEnabled(app)) {
                 ResetNotificationManager.postAccountActivity(app, provider, 1, event.title, event.detail);
