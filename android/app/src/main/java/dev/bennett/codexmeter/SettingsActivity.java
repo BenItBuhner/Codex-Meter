@@ -57,6 +57,8 @@ public final class SettingsActivity extends AppCompatActivity {
     private static final String PAGE_UPDATES = "updates";
     private static final String PAGE_TRANSFER = "transfer";
     private static final String PAGE_PRIVACY = "privacy";
+    private static final int SHARE_LOG_LINES = 800;
+    private static final int COPY_LOG_LINES = 1500;
     private static final String PAGE_DIAGNOSTICS = "diagnostics";
 
     static Intent diagnosticsIntent(Context context) {
@@ -370,6 +372,28 @@ public final class SettingsActivity extends AppCompatActivity {
                 launchDiagnosticExport();
                 return true;
             });
+            findPreference("share_diagnostic_logs").setOnPreferenceClickListener(preference -> {
+                String text = DiagnosticLog.readableText(requireContext(), SHARE_LOG_LINES);
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, "Codex Meter logs")
+                        .putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(send, "Share logs"));
+                } catch (RuntimeException exception) {
+                    Toast.makeText(requireContext(), "No app can receive the logs.", Toast.LENGTH_LONG).show();
+                }
+                return true;
+            });
+            findPreference("copy_diagnostic_logs").setOnPreferenceClickListener(preference -> {
+                android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                        requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Codex Meter logs",
+                            DiagnosticLog.readableText(requireContext(), COPY_LOG_LINES)));
+                    Toast.makeText(requireContext(), "Logs copied.", Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            });
             findPreference("clear_diagnostic_logs").setOnPreferenceClickListener(preference -> {
                 new AppDialog(requireContext())
                         .setTitle("Clear diagnostic logs?")
@@ -402,6 +426,8 @@ public final class SettingsActivity extends AppCompatActivity {
                     + " · " + DiagnosticLog.formatBytes(stats.bytes)
                     + (stats.files == 1 ? " in 1 file" : " across " + stats.files + " files"));
             findPreference("export_diagnostic_logs").setEnabled(stats.hasLogs());
+            findPreference("share_diagnostic_logs").setEnabled(stats.hasLogs());
+            findPreference("copy_diagnostic_logs").setEnabled(stats.hasLogs());
             findPreference("clear_diagnostic_logs").setEnabled(stats.hasLogs());
         }
 

@@ -13,6 +13,48 @@ public static class RefillGuard
     public static bool Refilled(UsageWindow before, UsageWindow after) =>
         before.UsedPercent >= MinRefillUsedPercent && after.UsedPercent == 0;
 
+    public static string Noise(UsageSnapshot? previous, UsageSnapshot? current, UsageWindow? before, UsageWindow? after)
+    {
+        if (previous is null || current is null || before is null || after is null) return "";
+        if (RouteChanged(previous, current)) return "route_changed";
+        if (BlockedByLonger(current, after) || BlockedByLonger(previous, before)) return "longer_limit_used_up";
+        return "";
+    }
+
+    public static bool RouteChanged(UsageSnapshot? previous, UsageSnapshot? current) =>
+        previous is not null && current is not null
+        && ((previous.Weekly is null) != (current.Weekly is null) || (previous.FiveHour is null) != (current.FiveHour is null));
+
+    public static bool BlockedByLonger(UsageSnapshot? snapshot, UsageWindow? window)
+    {
+        if (snapshot is null || window is null || window.WindowSeconds <= 0) return false;
+        UsageWindow?[] main = [snapshot.FiveHour, snapshot.Weekly, snapshot.Monthly];
+        if (main.Any(w => ReferenceEquals(w, window))) return main.Any(w => UsedUpLonger(w, window));
+        return snapshot.AdditionalLimits.Any(l => UsedUpLonger(l.Primary, window));
+    }
+
+    private static bool UsedUpLonger(UsageWindow? other, UsageWindow window) =>
+        other is not null && !ReferenceEquals(other, window) && other.WindowSeconds > window.WindowSeconds && other.RemainingPercent <= 0;
+
+    public static string Describe(UsageSnapshot? s)
+    {
+        if (s is null) return "none";
+        var parts = new List<string>();
+        void Part(string name, UsageWindow? w)
+        {
+            if (w is null) return;
+            var text = $"{name}={w.UsedPercent}%used";
+            if (w.EffectiveResetDate(s.FetchedAt) is { } reset) text += $"/reset+{(long)(reset - s.FetchedAt).TotalMinutes}m";
+            parts.Add(text);
+        }
+        Part("5h", s.FiveHour);
+        Part("wk", s.Weekly);
+        Part("mo", s.Monthly);
+        foreach (var limit in s.AdditionalLimits) Part(limit.Id, limit.Primary);
+        parts.Add($"at={s.FetchedAt.ToUnixTimeMilliseconds()}");
+        return string.Join(' ', parts);
+    }
+
     public readonly record struct Verdict(bool Hold, DateTimeOffset? HeldSince);
 
     public static Verdict Check(UsageSnapshot? previous, UsageSnapshot current, DateTimeOffset? heldSince, DateTimeOffset now)
@@ -29,6 +71,7 @@ public static class RefillGuard
     public static bool Suspect(UsageSnapshot? previous, UsageSnapshot current)
     {
         if (previous is null) return false;
+        if (RouteChanged(previous, current)) return true;
         var at = current.FetchedAt;
         if (Suspect(previous, previous.FiveHour, current.FiveHour, at)
             || Suspect(previous, previous.Weekly, current.Weekly, at)

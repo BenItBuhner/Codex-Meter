@@ -40,6 +40,9 @@ final class ProviderAlerts {
             }
             ProviderEvents.Event event = ProviderEvents.surpriseRefill(provider, rest, current.fetchedAtMillis);
             if (event == null) return;
+            DiagnosticLog.decision(app, "surprise_refill_alerted", "provider", provider.id,
+                    "labels", String.join(",", rest), "before", RefillGuard.describe(previous),
+                    "after", RefillGuard.describe(current));
             remember(app, event);
             if (ResetAlertPreferences.unexpectedRefillsEnabled(app)) {
                 ResetNotificationManager.postAccountActivity(app, provider, 0, event.title, event.detail);

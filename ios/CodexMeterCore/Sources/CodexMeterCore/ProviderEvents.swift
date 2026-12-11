@@ -92,23 +92,24 @@ public enum ProviderEvents {
         guard let previous, let current else { return [] }
         var out: [String] = []
         let observed = current.fetchedAt
-        if refilledEarly(previous, previous.fiveHour, current.fiveHour, observed) {
+        if refilledEarly(previous, current, previous.fiveHour, current.fiveHour, observed) {
             out.append(shortLabel.isEmpty ? "5-hour" : shortLabel)
         }
-        if refilledEarly(previous, previous.weekly, current.weekly, observed) { out.append("Weekly") }
-        if refilledEarly(previous, previous.monthly, current.monthly, observed) { out.append("Monthly") }
+        if refilledEarly(previous, current, previous.weekly, current.weekly, observed) { out.append("Weekly") }
+        if refilledEarly(previous, current, previous.monthly, current.monthly, observed) { out.append("Monthly") }
         for now in current.additionalLimits where !now.id.isEmpty && now.primary != nil {
             for before in previous.additionalLimits where before.id == now.id && before.primary != nil
-                && refilledEarly(previous, before.primary, now.primary, observed) {
+                && refilledEarly(previous, current, before.primary, now.primary, observed) {
                 out.append(now.displayName)
             }
         }
         return out
     }
 
-    private static func refilledEarly(_ previous: UsageSnapshot, _ before: UsageWindow?, _ after: UsageWindow?,
-                                      _ observedAt: Date) -> Bool {
+    private static func refilledEarly(_ previous: UsageSnapshot, _ current: UsageSnapshot, _ before: UsageWindow?,
+                                      _ after: UsageWindow?, _ observedAt: Date) -> Bool {
         guard let before, RefillGuard.refilled(before: before, after: after),
+              RefillGuard.noise(previous: previous, current: current, before: before, after: after).isEmpty,
               let due = before.effectiveResetDate(relativeTo: previous.fetchedAt) else { return false }
         return RefillGuard.wellBeforeReset(due, observedAt: observedAt)
     }

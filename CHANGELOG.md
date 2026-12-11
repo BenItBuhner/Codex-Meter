@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.9.0-alpha.46 — 2026-12-11
+
+### Changed
+
+- **Logs are easy to hand off.** Privacy and data now has Share logs and Copy logs, which give the newest events as readable text, next to Save logs file. Refill alert decisions are always kept, even with diagnostic logs off. All platforms.
+
+### Fixed
+
+- **No more false Antigravity refills.** A 5-hour limit is never called refilled or back while the weekly limit is used up, and readings from Antigravity's different quota routes are never compared as a refill. All platforms.
+
 ## 2.9.0-alpha.45 — 2026-12-10
 
 ### Changed

@@ -535,7 +535,9 @@ public sealed class SettingsPage : IPage
         var size = Adw.ActionRow.New();
         size.SetTitle("Saved logs");
         size.SetName("DiagnosticLogSize");
-        var exportLogs = Gtk.Button.NewWithLabel("Export…");
+        var copyLogs = Gtk.Button.NewWithLabel("Copy");
+        copyLogs.SetValign(Gtk.Align.Center);
+        var exportLogs = Gtk.Button.NewWithLabel("Save file…");
         exportLogs.SetValign(Gtk.Align.Center);
         var clearLogs = Gtk.Button.NewWithLabel("Clear");
         clearLogs.SetValign(Gtk.Align.Center);
@@ -543,11 +545,12 @@ public sealed class SettingsPage : IPage
         {
             var bytes = log?.Bytes ?? 0;
             size.SetSubtitle(DiagnosticLog.SizeLabel(bytes));
+            copyLogs.SetSensitive(bytes > 0);
             exportLogs.SetSensitive(bytes > 0);
             clearLogs.SetSensitive(bytes > 0);
         }
         var diagnostics = Expander("Diagnostic logs",
-            "Keeps a privacy-filtered log on this computer to help with a bug report. Tokens, keys and email addresses are removed, and nothing is sent anywhere.",
+            "Keeps a privacy-filtered log on this computer to help with a bug report. Refill alert decisions are always kept. Tokens, keys and email addresses are removed, and nothing is sent anywhere.",
             state.Settings.Current.DiagnosticLogging, on =>
             {
                 state.Settings.Update(x => x with { DiagnosticLogging = on });
@@ -570,11 +573,18 @@ public sealed class SettingsPage : IPage
             catch (GLib.GException) { }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { window.ShowToast("Couldn't save the file: " + error.Message); }
         };
+        copyLogs.OnClicked += (_, _) =>
+        {
+            if (log is null) return;
+            Gdk.Display.GetDefault()?.GetClipboard().SetText(log.ReadableText("Codex Meter for Linux " + VersionText(), 1500));
+            window.ShowToast("Logs copied");
+        };
         clearLogs.OnClicked += (_, _) =>
         {
             log?.Clear();
             RenderLogs();
         };
+        size.AddSuffix(copyLogs);
         size.AddSuffix(exportLogs);
         size.AddSuffix(clearLogs);
         diagnostics.AddRow(size);

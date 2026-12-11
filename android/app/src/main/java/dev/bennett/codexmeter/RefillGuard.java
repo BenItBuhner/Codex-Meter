@@ -13,8 +13,43 @@ final class RefillGuard {
                 && before.usedPercent >= MIN_REFILL_USED_PERCENT && after.usedPercent == 0;
     }
 
+    /** Why a refill between these two readings is not real, or "" when it could be. */
+    static String noise(UsageSnapshot previous, UsageSnapshot current, UsageWindow before, UsageWindow after) {
+        if (previous == null || current == null || before == null || after == null) return "";
+        if (routeChanged(previous, current)) return "route_changed";
+        if (blockedByLonger(current, after) || blockedByLonger(previous, before)) return "longer_limit_used_up";
+        return "";
+    }
+
+    /** The provider answered from a different route (a weekly limit appeared or vanished), so values don't compare. */
+    static boolean routeChanged(UsageSnapshot previous, UsageSnapshot current) {
+        if (previous == null || current == null) return false;
+        return (previous.weekly == null) != (current.weekly == null)
+                || (previous.fiveHour == null) != (current.fiveHour == null);
+    }
+
+    /** A longer limit of the same kind is used up, so this shorter one can't give usage back. */
+    static boolean blockedByLonger(UsageSnapshot snapshot, UsageWindow window) {
+        if (snapshot == null || window == null || window.windowSeconds <= 0L) return false;
+        boolean main = window == snapshot.fiveHour || window == snapshot.weekly || window == snapshot.monthly;
+        if (main) {
+            return usedUpLonger(snapshot.fiveHour, window) || usedUpLonger(snapshot.weekly, window)
+                    || usedUpLonger(snapshot.monthly, window);
+        }
+        for (UsageLimit limit : snapshot.additionalLimits) {
+            if (limit != null && usedUpLonger(limit.primary, window)) return true;
+        }
+        return false;
+    }
+
+    private static boolean usedUpLonger(UsageWindow other, UsageWindow window) {
+        return other != null && other != window && other.windowSeconds > window.windowSeconds
+                && other.remainingPercent() <= 0;
+    }
+
     static boolean suspect(UsageSnapshot previous, UsageSnapshot current) {
         if (previous == null || current == null) return false;
+        if (routeChanged(previous, current)) return true;
         long observedAt = current.fetchedAtMillis > 0L ? current.fetchedAtMillis : System.currentTimeMillis();
         if (suspect(previous, previous.fiveHour, current.fiveHour, observedAt)) return true;
         if (suspect(previous, previous.weekly, current.weekly, observedAt)) return true;
@@ -48,5 +83,27 @@ final class RefillGuard {
         if (heldSince <= 0L || heldSince > now) return false;
         long age = now - heldSince;
         return age >= MIN_CONFIRM_GAP_MS && age <= HOLD_EXPIRES_MS;
+    }
+
+    /** A short, token-free summary of a reading for the refill log. */
+    static String describe(UsageSnapshot s) {
+        if (s == null) return "none";
+        StringBuilder b = new StringBuilder();
+        part(b, "5h", s.fiveHour, s);
+        part(b, "wk", s.weekly, s);
+        part(b, "mo", s.monthly, s);
+        for (UsageLimit l : s.additionalLimits) {
+            if (l != null) part(b, l.id, l.primary, s);
+        }
+        b.append("at=").append(s.fetchedAtMillis);
+        return b.toString();
+    }
+
+    private static void part(StringBuilder b, String name, UsageWindow w, UsageSnapshot s) {
+        if (w == null) return;
+        long reset = CelebrationDetector.expectedResetMillis(s, w);
+        b.append(name).append('=').append(w.usedPercent).append("%used");
+        if (reset > 0L && s.fetchedAtMillis > 0L) b.append("/reset+").append((reset - s.fetchedAtMillis) / 60000L).append('m');
+        b.append(' ');
     }
 }

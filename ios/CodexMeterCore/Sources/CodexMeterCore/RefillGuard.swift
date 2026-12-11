@@ -12,6 +12,53 @@ public enum RefillGuard {
         return before.usedPercent >= minRefillUsedPercent && after.usedPercent == 0
     }
 
+    public static func noise(previous: UsageSnapshot?, current: UsageSnapshot?,
+                             before: UsageWindow?, after: UsageWindow?) -> String {
+        guard let previous, let current, let before, let after else { return "" }
+        if routeChanged(previous: previous, current: current) { return "route_changed" }
+        if blockedByLonger(current, after) || blockedByLonger(previous, before) { return "longer_limit_used_up" }
+        return ""
+    }
+
+    public static func routeChanged(previous: UsageSnapshot?, current: UsageSnapshot?) -> Bool {
+        guard let previous, let current else { return false }
+        return (previous.weekly == nil) != (current.weekly == nil)
+            || (previous.fiveHour == nil) != (current.fiveHour == nil)
+    }
+
+    public static func blockedByLonger(_ snapshot: UsageSnapshot?, _ window: UsageWindow?) -> Bool {
+        guard let snapshot, let window, window.windowSeconds > 0 else { return false }
+        let main = [snapshot.fiveHour, snapshot.weekly, snapshot.monthly]
+        if main.contains(where: { $0 == window }) {
+            return main.contains { usedUpLonger($0, than: window) }
+        }
+        return snapshot.additionalLimits.contains { usedUpLonger($0.primary, than: window) }
+    }
+
+    private static func usedUpLonger(_ other: UsageWindow?, than window: UsageWindow) -> Bool {
+        guard let other else { return false }
+        return other.windowSeconds > window.windowSeconds && other.remainingPercent <= 0
+    }
+
+    public static func describe(_ snapshot: UsageSnapshot?) -> String {
+        guard let s = snapshot else { return "none" }
+        var parts: [String] = []
+        func part(_ name: String, _ w: UsageWindow?) {
+            guard let w else { return }
+            var text = "\(name)=\(w.usedPercent)%used"
+            if let reset = w.effectiveResetDate(relativeTo: s.fetchedAt) {
+                text += "/reset+\(Int(reset.timeIntervalSince(s.fetchedAt) / 60))m"
+            }
+            parts.append(text)
+        }
+        part("5h", s.fiveHour)
+        part("wk", s.weekly)
+        part("mo", s.monthly)
+        for limit in s.additionalLimits { part(limit.id, limit.primary) }
+        parts.append("at=\(Int64(s.fetchedAt.timeIntervalSince1970 * 1000))")
+        return parts.joined(separator: " ")
+    }
+
     public struct Verdict: Equatable, Sendable {
         public let hold: Bool
         public let heldSince: Date?
@@ -39,6 +86,7 @@ public enum RefillGuard {
 
     public static func suspect(previous: UsageSnapshot?, current: UsageSnapshot) -> Bool {
         guard let previous else { return false }
+        if routeChanged(previous: previous, current: current) { return true }
         let at = current.fetchedAt
         if suspect(previous: previous, before: previous.fiveHour, after: current.fiveHour, observedAt: at)
             || suspect(previous: previous, before: previous.weekly, after: current.weekly, observedAt: at)

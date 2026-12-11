@@ -483,11 +483,14 @@ public sealed class SettingsPage : PageBase
         yield return Card("Import settings", "Replaces your settings with ones exported from Codex Meter on Windows or Linux. Your accounts stay as they are.", "\uE8B5", import);
 
         var log = State.Diagnostics;
-        var exportLogs = new Button { Content = "Export" };
+        var copyLogs = new Button { Content = "Copy" };
+        AutomationProperties.SetAutomationId(copyLogs, "CopyLogsButton");
+        var exportLogs = new Button { Content = "Save file" };
         AutomationProperties.SetAutomationId(exportLogs, "ExportLogsButton");
         var clearLogs = new Button { Content = "Clear" };
         AutomationProperties.SetAutomationId(clearLogs, "ClearLogsButton");
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        buttons.Children.Add(copyLogs);
         buttons.Children.Add(exportLogs);
         buttons.Children.Add(clearLogs);
         var size = new SettingsCard { Header = "Saved logs", Content = buttons };
@@ -496,6 +499,7 @@ public sealed class SettingsPage : PageBase
         {
             var bytes = log?.Bytes ?? 0;
             size.Description = DiagnosticLog.SizeLabel(bytes);
+            copyLogs.IsEnabled = bytes > 0;
             exportLogs.IsEnabled = bytes > 0;
             clearLogs.IsEnabled = bytes > 0;
         }
@@ -509,7 +513,7 @@ public sealed class SettingsPage : PageBase
         var diagnostics = new SettingsExpander
         {
             Header = "Diagnostic logs",
-            Description = "Keeps a privacy-filtered log on this PC to help with a bug report. Tokens, keys and email addresses are removed, and nothing is sent anywhere.",
+            Description = "Keeps a privacy-filtered log on this PC to help with a bug report. Refill alert decisions are always kept. Tokens, keys and email addresses are removed, and nothing is sent anywhere.",
             HeaderIcon = new FontIcon { Glyph = "\uEBE8" },
             Content = toggle,
         };
@@ -519,6 +523,14 @@ public sealed class SettingsPage : PageBase
             if (log is null) return;
             if (await SaveFileAsync("codex-meter-diagnostics.txt", "Text file", ".txt", log.Export("Codex Meter for Windows " + VersionText())))
                 ShowNote("Diagnostic logs exported.");
+        };
+        copyLogs.Click += (_, _) =>
+        {
+            if (log is null) return;
+            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            package.SetText(log.ReadableText("Codex Meter for Windows " + VersionText(), 1500));
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+            ShowNote("Logs copied.");
         };
         clearLogs.Click += (_, _) =>
         {

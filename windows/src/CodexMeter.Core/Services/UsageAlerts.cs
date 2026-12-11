@@ -21,8 +21,11 @@ public static class UsageAlerts
             if (after is null || before is null) continue;
             var key = $"{provider.Id}:{name}";
             if (notifySurpriseRefills && after.UsedPercent + 25 <= before.UsedPercent && before.RemainingPercent > 0
-                && before.EffectiveResetDate(previous.FetchedAt) is { } due && due > current.FetchedAt.AddMinutes(30))
+                && before.EffectiveResetDate(previous.FetchedAt) is { } due && due > current.FetchedAt.AddMinutes(30)
+                && RefillGuard.Noise(previous, current, before, after).Length == 0)
             {
+                DiagnosticLog.Decision("surprise_refill_alerted", ("provider", provider.Id), ("labels", name),
+                    ("before", RefillGuard.Describe(previous)), ("after", RefillGuard.Describe(current)));
                 alerts.Add(new UsageAlert(UsageAlertKind.Refill, $"{provider.DisplayName} refilled early",
                     $"Your {name.ToLowerInvariant()} limit went from {before.RemainingPercent}% to {after.RemainingPercent}% left before its reset.",
                     key + ":refill"));

@@ -12,15 +12,15 @@ public final class CelebrationDetector {
     public static int detectUnexpectedRefills(UsageSnapshot previous, UsageSnapshot current) {
         if (previous == null || current == null || current.fetchedAtMillis <= 0L) return 0;
         int refills = 0;
-        if (isUnexpectedRefill(previous, previous.fiveHour, current.fiveHour,
+        if (isUnexpectedRefill(previous, current, previous.fiveHour, current.fiveHour,
                 current.fetchedAtMillis)) {
             refills |= FIVE_HOUR;
         }
-        if (isUnexpectedRefill(previous, previous.weekly, current.weekly,
+        if (isUnexpectedRefill(previous, current, previous.weekly, current.weekly,
                 current.fetchedAtMillis)) {
             refills |= WEEKLY;
         }
-        if (isUnexpectedRefill(previous, previous.monthly, current.monthly,
+        if (isUnexpectedRefill(previous, current, previous.monthly, current.monthly,
                 current.fetchedAtMillis)) {
             refills |= MONTHLY;
         }
@@ -63,9 +63,12 @@ public final class CelebrationDetector {
         return snapshot.fetchedAtMillis + window.resetAfterSeconds * 1000L;
     }
 
-    private static boolean isUnexpectedRefill(UsageSnapshot previous, UsageWindow oldWindow,
+    private static boolean isUnexpectedRefill(UsageSnapshot previous, UsageSnapshot current, UsageWindow oldWindow,
             UsageWindow newWindow, long observedAtMillis) {
         if (!RefillGuard.refilled(oldWindow, newWindow)) {
+            return false;
+        }
+        if (!RefillGuard.noise(previous, current, oldWindow, newWindow).isEmpty()) {
             return false;
         }
         return wellBeforeReset(expectedResetMillis(previous, oldWindow), observedAtMillis);

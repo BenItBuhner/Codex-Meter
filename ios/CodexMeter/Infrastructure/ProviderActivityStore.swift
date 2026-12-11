@@ -60,6 +60,11 @@ final class ProviderActivityStore {
                                                     refilled: split.explained, at: current.fetchedAt))
         }
         let event = ProviderEvents.surpriseRefill(provider, labels: split.rest, at: current.fetchedAt)
+        if event != nil {
+            DiagnosticLog.decision("surprise_refill_alerted", details: [
+                "provider": provider.rawValue, "labels": split.rest.joined(separator: ","),
+                "before": RefillGuard.describe(previous), "after": RefillGuard.describe(current)])
+        }
         remember(event, now: current.fetchedAt)
         return event
     }
@@ -152,7 +157,28 @@ final class ProviderActivityStore {
             let storeKey = backKey(provider, index)
             let armed = defaults.data(forKey: storeKey).flatMap { try? decoder.decode(UsageRefill.Armed.self, from: $0) }
             let id = Self.backIdentifier(provider, index)
-            switch UsageRefill.decide(armed: armed, window: limits[index], observedAt: snapshot.fetchedAt, now: now) {
+            let window = limits[index]
+            if let window, RefillGuard.blockedByLonger(snapshot, window) {
+                if armed != nil {
+                    defaults.removeObject(forKey: storeKey)
+                    defaults.removeObject(forKey: storeKey + ".label")
+                    actions.append(.cancel(id: id))
+                    DiagnosticLog.decision("usage_back_ignored", details: [
+                        "provider": provider.rawValue, "window": Self.windows[index],
+                        "reason": "longer_limit_used_up", "left": String(window.remainingPercent)])
+                }
+                continue
+            }
+            let decision = UsageRefill.decide(armed: armed, window: window, observedAt: snapshot.fetchedAt, now: now)
+            if decision != .none {
+                var armedNow = false
+                if case .arm = decision { armedNow = true }
+                DiagnosticLog.decision(armedNow ? "usage_back_armed" : "usage_back_posted", details: [
+                    "provider": provider.rawValue, "window": Self.windows[index],
+                    "left": String(window?.remainingPercent ?? -1),
+                    "weekly_left": String(snapshot.weekly?.remainingPercent ?? -1)])
+            }
+            switch decision {
             case .none:
                 continue
             case .arm(let target):
