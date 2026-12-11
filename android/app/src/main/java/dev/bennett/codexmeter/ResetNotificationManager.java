@@ -468,23 +468,36 @@ public final class ResetNotificationManager {
     private static void notifyLowWindow(Context context, UsageProvider provider,
             UsageWindow window, long fetchedAt, String label, String stateKey,
             int notificationId) {
-        if (window == null || window.remainingPercent() > ResetAlertPreferences.getThreshold(context)) return;
-        long windowId = window.effectiveResetAtMillis(fetchedAt);
-        if (windowId <= 0L) return;
+        if (window == null) return;
+        boolean low = window.remainingPercent() <= ResetAlertPreferences.getThreshold(context);
         SharedPreferences state = state(context);
-        long previousWindowId = state.getLong(stateKey, 0L);
-        if (!UsageWindow.shouldAnnounceLowUsage(previousWindowId, windowId, window.windowSeconds)) {
-            if (previousWindowId != windowId) {
-                state.edit().putLong(stateKey, windowId).apply();
+        String pendingKey = stateKey + "_pending";
+        long resetAt = window.effectiveResetAtMillis(fetchedAt);
+        LowAlertGuard.Action action = LowAlertGuard.decide(low, fetchedAt, state.getLong(pendingKey, 0L),
+                state.getLong(stateKey, 0L), resetAt, window.windowSeconds);
+        if (action == LowAlertGuard.Action.CLEAR) {
+            if (state.contains(stateKey) || state.contains(pendingKey)) {
+                state.edit().remove(stateKey).remove(pendingKey).apply();
             }
             return;
         }
+        if (action == LowAlertGuard.Action.SKIP) return;
+        if (action == LowAlertGuard.Action.WAIT) {
+            long pending = state.getLong(pendingKey, 0L);
+            if (pending <= 0L || pending > fetchedAt || fetchedAt - pending > LowAlertGuard.STALE_MILLIS) {
+                state.edit().putLong(pendingKey, fetchedAt).apply();
+            }
+            DiagnosticLog.decision(context, "low_alert_held", "provider", provider.id, "window", label,
+                    "remaining", String.valueOf(window.remainingPercent()));
+            return;
+        }
+        long windowId = resetAt;
         int remaining = window.remainingPercent();
         if (post(context, notificationId, label + " " + provider.displayName + " usage is low",
                 remaining + "% remaining in the current "
                         + label.toLowerCase(Locale.ROOT) + " window.",
                 notificationId, true)) {
-            state.edit().putLong(stateKey, windowId).apply();
+            state.edit().putLong(stateKey, windowId).remove(pendingKey).apply();
         }
     }
 
