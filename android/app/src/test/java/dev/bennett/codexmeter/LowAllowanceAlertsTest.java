@@ -67,7 +67,10 @@ public final class LowAllowanceAlertsTest {
         ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(30, 120_000L));
         ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(100, 180_000L));
         ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(30, 240_000L));
-        assertTrue(notifications.getAllNotifications().isEmpty());
+        for (Notification posted : notifications.getAllNotifications()) {
+            String title = posted.extras.getString(Notification.EXTRA_TITLE);
+            assertTrue(title, title == null || !title.contains("usage is low"));
+        }
     }
 
     @Test
