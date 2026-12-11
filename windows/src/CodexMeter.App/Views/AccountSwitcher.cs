@@ -51,17 +51,5 @@ public sealed class AccountSwitcher
             };
             menu.Items.Add(item);
         }
-        menu.Items.Add(new MenuFlyoutSeparator());
-        var add = new MenuFlyoutItem { Text = "Add account", Icon = new SymbolIcon(Symbol.Add) };
-        AutomationProperties.SetAutomationId(add, "AddAnotherAccount");
-        add.Click += async (_, _) =>
-        {
-            if (App.Current?.Window is { } window) await ShowError(await window.AddAccountAsync(provider));
-        };
-        menu.Items.Add(add);
-        var manage = new MenuFlyoutItem { Text = "Manage accounts", Icon = new FontIcon { Glyph = "" } };
-        AutomationProperties.SetAutomationId(manage, "ManageAccounts");
-        manage.Click += (_, _) => App.Current?.Window?.Navigate("accounts");
-        menu.Items.Add(manage);
     }
 }

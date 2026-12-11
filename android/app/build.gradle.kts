@@ -35,7 +35,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 30
-        versionName = "2.9.0-alpha.46"
+        versionName = "2.9.0-alpha.47"
         providers.gradleProperty("demoVersionCode").orNull?.toIntOrNull()?.let {
             versionCode = it
         }
@@ -147,7 +147,7 @@ dependencies {
     implementation("io.github.oneuiproject:icons:1.1.0")
     implementation(project(":oneui9compat"))
     implementation(project(":glass"))
-    implementation("com.github.BenItBuhner.Glasse:glasse-android:de039b5ded")
+    implementation("com.github.BenItBuhner.Glasse:glasse-android:b4e07f9d78")
     sesl9.forEach { (module, pinned) ->
         implementation(module) { version { strictly(pinned) } }
     }

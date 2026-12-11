@@ -9,7 +9,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.github.BenItBuhner.Glasse</groupId>
   <artifactId>glasse-assets</artifactId>
-  <version>de039b5ded</version>
+  <version>b4e07f9d78</version>
   <name>glasse-assets</name>
   <description>Glassé assets: the fonts and images the Glassé kit draws with.</description>
   <url>https://github.com/BenItBuhner/Glasse</url>

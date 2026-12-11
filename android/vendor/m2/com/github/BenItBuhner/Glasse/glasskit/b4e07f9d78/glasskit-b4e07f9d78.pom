@@ -8,7 +8,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.github.BenItBuhner.Glasse</groupId>
   <artifactId>glasskit</artifactId>
-  <version>de039b5ded</version>
+  <version>b4e07f9d78</version>
   <name>glasskit</name>
   <description>Glassé kit: the Liquid Glass renderer and scene kit on Skia (skiko), shared by the Android and desktop hosts.</description>
   <url>https://github.com/BenItBuhner/Glasse</url>

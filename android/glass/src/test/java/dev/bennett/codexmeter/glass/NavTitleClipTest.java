@@ -60,7 +60,7 @@ public class NavTitleClipTest {
     }
 
     private static double buttonsLeft(double w) {
-        return w - 16 - 44;
+        return w - 8 - CodexGlass.trailingWidth(true, false, true, providerMenu());
     }
 
     @Test
@@ -98,6 +98,26 @@ public class NavTitleClipTest {
         Assert.assertFalse("Priority's short title fits beside Edit and Settings",
                 CodexGlass.foldsMenu(false, false, true, false, settingsOnly, "Priority", 393));
         Assert.assertFalse("the More list", CodexGlass.foldsMenu(false, true, false, false, settingsOnly, "More", 393));
+    }
+
+    @Test
+    public void theFoldedMenuHoldsAccountsThenOneDividerThenSettings() {
+        GlassSource.MenuEntry accounts = new GlassSource.MenuEntry("Accounts", "personCircle", false, () -> { });
+        accounts.menu = java.util.Arrays.asList(
+                GlassModel.MenuItem.choice("me@a", null, true, () -> { }),
+                GlassModel.MenuItem.choice("me@b", null, false, () -> { }));
+        java.util.List<GlassModel.MenuItem> items = CodexGlass.foldedItems(java.util.Arrays.asList(
+                accounts, new GlassSource.MenuEntry("Settings", "gearshape", false, () -> { })));
+        Assert.assertEquals(5, items.size());
+        Assert.assertNull("one divider between accounts and settings", items.get(3));
+        Assert.assertEquals("Settings", items.get(4).label);
+        for (GlassModel.MenuItem item : items) {
+            if (item != null) {
+                Assert.assertNotEquals("Edit stays its own button", "Edit", item.label);
+                Assert.assertNotEquals("Add account", item.label);
+                Assert.assertNotEquals("Manage accounts", item.label);
+            }
+        }
     }
 
     @Test

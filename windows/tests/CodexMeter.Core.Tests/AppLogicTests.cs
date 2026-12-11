@@ -115,18 +115,32 @@ public class AlertTests
     [Fact]
     public void LowExhaustedAndReset()
     {
+        var told = new HashSet<string>();
         var reset = Now.AddHours(1);
-        Assert.Empty(UsageAlerts.Evaluate(UsageProvider.Codex, null, Snap(90, Now, reset), 15, true, true));
-        var low = UsageAlerts.Evaluate(UsageProvider.Codex, Snap(80, Now, reset), Snap(88, Now.AddMinutes(5), reset), 15, true, true);
+        Assert.Empty(UsageAlerts.Evaluate(UsageProvider.Codex, null, Snap(90, Now, reset), 15, true, true, announced: told));
+        Assert.Empty(UsageAlerts.Evaluate(UsageProvider.Codex, Snap(80, Now, reset), Snap(88, Now.AddMinutes(5), reset), 15, true, true, announced: told));
+        var low = UsageAlerts.Evaluate(UsageProvider.Codex, Snap(86, Now, reset), Snap(88, Now.AddMinutes(5), reset), 15, true, true, announced: told);
         Assert.Equal(UsageAlertKind.Low, Assert.Single(low).Kind);
         Assert.Equal("12% of your 5-hour allowance is left.", low[0].Body);
-        var exhausted = UsageAlerts.Evaluate(UsageProvider.Codex, Snap(95, Now, reset), Snap(100, Now.AddMinutes(5), reset), 15, true, true);
+        var exhausted = UsageAlerts.Evaluate(UsageProvider.Codex, Snap(95, Now, reset), Snap(100, Now.AddMinutes(5), reset), 15, true, true, announced: told);
         Assert.Equal(UsageAlertKind.Exhausted, Assert.Single(exhausted).Kind);
-        var afterReset = UsageAlerts.Evaluate(UsageProvider.Codex, Snap(100, Now, reset), Snap(2, reset.AddMinutes(1), reset.AddHours(5)), 15, true, true);
+        var afterReset = UsageAlerts.Evaluate(UsageProvider.Codex, Snap(100, Now, reset), Snap(2, reset.AddMinutes(1), reset.AddHours(5)), 15, true, true, announced: told);
         Assert.Equal(UsageAlertKind.Reset, Assert.Single(afterReset).Kind);
         Assert.Equal("Codex 5-hour limit reset", afterReset[0].Title);
-        Assert.Empty(UsageAlerts.Evaluate(UsageProvider.Codex, Snap(100, Now, reset), Snap(2, reset.AddMinutes(1), reset.AddHours(5)), 15, false, false));
-        Assert.Empty(UsageAlerts.Evaluate(UsageProvider.Codex, Snap(88, Now, reset), Snap(90, Now.AddMinutes(5), reset), 15, true, true));
+        Assert.Empty(UsageAlerts.Evaluate(UsageProvider.Codex, Snap(100, Now, reset), Snap(2, reset.AddMinutes(1), reset.AddHours(5)), 15, false, false, announced: told));
+        Assert.Empty(UsageAlerts.Evaluate(UsageProvider.Codex, Snap(88, Now, reset), Snap(90, Now.AddMinutes(5), reset), 15, true, true, announced: told));
+    }
+
+    [Fact]
+    public void AOneOffZeroReadingBetweenNormalOnesNeverAlerts()
+    {
+        var told = new HashSet<string>();
+        var reset = Now.AddHours(1);
+        for (var i = 0; i < 4; i++)
+        {
+            Assert.Empty(UsageAlerts.Evaluate(UsageProvider.Codex, Snap(30, Now, reset), Snap(100, Now.AddMinutes(5), reset), 15, true, true, announced: told));
+            Assert.Empty(UsageAlerts.Evaluate(UsageProvider.Codex, Snap(100, Now, reset), Snap(30, Now.AddMinutes(10), reset), 15, true, true, announced: told));
+        }
     }
 }
 

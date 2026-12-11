@@ -437,9 +437,10 @@ public sealed class DesktopParityTests
         var previous = new UsageSnapshot("pro", true, false, new UsageWindow(50, 18_000, 3_600, null), new UsageWindow(50, 604_800, 86_400, null),
             null, null, null, null, null, Now.AddMinutes(-5));
         var current = previous with { FiveHour = new UsageWindow(95, 18_000, 3_300, null), Weekly = new UsageWindow(60, 604_800, 86_000, null), FetchedAt = Now };
-        var both = UsageAlerts.Evaluate(UsageProvider.Codex, previous, current, notifyResets: false, notifyLow: true, lowThreshold: 10, lowFor: LowUsageAutoUseMetric.Both);
+        previous = current with { FetchedAt = Now.AddMinutes(-5) };
+        var both = UsageAlerts.Evaluate(UsageProvider.Codex, previous, current, notifyResets: false, notifyLow: true, lowThreshold: 10, lowFor: LowUsageAutoUseMetric.Both, announced: new HashSet<string>());
         Assert.Contains(both, a => a.Kind == UsageAlertKind.Low);
-        var weeklyOnly = UsageAlerts.Evaluate(UsageProvider.Codex, previous, current, notifyResets: false, notifyLow: true, lowThreshold: 10, lowFor: LowUsageAutoUseMetric.Weekly);
+        var weeklyOnly = UsageAlerts.Evaluate(UsageProvider.Codex, previous, current, notifyResets: false, notifyLow: true, lowThreshold: 10, lowFor: LowUsageAutoUseMetric.Weekly, announced: new HashSet<string>());
         Assert.DoesNotContain(weeklyOnly, a => a.Kind == UsageAlertKind.Low);
     }
 

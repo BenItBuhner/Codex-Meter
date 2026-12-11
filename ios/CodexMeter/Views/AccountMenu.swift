@@ -20,20 +20,6 @@ struct AccountMenu: View {
                 }
                 .pickerStyle(.inline)
             }
-            Section {
-                Button {
-                    if model.addAccount(to: provider) { model.addingAccountFor = provider }
-                } label: {
-                    Label("Add account", systemImage: "plus")
-                }
-                .accessibilityIdentifier("account-menu-add")
-                Button {
-                    model.managingAccountsFor = provider
-                } label: {
-                    Label("Manage accounts", systemImage: "person.2")
-                }
-                .accessibilityIdentifier("account-menu-manage")
-            }
         } label: {
             Label("Accounts", systemImage: "person.crop.circle")
         }

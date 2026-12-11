@@ -348,20 +348,7 @@ public final class CodexGlass {
                                 "onPress", toggleEdit)));
             }
             if (fold) {
-                List<GlassModel.MenuItem> items = new ArrayList<>();
-                if (hasEdit) {
-                    out.clear();
-                    items.add(new GlassModel.MenuItem("Edit", "squarePencil", null, toggleEdit));
-                }
-                for (GlassSource.MenuEntry entry : menu) {
-                    if (entry != null && entry.menu != null) {
-                        items.add(GlassModel.MenuItem.header(entry.label));
-                        items.addAll(entry.menu);
-                        items.add(null);
-                    } else if (entry != null) {
-                        items.add(new GlassModel.MenuItem(entry.label, entry.icon, null, entry.onSelect));
-                    }
-                }
+                List<GlassModel.MenuItem> items = foldedItems(menu);
                 out.add(pullDown(new GlassModel.Action("More", "ellipsis", false, null), items));
                 return out;
             }
@@ -1016,6 +1003,25 @@ public final class CodexGlass {
         return out;
     }
 
+    static List<GlassModel.MenuItem> foldedItems(List<GlassSource.MenuEntry> menu) {
+        List<GlassModel.MenuItem> items = new ArrayList<>();
+        for (GlassSource.MenuEntry entry : menu) {
+            if (entry == null) {
+                continue;
+            }
+            if (!items.isEmpty() && items.get(items.size() - 1) != null) {
+                items.add(null);
+            }
+            if (entry.menu != null) {
+                items.add(GlassModel.MenuItem.header(entry.label));
+                items.addAll(entry.menu);
+            } else {
+                items.add(new GlassModel.MenuItem(entry.label, entry.icon, null, entry.onSelect));
+            }
+        }
+        return items;
+    }
+
     static boolean foldsMenu(boolean pushed, boolean moreRoot, boolean hasEdit, boolean edit,
             List<GlassSource.MenuEntry> menu, String title, double width) {
         if (moreRoot || (edit && hasEdit)) {
@@ -1033,10 +1039,10 @@ public final class CodexGlass {
     }
 
     static double trailingWidth(boolean hasEdit, boolean edit, boolean fold, List<GlassSource.MenuEntry> menu) {
-        if (fold) {
-            return buttonWidth(null);
-        }
         double w = hasEdit ? buttonWidth(edit ? null : "Edit") : 0;
+        if (fold) {
+            return w + buttonWidth(null);
+        }
         if (!(edit && hasEdit)) {
             for (GlassSource.MenuEntry entry : menu) {
                 if (entry != null) {
