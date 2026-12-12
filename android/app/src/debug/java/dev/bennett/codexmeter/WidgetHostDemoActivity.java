@@ -28,6 +28,24 @@ public final class WidgetHostDemoActivity extends Activity {
         int providerCount = getIntent().getIntExtra("providers", 0);
         String layout = getIntent().getStringExtra("layout");
         boolean twoTone = getIntent().getBooleanExtra("two_tone", false);
+        if (getIntent().getBooleanExtra("extra_accounts", false)) {
+            // Two more signed-in demo providers (5-hour + weekly), so the 4-provider cap shows a fifth.
+            long now = System.currentTimeMillis();
+            int n = 0;
+            for (UsageProvider p : new UsageProvider[] {UsageProvider.COPILOT, UsageProvider.KIMI}) {
+                try {
+                    SecureTokenStore.save(this, p, new AuthTokens(DemoMode.ACCESS_TOKEN, DemoMode.ACCESS_TOKEN,
+                            "", Long.MAX_VALUE, "demo", DemoMode.EMAIL));
+                } catch (Exception e) {
+                    Log.w(TAG, "demo sign-in failed", e);
+                }
+                ProviderPreferences.saveSnapshot(this, p, new UsageSnapshot("Plus", true, false,
+                        new UsageWindow(48 + 20 * n, 18000L, 0L, now / 1000L + 7200),
+                        new UsageWindow(22 + 30 * n, 604800L, 0L, now / 1000L + 400000),
+                        java.util.Collections.emptyList(), null, 0, now));
+                n++;
+            }
+        }
         java.util.List<UsageProvider> stacked = new java.util.ArrayList<>();
         for (UsageProvider p : ProviderPreferences.getOrder(this)) {
             if (stacked.size() < providerCount && SecureTokenStore.isSignedIn(this, p)) stacked.add(p);

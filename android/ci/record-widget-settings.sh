@@ -2,7 +2,7 @@
 # Widget settings check on a phone emulator (Liquid Glass, demo data): hosts a 4-provider stacked bar
 # widget with and without two-tone bars, then opens its settings and records toggling providers at
 # the 4-provider cap, trying a fifth (disabled up front), dragging a provider, and the two-tone switch.
-set -uo pipefail
+set -o pipefail
 APK="${1:?phone APK required}"
 OUT="${2:?output directory required}"
 PKG=dev.bennett.codexmeter
@@ -20,7 +20,7 @@ sleep 4
 host() { # $1 name, $2 two_tone
   adb logcat -c || true
   adb shell am start -W -S -n "$PKG/.WidgetHostDemoActivity" --ei opacity 88 --ei providers 4 \
-    --ei height_dp 170 --es layout bars --ez two_tone "$2" >/dev/null
+    --ei height_dp 170 --es layout bars --ez two_tone "$2" --ez extra_accounts true >/dev/null
   sleep 9
   adb exec-out screencap -p > "$OUT/widgets-$1.png"
   adb logcat -d -s WidgetHostDemo:I > "$OUT/log-$1.txt" || true
@@ -48,8 +48,9 @@ adb shell screenrecord --size 720x1600 --bit-rate 6000000 --time-limit 60 /sdcar
 REC=$!
 sleep 1
 adb shell am start -W -n "$PKG/.WidgetConfigActivity" --ei appWidgetId "$ID" >/dev/null
-sleep 4
+sleep 8
 adb exec-out screencap -p > "$OUT/settings-01-open.png"
+adb logcat -d -t 300 > "$OUT/logcat-open.txt" || true
 # Providers on the widget: the first four signed-in ones; the fifth row is disabled at the cap.
 mapfile -t NAMES < <(grep -o 'provider .*' "$OUT/log-two-tone.txt" | sed 's/^provider //' | tr -d '\r')
 adb shell input swipe $((W / 2)) 1800 $((W / 2)) 1300 300; sleep 1
