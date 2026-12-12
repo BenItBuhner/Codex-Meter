@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.0-alpha.48 — 2026-12-12
+
+### Fixed
+
+- **Progressive blur shows as soon as you scroll.** The Liquid Glass scroll-edge blur waited until the large title had scrolled away, so cards slid sharp under the bar first. It now starts the moment content moves under the bar, on every tab, More, Edit and Settings page. Android.
+
 ## 2.9.0-alpha.47 — 2026-12-11
 
 ### Changed
