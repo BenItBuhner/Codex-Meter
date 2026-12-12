@@ -618,13 +618,23 @@ public final class WidgetRenderer {
             }
             applyProgressColors(remoteViews, progressIds[index], accent, track);
             int max = slot.progressMax > 0 ? slot.progressMax : 100;
-            remoteViews.setProgressBar(progressIds[index], max,
-                    Math.max(0, slot.progress), false);
-            remoteViews.setInt(progressIds[index], "setSecondaryProgress",
-                    slot.secondary < 0 ? 0 : Math.min(max, slot.secondary));
-            if (Build.VERSION.SDK_INT >= 31) {
-                remoteViews.setColorStateList(progressIds[index], "setSecondaryProgressTintList",
-                        ColorStateList.valueOf(twoToneStrip(accent)));
+            if (slot.secondary >= 0) {
+                // Two-tone bars (overlapped, as first built in 7cff620/d44765d): both limits fill
+                // the same full-size pill. The larger fill sits behind in a shade between the
+                // accent and the track, the smaller one in front in the full accent.
+                int a = Math.max(0, Math.min(max, slot.progress));
+                int b = Math.max(0, Math.min(max, slot.secondary));
+                remoteViews.setProgressBar(progressIds[index], max, Math.min(a, b), false);
+                remoteViews.setInt(progressIds[index], "setSecondaryProgress", Math.max(a, b));
+                if (Build.VERSION.SDK_INT >= 31) {
+                    remoteViews.setColorStateList(progressIds[index], "setSecondaryProgressTintList",
+                            ColorStateList.valueOf(twoToneBack(accent, track)));
+                }
+            } else {
+                // Set every bar's back fill too, so a plain bar never keeps a two-tone state.
+                remoteViews.setProgressBar(progressIds[index], max,
+                        Math.max(0, slot.progress), false);
+                remoteViews.setInt(progressIds[index], "setSecondaryProgress", 0);
             }
             remoteViews.setTextViewText(valueIds[index], slot.valueText);
             remoteViews.setTextColor(valueIds[index], textColor);
@@ -649,10 +659,22 @@ public final class WidgetRenderer {
         return Integer.toString(value) + (showPercentSymbol ? "%" : "");
     }
 
-    /** The two-tone strip: the accent mixed halfway to white, so it reads on the fill and the track. */
-    static int twoToneStrip(int accent) {
-        return Color.rgb((Color.red(accent) + 255) / 2, (Color.green(accent) + 255) / 2,
-                (Color.blue(accent) + 255) / 2);
+    /**
+     * The two-tone back fill: the accent mixed halfway toward the track as it shows on the widget,
+     * kept opaque, so the bar steps evenly from front fill to shade to track in light and dark.
+     */
+    static int twoToneBack(int accent, int track) {
+        // Tracks are translucent: light ink on dark widgets, dark ink on light ones.
+        int base = Color.red(track) > 128 ? Color.BLACK : Color.WHITE;
+        float alpha = Color.alpha(track) / 255.0f;
+        return Color.rgb(
+                mix(Color.red(accent), mix(Color.red(base), Color.red(track), alpha), 0.5f),
+                mix(Color.green(accent), mix(Color.green(base), Color.green(track), alpha), 0.5f),
+                mix(Color.blue(accent), mix(Color.blue(base), Color.blue(track), alpha), 0.5f));
+    }
+
+    private static int mix(int from, int to, float amount) {
+        return Math.round(from + (to - from) * amount);
     }
 
     private static void applyProgressColors(RemoteViews views, int viewId, int accent, int track) {
@@ -725,7 +747,7 @@ public final class WidgetRenderer {
 
     /**
      * Two-tone bars: when a provider reports both windows, its weekly and 5-hour rows become one
-     * bar (weekly fill, 5-hour strip), in the weekly row's place. Anything else is unchanged.
+     * overlapped bar (larger fill behind in a shade, smaller in front), in the weekly row's place. Anything else is unchanged.
      */
     private static List<MeterSlot> twoTone(List<MeterSlot> slots, UsageSnapshot snapshot,
             WidgetState state, WidgetOptions options) {
@@ -756,8 +778,9 @@ public final class WidgetRenderer {
             WidgetState state, WidgetOptions options) {
         int weekly = state.secondaryValue;
         int fiveHour = state.primaryValue;
-        String text = dialValue(weekly, options.showPercentSymbol) + " · 5h "
-                + dialValue(fiveHour, options.showPercentSymbol);
+        // "63 · 39%": 5-hour first, then weekly, as the original overlapped bars read.
+        String text = (fiveHour < 0 ? "—" : Integer.toString(fiveHour)) + " · "
+                + dialValue(weekly, options.showPercentSymbol);
         MeterSlot slot = new MeterSlot(WidgetMeters.WEEKLY,
                 label == null ? WidgetMeters.shortLabel(WidgetMeters.WEEKLY, snapshot) : label,
                 icon == 0 ? R.drawable.ic_oui_calendar_week : icon, weekly, text,
@@ -874,7 +897,7 @@ public final class WidgetRenderer {
         final String shortText;
         final int progressMax;
         final boolean usage;
-        /** Two-tone bars: the 5-hour value drawn as the lighter strip, or -1 for none. */
+        /** Two-tone bars: the 5-hour value sharing the bar with the weekly fill, or -1 for none. */
         int secondary = -1;
 
         MeterSlot(String key, String label, int iconRes, int progress, String valueText,
