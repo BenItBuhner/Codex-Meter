@@ -63,7 +63,7 @@ public final class WidgetOptions {
     public final String visibleMeters;
     /**
      * Stacked bar widgets: a provider with both a 5-hour and a weekly limit shows both in one
-     * bar, weekly as the full fill and 5-hour as a lighter strip along its bottom edge.
+     * bar, both fills at the same size: the larger behind in a shade, the smaller in front.
      */
     public boolean twoToneBars;
 
