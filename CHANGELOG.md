@@ -2,7 +2,18 @@
 
 ## 2.9.0-alpha.48 — 2026-12-12
 
+### Added
+
+- **Two-tone bars on widgets.** A new widget setting puts a provider's 5-hour and weekly limits in one bar: weekly fills it and the 5-hour limit is a lighter line along its bottom. Android.
+
+### Changed
+
+- **Widgets stack four providers again.** Up to four providers fit a home widget, one row each. Android.
+- **Drag providers into order.** Widget settings list the widget's providers first, in its order; touch and hold one and drag it to move it. Android.
+
 ### Fixed
+
+- **Widget switches respond instantly.** Turning a provider on or off no longer lags while the preview redraws, and once four are on the rest are greyed out instead of flipping back. Android.
 
 - **Progressive blur shows as soon as you scroll.** The Liquid Glass scroll-edge blur waited until the large title had scrolled away, so cards slid sharp under the bar first. It now starts the moment content moves under the bar, on every tab, More, Edit and Settings page. Android.
 
