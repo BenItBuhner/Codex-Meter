@@ -75,11 +75,12 @@ public class NavTitleClipTest {
     }
 
     @Test
-    public void aTitleThatCannotFitIsLeftOut() throws java.io.IOException {
+    public void aTitleThatCannotFitTruncatesWhereItIs() throws java.io.IOException {
         double w = 360;
         java.awt.image.BufferedImage img = pushedPage(w, true, "nav-title-too-long");
-        Assert.assertFalse(CodexGlass.navTitleShows("Antigravity Enterprise Ultra", 52, true, w));
-        Assert.assertEquals("no part of it is drawn", 0, bright(img, 76, buttonsLeft(w) - 1));
+        Assert.assertTrue(CodexGlass.navTitleShows("Antigravity Enterprise Ultra", 52, true, w));
+        Assert.assertEquals("it ends before the buttons", 0, bright(img, buttonsLeft(w) - 6, buttonsLeft(w) - 1));
+        Assert.assertEquals("and stays centered", w / 2, NavTitleCenterTest.titleCenter(img, 68, buttonsLeft(w) - 6), 2.0);
     }
 
     private static java.util.List<GlassSource.MenuEntry> providerMenu() {

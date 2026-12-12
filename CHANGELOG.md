@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.0-alpha.49 — 2026-12-12
+
+### Fixed
+
+- **Bar titles sit in the true center.** On pages with Back on the left and Edit and ··· on the right, the small title slid toward the left. It now stays centered on the screen and shrinks or ends in "…" if it runs out of room. Android Liquid Glass.
+
 ## 2.9.0-alpha.48 — 2026-12-12
 
 ### Added
