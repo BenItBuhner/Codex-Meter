@@ -27,6 +27,13 @@ final class GlassWidgetScreens {
     private GlassWidgetScreens() {}
 
     private static final android.os.Handler PREVIEW = new android.os.Handler(android.os.Looper.getMainLooper());
+    /** One background thread for widget previews, so toggles and sliders never wait on a render. */
+    private static final java.util.concurrent.ExecutorService PREVIEW_RENDER =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "widget-preview");
+                t.setDaemon(true);
+                return t;
+            });
 
     private static Row toggle(String key, String title, boolean on, GlassModel.OnToggle onToggle) {
         Row r = GlassScreens.row(Row.Kind.SWITCH, key, title, null);
@@ -300,7 +307,15 @@ final class GlassWidgetScreens {
         private int accent;
         private int display;
         private boolean percentSymbol;
+        private boolean twoTone;
         private byte[] preview;
+        /** Picker rows: the widget's providers first, in its order, then the other signed-in ones. */
+        private List<UsageProvider> rows = new ArrayList<>();
+        /** Snapshots read once per visit, so a toggle never waits on storage. */
+        private final java.util.EnumMap<UsageProvider, UsageSnapshot> snapshotCache =
+                new java.util.EnumMap<>(UsageProvider.class);
+        /** Bumped on every change; only the newest preview render is shown. */
+        private volatile int previewGeneration;
 
         Home(GlassScreens screens, int appWidgetId, Runnable done) {
             super(screens);
@@ -324,6 +339,9 @@ final class GlassWidgetScreens {
             accent = indexOf(WidgetOptionCatalog.ACCENT_VALUES, saved.accent);
             display = indexOf(WidgetOptionCatalog.DISPLAY_VALUES, saved.displayMode);
             percentSymbol = saved.showPercentSymbol;
+            twoTone = saved.twoToneBars;
+            snapshotCache.clear();
+            rows = WidgetProviders.pickerOrder(providers, providerChoices(c, providers));
             List<String> available = WidgetMeters.availableKeys(null);
             List<String> chosen = WidgetMeters.resolveVisibleForWidget(saved.effectiveVisibleMeters(), available,
                     saved.metricMode);
@@ -374,8 +392,8 @@ final class GlassWidgetScreens {
                     "Customize widget");
             page.actions.add(new GlassModel.Action("Save", null, true, this::save));
             page.editButton = false;
-            if (preview == null) {
-                preview = renderPreview();
+            if (preview == null && previewGeneration == 0) {
+                requestPreview();
             }
             Section top = GlassScreens.section(null);
             Row picture = preview(preview, 200);
@@ -384,18 +402,28 @@ final class GlassWidgetScreens {
             page.sections.add(top);
 
             Section providerSection = GlassScreens.section("Providers");
-            providerSection.footer = "Turn on more than one to stack them, one row per provider. Small sizes "
-                    + "show the first one or two.";
-            for (UsageProvider provider : providerChoices(c, providers)) {
-                providerSection.rows.add(providerRow(provider, providers.contains(provider), on -> {
+            boolean full = providers.size() >= WidgetProviders.MAX_HOME;
+            providerSection.footer = "Choose up to " + WidgetProviders.MAX_HOME + ". They stack one row each, in "
+                    + "this order: touch and hold one and drag it to move it."
+                    + (full ? " Turn one off to pick another." : "");
+            for (UsageProvider provider : rows) {
+                Row row = providerRow(provider, providers.contains(provider), on -> {
                     List<UsageProvider> updated = WidgetProviders.toggled(providers, provider, on,
-                            ProviderPreferences.getOrder(c), WidgetProviders.MAX_HOME);
-                    if (updated.contains(provider) == on) {
-                        providers = updated;
-                    }
+                            rows, WidgetProviders.MAX_HOME);
+                    if (updated.contains(provider) != on) return;
+                    providers = updated;
                     redraw();
-                }));
+                });
+                // Past the cap the other switches are off and dimmed up front, never refused late.
+                row.enabled = WidgetProviders.canTurnOn(providers, provider, WidgetProviders.MAX_HOME);
+                providerSection.rows.add(row);
             }
+            providerSection.onMove = (from, to) -> {
+                if (from < 0 || to < 0 || from >= rows.size() || to >= rows.size() || from == to) return;
+                providers = WidgetProviders.moved(rows, providers, from, to);
+                rows.add(to, rows.remove(from));
+                redraw();
+            };
             page.sections.add(providerSection);
 
             Section appearance = GlassScreens.section("Appearance");
@@ -425,7 +453,7 @@ final class GlassWidgetScreens {
             Section meters = GlassScreens.section("Meters");
             meters.footer = metersHint() + " Touch and hold a meter and drag it to choose which fill slots first. Empty "
                     + "selected meters keep a blank dash on the widget.";
-            List<UsageSnapshot> snapshots = snapshots(c, providers);
+            List<UsageSnapshot> snapshots = cachedSnapshots();
             List<String> shown = shownMeters(snapshots);
             for (String key : shown) {
                 meters.rows.add(toggle(key, WidgetMeters.configLabel(key, snapshots), selected.contains(key), on -> {
@@ -447,6 +475,17 @@ final class GlassWidgetScreens {
                 redraw();
             };
             page.sections.add(meters);
+
+            if (stackedBars() && anyBothWindows(snapshots)) {
+                Section bars = GlassScreens.section("Two-tone bars");
+                bars.footer = "Each provider with a 5-hour and a weekly limit gets one bar: weekly fills it and "
+                        + "the 5-hour limit is the lighter line along its bottom.";
+                bars.rows.add(toggle("two_tone", "One bar for both limits", twoTone, on -> {
+                    twoTone = on;
+                    redraw();
+                }));
+                page.sections.add(bars);
+            }
 
             Section content = GlassScreens.section("Content");
             content.rows.add(choice("display", "Percentage", WidgetOptionCatalog.DISPLAY_LABELS, display,
@@ -483,16 +522,31 @@ final class GlassWidgetScreens {
             return r;
         }
 
+        /**
+         * Applies a change at once: the page (switches, rows) redraws on this frame, and the widget
+         * preview renders on a background thread, replacing the old picture when it's ready.
+         */
         private void redraw() {
             changed();
-            PREVIEW.removeCallbacks(rerender);
-            PREVIEW.postDelayed(rerender, 160);
+            requestPreview();
         }
 
-        private final Runnable rerender = () -> {
-            preview = null;
-            changed();
-        };
+        private final Runnable rerender = () -> PREVIEW.post(this::requestPreview);
+
+        private void requestPreview() {
+            final int generation = ++previewGeneration;
+            final WidgetOptions options = options();
+            final List<UsageProvider> shown = new ArrayList<>(providers);
+            PREVIEW_RENDER.execute(() -> {
+                if (generation != previewGeneration) return;
+                byte[] png = renderPreview(options, shown);
+                PREVIEW.post(() -> {
+                    if (generation != previewGeneration || png == null) return;
+                    preview = png;
+                    changed();
+                });
+            });
+        }
 
         private List<String> shownMeters(List<UsageSnapshot> snapshots) {
             boolean resets = false;
@@ -508,7 +562,7 @@ final class GlassWidgetScreens {
         }
 
         private List<String> chosenMeters() {
-            List<String> shown = shownMeters(snapshots(activity(), providers));
+            List<String> shown = shownMeters(cachedSnapshots());
             List<String> ordered = new ArrayList<>();
             for (String key : shown) {
                 if (selected.contains(key)) {
@@ -531,7 +585,33 @@ final class GlassWidgetScreens {
                     WidgetOptions.RESET_HIDDEN, WidgetOptionCatalog.DISPLAY_VALUES[display],
                     WidgetOptions.METRIC_BOTH, false, false, false, false, false, false)
                     .withPercentSymbol(percentSymbol)
-                    .withVisibleMeters(WidgetMeters.serialize(ordered));
+                    .withVisibleMeters(WidgetMeters.serialize(ordered))
+                    .withTwoToneBars(twoTone);
+        }
+
+        private List<UsageSnapshot> cachedSnapshots() {
+            Context c = activity();
+            List<UsageSnapshot> result = new ArrayList<>();
+            for (UsageProvider provider : providers) {
+                if (!snapshotCache.containsKey(provider)) {
+                    List<UsageSnapshot> one = snapshots(c, java.util.Collections.singletonList(provider));
+                    snapshotCache.put(provider, one.get(0));
+                }
+                result.add(snapshotCache.get(provider));
+            }
+            return result;
+        }
+
+        private static boolean anyBothWindows(List<UsageSnapshot> snapshots) {
+            for (UsageSnapshot snapshot : snapshots) {
+                if (snapshot != null && snapshot.fiveHour != null && snapshot.longWindow() != null) return true;
+            }
+            return false;
+        }
+
+        /** Two-tone bars apply to the stacked bar layout: "Progress bars", or Adaptive when it picks bars. */
+        private boolean stackedBars() {
+            return !WidgetOptions.STYLE_DIALS.equals(WidgetOptionCatalog.STYLE_VALUES[style]);
         }
 
         private int option(String first, String second, int fallback) {
@@ -576,14 +656,13 @@ final class GlassWidgetScreens {
         }
 
         @SuppressLint("ThreadConstraint")
-        private byte[] renderPreview() {
+        private byte[] renderPreview(WidgetOptions options, List<UsageProvider> providers) {
             Context c = activity();
             float density = c.getResources().getDisplayMetrics().density;
             int areaW = Math.round(360 * density);
             int boxW = 2 * areaW;
             int boxH = Math.round(200 * density);
             try {
-                WidgetOptions options = options();
                 RemoteViews remote = WidgetRenderer.buildPreview(c, appWidgetId, options, size, providers);
                 FrameLayout surface = new FrameLayout(c);
                 boolean dark = WidgetOptions.THEME_DARK.equals(options.theme)

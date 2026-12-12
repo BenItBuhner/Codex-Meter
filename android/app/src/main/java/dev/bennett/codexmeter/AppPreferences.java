@@ -681,7 +681,8 @@ public final class AppPreferences {
                 .withPercentSymbol(settings.getBoolean(prefix + "show_percent_symbol",
                         widgetOptionsLoadDefaultWidgetOptions.showPercentSymbol))
                 .withVisibleMeters(settings.getString(prefix + "visible_meters",
-                        widgetOptionsLoadDefaultWidgetOptions.visibleMeters)));
+                        widgetOptionsLoadDefaultWidgetOptions.visibleMeters)))
+                .withTwoToneBars(settings.getBoolean(prefix + "two_tone_bars", false));
     }
 
     public static String getWidgetTapAction(Context context, int appWidgetId) {
@@ -732,6 +733,7 @@ public final class AppPreferences {
                 .putBoolean(prefix + "show_reset_credits", widgetOptions.showResetCredits)
                 .putBoolean(prefix + "show_reset_action", widgetOptions.showResetAction)
                 .putBoolean(prefix + "show_percent_symbol", widgetOptions.showPercentSymbol)
+                .putBoolean(prefix + "two_tone_bars", widgetOptions.twoToneBars)
                 .apply();
     }
 

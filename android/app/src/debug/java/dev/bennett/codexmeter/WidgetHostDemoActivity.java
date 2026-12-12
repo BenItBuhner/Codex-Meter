@@ -24,6 +24,15 @@ public final class WidgetHostDemoActivity extends Activity {
         int opacity = getIntent().getIntExtra("opacity", 88);
         int wDp = getIntent().getIntExtra("width_dp", 330);
         int hDp = getIntent().getIntExtra("height_dp", 170);
+        // Optional: stack the first N signed-in providers, pick a layout, turn on two-tone bars.
+        int providerCount = getIntent().getIntExtra("providers", 0);
+        String layout = getIntent().getStringExtra("layout");
+        boolean twoTone = getIntent().getBooleanExtra("two_tone", false);
+        java.util.List<UsageProvider> stacked = new java.util.ArrayList<>();
+        for (UsageProvider p : ProviderPreferences.getOrder(this)) {
+            if (stacked.size() < providerCount && SecureTokenStore.isSignedIn(this, p)) stacked.add(p);
+        }
+        for (UsageProvider p : stacked) Log.i(TAG, "provider " + p.displayName);
         float density = getResources().getDisplayMetrics().density;
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(backdrop == null ? Color.rgb(236, 178, 64) : Color.parseColor(backdrop));
@@ -46,10 +55,14 @@ public final class WidgetHostDemoActivity extends Activity {
                 return;
             }
             WidgetOptions d = AppPreferences.loadDefaultWidgetOptions(this);
-            AppPreferences.saveWidgetOptions(this, id, new WidgetOptions(d.layout, d.density,
+            AppPreferences.saveWidgetOptions(this, id, new WidgetOptions(
+                    layout == null ? d.layout : layout, d.density,
                     d.surfaceStyle, d.graphicScale, themes[i], d.accent, opacity, d.resetMode,
                     d.displayMode, d.metricMode, d.showTitle, d.showPlan, d.showUpdated,
-                    d.showRefresh, d.showResetCredits, d.showResetAction));
+                    d.showRefresh, d.showResetCredits, d.showResetAction)
+                    .withVisibleMeters(d.visibleMeters).withTwoToneBars(twoTone));
+            if (!stacked.isEmpty()) ProviderPreferences.setWidgetProviders(this, id, stacked);
+            Log.i(TAG, "id " + themes[i] + " " + id);
             AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
             AppWidgetHostView view = host.createView(getApplicationContext(), id, info);
             view.setPadding(0, 0, 0, 0);

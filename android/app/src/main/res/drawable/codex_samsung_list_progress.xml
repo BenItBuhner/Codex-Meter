@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI battery list geometry: a 26dp pill with clipped progress. -->
+<!-- One UI battery list geometry: a 26dp pill with clipped progress, plus the two-tone strip. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
@@ -12,6 +12,21 @@
             <shape android:shape="rectangle">
                 <corners android:radius="13dp" />
                 <solid android:color="#ff0381fe" />
+            </shape>
+        </clip>
+    </item>
+    <!-- Two-tone bars: the 5-hour window as a lighter strip along the bottom of the weekly fill.
+         Drawn after the progress layer so it stays visible over it. Empty (0) otherwise. -->
+    <item
+        android:id="@android:id/secondaryProgress"
+        android:bottom="3dp"
+        android:left="12dp"
+        android:right="12dp"
+        android:top="19dp">
+        <clip android:clipOrientation="horizontal" android:gravity="start">
+            <shape android:shape="rectangle">
+                <corners android:radius="2dp" />
+                <solid android:color="#ccffffff" />
             </shape>
         </clip>
     </item>
