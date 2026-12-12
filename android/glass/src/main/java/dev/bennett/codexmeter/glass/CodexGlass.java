@@ -88,6 +88,7 @@ public final class CodexGlass {
     static final double READABLE_W = 720;
 
     static final double PAST_TITLE = 40;
+    static final double UNDER_BAR = 1;
 
     static final double SLIDER_INSET = 14;
 
@@ -283,13 +284,21 @@ public final class CodexGlass {
         State<Boolean> morePast = R.useState(false);
         State<Boolean> editing = R.useState(false);
         State<Boolean> editPast = R.useState(false);
-        OnScroll onEditScroll = R.useMemo(R.deps(), () -> (OnScroll) (y, s) -> editPast.set(y > 46));
+        State<Boolean> under = R.useState(false);
+        State<Boolean> moreUnder = R.useState(false);
+        State<Boolean> editUnder = R.useState(false);
+        OnScroll onEditScroll = R.useMemo(R.deps(), () -> (OnScroll) (y, s) -> {
+            editPast.set(y > 46);
+            editUnder.set(y > UNDER_BAR);
+        });
         OnScroll onMoreScroll = R.useMemo(R.deps(), () -> (OnScroll) (y, s) -> {
             morePast.set(y > PAST_TITLE);
+            moreUnder.set(y > UNDER_BAR);
             min.set(s.minimized);
         });
         OnScroll onScroll = R.useMemo(R.deps(), () -> (OnScroll) (y, s) -> {
             past.set(y > PAST_TITLE);
+            under.set(y > UNDER_BAR);
             min.set(s.minimized);
         });
 
@@ -297,6 +306,7 @@ public final class CodexGlass {
         String selected = src.selectedTab();
         R.useEffectRun(R.deps(selected), () -> {
             past.set(false);
+            under.set(false);
             min.set(false);
             editing.set(false);
         });
@@ -305,6 +315,7 @@ public final class CodexGlass {
         boolean edit = editing.get() && sections != null;
         Runnable toggleEdit = R.useMemo(R.deps(), () -> (Runnable) () -> {
             editPast.set(false);
+            editUnder.set(false);
             editing.update(e -> !e);
         });
         KitMore.useBackHandler(edit, () -> editing.set(false));
@@ -333,7 +344,10 @@ public final class CodexGlass {
         boolean moreRoot = showsMore && more.get();
         boolean onMore = moreRoot || pushed;
         String value = onMore ? MORE : selected;
-        R.useEffectRun(R.deps(onMore), () -> morePast.set(false));
+        R.useEffectRun(R.deps(onMore), () -> {
+            morePast.set(false);
+            moreUnder.set(false);
+        });
 
         boolean hasEdit = sections != null && !moreRoot;
         List<GlassSource.MenuEntry> menu = moreRoot ? withoutAccounts(src.menu()) : src.menu();
@@ -379,6 +393,7 @@ public final class CodexGlass {
 
         double[] bg = t.pal.groupedRGB;
         boolean fade = moreRoot ? morePast.get() : edit ? editPast.get() : past.get();
+        boolean edge = moreRoot ? moreUnder.get() : edit ? editUnder.get() : under.get();
         String barTitle = moreRoot ? "More" : d.title;
         List<GlassModel.Tab> rest = showsMore ? tabs.subList(own, tabs.size()) : Collections.<GlassModel.Tab>emptyList();
         OnStr pickTab = id -> {
@@ -405,6 +420,7 @@ public final class CodexGlass {
         };
         OnStr pickFromMore = id -> {
             past.set(false);
+            under.set(false);
             min.set(false);
             more.set(false);
             src.selectTab(id);
@@ -453,8 +469,8 @@ public final class CodexGlass {
                     Inset(P.of("key", "duo-page", "right", rail),
                             page,
                             edits,
-                            EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", fade)),
-                            EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", fade)),
+                            EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", edge)),
+                            EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", edge)),
                             EdgeFade(P.of("edge", "bottom", "h", t.B + 40, "color", bg)),
                             GlassNavBar(P.of("key", navKey(t) + ":duo", "title", barTitle,
                                     "titleVisible", fade))),
@@ -467,8 +483,8 @@ public final class CodexGlass {
         return Box(P.of("fill", true, "bg", t.pal.grouped),
                 page,
                 edits,
-                EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", fade)),
-                EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", fade)),
+                EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", edge)),
+                EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", edge)),
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
                 GlassNavBar(P.of("key", navKey(t), "title", barTitle,
                         "titleVisible", fade && navTitleShows(barTitle, trailingWidth(hasEdit, edit, fold, menu), pushed, t.W),
@@ -828,6 +844,7 @@ public final class CodexGlass {
         String start = props.s("start");
         State<List<String>> stack = R.useState(Collections.singletonList(start != null ? start : ROOT));
         State<Boolean> past = R.useState(false);
+        State<Boolean> under = R.useState(false);
         State<String> query = R.useState("");
         State<String> editing = R.useState("");
         Ref<Map<String, Double>> scrolled = R.useRef(new HashMap<>());
@@ -846,6 +863,7 @@ public final class CodexGlass {
             shownTop.current = top;
             Double y = scrolled.current.get(top);
             past.set(y != null && y > PAST_TITLE);
+            under.set(y != null && y > UNDER_BAR);
             src.shown(top);
         });
         R.useEffectRun(R.deps(version), () -> {
@@ -913,6 +931,7 @@ public final class CodexGlass {
                 scrolled.current.put(page, y);
                 if (page.equals(shownTop.current)) {
                     past.set(y > PAST_TITLE);
+                    under.set(y > UNDER_BAR);
                 }
             });
             els.add(Box(P.of("key", id, "fill", true),
@@ -953,8 +972,8 @@ public final class CodexGlass {
             return Box(P.of("fill", true, "bg", t.pal.grouped),
                     Inset(P.of("key", "duo-page", "right", rail),
                             Stack(P.of("onPop", pop, "bg", t.pal.grouped), els),
-                            EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", past.get())),
-                            EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", past.get())),
+                            EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", under.get())),
+                            EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", under.get())),
                             EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
                             GlassNavBar(P.of("key", navKey(t) + ":duo", "title", navTitle, "titleVisible",
                                     past.get() && navTitleFits(navTitle, 0, false, t.W - rail))),
@@ -970,8 +989,8 @@ public final class CodexGlass {
         }
         return Box(P.of("fill", true, "bg", t.pal.grouped),
                 Stack(P.of("onPop", pop, "bg", t.pal.grouped), els),
-                EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", past.get())),
-                EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", past.get())),
+                EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", under.get())),
+                EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", under.get())),
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
                 GlassNavBar(P.of("key", navKey(t), "title", navTitle, "titleVisible",
                         past.get() && navTitleFits(navTitle, labelsWidth, sub, t.W),
