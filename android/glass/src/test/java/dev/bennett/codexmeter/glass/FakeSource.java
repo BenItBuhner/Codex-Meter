@@ -178,6 +178,8 @@ final class FakeSource implements GlassSource {
         GlassModel.Dashboard d = new GlassModel.Dashboard();
         d.title = longTitles ? "Antigravity Enterprise Ultra" : "codex".equals(selected) ? "Codex" : "Claude Code";
         GlassModel.Card five = new GlassModel.Card(GlassModel.Card.Kind.METER);
+        // still waves: tests compare frames taken at different moments
+        five.still = true;
         five.title = "5-hour";
         five.icon = "clock";
         five.color = "#007aff";
@@ -188,6 +190,7 @@ final class FakeSource implements GlassSource {
         five.pace = "1d 6h";
         d.cards.add(five);
         GlassModel.Card week = new GlassModel.Card(GlassModel.Card.Kind.METER);
+        week.still = true;
         week.title = "Weekly";
         week.icon = "calendar";
         week.color = "#5856d6";
@@ -377,7 +380,7 @@ final class FakeSource implements GlassSource {
                 sys.checked = systemTheme;
                 theme.rows.add(sys);
                 GlassModel.Row you = new GlassModel.Row(GlassModel.Row.Kind.SWITCH, "material_you");
-                you.title = "Material You";
+                you.title = "Wallpaper colors";
                 you.summary = "Use the system color palette when available";
                 you.checked = materialYou;
                 theme.rows.add(you);

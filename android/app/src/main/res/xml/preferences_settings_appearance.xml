@@ -15,8 +15,8 @@
         <SwitchPreferenceCompat
             android:defaultValue="false"
             android:key="material_you"
-            android:summary="Use the system color palette when available"
-            android:title="Material You" />
+            android:summary="Color the app and widgets from your wallpaper"
+            android:title="Wallpaper colors" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Design">

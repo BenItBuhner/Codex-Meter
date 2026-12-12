@@ -674,6 +674,10 @@ public final class SettingsActivity extends AppCompatActivity {
                 requireActivity().recreate();
                 return true;
             });
+            // Wallpaper colors (Android's dynamic color) only tints One UI and Material 3
+            // Expressive, and needs Android 12: Liquid Glass keeps its own palette, so hide it there.
+            materialYou.setVisible(android.os.Build.VERSION.SDK_INT >= 31
+                    && !AppPreferences.isLiquidGlassDesign(requireContext()));
             materialYou.setPersistent(false);
             materialYou.setChecked(AppPreferences.isMaterialYouEnabled(requireContext()));
             materialYou.setOnPreferenceChangeListener((preference, value) -> {
