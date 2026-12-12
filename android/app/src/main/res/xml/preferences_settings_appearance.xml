@@ -38,6 +38,13 @@
     <PreferenceCategory
         android:key="glass_look_category"
         android:title="Liquid Glass">
+        <ListPreference
+            android:defaultValue="ios26.4"
+            android:entries="@array/glass_ios_version_entries"
+            android:entryValues="@array/glass_ios_version_values"
+            android:key="glass_ios_version"
+            android:persistent="false"
+            android:title="Version" />
         <SeekBarPreference
             android:defaultValue="25"
             android:key="glass_tint_level"

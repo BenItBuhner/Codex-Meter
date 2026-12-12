@@ -93,4 +93,12 @@
         <item>wide</item>
         <item>always</item>
     </string-array>
+    <string-array name="glass_ios_version_entries">
+        <item>iOS 26.4</item>
+        <item>iOS 27</item>
+    </string-array>
+    <string-array name="glass_ios_version_values">
+        <item>ios26.4</item>
+        <item>ios27</item>
+    </string-array>
 </resources>

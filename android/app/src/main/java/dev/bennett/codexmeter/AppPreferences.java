@@ -32,6 +32,7 @@ public final class AppPreferences {
     static final String KEY_GLASS_TINT = "glass_tint_level";
     static final String KEY_GLASS_DUO_LAYOUT = "glass_duo_layout";
     static final String KEY_GLASS_DUO_MODE = "glass_duo_mode";
+    static final String KEY_GLASS_IOS_VERSION = "glass_ios_version";
     static final String KEY_HAPTICS = "haptics";
     private static final String KEY_ERROR = "last_error";
     private static final String KEY_ERROR_AT = "last_error_at";
@@ -484,7 +485,11 @@ public final class AppPreferences {
         String design = DesignIds.normalize(saved, prefs.getBoolean(KEY_ONE_UI_9_DESIGN, false),
                 isOneUi95Available());
         if (saved != null && !saved.equals(design) && DesignIds.isLiquidGlass(saved)) {
-            prefs.edit().putString(KEY_APP_DESIGN, design).apply();
+            SharedPreferences.Editor edit = prefs.edit().putString(KEY_APP_DESIGN, design);
+            if (DesignIds.LIQUID_GLASS_IOS_27.equals(saved) && !prefs.contains(KEY_GLASS_IOS_VERSION)) {
+                edit.putString(KEY_GLASS_IOS_VERSION, dev.bennett.codexmeter.glass.GlassLook.IOS_27);
+            }
+            edit.apply();
         }
         return design;
     }
@@ -577,6 +582,17 @@ public final class AppPreferences {
             return mode;
         }
         return prefs.getBoolean(KEY_GLASS_DUO_LAYOUT, true) ? "wide" : "off";
+    }
+
+    /** Liquid Glass's iOS look: "ios26.4" (the default) or "ios27" */
+    public static String getGlassIosVersion(Context context) {
+        return dev.bennett.codexmeter.glass.GlassLook.version(
+                prefs(context).getString(KEY_GLASS_IOS_VERSION, null));
+    }
+
+    public static void setGlassIosVersion(Context context, String version) {
+        prefs(context).edit().putString(KEY_GLASS_IOS_VERSION,
+                dev.bennett.codexmeter.glass.GlassLook.version(version)).apply();
     }
 
     public static void setGlassDuoMode(Context context, String mode) {
