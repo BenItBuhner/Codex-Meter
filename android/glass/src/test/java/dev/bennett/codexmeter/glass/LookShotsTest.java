@@ -36,6 +36,26 @@ public class LookShotsTest {
     }
 
     @Test
+    public void theDefaultVersionIsIos264() {
+        assertEquals(GlassLook.IOS_26_4, new GlassLook.Options(GlassLook.DEFAULT_TINT).version);
+        assertEquals(GlassLook.IOS_26_4, GlassLook.version(null));
+        assertEquals(GlassLook.IOS_26_4, GlassLook.version("ios26.2"));
+        assertEquals(GlassLook.IOS_26_4, GlassLook.version("wwdc25"));
+        assertEquals(GlassLook.IOS_27, GlassLook.version("ios27"));
+    }
+
+    @Test
+    public void ios27TurnsOnGlassesIos27LookAndBackAgain() {
+        GlassLook.apply(new GlassLook.Options(GlassLook.DEFAULT_TINT, GlassLook.IOS_27));
+        assertEquals("ios27", Look.getVersion());
+        assertEquals("ios27", Look.glassLook().getMenuMorph());
+        assertEquals("rect", Look.glassLook().getEdgeEffect());
+        GlassLook.apply(new GlassLook.Options(GlassLook.DEFAULT_TINT, GlassLook.IOS_26_4));
+        assertEquals("ios26.4", Look.getVersion());
+        assertEquals("progressive", Look.glassLook().getEdgeEffect());
+    }
+
+    @Test
     public void tintRunsFromUltraClearToFullyTinted() {
         GlassStyle clear = GlassLook.style(new GlassLook.Options(0.0));
         GlassStyle tinted = GlassLook.style(new GlassLook.Options(1.0));
@@ -55,6 +75,8 @@ public class LookShotsTest {
                 {"default", new GlassLook.Options(GlassLook.DEFAULT_TINT)},
                 {"clear", new GlassLook.Options(0.0)},
                 {"tinted", new GlassLook.Options(1.0)},
+                {"ios26.4", new GlassLook.Options(GlassLook.DEFAULT_TINT, GlassLook.IOS_26_4)},
+                {"ios27", new GlassLook.Options(GlassLook.DEFAULT_TINT, GlassLook.IOS_27)},
         };
         for (Object[] look : looks) {
             GlassLook.apply((GlassLook.Options) look[1]);
