@@ -620,6 +620,12 @@ public final class WidgetRenderer {
             int max = slot.progressMax > 0 ? slot.progressMax : 100;
             remoteViews.setProgressBar(progressIds[index], max,
                     Math.max(0, slot.progress), false);
+            remoteViews.setInt(progressIds[index], "setSecondaryProgress",
+                    slot.secondary < 0 ? 0 : Math.min(max, slot.secondary));
+            if (Build.VERSION.SDK_INT >= 31) {
+                remoteViews.setColorStateList(progressIds[index], "setSecondaryProgressTintList",
+                        ColorStateList.valueOf(twoToneStrip(accent)));
+            }
             remoteViews.setTextViewText(valueIds[index], slot.valueText);
             remoteViews.setTextColor(valueIds[index], textColor);
             remoteViews.setImageViewResource(iconIds[index], slot.iconRes);
@@ -641,6 +647,12 @@ public final class WidgetRenderer {
             return "—";
         }
         return Integer.toString(value) + (showPercentSymbol ? "%" : "");
+    }
+
+    /** The two-tone strip: the accent mixed halfway to white, so it reads on the fill and the track. */
+    static int twoToneStrip(int accent) {
+        return Color.rgb((Color.red(accent) + 255) / 2, (Color.green(accent) + 255) / 2,
+                (Color.blue(accent) + 255) / 2);
     }
 
     private static void applyProgressColors(RemoteViews views, int viewId, int accent, int track) {
@@ -705,7 +717,53 @@ public final class WidgetRenderer {
             }
             slots.add(slot);
         }
+        if (options.twoToneBars && STYLE_BATTERY_LIST.equals(visualStyle)) {
+            return twoTone(slots, snapshot, state, options);
+        }
         return slots;
+    }
+
+    /**
+     * Two-tone bars: when a provider reports both windows, its weekly and 5-hour rows become one
+     * bar (weekly fill, 5-hour strip), in the weekly row's place. Anything else is unchanged.
+     */
+    private static List<MeterSlot> twoTone(List<MeterSlot> slots, UsageSnapshot snapshot,
+            WidgetState state, WidgetOptions options) {
+        if (snapshot == null || snapshot.fiveHour == null || snapshot.longWindow() == null) {
+            return slots;
+        }
+        int five = -1;
+        int week = -1;
+        for (int i = 0; i < slots.size(); i++) {
+            if (WidgetMeters.FIVE_HOUR.equals(slots.get(i).key)) five = i;
+            if (WidgetMeters.WEEKLY.equals(slots.get(i).key)) week = i;
+        }
+        if (five < 0 && week < 0) return slots;
+        ArrayList<MeterSlot> result = new ArrayList<>();
+        int at = week >= 0 ? week : five;
+        for (int i = 0; i < slots.size(); i++) {
+            if (i == at) {
+                MeterSlot keep = slots.get(i);
+                result.add(combinedSlot(keep.label, keep.iconRes, snapshot, state, options));
+            } else if (i != five && i != week) {
+                result.add(slots.get(i));
+            }
+        }
+        return result;
+    }
+
+    private static MeterSlot combinedSlot(String label, int icon, UsageSnapshot snapshot,
+            WidgetState state, WidgetOptions options) {
+        int weekly = state.secondaryValue;
+        int fiveHour = state.primaryValue;
+        String text = dialValue(weekly, options.showPercentSymbol) + " · 5h "
+                + dialValue(fiveHour, options.showPercentSymbol);
+        MeterSlot slot = new MeterSlot(WidgetMeters.WEEKLY,
+                label == null ? WidgetMeters.shortLabel(WidgetMeters.WEEKLY, snapshot) : label,
+                icon == 0 ? R.drawable.ic_oui_calendar_week : icon, weekly, text,
+                dialValue(weekly, options.showPercentSymbol), 100, true);
+        slot.secondary = Math.max(0, fiveHour);
+        return slot;
     }
 
     private static List<MeterSlot> resolveMultiSlots(Context context, WidgetOptions options,
@@ -729,6 +787,13 @@ public final class WidgetRenderer {
                     ? ProviderPreferences.loadResetCredits(context, provider, System.currentTimeMillis())
                     : null;
             int resetCount = credits == null ? 0 : credits.availableCount;
+            if (options.twoToneBars && STYLE_BATTERY_LIST.equals(visualStyle)
+                    && snapshot != null && snapshot.fiveHour != null && snapshot.longWindow() != null) {
+                MeterSlot one = combinedSlot(provider.displayName, ProvidersActivity.iconRes(provider),
+                        snapshot, state, options);
+                slots.add(one);
+                continue;
+            }
             for (String key : keys) {
                 MeterSlot slot = buildSlot(key, snapshot, state, options, resetCount);
                 if (slot == null) slot = blankSlot(key, snapshot);
@@ -809,6 +874,8 @@ public final class WidgetRenderer {
         final String shortText;
         final int progressMax;
         final boolean usage;
+        /** Two-tone bars: the 5-hour value drawn as the lighter strip, or -1 for none. */
+        int secondary = -1;
 
         MeterSlot(String key, String label, int iconRes, int progress, String valueText,
                 String shortText, int progressMax, boolean usage) {

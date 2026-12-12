@@ -2833,9 +2833,22 @@ public final class ParserSelfTest {
         java.util.List<UsageProvider> one = java.util.Arrays.asList(UsageProvider.CODEX);
         check(WidgetProviders.toggled(one, UsageProvider.CODEX, false, order, 3).equals(one),
                 "the last widget provider can't be turned off");
-        check(WidgetProviders.toggled(one, UsageProvider.GROK_BUILD, true, order, 3).equals(
-                java.util.Arrays.asList(UsageProvider.GROK_BUILD, UsageProvider.CODEX)),
-                "turning a widget provider on follows tab order");
+        check(WidgetProviders.toggled(one, UsageProvider.GROK_BUILD, true, order, 4).equals(
+                java.util.Arrays.asList(UsageProvider.CODEX, UsageProvider.GROK_BUILD)),
+                "turning a widget provider on adds it last, keeping the widget's own order");
+        check(WidgetProviders.MAX_HOME == 4, "home widgets stack up to four providers");
+        java.util.List<UsageProvider> four = java.util.Arrays.asList(UsageProvider.CODEX,
+                UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD, UsageProvider.COPILOT);
+        check(!WidgetProviders.canTurnOn(four, UsageProvider.KIMI, 4)
+                && WidgetProviders.canTurnOn(four, UsageProvider.CODEX, 4),
+                "at the cap only providers already on stay switchable");
+        java.util.List<UsageProvider> rows = WidgetProviders.pickerOrder(
+                java.util.Arrays.asList(UsageProvider.GROK_BUILD, UsageProvider.CODEX), order);
+        check(rows.get(0) == UsageProvider.GROK_BUILD && rows.get(1) == UsageProvider.CODEX,
+                "the picker lists the widget's providers first, in its order");
+        check(WidgetProviders.moved(rows, java.util.Arrays.asList(UsageProvider.GROK_BUILD,
+                UsageProvider.CODEX), 1, 0).equals(java.util.Arrays.asList(UsageProvider.CODEX,
+                UsageProvider.GROK_BUILD)), "dragging a provider row reorders the widget");
         java.util.List<UsageProvider> two = java.util.Arrays.asList(UsageProvider.CODEX,
                 UsageProvider.CLAUDE_CODE);
         check(WidgetProviders.toggled(two, UsageProvider.GROK_BUILD, true, order, 2).equals(two),

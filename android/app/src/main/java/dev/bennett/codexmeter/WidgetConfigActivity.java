@@ -99,6 +99,7 @@ public final class WidgetConfigActivity extends AppCompatActivity
     private SeslSeekBar opacitySlider;
     private SwitchCompat backgroundSwitch;
     private SwitchCompat percentSymbolSwitch;
+    private SwitchCompat twoToneSwitch;
     private View opacityControl;
     private View backgroundRow;
     private FrameLayout previewContainer;
@@ -172,8 +173,9 @@ public final class WidgetConfigActivity extends AppCompatActivity
 
         content.addView(Ui.separator(this, "Providers"));
         content.addView(buildProvidersCard());
-        TextView providersHint = Ui.text(this, "Turn on more than one to stack them, one row "
-                + "per provider. Small sizes show the first one or two.", 13.0f,
+        TextView providersHint = Ui.text(this, "Choose up to " + WidgetProviders.MAX_HOME
+                + ". They stack one row each, in the order you turn them on. Small sizes show the "
+                + "first one or two.", 13.0f,
                 Ui.secondaryText(this.dark));
         providersHint.setPadding(Ui.dp(this, 24), Ui.dp(this, 8), Ui.dp(this, 24), 0);
         content.addView(providersHint);
@@ -258,6 +260,13 @@ public final class WidgetConfigActivity extends AppCompatActivity
         this.percentSymbolSwitch = new SwitchCompat(this);
         this.percentSymbolSwitch.setChecked(saved.showPercentSymbol);
         contentCard.addView(buildSwitchRow("Show % symbol", this.percentSymbolSwitch, false));
+        View twoToneDivider = new View(this);
+        twoToneDivider.setBackgroundColor(Ui.divider(this.dark));
+        contentCard.addView(twoToneDivider, new LinearLayout.LayoutParams(dividerParams));
+        this.twoToneSwitch = new SwitchCompat(this);
+        this.twoToneSwitch.setChecked(saved.twoToneBars);
+        contentCard.addView(buildSwitchRow("One bar for 5-hour and weekly", this.twoToneSwitch, false));
+        this.twoToneSwitch.setOnCheckedChangeListener((button, checked) -> renderPreview());
         content.addView(contentCard);
 
         content.addView(Ui.separator(this, "Widget tap action"));
@@ -326,13 +335,23 @@ public final class WidgetConfigActivity extends AppCompatActivity
                     return;
                 }
                 this.widgetProviders = updated;
+                refreshProviderSwitches();
                 if (this.meterAdapter != null) {
                     this.meterAdapter.notifyItemRangeChanged(0, this.meterOrder.size());
                 }
                 renderPreview();
             });
         }
+        refreshProviderSwitches();
         return card;
+    }
+
+    /** At the cap, the other providers' switches are disabled up front instead of snapping back. */
+    private void refreshProviderSwitches() {
+        for (java.util.Map.Entry<UsageProvider, SwitchCompat> entry : this.providerSwitches.entrySet()) {
+            entry.getValue().setEnabled(WidgetProviders.canTurnOn(this.widgetProviders,
+                    entry.getKey(), WidgetProviders.MAX_HOME));
+        }
     }
 
     private LinearLayout buildProviderRow(UsageProvider provider, SwitchCompat toggle,
@@ -468,7 +487,8 @@ public final class WidgetConfigActivity extends AppCompatActivity
                 false, false, false, false, false, false)
                 .withPercentSymbol(this.percentSymbolSwitch == null
                         || this.percentSymbolSwitch.isChecked())
-                .withVisibleMeters(WidgetMeters.serialize(orderedSelectedMeters()));
+                .withVisibleMeters(WidgetMeters.serialize(orderedSelectedMeters()))
+                .withTwoToneBars(this.twoToneSwitch != null && this.twoToneSwitch.isChecked());
     }
 
     private void loadMeterSelection(WidgetOptions saved, UsageSnapshot snapshot) {
