@@ -1078,15 +1078,14 @@ public final class CodexGlass {
     static P navTitleInsets(String title, double trailingWidth, boolean back, double width) {
         double lead = back ? 52 : 0;
         double side = Math.max(lead, trailingWidth);
-        if (navTitleFits(title, trailingWidth, back, width)) {
-            return P.of("titleL", Math.max(side, 8), "titleR", Math.max(side, 8), "titleSize", TITLE_SIZE);
-        }
-        return P.of("titleL", lead + 8, "titleR", trailingWidth,
+        // Same inset on both sides, so the title stays centered on the screen however
+        // many buttons sit beside it; a long title shrinks (or hides) instead of shifting.
+        return P.of("titleL", Math.max(side, 8), "titleR", Math.max(side, 8),
                 "titleSize", navTitleSize(title, trailingWidth, back, width));
     }
 
     static double navTitleSize(String title, double trailingWidth, boolean back, double width) {
-        double room = width - 32 - (back ? 52 : 0) - 8 - trailingWidth - 8;
+        double room = centeredRoom(trailingWidth, back, width);
         double need = title == null ? 0 : title.length() * 9.5;
         if (need <= room) {
             return TITLE_SIZE;
@@ -1098,8 +1097,14 @@ public final class CodexGlass {
         if (title == null || title.isEmpty()) {
             return true;
         }
-        double room = width - 32 - (back ? 52 : 0) - 8 - trailingWidth - 8;
-        return title.length() * 9.5 * TITLE_MIN_SIZE / TITLE_SIZE <= room;
+        // Shrunk to the smallest size, a title that still overflows ends in "…" while
+        // it stays centered; only a bar too tight for a few letters leaves it out.
+        return centeredRoom(trailingWidth, back, width) >= 48;
+    }
+
+    /** Width a centered title may use: the gap between the wider side's buttons, mirrored. */
+    static double centeredRoom(double trailingWidth, boolean back, double width) {
+        return width - 2 * (16 + Math.max(back ? 52 : 0, trailingWidth) + 8);
     }
 
     static double buttonWidth(String label) {
