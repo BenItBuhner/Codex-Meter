@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Tab bar merges the same from every tab.** Going from a provider like Claude Code to More, the selection dropped back early, so its lift and merge looked far weaker than from Priority. The lens now stays lifted for the same time on every hop. Android Liquid Glass.
+
 ## 2.9.0-alpha.50 — 2026-12-13
 
 ### Added

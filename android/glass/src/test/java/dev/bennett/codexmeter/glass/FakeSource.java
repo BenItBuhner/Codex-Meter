@@ -66,7 +66,9 @@ final class FakeSource implements GlassSource {
 
     @Override
     public List<GlassModel.Tab> tabs() {
-        List<GlassModel.Tab> out = new ArrayList<>(Arrays.asList(
+        List<GlassModel.Tab> out = new ArrayList<>();
+        if (priorityTab) out.add(new GlassModel.Tab("priority", "Priority", "flag"));
+        out.addAll(Arrays.asList(
                 new GlassModel.Tab("codex", "Codex", "provider_codex"),
                 new GlassModel.Tab("claude_code", "Claude", "provider_claude_code"),
                 new GlassModel.Tab("cursor", "Grok Build", "provider_cursor"),
@@ -79,6 +81,8 @@ final class FakeSource implements GlassSource {
     }
 
     boolean moreTabs;
+
+    boolean priorityTab;
 
     boolean longTitles;
 

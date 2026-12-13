@@ -14,9 +14,10 @@ public class MergeDepthFrames {
         new File(dir).mkdirs();
         FakeSource src = new FakeSource();
         src.moreTabs = true;
+        src.priorityTab = true;
         src.priority = priority;
-        if (tab != null) src.selectTab(tab);
-        Capture c = new Capture(W, H, 32, 24, 1, "light", env -> CodexGlass.dashboard(env, src),
+        src.selectTab(priority ? "priority" : tab);
+                Capture c = new Capture(W, H, 32, 24, 1, "light", env -> CodexGlass.dashboard(env, src),
                 new LinkedHashMap<String, ScreenMaker>());
         c.run(2500);
         int f = 0;
