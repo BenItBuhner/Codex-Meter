@@ -72,7 +72,7 @@ Endpoint `/mcp` (Streamable HTTP), OAuth 2.1 with PKCE and dynamic client regist
 | Scope | Default | Tools |
 |---|---|---|
 | `usage:read` | always on | `list_accounts`, `get_usage`, `get_history`, `get_resets` (counts and expiry) |
-| `usage:refresh` | **proposed on** (Bennett to confirm) | `refresh_usage` (rate-limited, 1/account/min) |
+| `usage:refresh` | on (Bennett, Dec 13); switch off per agent | `refresh_usage` (rate-limited, 1/account/min) |
 | `resets:use` | **off** | `use_reset_credit` |
 
 - The consent screen lists each scope with a switch; `resets:use` starts off with a one-line warning.
@@ -105,4 +105,4 @@ DELETE /v1/devices/:id           sign out a device
 
 - Clerk app (publishable key + instance domain) when stage 2 starts.
 - Where to deploy first (Cloudflare Workers recommended: D1 + Durable Objects fit the live relay) and a domain.
-- Whether agents may refresh by default.
+
