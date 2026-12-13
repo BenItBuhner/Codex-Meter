@@ -750,6 +750,18 @@ public final class SettingsActivity extends AppCompatActivity {
                     return true;
                 });
             }
+            ListPreference version = findPreference(AppPreferences.KEY_GLASS_IOS_VERSION);
+            if (version != null) {
+                version.setPersistent(false);
+                version.setValue(AppPreferences.getGlassIosVersion(context));
+                version.setSummary(versionSummary(AppPreferences.getGlassIosVersion(context)));
+                version.setOnPreferenceChangeListener((preference, value) -> {
+                    String v = String.valueOf(value);
+                    AppPreferences.setGlassIosVersion(requireContext(), v);
+                    version.setSummary(versionSummary(v));
+                    return true;
+                });
+            }
             ListPreference duo = findPreference(AppPreferences.KEY_GLASS_DUO_MODE);
             if (duo != null) {
                 duo.setPersistent(false);
@@ -762,6 +774,12 @@ public final class SettingsActivity extends AppCompatActivity {
                     return true;
                 });
             }
+        }
+
+        static String versionSummary(String version) {
+            return dev.bennett.codexmeter.glass.GlassLook.IOS_27.equals(version)
+                    ? "iOS 27: frosted glass, hard-edged scroll edges and menus that drop out of their button"
+                    : "iOS 26.4: clear glass, soft scroll edges and liquid menus";
         }
 
         private static String duoSummary(String mode) {

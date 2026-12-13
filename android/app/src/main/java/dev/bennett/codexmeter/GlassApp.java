@@ -89,7 +89,8 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     }
 
     static void applyLook(Context context) {
-        GlassLook.apply(new GlassLook.Options(AppPreferences.getGlassTintLevel(context) / 100.0));
+        GlassLook.apply(new GlassLook.Options(AppPreferences.getGlassTintLevel(context) / 100.0,
+                AppPreferences.getGlassIosVersion(context)));
         CodexGlass.setDuoMode(AppPreferences.getGlassDuoMode(context));
         AppHaptics.apply(context);
     }

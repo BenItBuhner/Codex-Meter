@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.9.0-alpha.50 — 2026-12-13
+
+### Added
+
+- **Liquid Glass version.** Appearance › Liquid Glass has a new Version choice: iOS 26.4 (the default, unchanged) or iOS 27, with iOS 27's hard scroll edges, extra frost and drop-out menus. Switching is instant. Android.
+
+### Changed
+
+- **Two-tone widget bars are back to the original look.** The 5-hour and weekly limits share one full-size bar in two shades of the provider's colour, the larger one behind and the smaller one in front, labelled like "63 · 39%". Android.
+
+### Fixed
+
+- **Scroll-edge blur fades in right away, everywhere.** The blur stayed invisible while it faded in and then popped in at full strength, late, and even later on busy pages like a provider's usage or Settings when you scrolled fast. It now fades in smoothly from the first scrolled frame, with the same 0.22 s fade on every page. Android Liquid Glass.
+
 ## 2.9.0-alpha.49 — 2026-12-12
 
 ### Fixed
