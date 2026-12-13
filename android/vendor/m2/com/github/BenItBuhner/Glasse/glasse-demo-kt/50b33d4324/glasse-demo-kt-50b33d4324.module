@@ -3,7 +3,7 @@
   "component": {
     "group": "com.github.BenItBuhner.Glasse",
     "module": "glasse-demo-kt",
-    "version": "f2993303c5",
+    "version": "50b33d4324",
     "attributes": {
       "org.gradle.status": "release"
     }
@@ -30,14 +30,14 @@
           "group": "com.github.BenItBuhner.Glasse",
           "module": "glasskit",
           "version": {
-            "requires": "f2993303c5"
+            "requires": "50b33d4324"
           }
         },
         {
           "group": "com.github.BenItBuhner.Glasse",
           "module": "glasse-assets",
           "version": {
-            "requires": "f2993303c5"
+            "requires": "50b33d4324"
           }
         },
         {
@@ -50,13 +50,13 @@
       ],
       "files": [
         {
-          "name": "glasse-demo-kt-f2993303c5.jar",
-          "url": "glasse-demo-kt-f2993303c5.jar",
-          "size": 171896,
-          "sha512": "3e32e9b5834bb1c6fc2b1924b5f3488c2a242de9ab40673f1773838e24ff7258a76a83126a6aaf36e4cd42cc316b5c7624eb651c56ec0f8177ce076741b56dfc",
-          "sha256": "271087e29b72b6e70ac16ca1a92dbfba70aa4c28215b7cf292fbb75dca6bfb7e",
-          "sha1": "912c33f099c80d7c4d3dc964eb7c67750523fb18",
-          "md5": "2534deb6444e24e3cc9460508b4b454e"
+          "name": "glasse-demo-kt-50b33d4324.jar",
+          "url": "glasse-demo-kt-50b33d4324.jar",
+          "size": 171940,
+          "sha512": "7dc36d86ffd93aa3153c4fdbb99743b2b8b15397abbc860500e97fd431bf764b23c55fafe6f676664ed9fb60a1b123c854ea35eb8ec13c4b0257b737076a2479",
+          "sha256": "ef457f3ad6f5637ea93c546ed388467e2859dffb3d2a1371ee0b41249dfbd61f",
+          "sha1": "a08b8a4f761e81f7755561a7b18793f2be50b6e2",
+          "md5": "f382150e3df3e7ede3076f99420327b9"
         }
       ]
     },
@@ -76,14 +76,14 @@
           "group": "com.github.BenItBuhner.Glasse",
           "module": "glasskit",
           "version": {
-            "requires": "f2993303c5"
+            "requires": "50b33d4324"
           }
         },
         {
           "group": "com.github.BenItBuhner.Glasse",
           "module": "glasse-assets",
           "version": {
-            "requires": "f2993303c5"
+            "requires": "50b33d4324"
           }
         },
         {
@@ -96,13 +96,13 @@
       ],
       "files": [
         {
-          "name": "glasse-demo-kt-f2993303c5.jar",
-          "url": "glasse-demo-kt-f2993303c5.jar",
-          "size": 171896,
-          "sha512": "3e32e9b5834bb1c6fc2b1924b5f3488c2a242de9ab40673f1773838e24ff7258a76a83126a6aaf36e4cd42cc316b5c7624eb651c56ec0f8177ce076741b56dfc",
-          "sha256": "271087e29b72b6e70ac16ca1a92dbfba70aa4c28215b7cf292fbb75dca6bfb7e",
-          "sha1": "912c33f099c80d7c4d3dc964eb7c67750523fb18",
-          "md5": "2534deb6444e24e3cc9460508b4b454e"
+          "name": "glasse-demo-kt-50b33d4324.jar",
+          "url": "glasse-demo-kt-50b33d4324.jar",
+          "size": 171940,
+          "sha512": "7dc36d86ffd93aa3153c4fdbb99743b2b8b15397abbc860500e97fd431bf764b23c55fafe6f676664ed9fb60a1b123c854ea35eb8ec13c4b0257b737076a2479",
+          "sha256": "ef457f3ad6f5637ea93c546ed388467e2859dffb3d2a1371ee0b41249dfbd61f",
+          "sha1": "a08b8a4f761e81f7755561a7b18793f2be50b6e2",
+          "md5": "f382150e3df3e7ede3076f99420327b9"
         }
       ]
     }
