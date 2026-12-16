@@ -47,6 +47,18 @@ back_swipe() {
   adb shell "input motionevent MOVE $((W / 2)) $y; input motionevent UP $((W / 2)) $y"
 }
 
+moved() {
+  python3 - "$1" "$2" <<'PY'
+import sys
+from PIL import Image, ImageChops
+a, b = (Image.open(p).convert('L').resize((108, 240)) for p in sys.argv[1:3])
+diff = ImageChops.difference(a, b).point(lambda v: 255 if v > 24 else 0)
+share = sum(1 for v in diff.getdata() if v) / (108 * 240)
+print(f"moved share {share:.2f}")
+sys.exit(0 if share > 0.05 else 1)
+PY
+}
+
 # The page in front still draws (the old freeze): a back swipe that is started and then taken back to
 # the edge must move it. Providers is too short to scroll, so the swipe's own preview is the test.
 alive() {
@@ -56,18 +68,14 @@ alive() {
   for try in 1 2; do
     adb exec-out screencap -p > "$OUT/$name-a.png"
     adb shell "input motionevent DOWN 2 $y; for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)); do input motionevent MOVE \$x $y; done"
-    sleep 0.4
-    adb exec-out screencap -p > "$OUT/$name-b.png"
+    # held mid-swipe: the software GPU can take seconds to present the preview's first frame
+    for _ in 1 2 3 4 5 6 7 8; do
+      sleep 0.5
+      adb exec-out screencap -p > "$OUT/$name-b.png"
+      moved "$OUT/$name-a.png" "$OUT/$name-b.png" >/dev/null && break
+    done
     adb shell "for x in $((W / 10)) $((W / 40)) 2; do input motionevent MOVE \$x $y; done; input motionevent UP 2 $y"; sleep 1.5
-    if python3 - "$OUT/$name-a.png" "$OUT/$name-b.png" <<'PY'
-import sys
-from PIL import Image, ImageChops
-a, b = (Image.open(p).convert('L').resize((108, 240)) for p in sys.argv[1:3])
-diff = ImageChops.difference(a, b).point(lambda v: 255 if v > 24 else 0)
-share = sum(1 for v in diff.getdata() if v) / (108 * 240)
-print(f"moved share {share:.2f}")
-sys.exit(0 if share > 0.05 else 1)
-PY
+    if moved "$OUT/$name-a.png" "$OUT/$name-b.png"
     then check "PASS $name: the page under it still moves (try $try)"; return; fi
     sleep 1
   done
