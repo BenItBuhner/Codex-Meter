@@ -15,7 +15,7 @@ final class CodexMeterMacUITests: XCTestCase {
         let app = MacUITestSupport.launch(MacUITestSupport.demo)
 
         let codex = MacUITestSupport.sidebarRow("codex", in: app)
-        XCTAssertTrue(codex.waitForExistence(timeout: 10), "Codex sidebar row")
+        XCTAssertTrue(codex.waitForExistence(timeout: 10), "ChatGPT sidebar row")
         XCTAssertTrue(MacUITestSupport.text("5-hour", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(MacUITestSupport.text("Demo data — no OpenAI requests", in: app).exists)
 
@@ -24,7 +24,7 @@ final class CodexMeterMacUITests: XCTestCase {
 
         XCTAssertTrue(MacUITestSupport.click(MacUITestSupport.sidebarRow("cursor", in: app)))
         XCTAssertTrue(
-            MacUITestSupport.text("Included usage · Weekly", in: app).waitForExistence(timeout: 8)
+            MacUITestSupport.text("Weekly", in: app).waitForExistence(timeout: 8)
         )
 
         XCTAssertTrue(MacUITestSupport.click(codex))
@@ -37,7 +37,7 @@ final class CodexMeterMacUITests: XCTestCase {
 
         app.typeKey("3", modifierFlags: .command)
         XCTAssertTrue(
-            MacUITestSupport.text("Included usage · Weekly", in: app).waitForExistence(timeout: 8)
+            MacUITestSupport.text("Weekly", in: app).waitForExistence(timeout: 8)
         )
         app.typeKey("1", modifierFlags: .command)
         XCTAssertTrue(MacUITestSupport.text("5-hour", in: app).waitForExistence(timeout: 8))

@@ -1147,7 +1147,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
     }
 
     private void addHeader() {
-        TextView textViewText = Ui.text(this, "Your Codex allowance at a glance.", 15.0f, Ui.secondaryText(this.dark));
+        TextView textViewText = Ui.text(this, "Your ChatGPT allowance at a glance.", 15.0f, Ui.secondaryText(this.dark));
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
         layoutParams.setMargins(Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), 0, Ui.dp(this, 2.0f));
         this.content.addView(textViewText, layoutParams);
@@ -1460,9 +1460,9 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             return "Usage-credit balance is not capped";
         }
         if (credits.balance.isEmpty() && !credits.hasCredits) {
-            return "Purchase credits in ChatGPT Codex";
+            return "Purchase credits in ChatGPT";
         }
-        return "Purchased Codex usage-credit balance";
+        return "Purchased ChatGPT usage-credit balance";
     }
 
     static String cadenceLabel(UsageWindow window) {
@@ -1538,7 +1538,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         account.addView(identity, identityParams);
         if (signedIn && snapshot != null) {
             String plan = UsageFormat.planLabel(snapshot.planType);
-            TextView badge = Ui.text(this, plan.isEmpty() ? "Codex" : plan, 14.0f, Ui.mainText(this.dark));
+            TextView badge = Ui.text(this, plan.isEmpty() ? "ChatGPT" : plan, 14.0f, Ui.mainText(this.dark));
             badge.setTypeface(Ui.mediumTypeface(this));
             badge.setGravity(Gravity.CENTER);
             badge.setPadding(Ui.dp(this, 13.0f), Ui.dp(this, 6.0f), Ui.dp(this, 13.0f), Ui.dp(this, 6.0f));
@@ -1666,7 +1666,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         if (available > 0) {
             return "Expiration details unavailable";
         }
-        return "Earn credits from ChatGPT Codex";
+        return "Earn credits from ChatGPT";
     }
 
     private void openResetCredits(UsageProvider target) {
@@ -2048,13 +2048,11 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                             snapshot, snapshot.fiveHour, inverted));
                     inverted = !inverted;
                 } else if (DashboardSections.WEEKLY.equals(key)) {
-                    addDashboardCard(column, buildMetricCard(
-                            ProviderCatalog.meterTitle(target, "Weekly"),
+                    addDashboardCard(column, buildMetricCard("Weekly",
                             snapshot, snapshot.weekly, inverted));
                     inverted = !inverted;
                 } else if (DashboardSections.MONTHLY.equals(key)) {
-                    addDashboardCard(column, buildMetricCard(
-                            ProviderCatalog.meterTitle(target, "Monthly"),
+                    addDashboardCard(column, buildMetricCard("Monthly",
                             snapshot, snapshot.monthly, inverted));
                     inverted = !inverted;
                 } else if (DashboardSections.USAGE_HISTORY.equals(key)) {
@@ -2136,8 +2134,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                                 + "has."
                         : ": " + ProviderCatalog.get(target).meters.toLowerCase(Locale.ROOT) + ".";
         TextView summary = Ui.text(this, "See your " + target.displayName
-                        + limits + " Sign in with the "
-                        + target.accountName + " account you use in " + target.displayName
+                        + limits + " Sign in with " + target.signInAccount()
                         + ". Your tokens stay encrypted on this device.",
                 13, Ui.secondaryText(this.dark));
         LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(-1, -2);

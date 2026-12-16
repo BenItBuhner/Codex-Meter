@@ -220,7 +220,7 @@ struct ResetCreditsSettingsView: View {
                     )
                 }
             } header: {
-                Text("Codex")
+                Text("ChatGPT")
             } footer: {
                 Text("Banked resets are used automatically so they are not lost. Running-low use watches the 5-hour and weekly limits, fires once per window, and waits instead when that limit refills on its own within the time you choose. It runs on the next refresh, so allow some slack.")
             }

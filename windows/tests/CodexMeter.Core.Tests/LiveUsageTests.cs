@@ -108,7 +108,7 @@ public class LiveUsageTests
         Assert.Equal("62", reading.IconText(UsageDisplayMode.Remaining, Now));
         Assert.Equal("38", reading.IconText(UsageDisplayMode.Used, Now));
         Assert.Equal("62%", reading.CompactText(UsageDisplayMode.Remaining, Now));
-        Assert.Equal("Codex · 5-hour 62% left", reading.Headline(UsageDisplayMode.Remaining, Now));
+        Assert.Equal("ChatGPT · 5-hour 62% left", reading.Headline(UsageDisplayMode.Remaining, Now));
         Assert.Equal(0.62, reading.Fraction(UsageDisplayMode.Remaining), 3);
         Assert.Equal(LiveLevel.Healthy, reading.Level);
     }
@@ -122,7 +122,7 @@ public class LiveUsageTests
         Assert.Equal(LiveLevel.Critical, reading.Level);
         Assert.Equal("2d", reading.IconText(UsageDisplayMode.Remaining, Now));
         Assert.Equal("2d 4h", reading.CompactText(UsageDisplayMode.Remaining, Now));
-        Assert.Equal("Claude Code · Weekly resets in 2d 4h", reading.Headline(UsageDisplayMode.Remaining, Now));
+        Assert.Equal("Claude · Weekly resets in 2d 4h", reading.Headline(UsageDisplayMode.Remaining, Now));
     }
 
     [Fact]

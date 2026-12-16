@@ -25,7 +25,7 @@ final class WhatsNew {
 
     static final List<Feature> FEATURES = Collections.unmodifiableList(Arrays.asList(
             new Feature("providers", "Every AI service in one place",
-                    "Claude Code, Grok Build, Copilot, Grok, OpenRouter and more join Codex, each with "
+                    "Claude, Grok Build, Copilot, Grok, OpenRouter and more join ChatGPT, each with "
                             + "its own tab."),
             new Feature("priority", "Priority",
                     "One tab for what needs you now: limits to watch, used up, coming up, outages "
@@ -34,7 +34,7 @@ final class WhatsNew {
                     "Liquid Glass, One UI 9, Material 3 Expressive and One UI 8.5, in Settings › "
                             + "Appearance."),
             new Feature("resets", "Saved resets",
-                    "Claude Code resets and Codex reset credits, used for you before they expire "
+                    "Claude resets and ChatGPT reset credits, used for you before they expire "
                             + "or when you run low."),
             new Feature("live", "Live usage for any service",
                     "The Now Bar or a live notification, starting on its own while an AI app is "

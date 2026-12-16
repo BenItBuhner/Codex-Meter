@@ -54,12 +54,12 @@ final class PriorityAndModelsTests: XCTestCase {
     func testPriorityListsOnlyWhatNeedsAttentionLikeAndroid() {
         let report = build(mixed)
         XCTAssertEqual(report.sections.map(\.key), [.watch, .usedUp, .comingUp])
-        XCTAssertEqual(report.watch.map(\.title), ["Codex · 5-hour"])
+        XCTAssertEqual(report.watch.map(\.title), ["ChatGPT · 5-hour"])
         XCTAssertTrue(report.watch[0].detail.hasPrefix("10% left · at this pace, runs out in"), report.watch[0].detail)
         XCTAssertEqual(report.watch[0].remainingPercent, 10)
-        XCTAssertEqual(report.usedUp.map(\.title), ["Claude Code · 5-hour"])
+        XCTAssertEqual(report.usedUp.map(\.title), ["Claude · 5-hour"])
         XCTAssertEqual(report.usedUp[0].detail, "Resets 5:33 AM")
-        XCTAssertEqual(report.comingUp.map(\.title), ["Codex · 1 reset credit", "Grok Build · Monthly limit"],
+        XCTAssertEqual(report.comingUp.map(\.title), ["ChatGPT · 1 reset credit", "Grok Build · Monthly limit"],
                        "soonest first")
         XCTAssertEqual(report.comingUp[0].detail, "Expires in 1d 0h")
         XCTAssertEqual(report.comingUp[1].detail, "Renews in 2d 0h · 60% left")
@@ -142,7 +142,7 @@ final class PriorityAndModelsTests: XCTestCase {
         let report = build([PriorityInput(provider: .codex, usage: nil)], events: [refill, stranger, old])
         let news = report.items(.news)
         XCTAssertEqual(news.map(\.title), ["Weekly refilled early"])
-        XCTAssertEqual(news.first?.detail, "Codex · 32m ago")
+        XCTAssertEqual(news.first?.detail, "ChatGPT · 32m ago")
         XCTAssertEqual(news.first?.dismissKey, "event:" + refill.key)
         XCTAssertFalse(report.sections[0].offersDismissAll, "Dismiss all only for more than one row")
     }
@@ -164,13 +164,13 @@ final class PriorityAndModelsTests: XCTestCase {
                                  savedResets: resets)
         }
         let ready = build([input(usedUp, usable: true)]).items(.ready)
-        XCTAssertEqual(ready.map(\.title), ["Claude Code · 2 Full resets"])
+        XCTAssertEqual(ready.map(\.title), ["Claude · 2 Full resets"])
         XCTAssertEqual(ready.first?.detail, "Ready to use")
         XCTAssertTrue(build([input(usedUp, usable: false)]).items(.ready).isEmpty, "a reset that can't be used now")
         XCTAssertTrue(build([input(fine, usable: true)]).items(.ready).isEmpty, "nothing used up")
         let codexCredits = ResetCreditsSnapshot(availableCount: 2, credits: [], fetchedAt: now)
         let codex = build([PriorityInput(provider: .codex, usage: usedUp, credits: codexCredits)]).items(.ready)
-        XCTAssertEqual(codex.map(\.title), ["Codex · 2 reset credits"])
+        XCTAssertEqual(codex.map(\.title), ["ChatGPT · 2 reset credits"])
     }
 
     func testUsedUpOrderAndResetClockFormats() {
@@ -185,7 +185,7 @@ final class PriorityAndModelsTests: XCTestCase {
             PriorityInput(provider: .codex, usage: later),
             PriorityInput(provider: .claudeCode, usage: soon),
         ])
-        XCTAssertEqual(report.usedUp.map(\.title), ["Claude Code · 5-hour", "Codex · Weekly", "Grok Build · Weekly"])
+        XCTAssertEqual(report.usedUp.map(\.title), ["Claude · 5-hour", "ChatGPT · Weekly", "Grok Build · Weekly"])
         XCTAssertEqual(report.usedUp.last?.detail, "Reset time unknown")
         let posix = Locale(identifier: "en_US_POSIX")
         XCTAssertEqual(PriorityReport.resetClock(now.addingTimeInterval(86_400), now: now, calendar: utc, locale: posix),
@@ -246,7 +246,7 @@ final class PriorityAndModelsTests: XCTestCase {
 
         let items = ModelDiscovery.items(third.state, signedIn: [.grokBuild, .claudeCode], now: now.addingTimeInterval(120))
         XCTAssertEqual(items.map(\.title), ["Anthropic: Claude Opus 6"])
-        XCTAssertEqual(items.first?.detail, "For Claude Code")
+        XCTAssertEqual(items.first?.detail, "For Claude")
         XCTAssertEqual(items.first?.dismissKey, "model:anthropic/claude-opus-6")
         let dismissed = ModelDiscovery.dismiss(third.state, keys: items.compactMap(\.dismissKey) + ["event:x"])
         XCTAssertTrue(ModelDiscovery.items(dismissed, signedIn: [.claudeCode], now: now.addingTimeInterval(120)).isEmpty,
@@ -256,7 +256,7 @@ final class PriorityAndModelsTests: XCTestCase {
         let legacy = try JSONDecoder().decode(ModelDiscoveryState.self, from: Data(#"{"baseline":true,"models":{}}"#.utf8))
         XCTAssertTrue(legacy.baseline && legacy.dismissed.isEmpty, "state saved before dismissing still loads")
         XCTAssertTrue(ModelDiscovery.items(third.state, signedIn: [.grokBuild], now: now).isEmpty, "Grok Build adds no makers")
-        XCTAssertTrue(ModelDiscovery.note(items).hasPrefix("Shown for Claude Code."))
+        XCTAssertTrue(ModelDiscovery.note(items).hasPrefix("Shown for Claude."))
 
         let partial = ModelDiscovery.observe(third.state, catalog: [], now: now)
         XCTAssertEqual(partial.state, third.state, "a partial fetch changes nothing")

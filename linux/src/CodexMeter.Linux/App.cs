@@ -311,7 +311,7 @@ public sealed class App
         about.SetApplicationIcon(AppPaths.AppId);
         about.SetVersion(SettingsPage.VersionText().Replace("Version ", ""));
         about.SetDeveloperName("Codex Meter contributors");
-        about.SetComments("See your Codex, Claude Code and Grok Build usage limits at a glance. Unofficial; not affiliated with OpenAI, Anthropic or SpaceX.");
+        about.SetComments("See your ChatGPT, Claude and Grok Build usage limits at a glance. Unofficial; not affiliated with OpenAI, Anthropic or SpaceX.");
         about.SetWebsite("https://github.com/BenItBuhner/Codex-Meter");
         about.SetIssueUrl("https://github.com/BenItBuhner/Codex-Meter/issues");
         about.SetLicenseType(Gtk.License.Custom);

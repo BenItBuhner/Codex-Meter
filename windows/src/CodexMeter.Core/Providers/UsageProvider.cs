@@ -21,12 +21,12 @@ public sealed record UsageProvider(string Id, string DisplayName, string Account
 
     public bool IsAvailable { get; init; } = true;
 
-    public static readonly UsageProvider Codex = new("codex", "Codex", "ChatGPT", "OpenAI", SignInStyle.Loopback,
+    public static readonly UsageProvider Codex = new("codex", "ChatGPT", "ChatGPT", "OpenAI", SignInStyle.Loopback,
         "5-hour and weekly limits, reset credits", "ChatGPT sign-in");
-    public static readonly UsageProvider ClaudeCode = new("claude_code", "Claude Code", "Claude", "Anthropic",
+    public static readonly UsageProvider ClaudeCode = new("claude_code", "Claude", "Claude", "Anthropic",
         SignInStyle.Loopback, "5-hour and weekly limits", "Claude sign-in");
     public static readonly UsageProvider GrokBuild = new("cursor", "Grok Build", "Grok Build", "Grok Build", SignInStyle.BrowserPoll,
-        "Included usage and extra spend", "Grok Build sign-in (formerly Cursor)");
+        "Weekly limit and extra spend", "Grok Build sign-in (formerly Cursor)");
 
     public static readonly UsageProvider Copilot = new("copilot", "Copilot", "GitHub", "GitHub", SignInStyle.DeviceCode,
         "Monthly premium requests and chat", "GitHub sign-in");
@@ -99,8 +99,6 @@ public sealed record UsageProvider(string Id, string DisplayName, string Account
     public static IReadOnlyList<UsageProvider> BuiltIns { get; } = [Codex, ClaudeCode, GrokBuild];
 
     public bool IsBuiltIn => this == Codex || this == ClaudeCode || this == GrokBuild;
-
-    public string MeterTitle(string cadence) => this == GrokBuild ? "Included usage · " + cadence : cadence;
 
     public string SignInLabel => SignIn switch
     {

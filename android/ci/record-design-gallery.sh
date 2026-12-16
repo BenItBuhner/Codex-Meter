@@ -537,8 +537,8 @@ expressive_scenes() {
   adb shell input keyevent KEYCODE_BACK; sleep 2
   tap_desc "Edit" || true; sleep 2
   tap_desc "Done" || true; sleep 2
-  { tap_desc "Claude Code" || tap_desc "Grok Build"; } || true; sleep 2.5
-  { tap_desc "Codex" || true; } ; sleep 2.5
+  { tap_desc "Claude" || tap_desc "Grok Build"; } || true; sleep 2.5
+  { tap_desc "ChatGPT" || true; } ; sleep 2.5
   adb shell pkill -INT screenrecord || true
   wait "$rec" 2>/dev/null || true
   sleep 2
@@ -565,16 +565,16 @@ motion_clip() {
 
 motion_launch() { demo; sleep "$((2 * SLOW))"; }
 motion_tabs() {
-  { tap_desc "Claude Code" || tap_desc "Grok Build"; } || true; sleep "$((2 * SLOW))"
-  tap_desc "Codex" || true; sleep "$((2 * SLOW))"
+  { tap_desc "Claude" || tap_desc "Grok Build"; } || true; sleep "$((2 * SLOW))"
+  tap_desc "ChatGPT" || true; sleep "$((2 * SLOW))"
 }
 motion_press() {
   local x y
-  read -r x y _ _ <<<"$(center_of "Claude Code")"
+  read -r x y _ _ <<<"$(center_of "Claude")"
   [[ -n "${x:-}" ]] || return 0
   adb shell input motionevent DOWN "$x" "$y"; sleep "$((1 * SLOW))"
   adb shell input motionevent UP "$x" "$y"; sleep "$((2 * SLOW))"
-  tap_desc "Codex" || true; sleep "$((1 * SLOW))"
+  tap_desc "ChatGPT" || true; sleep "$((1 * SLOW))"
 }
 motion_edit() {
   tap_desc "Edit" || return 0; sleep "$((1 * SLOW))"

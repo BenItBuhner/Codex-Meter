@@ -125,8 +125,8 @@ public sealed class CodexService(ProviderContext context) : ProviderService(Usag
         var fallback = payload.Status switch
         {
             401 => "ChatGPT rejected the saved sign-in. Sign in with ChatGPT again.",
-            403 => $"{operation}: this account is not allowed to use this Codex feature.",
-            404 => $"{operation}: the private Codex endpoint is unavailable or has changed.",
+            403 => $"{operation}: this account is not allowed to use this ChatGPT feature.",
+            404 => $"{operation}: the private ChatGPT endpoint is unavailable or has changed.",
             429 => "ChatGPT is rate-limiting usage checks. Try again in a few minutes.",
             _ => $"{operation} (HTTP {payload.Status}).",
         };
@@ -139,7 +139,7 @@ public sealed class CodexService(ProviderContext context) : ProviderService(Usag
         var body = Require(await AuthenticatedAsync(HttpMethod.Get, UsageUrl).ConfigureAwait(false), "Usage refresh failed");
         var usage = CodexUsageParser.Parse(body, Now).Resolved();
         if (!usage.HasDisplayableData)
-            throw new ProviderException("OpenAI returned no recognizable Codex usage data.");
+            throw new ProviderException("OpenAI returned no recognizable ChatGPT usage data.");
 
         try
         {
@@ -156,7 +156,7 @@ public sealed class CodexService(ProviderContext context) : ProviderService(Usag
 
     public async Task<ResetCreditsSnapshot> FetchCreditsAsync()
     {
-        var body = Require(await AuthenticatedAsync(HttpMethod.Get, CreditsUrl).ConfigureAwait(false), "Could not load Codex reset credits");
+        var body = Require(await AuthenticatedAsync(HttpMethod.Get, CreditsUrl).ConfigureAwait(false), "Could not load ChatGPT reset credits");
         return ResetCreditsParser.Parse(body, Now);
     }
 
@@ -179,7 +179,7 @@ public sealed class CodexService(ProviderContext context) : ProviderService(Usag
         var body = new Dictionary<string, string> { ["redeem_request_id"] = Guid.NewGuid().ToString() };
         if (!string.IsNullOrEmpty(preferred)) body["credit_id"] = preferred;
         var response = Require(await AuthenticatedAsync(HttpMethod.Post, ConsumeUrl, body).ConfigureAwait(false),
-            "Could not apply the Codex reset");
+            "Could not apply the ChatGPT reset");
         var root = Json.TryParseObject(response) ?? throw new ProviderException("OpenAI returned an unreadable reset result.");
         var outcome = ResetConsumeResult.ParseOutcome(Json.Str(Json.Get(root, "code")));
         var windows = Json.Int(Json.Get(root, "windows_reset"), 0);

@@ -33,7 +33,7 @@ public enum ProviderCatalog {
               signInSummary: "ChatGPT sign-in", keyURL: "", acceptsAPIKey: false, inferred: false),
         Entry(provider: .claudeCode, signIn: .browser, meters: "5-hour and weekly limits",
               signInSummary: "Claude sign-in", keyURL: "", acceptsAPIKey: false, inferred: false),
-        Entry(provider: .grokBuild, signIn: .browser, meters: "Included usage and extra spend",
+        Entry(provider: .grokBuild, signIn: .browser, meters: "Weekly limit and extra spend",
               signInSummary: "Grok Build sign-in (formerly Cursor)", keyURL: "", acceptsAPIKey: false, inferred: false),
         Entry(provider: .copilot, signIn: .deviceCode, meters: "Monthly premium requests and chat",
               signInSummary: "GitHub sign-in", keyURL: "", acceptsAPIKey: false, inferred: false),
@@ -119,7 +119,7 @@ public enum ProviderCatalog {
     }
 
     public static func meterTitle(_ provider: UsageProvider, _ cadence: String) -> String {
-        provider == .grokBuild ? "Included usage · \(cadence)" : cadence
+        cadence
     }
 
     public static var recommendedOrder: [UsageProvider] {

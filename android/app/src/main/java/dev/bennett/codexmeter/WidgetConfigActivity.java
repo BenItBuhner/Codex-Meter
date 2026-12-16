@@ -173,9 +173,8 @@ public final class WidgetConfigActivity extends AppCompatActivity
 
         content.addView(Ui.separator(this, "Providers"));
         content.addView(buildProvidersCard());
-        TextView providersHint = Ui.text(this, "Choose up to " + WidgetProviders.MAX_HOME
-                + ". They stack one row each, in the order you turn them on. Small sizes show the "
-                + "first one or two.", 13.0f,
+        TextView providersHint = Ui.text(this, "Up to " + WidgetProviders.MAX_HOME
+                + " providers.", 13.0f,
                 Ui.secondaryText(this.dark));
         providersHint.setPadding(Ui.dp(this, 24), Ui.dp(this, 8), Ui.dp(this, 24), 0);
         content.addView(providersHint);
@@ -226,14 +225,8 @@ public final class WidgetConfigActivity extends AppCompatActivity
         RoundedLinearLayout metersCard = Ui.seslRowCard(this, this.dark);
         this.metersHint = Ui.text(this, "", 13, Ui.secondaryText(this.dark));
         this.metersHint.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20),
-                Ui.dp(this, 4));
+                Ui.dp(this, 8));
         metersCard.addView(this.metersHint);
-        TextView reorderHint = Ui.text(this,
-                "Drag handles to choose which meters fill slots first. Empty selected meters "
-                        + "keep a blank dash on the widget.",
-                12, Ui.secondaryText(this.dark));
-        reorderHint.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), Ui.dp(this, 8));
-        metersCard.addView(reorderHint);
         this.metersList = new RecyclerView(this);
         this.metersList.setLayoutManager(new LinearLayoutManager(this));
         this.metersList.setNestedScrollingEnabled(false);
@@ -722,15 +715,8 @@ public final class WidgetConfigActivity extends AppCompatActivity
         String visual = WidgetMeters.resolveHomeVisualStyle(options.layoutPreference(),
                 options.singleMetric(), rows, columns, height, width);
         int capacity = WidgetMeters.slotCapacity(visual, height);
-        int selected = this.selectedMeters.size();
-        String message = "This size shows up to " + capacity + " meter"
-                + (capacity == 1 ? "" : "s") + ".";
-        if (selected > capacity) {
-            message += " " + (selected - capacity) + " extra selection"
-                    + (selected - capacity == 1 ? " is" : "s are")
-                    + " saved and appear when the widget is larger.";
-        }
-        this.metersHint.setText(message);
+        this.metersHint.setText("This size shows up to " + capacity + " meter"
+                + (capacity == 1 ? "" : "s") + ".");
     }
 
     private void renderPreview() {

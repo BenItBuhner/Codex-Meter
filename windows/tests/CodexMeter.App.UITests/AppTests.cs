@@ -13,7 +13,7 @@ public class AppTests
         Assert.Equal("Codex Meter", app.Window.Title);
         foreach (var id in new[] { "Nav_codex", "Nav_claude_code", "Nav_cursor", "Nav_copilot", "Nav_kimi", "Nav_zai", "Nav_priority", "Nav_add", "Nav_accounts", "AppTitleBar" })
             Assert.NotNull(app.Find(id));
-        Assert.Equal("Codex", app.TextOf("DashboardTitle"));
+        Assert.Equal("ChatGPT", app.TextOf("DashboardTitle"));
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class AppTests
     {
         using var app = new AppSession();
         app.Open("Nav_claude_code");
-        app.WaitUntil(() => app.TextOf("DashboardTitle") == "Claude Code", "Claude Code page did not open.");
+        app.WaitUntil(() => app.TextOf("DashboardTitle") == "Claude", "Claude page did not open.");
         Assert.NotNull(app.Find("Meter_fiveHour"));
         app.Open("Nav_cursor");
         app.WaitUntil(() => app.TextOf("DashboardTitle") == "Grok Build", "Grok Build page did not open.");
@@ -130,9 +130,9 @@ public class AppTests
         var hide = app.Find("ProviderToggle_claude_code").AsToggleButton();
         Assert.Equal(ToggleState.On, hide.ToggleState);
         hide.Toggle();
-        app.WaitUntil(() => app.TryFind("Nav_claude_code", TimeSpan.FromMilliseconds(300)) is null, "Claude Code stayed in the sidebar.");
+        app.WaitUntil(() => app.TryFind("Nav_claude_code", TimeSpan.FromMilliseconds(300)) is null, "Claude stayed in the sidebar.");
         app.Open("Nav_codex");
-        app.WaitUntil(() => app.TextOf("DashboardTitle") == "Codex", "Codex page did not open.");
+        app.WaitUntil(() => app.TextOf("DashboardTitle") == "ChatGPT", "ChatGPT page did not open.");
         app.WaitUntil(() => app.Find("Meter_fiveHour").Name.Contains("used", StringComparison.OrdinalIgnoreCase),
             "The meter did not switch to showing usage.");
     }
@@ -146,7 +146,7 @@ public class AppTests
         Assert.Equal(ToggleState.On, app.Find("LiveFollowAppsSwitch").AsToggleButton().ToggleState);
         var provider = app.Find("LiveProviderBox").AsComboBox();
         Assert.Equal("Automatic", provider.SelectedItem?.Name);
-        provider.Select("Claude Code");
+        provider.Select("Claude");
         var window = app.Find("LiveWindowBox").AsComboBox();
         Assert.Equal("Auto", window.SelectedItem?.Name);
         window.Select("Weekly usage");

@@ -2,8 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- **Claude Code is now Claude, and Codex is now ChatGPT.** These limits cover more than the coding tools, so the providers carry the account's name everywhere. Your sign-ins, history and settings are untouched. All platforms.
+- **Cleaner widget settings.** The long explanations on the widget and lock screen widget pages are gone or cut to one short line. Android.
+
 ### Fixed
 
+- **Grok Build's meter is titled "Weekly" again.** It read "Included usage · Weekly", which was cut off on the card. All platforms.
 - **Tab bar merges the same from every tab.** Going from a provider like Claude Code to More, the selection dropped back early, so its lift and merge looked far weaker than from Priority. The lens now stays lifted for the same time on every hop. Android Liquid Glass.
 
 ## 2.9.0-alpha.50 — 2026-12-13

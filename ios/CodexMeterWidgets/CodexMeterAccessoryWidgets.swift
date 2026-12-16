@@ -34,7 +34,7 @@ struct FiveHourAccessoryWidget: Widget {
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("Five-hour allowance")
-        .description("A configurable circular allowance dial for Codex or another connected provider.")
+        .description("A circular allowance dial for any connected provider.")
         .supportedFamilies([.accessoryCircular])
     }
 }
@@ -52,7 +52,7 @@ struct WeeklyAccessoryWidget: Widget {
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("Weekly allowance")
-        .description("A configurable circular allowance dial for Codex or another connected provider.")
+        .description("A circular allowance dial for any connected provider.")
         .supportedFamilies([.accessoryCircular])
     }
 }

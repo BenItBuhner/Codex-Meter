@@ -69,7 +69,7 @@ final class FakeSource implements GlassSource {
         List<GlassModel.Tab> out = new ArrayList<>();
         if (priorityTab) out.add(new GlassModel.Tab("priority", "Priority", "flag"));
         out.addAll(Arrays.asList(
-                new GlassModel.Tab("codex", "Codex", "provider_codex"),
+                new GlassModel.Tab("codex", "ChatGPT", "provider_codex"),
                 new GlassModel.Tab("claude_code", "Claude", "provider_claude_code"),
                 new GlassModel.Tab("cursor", "Grok Build", "provider_cursor"),
                 new GlassModel.Tab("copilot", "Copilot", "provider_copilot")));
@@ -107,8 +107,8 @@ final class FakeSource implements GlassSource {
         GlassModel.Card news = new GlassModel.Card(GlassModel.Card.Kind.STATS);
         news.title = "Recent activity";
         news.detail = news.title;
-        String[][] rows = {{"Fable reset used · Fable only refilled", "Claude Code · 32m ago"},
-                {"1 Weekly reset added", "Claude Code · 9h ago"}};
+        String[][] rows = {{"Fable reset used · Fable only refilled", "Claude · 32m ago"},
+                {"1 Weekly reset added", "Claude · 9h ago"}};
         for (int i = 0; i < rows.length; i++) {
             if (dismissed.contains(i)) {
                 continue;
@@ -137,8 +137,8 @@ final class FakeSource implements GlassSource {
         GlassModel.Card models = new GlassModel.Card(GlassModel.Card.Kind.STATS);
         models.title = "New models";
         models.detail = models.title;
-        String[][] listed = {{"Claude Fable 5.1", "For Claude Code"}, {"GPT-5.6 Codex", "For Codex"},
-                {"GPT-5.6 Sol", "For Codex"}, {"GPT-5.6 Sol Pro", "For Codex"}};
+        String[][] listed = {{"Claude Fable 5.1", "For Claude"}, {"GPT-5.6 Codex", "For ChatGPT"},
+                {"GPT-5.6 Sol", "For ChatGPT"}, {"GPT-5.6 Sol Pro", "For ChatGPT"}};
         for (int i = 0; i < listed.length; i++) {
             if (dismissedModels.contains(i)) {
                 continue;
@@ -180,7 +180,7 @@ final class FakeSource implements GlassSource {
             return priorityDashboard();
         }
         GlassModel.Dashboard d = new GlassModel.Dashboard();
-        d.title = longTitles ? "Antigravity Enterprise Ultra" : "codex".equals(selected) ? "Codex" : "Claude Code";
+        d.title = longTitles ? "Antigravity Enterprise Ultra" : "codex".equals(selected) ? "ChatGPT" : "Claude";
         GlassModel.Card five = new GlassModel.Card(GlassModel.Card.Kind.METER);
         five.title = "5-hour";
         five.icon = "clock";
@@ -538,7 +538,7 @@ final class FakeSource implements GlassSource {
         return screen.equals(dialogScreen) ? dialog : null;
     }
 
-    private final List<String> tabOrder = new ArrayList<>(Arrays.asList("Codex", "Claude Code", "Grok Build", "Copilot"));
+    private final List<String> tabOrder = new ArrayList<>(Arrays.asList("ChatGPT", "Claude", "Grok Build", "Copilot"));
     private int tap;
     private double opacity = 0.5;
 
@@ -674,7 +674,7 @@ final class FakeSource implements GlassSource {
         GlassModel.Section list = new GlassModel.Section("On your dashboard");
         String[] ids = {"codex", "claude_code", "cursor", "copilot"};
         String[] accounts = {null, null, null, "Not signed in"};
-        List<String> names = Arrays.asList("Codex", "Claude Code", "Grok Build", "Copilot");
+        List<String> names = Arrays.asList("ChatGPT", "Claude", "Grok Build", "Copilot");
         for (String name : tabOrder) {
             int i = names.indexOf(name);
             GlassModel.Row r = new GlassModel.Row(GlassModel.Row.Kind.SWITCH_LINK, name);
@@ -705,7 +705,7 @@ final class FakeSource implements GlassSource {
     }
 
     private GlassModel.Page providerPage() {
-        GlassModel.Page p = new GlassModel.Page("x:provider", "Codex");
+        GlassModel.Page p = new GlassModel.Page("x:provider", "ChatGPT");
         GlassModel.Section account = new GlassModel.Section("Account");
         GlassModel.Row who = new GlassModel.Row(GlassModel.Row.Kind.INFO, "who");
         who.title = "Signed in as";

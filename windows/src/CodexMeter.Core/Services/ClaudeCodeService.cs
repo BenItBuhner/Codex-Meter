@@ -180,7 +180,7 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
 
         var snapshot = ClaudeUsageParser.Parse(usage.Body, plan, Now);
         if (snapshot.FiveHour is null && snapshot.Weekly is null && snapshot.AdditionalLimits.Count == 0)
-            throw new ProviderException("Anthropic returned no recognizable Claude Code usage data.");
+            throw new ProviderException("Anthropic returned no recognizable Claude usage data.");
         return snapshot;
     }
 

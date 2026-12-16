@@ -14,7 +14,7 @@ final class WatchSyncTests: XCTestCase {
         let usage = UsageSnapshot(planType: "pro", allowed: true, limitReached: false,
                                   fiveHour: window(38, 18_000, resetIn: 90),
                                   weekly: window(59, 604_800, resetIn: 4_000), fetchedAt: now)
-        let summary = WatchProviderSummary(id: "codex", name: "Codex", signedIn: true,
+        let summary = WatchProviderSummary(id: "codex", name: "ChatGPT", signedIn: true,
                                            usage: usage)
         XCTAssertEqual(summary.primary(at: now)?.shortLabel, "5h")
         XCTAssertEqual(summary.primary(at: now)?.label, "5-hour")
@@ -51,7 +51,7 @@ final class WatchSyncTests: XCTestCase {
         let usage = UsageSnapshot(planType: "", allowed: true, limitReached: false,
                                   fiveHour: window(90, 18_000, resetIn: -5),
                                   weekly: window(20, 604_800, resetIn: 2_000), fetchedAt: now)
-        let summary = WatchProviderSummary(id: "codex", name: "Codex", signedIn: true,
+        let summary = WatchProviderSummary(id: "codex", name: "ChatGPT", signedIn: true,
                                            usage: usage)
         XCTAssertEqual(summary.meters.count, 2)
         XCTAssertEqual(summary.currentMeters(at: now).map(\.kind), [.weekly])
@@ -72,7 +72,7 @@ final class WatchSyncTests: XCTestCase {
     func testPayloadRoundTripAndResolveOrder() throws {
         let payload = WatchSyncPayload(
             providers: [
-                WatchProviderSummary(id: "codex", name: "Codex", signedIn: false),
+                WatchProviderSummary(id: "codex", name: "ChatGPT", signedIn: false),
                 WatchProviderSummary(id: "cursor", name: "Grok Build", signedIn: true),
                 WatchProviderSummary(id: "copilot", name: "Copilot", signedIn: true),
                 WatchProviderSummary(id: "cursor", name: "Duplicate", signedIn: true),
@@ -107,7 +107,7 @@ final class WatchSyncTests: XCTestCase {
         XCTAssertEqual(store.load()?.providers.count, 5)
         XCTAssertEqual(store.followed()?.id, "codex")
         store.watchChoice = "claude_code"
-        XCTAssertEqual(store.followed()?.name, "Claude Code")
+        XCTAssertEqual(store.followed()?.name, "Claude")
     }
 
     func testAPhoneReadingReachesTheWatchFace() throws {
@@ -118,7 +118,7 @@ final class WatchSyncTests: XCTestCase {
                                   fiveHour: window(40, 18_000, resetIn: 60),
                                   weekly: window(30, 604_800, resetIn: 1_440), fetchedAt: now)
         let sent = WatchSyncPayload(
-            providers: [WatchProviderSummary(id: "codex", name: "Codex", signedIn: true, usage: usage)],
+            providers: [WatchProviderSummary(id: "codex", name: "ChatGPT", signedIn: true, usage: usage)],
             phoneSelectedID: "codex", sentAt: now)
         let store = WatchPayloadStore(defaults: defaults)
         XCTAssertTrue(store.save(try WatchSyncPayload.decode(sent.encoded())))

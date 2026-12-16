@@ -18,8 +18,8 @@ namespace CodexMeter.App.Views;
 public sealed class SettingsPage : PageBase
 {
     private static readonly LowUsageAutoUseMetric[] AlertFor = [LowUsageAutoUseMetric.Both, LowUsageAutoUseMetric.FiveHour, LowUsageAutoUseMetric.Weekly];
-    private const string SlowdownNote = "On the Priority page only when a Codex, Claude Code or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed.";
-    private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for Codex, Anthropic for Claude Code, ...). Tools that offer many makers' models, like Grok Build or Copilot, add none.";
+    private const string SlowdownNote = "On the Priority page only when a ChatGPT, Claude or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed.";
+    private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for ChatGPT, Anthropic for Claude, ...). Tools that offer many makers' models, like Grok Build or Copilot, add none.";
     private readonly UpdatesSection? updates;
     private readonly StackPanel liveApps = new() { Spacing = 4, Margin = new Thickness(32, 0, 0, 0) };
 
@@ -54,7 +54,7 @@ public sealed class SettingsPage : PageBase
         Body.Children.Add(Card("Fast-usage warnings", "How readily a card warns that a window would run out before it resets.", "",
             Combo("PaceSensitivityBox", UsagePace.Choices.Select(UsagePace.Label).ToArray(), Math.Max(0, Array.IndexOf(UsagePace.Choices, s.PaceSensitivity)),
                 i => Update(x => x with { PaceSensitivity = UsagePace.Choices[i] }))));
-        Body.Children.Add(Card("Service status", "Official outages and maintenance for Codex, Claude Code, Grok Build and Grok, from each status page.", "",
+        Body.Children.Add(Card("Service status", "Official outages and maintenance for ChatGPT, Claude, Grok Build and Grok, from each status page.", "",
             Toggle("ServiceStatusSwitch", s.ShowServiceStatus, on => Update(x => x with { ShowServiceStatus = on }))));
         Body.Children.Add(Card("Model slowdown warnings", SlowdownNote, "",
             Toggle("SlowdownSwitch", s.ShowSlowdowns, on => Update(x => x with { ShowSlowdowns = on }))));
@@ -149,7 +149,7 @@ public sealed class SettingsPage : PageBase
                 try { report = await State.CheckClaudeResetsAsync(); }
                 catch (Exception error) { report = "The check didn't finish: " + error.Message; }
                 check.IsEnabled = true;
-                var dialog = SignInFlow.Dialog(XamlRoot, "Claude Code saved resets", Cards.Text(report, "BodyTextBlockStyle"), "ClaudeCheckDialog");
+                var dialog = SignInFlow.Dialog(XamlRoot, "Claude saved resets", Cards.Text(report, "BodyTextBlockStyle"), "ClaudeCheckDialog");
                 await dialog.ShowAsync();
             };
             Body.Children.Add(Card("Check with Anthropic", "Asks Anthropic which saved resets this account has, and why one can't be used yet.", "", check));

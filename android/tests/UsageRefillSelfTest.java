@@ -75,9 +75,9 @@ public final class UsageRefillSelfTest {
     }
 
     private static void copyNamesProviderAndLimit() {
-        check(UsageRefill.title("Claude Code").equals("Claude Code usage is back"), "title");
-        check(UsageRefill.text("Claude Code", "5-hour", -1)
-                .equals("Your 5-hour limit has reset. You can use Claude Code again."), "reset copy");
+        check(UsageRefill.title("Claude").equals("Claude usage is back"), "title");
+        check(UsageRefill.text("Claude", "5-hour", -1)
+                .equals("Your 5-hour limit has reset. You can use Claude again."), "reset copy");
         check(UsageRefill.text("Grok Build", "Monthly", 100)
                 .equals("Your monthly limit refilled to 100% left. You can use Grok Build again."), "refill copy");
     }

@@ -1610,7 +1610,7 @@ public final class ParserSelfTest {
         ClaudeSavedResets.ClaimResult notLimited = ClaudeSavedResets.ClaimResult.parse(
                 "{\"result\":\"not_limited\"}");
         check(!notLimited.applied() && !notLimited.retryable()
-                        && notLimited.userMessage().contains("no used Claude Code allowance"),
+                        && notLimited.userMessage().contains("no used Claude allowance"),
                 "not_limited is final, worded like Codex's nothing-to-reset");
         check(ClaudeSavedResets.ClaimResult.UNAVAILABLE.equals(
                         ClaudeSavedResets.ClaimResult.parse("{\"result\":\"surprise\"}").result),
@@ -2877,7 +2877,7 @@ public final class ParserSelfTest {
                 && WidgetProviders.metersPerProvider(3, 4) == 1
                 && WidgetProviders.metersPerProvider(2, 2) == 1,
                 "providers get two rows only when all of them fit twice");
-        check("Codex + Claude Code".equals(WidgetProviders.summary(two))
+        check("ChatGPT + Claude".equals(WidgetProviders.summary(two))
                 && "Grok Build + 2 more".equals(WidgetProviders.summary(order)),
                 "widget provider summary");
         check("CLAUDE".equals(WidgetProviders.shortTag(UsageProvider.CLAUDE_CODE)),

@@ -136,7 +136,7 @@ public actor ClaudeCodeService {
             guard snapshot.fiveHour != nil || snapshot.weekly != nil
                     || !snapshot.additionalLimits.isEmpty else {
                 throw ClaudeServiceError.message(
-                    "Anthropic returned no recognizable Claude Code usage data."
+                    "Anthropic returned no recognizable Claude usage data."
                 )
             }
             try await cache.updateUsage(snapshot, at: now())

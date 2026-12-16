@@ -231,7 +231,7 @@ public final class OnboardingActivity extends AppCompatActivity {
 
     private void buildWelcome() {
         addIntro("Meet Codex Meter",
-                "Your Codex, Claude Code, Grok Build, Copilot and other AI coding limits, reset "
+                "Your ChatGPT, Claude, Grok Build, Copilot and other AI limits, reset "
                         + "timing, and credits in one quick One UI view. Next, pick the ones you "
                         + "use.",
                 R.drawable.ic_oui_battery);
@@ -319,8 +319,8 @@ public final class OnboardingActivity extends AppCompatActivity {
         addIntro("Connect " + provider.displayName,
                 signedIn
                         ? "Your " + provider.accountName + " account is connected."
-                        : "Sign in with the " + provider.accountName + " account you use in "
-                                + provider.displayName + ". The browser handles your password; "
+                        : "Sign in with " + provider.signInAccount()
+                                + ". The browser handles your password; "
                                 + "Codex Meter never sees it.",
                 ProvidersActivity.iconRes(provider));
 
@@ -541,7 +541,7 @@ public final class OnboardingActivity extends AppCompatActivity {
 
     private GlassModel.Page expressiveWelcome() {
         GlassModel.Page page = expressiveSkeleton("Meet Codex Meter",
-                "Your Codex, Claude Code, Grok Build, Copilot and other AI coding limits, reset timing, "
+                "Your ChatGPT, Claude, Grok Build, Copilot and other AI limits, reset timing, "
                         + "and credits in one place. Next, pick the ones you use.");
         GlassModel.Section cards = GlassScreens.cards(GlassScreens.note(
                 "Made with Material 3 Expressive",
@@ -641,8 +641,8 @@ public final class OnboardingActivity extends AppCompatActivity {
         GlassModel.Page page = expressiveSkeleton("Connect " + provider.displayName,
                 signedIn
                         ? "Your " + provider.accountName + " account is connected."
-                        : "Sign in with the " + provider.accountName + " account you use in "
-                                + provider.displayName + ". The browser handles your password; "
+                        : "Sign in with " + provider.signInAccount()
+                                + ". The browser handles your password; "
                                 + "Codex Meter never sees it.");
         if (signedIn) {
             GlassModel.Section account = GlassScreens.section("Account");

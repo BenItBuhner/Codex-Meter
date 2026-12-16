@@ -25,11 +25,11 @@ public static class WhatsNew
         return
         [
             new("providers", "Every AI service in one place",
-                "Claude Code, Grok Build, Copilot, Grok, OpenRouter and more join Codex, each with its own page."),
+                "Claude, Grok Build, Copilot, Grok, OpenRouter and more join ChatGPT, each with its own page."),
             new("priority", "Priority",
                 "One page for what needs you now: limits to watch, used up, coming up, outages and new models."),
             new("resets", "Saved resets",
-                "Claude Code resets and Codex reset credits, used for you before they expire or when you run low."),
+                "Claude resets and ChatGPT reset credits, used for you before they expire or when you run low."),
             new("live", "Live usage in the " + tray,
                 "The icon shows the AI app in front first, from a list you choose."),
             new("alerts", "Smarter alerts",

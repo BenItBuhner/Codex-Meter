@@ -126,7 +126,7 @@ public class AlertTests
         Assert.Equal(UsageAlertKind.Exhausted, Assert.Single(exhausted).Kind);
         var afterReset = UsageAlerts.Evaluate(UsageProvider.Codex, Snap(100, Now, reset), Snap(2, reset.AddMinutes(1), reset.AddHours(5)), 15, true, true, announced: told);
         Assert.Equal(UsageAlertKind.Reset, Assert.Single(afterReset).Kind);
-        Assert.Equal("Codex 5-hour limit reset", afterReset[0].Title);
+        Assert.Equal("ChatGPT 5-hour limit reset", afterReset[0].Title);
         Assert.Empty(UsageAlerts.Evaluate(UsageProvider.Codex, Snap(100, Now, reset), Snap(2, reset.AddMinutes(1), reset.AddHours(5)), 15, false, false, announced: told));
         Assert.Empty(UsageAlerts.Evaluate(UsageProvider.Codex, Snap(88, Now, reset), Snap(90, Now.AddMinutes(5), reset), 15, true, true, announced: told));
     }

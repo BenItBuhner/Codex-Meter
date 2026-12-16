@@ -102,7 +102,7 @@ public sealed class PageTests(UiHost host)
         try
         {
             var page = window.CurrentPage!;
-            Assert.Equal(["Automatic", "Codex", "Claude Code"], Items(Tree.Require(page.Page, "LiveProviderBox")));
+            Assert.Equal(["Automatic", "ChatGPT", "Claude"], Items(Tree.Require(page.Page, "LiveProviderBox")));
             Tree.Require(page.Page, "ResetsRow_codex");
             Tree.Require(page.Page, "ResetsRow_claude_code");
             var apps = Tree.All(Tree.Require(page.Page, "LiveAppsGroup")).Select(w => w.GetName()).Where(n => n.StartsWith("LiveApp_", StringComparison.Ordinal)).ToList();
@@ -115,7 +115,7 @@ public sealed class PageTests(UiHost host)
             var settings = Assert.IsType<SettingsPage>(page);
             var dialog = settings.EditLiveApp(null);
             await UiHost.Settle();
-            Assert.Equal(["Codex", "Claude Code"], Items(Tree.Require(dialog, "LiveAppServiceBox")));
+            Assert.Equal(["ChatGPT", "Claude"], Items(Tree.Require(dialog, "LiveAppServiceBox")));
             dialog.ForceClose();
         }
         finally { window.Window.Destroy(); }
@@ -171,7 +171,7 @@ public sealed class PageTests(UiHost host)
         {
             var page = window.CurrentPage!;
             var usedUp = Tree.Text(Tree.Require(page.Page, "PriorityUsedUp"));
-            Assert.Contains("Codex", usedUp);
+            Assert.Contains("ChatGPT", usedUp);
             Assert.Contains("5-hour", usedUp);
             Assert.Null(Tree.Named(page.Page, "PriorityService"));
             Assert.Equal(state.Priority(DateTimeOffset.UtcNow).Headline,
