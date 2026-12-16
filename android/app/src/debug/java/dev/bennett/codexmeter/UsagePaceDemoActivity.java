@@ -95,6 +95,7 @@ public final class UsagePaceDemoActivity extends Activity {
             seedCloud(cloud);
             try {
                 AppPreferences.completeOnboarding(this);
+                AppPreferences.markWhatsNewSeen(this);
                 DemoMode.enter(this);
             } catch (Exception exception) {
                 throw new IllegalStateException("Could not seed demo providers", exception);

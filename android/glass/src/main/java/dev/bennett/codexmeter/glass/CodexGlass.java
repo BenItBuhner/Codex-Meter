@@ -1369,8 +1369,8 @@ public final class CodexGlass {
             case BUTTON:
                 el = ListPad(P.of("key", key, "padY", 12, "padX", 16),
                         GlassButton(P.of("variant", "filled", "label", r.title, "h", 50, "r", 25,
-                                "fillColor", r.destructive ? null : t.accent,
-                                "color", r.destructive ? red(t) : "#fff", "onPress", press)));
+                                "fillColor", r.destructive ? null : r.secondary ? t.pal.fill : t.accent,
+                                "color", r.destructive ? red(t) : r.secondary ? t.accent : "#fff", "onPress", press)));
                 break;
             case SLIDER:
                 el = ListPad(P.of("key", key),

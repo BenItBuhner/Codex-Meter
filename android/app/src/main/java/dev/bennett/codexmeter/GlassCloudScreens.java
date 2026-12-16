@@ -97,7 +97,7 @@ final class GlassCloudScreens {
                     "If it goes offline, another one takes over."));
             how.rows.add(feature("cloud_private", "lock", GREEN, "Sign-ins stay on this phone",
                     "Only usage numbers sync, encrypted end to end."));
-            how.rows.add(feature("cloud_agents", "sparkles", PURPLE, "Works with your agents",
+            how.rows.add(feature("cloud_agents", "agent", PURPLE, "Works with your agents",
                     "Agents can read usage. Reset credits stay off unless you allow them."));
             page.sections.add(how);
 
@@ -105,7 +105,8 @@ final class GlassCloudScreens {
             Row google = row(Row.Kind.BUTTON, "cloud_google", "Continue with Google", null);
             google.onPress = () -> signIn("Google");
             buttons.rows.add(google);
-            Row email = row(Row.Kind.ACTION, "cloud_email", "Continue with email", null);
+            Row email = row(Row.Kind.BUTTON, "cloud_email", "Continue with email", null);
+            email.secondary = true;
             email.onPress = () -> signIn("email");
             buttons.rows.add(email);
             page.sections.add(buttons);
@@ -168,7 +169,7 @@ final class GlassCloudScreens {
 
             Section agents = section(null);
             Row a = row(Row.Kind.LINK, "cloud_agents", "Connected agents", null);
-            a.icon = "sparkles";
+            a.icon = "agent";
             a.color = PURPLE;
             a.value = s.agents.isEmpty() ? "None" : String.valueOf(s.agents.size());
             a.link = PREFIX + "cloud_agents";
@@ -213,7 +214,7 @@ final class GlassCloudScreens {
                 Section list = section(null);
                 for (CloudSync.Agent a : s.agents) {
                     Row r = row(Row.Kind.LINK, "agent:" + a.id, a.name, "Used " + CloudSync.ago(a.lastUsed, now).toLowerCase(java.util.Locale.ROOT));
-                    r.icon = "sparkles";
+                    r.icon = "agent";
                     r.color = PURPLE;
                     r.value = a.resets ? "Can use resets" : a.refresh ? "Read & refresh" : "Read only";
                     r.link = PREFIX + "cloud_agent:" + a.id;
@@ -261,9 +262,8 @@ final class GlassCloudScreens {
                 return page;
             }
             Section access = section("Allow");
-            Row read = row(Row.Kind.SWITCH, "agent_read", "See usage", null);
-            read.checked = true;
-            read.enabled = false;
+            Row read = row(Row.Kind.INFO, "agent_read", "See usage", null);
+            read.value = "Always";
             access.rows.add(read);
             Row refresh = row(Row.Kind.SWITCH, "agent_refresh", "Refresh usage", null);
             refresh.checked = a.refresh;
