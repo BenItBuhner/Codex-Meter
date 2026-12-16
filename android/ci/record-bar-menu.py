@@ -114,7 +114,14 @@ for design in DESIGNS:
             assert diff(base, back) < 0.05, "back from Settings did not return to the dashboard"
             print(design, "OK (Settings is a bar button here)", flush=True)
             continue
-        tap((W // 2, H * 3 // 4)); time.sleep(1.5)
+        tap((W // 2, H * 3 // 4))
+        # The close animation runs at a few frames a second on the emulator's software GPU: wait for it to
+        # settle (up to 12 s) instead of a fixed pause. A frozen menu never comes back to the dashboard.
+        for _ in range(12):
+            time.sleep(1)
+            shut = png()
+            if diff(base, shut) < diff(base, opened) / 3:
+                break
         shut = png(); save(f"{design}-2-menu-closed", shut)
         assert diff(base, shut) < diff(base, opened) / 3, "the ··· menu stayed on screen (frozen)"
         tap(more); time.sleep(1.5)
