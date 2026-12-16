@@ -118,9 +118,10 @@ jobs:
           # Opens the shade and taps the monitor's Refresh button, expanding the notification
           # first when its buttons are folded away.
           tap_refresh() {
-            adb shell cmd statusbar expand-notifications; sleep 2
             local xy
-            for attempt in 1 2 3 4; do
+            for attempt in 1 2 3 4 5 6; do
+              # Right after boot the shade can ignore the first request, so it is asked for on every try.
+              adb shell cmd statusbar expand-notifications; sleep 2
               dump
               if xy=$(python3 "$RUNNER_TEMP/find.py" "$RUNNER_TEMP/ui.xml" "Refresh"); then
                 shot "$1-shade" 0
