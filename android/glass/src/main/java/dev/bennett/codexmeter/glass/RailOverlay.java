@@ -99,27 +99,8 @@ final class RailOverlay implements Screen {
         kit.draw(cv);
     }
 
-    private int traceFrames;
-
-    private void trace(String what) {
-        StringBuilder b = new StringBuilder("BarTrace ").append(what).append(" menus=").append(kit.scene.menus.size());
-        for (com.benitbuhner.glasse.kit.KNode n : kit.scene.menus) {
-            Object m = n.ctl.menu;
-            if (m instanceof com.benitbuhner.glasse.ui.Menu) {
-                com.benitbuhner.glasse.port.MenuModel md = ((com.benitbuhner.glasse.ui.Menu) m).model;
-                b.append(" [open=").append(md.open).append(" phase=").append(md.phase).append(" at ")
-                        .append((int) n.x).append(",").append((int) n.y).append(" ").append((int) n.w).append("]");
-            }
-        }
-        System.out.println(b);
-    }
-
     @Override
     public boolean step(double dt) {
-        if (traceFrames > 0) {
-            traceFrames--;
-            trace("step dirty=" + dirty);
-        }
         double v = host.push.value;
         String top = host.topApp();
         if (dirty || v != lastV || !Objects.equals(top, lastTop)) {
@@ -133,15 +114,11 @@ final class RailOverlay implements Screen {
 
     @Override
     public boolean hits(double x, double y) {
-        if (y < 140) System.out.println("BarTrace hits " + x + "," + y + " -> " + kit.hits(x, y) + " shared=" + CodexGlass.SHARED_BAR + " top=" + host.topApp());
         return kit.hits(x, y);
     }
 
     @Override
     public void down(double x, double y) {
-        System.out.println("BarTrace overlay down " + x + "," + y);
-        traceFrames = 40;
-        trace("before down");
         kit.down(x, y);
     }
 
@@ -152,7 +129,6 @@ final class RailOverlay implements Screen {
 
     @Override
     public void up(double x, double y, boolean cancel) {
-        trace("before up cancel=" + cancel);
         kit.up(x, y, cancel);
     }
 

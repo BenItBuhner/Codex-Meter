@@ -207,7 +207,6 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     }
 
     boolean dispatchTouchEvent(MotionEvent ev) {
-        if (ev.getActionMasked() != MotionEvent.ACTION_MOVE) System.out.println("BarTrace touch " + ev.getActionMasked() + " " + ev.getX() + "," + ev.getY() + " t=" + ev.getEventTime() + " down=" + ev.getDownTime());
         return glasse.dispatchTouchEvent(ev);
     }
 
