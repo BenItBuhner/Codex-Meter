@@ -74,6 +74,19 @@ def status_bar():
         m = re.search(r"statusBars[^\n]*?\[0,0\]\[\d+,(\d+)\]", sh("dumpsys", "window"))
     return int(m.group(1)) if m else dp(24)
 
+def settle(limit=12):
+    """Waits until the screen stops changing (two screenshots 0.5 s apart match): animations run at a few frames a
+    second on the emulator's software GPU, so a fixed pause can catch a menu mid-open or mid-close."""
+    time.sleep(0.5)
+    prev = png()
+    for _ in range(limit * 2):
+        time.sleep(0.5)
+        now = png()
+        if diff(prev, now) < 0.002:
+            return now
+        prev = now
+    return prev
+
 def tap(p):
     sh("input", "tap", str(p[0]), str(p[1]))
 
@@ -104,7 +117,7 @@ for design in DESIGNS:
     more = find("More", "More options", "···", "Settings", "Open settings") or top_right_button() or (W - dp(38), status_bar() + dp(32))
     print(design, "··· at", more, "status bar", status_bar(), flush=True)
     try:
-        tap(more); time.sleep(1.5)
+        tap(more); settle()
         opened = png(); save(f"{design}-1-menu-open", opened)
         assert diff(base, opened) > 0.01, "the ··· menu did not open"
         if find("Appearance") and find("Settings"):
@@ -124,19 +137,19 @@ for design in DESIGNS:
                 break
         shut = png(); save(f"{design}-2-menu-closed", shut)
         assert diff(base, shut) < diff(base, opened) / 3, "the ··· menu stayed on screen (frozen)"
-        tap(more); time.sleep(1.5)
+        tap(more); settle()
         hit = find("Settings")
         if hit is None:
             # Liquid Glass draws on one surface: Settings is the menu's last row, so probe up from below it.
             y = dp(420)
             while hit is None and y > dp(70):
-                tap((W - dp(140), y)); time.sleep(1.2)
+                tap((W - dp(140), y)); settle()
                 now = png()
                 if diff(base, now) > 0.2 and diff(opened, now) > 0.05:
                     hit = (W - dp(140), y)
                     break
                 if diff(base, now) < 0.01:
-                    tap(more); time.sleep(1.2)
+                    tap(more); settle()
                 y -= dp(22)
         else:
             tap(hit)
