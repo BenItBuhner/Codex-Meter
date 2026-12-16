@@ -164,8 +164,89 @@ final class FakeSource implements GlassSource {
             if (c != null && !hidden.contains(label)) {
                 d.cards.add(c);
             }
+            if (METERS.equals(label) && !hidden.contains(label) && !pinned.isEmpty()) {
+                String last = null;
+                for (String title : pinned) {
+                    String provider = title.substring(0, title.indexOf(" · "));
+                    if (!provider.equals(last)) {
+                        GlassModel.Card heading = new GlassModel.Card(GlassModel.Card.Kind.HEADING);
+                        heading.title = provider;
+                        d.cards.add(heading);
+                        last = provider;
+                    }
+                    d.cards.add(pinnedMeter(title));
+                }
+            }
         }
         return d;
+    }
+
+    static final String METERS = "Meters";
+    static final String[][] METER_CHOICES = {{"Claude · Weekly", "66% left"}, {"ChatGPT · 5-hour", "63% left"},
+            {"ChatGPT · Weekly", "39% left"}, {"Claude · 5-hour", "29% left"}};
+    final List<String> pinned = new ArrayList<>();
+    int addMeterTaps;
+
+    /** Turns on the Meters section the way the app has it: first in the order, with these meters pinned. */
+    void pinMeters(String... titles) {
+        if (!priorityOrder.contains(METERS)) {
+            priorityOrder.add(0, METERS);
+        }
+        pinned.clear();
+        pinned.addAll(Arrays.asList(titles));
+    }
+
+    private static GlassModel.Card pinnedMeter(String title) {
+        GlassModel.Card c = new GlassModel.Card(GlassModel.Card.Kind.METER);
+        boolean weekly = title.endsWith("Weekly");
+        int left = 0;
+        for (String[] choice : METER_CHOICES) {
+            if (choice[0].equals(title)) {
+                left = Integer.parseInt(choice[1].substring(0, choice[1].indexOf('%')));
+            }
+        }
+        c.title = title.substring(title.indexOf(" · ") + 3);
+        c.icon = weekly ? "calendar" : "clock";
+        c.color = weekly ? "#5856d6" : "#007aff";
+        c.remaining = left / 100.0;
+        c.value = left + "%";
+        c.detail = weekly ? "Resets Sat 9:40 AM" : "Resets in 2 h 14 min";
+        c.paceLabel = "At this pace it lasts";
+        c.pace = weekly ? "5d 2h" : "3h 40m";
+        return c;
+    }
+
+    private GlassModel.Page metersPage() {
+        GlassModel.Page p = new GlassModel.Page("x:priority_meters", METERS);
+        p.intro = "Turn on the meters Priority should show, and drag them into order.";
+        GlassModel.Section list = new GlassModel.Section(null);
+        List<String> order = new ArrayList<>(pinned);
+        for (String[] choice : METER_CHOICES) {
+            if (!order.contains(choice[0])) {
+                order.add(choice[0]);
+            }
+        }
+        for (String title : order) {
+            GlassModel.Row r = new GlassModel.Row(GlassModel.Row.Kind.SWITCH, title);
+            r.title = title;
+            for (String[] choice : METER_CHOICES) {
+                if (choice[0].equals(title)) {
+                    r.summary = choice[1];
+                }
+            }
+            r.checked = pinned.contains(title);
+            r.onToggle = on -> {
+                pinned.remove(title);
+                if (on) {
+                    pinned.add(title);
+                }
+                changed();
+            };
+            list.rows.add(r);
+        }
+        list.onMove = (from, to) -> changed();
+        p.sections.add(list);
+        return p;
     }
 
     final List<Integer> dismissedModels = new ArrayList<>();
@@ -317,7 +398,16 @@ final class FakeSource implements GlassSource {
                 }
                 changed();
             };
+            if (METERS.equals(label)) {
+                r.summary = pinned.isEmpty() ? "Nothing right now" : pinned.size() + " items now";
+            }
             s.rows.add(r);
+        }
+        if (priority && priorityOrder.contains(METERS)) {
+            GlassModel.Row add = new GlassModel.Row(GlassModel.Row.Kind.ACTION, "add_meter");
+            add.title = "Add meter";
+            add.onPress = () -> addMeterTaps++;
+            s.action = add;
         }
         s.onMove = (from, to) -> {
             List<String> order = sectionOrder();
@@ -435,6 +525,8 @@ final class FakeSource implements GlassSource {
                 p.sections.add(danger);
                 return p;
             }
+            case "x:priority_meters":
+                return metersPage();
             case "x:add_account":
                 return addAccount();
             case "x:signin":

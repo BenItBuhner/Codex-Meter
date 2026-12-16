@@ -42,6 +42,7 @@ extension AppModel {
             events: events,
             slowdowns: settings.slowdownWarningsEnabled ? modelSlowdowns : [],
             newModels: newModels.filter { !dismissedDemoKeys.contains($0.dismissKey ?? "") },
+            meters: settings.priorityMeters,
             order: settings.prioritySectionOrder,
             hidden: settings.priorityHidden,
             now: now,
@@ -55,6 +56,19 @@ extension AppModel {
         var next = settings
         next.priorityOrder = order.map(\.rawValue)
         next.priorityHiddenSections = PrioritySectionKey.allCases.filter { hidden.contains($0) }.map(\.rawValue)
+        save(settings: next)
+    }
+
+    /// The meters Priority can pin: what each signed-in provider reports, pinned ones first.
+    func priorityMeterChoices() -> [PriorityMeters.Choice] {
+        let inputs = priorityProviders.filter { isSignedIn($0) || mode == .demo }
+            .map { PriorityInput(provider: $0, usage: usageSnapshot(for: $0)) }
+        return PriorityMeters.choices(inputs, saved: settings.priorityMeters)
+    }
+
+    func setPriorityMeters(_ ids: [String]) {
+        var next = settings
+        next.priorityMeters = PriorityMeters.sanitized(ids)
         save(settings: next)
     }
 

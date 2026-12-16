@@ -46,6 +46,14 @@ final class PriorityPrefs {
         prefs(context).edit().putString("order", String.join(",", order)).apply();
     }
 
+    static List<String> meters(Context context) {
+        return PriorityMeters.parse(prefs(context).getString("meters", ""));
+    }
+
+    static void setMeters(Context context, List<String> ids) {
+        prefs(context).edit().putString("meters", PriorityMeters.serialize(ids)).apply();
+    }
+
     static boolean isTabSelected(Context context) {
         return prefs(context).getBoolean("tab_selected", false);
     }

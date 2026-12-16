@@ -95,6 +95,7 @@ nonisolated public struct AppSettings: Codable, Sendable, Equatable {
     public var liveActivityWhenFast: Bool
     public var priorityOrder: [String]
     public var priorityHiddenSections: [String]
+    public var priorityMeters: [String]
 
     public init(
         appearance: AppAppearance = .system,
@@ -143,7 +144,8 @@ nonisolated public struct AppSettings: Codable, Sendable, Equatable {
         liveActivityWhenLow: Bool = false,
         liveActivityWhenFast: Bool = false,
         priorityOrder: [String] = [],
-        priorityHiddenSections: [String] = []
+        priorityHiddenSections: [String] = [],
+        priorityMeters: [String] = []
     ) {
         self.appearance = appearance
         self.refreshOnLaunch = refreshOnLaunch
@@ -197,6 +199,7 @@ nonisolated public struct AppSettings: Codable, Sendable, Equatable {
         self.liveActivityWhenFast = liveActivityWhenFast
         self.priorityOrder = Self.sanitizedPriorityKeys(priorityOrder)
         self.priorityHiddenSections = Self.sanitizedPriorityKeys(priorityHiddenSections)
+        self.priorityMeters = PriorityMeters.sanitized(priorityMeters)
     }
 
     static func sanitizedPriorityKeys(_ keys: [String]) -> [String] {
@@ -407,6 +410,7 @@ nonisolated public struct AppSettings: Codable, Sendable, Equatable {
         case liveActivityWhenFast
         case priorityOrder
         case priorityHiddenSections
+        case priorityMeters
     }
 
     public init(from decoder: any Decoder) throws {
@@ -477,7 +481,8 @@ nonisolated public struct AppSettings: Codable, Sendable, Equatable {
             liveActivityWhenLow: try container.decodeIfPresent(Bool.self, forKey: .liveActivityWhenLow) ?? false,
             liveActivityWhenFast: try container.decodeIfPresent(Bool.self, forKey: .liveActivityWhenFast) ?? false,
             priorityOrder: (try? container.decodeIfPresent([String].self, forKey: .priorityOrder)) ?? [],
-            priorityHiddenSections: (try? container.decodeIfPresent([String].self, forKey: .priorityHiddenSections)) ?? []
+            priorityHiddenSections: (try? container.decodeIfPresent([String].self, forKey: .priorityHiddenSections)) ?? [],
+            priorityMeters: (try? container.decodeIfPresent([String].self, forKey: .priorityMeters)) ?? []
         )
     }
 }

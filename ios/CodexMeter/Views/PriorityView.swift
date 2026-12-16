@@ -19,10 +19,14 @@ struct PriorityView: View {
                     MacPriorityUpdateCard()
                     #endif
                     ForEach(report.sections) { section in
-                        PrioritySectionCard(section: section, note: note(for: section)) { item in
-                            open(item)
-                        } dismiss: { items in
-                            withAnimation(.snappy) { model.dismissPriorityItems(items) }
+                        if section.key == .meters {
+                            PriorityMeterCards(runs: PriorityMeters.runs(section.items))
+                        } else {
+                            PrioritySectionCard(section: section, note: note(for: section)) { item in
+                                open(item)
+                            } dismiss: { items in
+                                withAnimation(.snappy) { model.dismissPriorityItems(items) }
+                            }
                         }
                     }
                     if report.isEmpty {
@@ -35,6 +39,7 @@ struct PriorityView: View {
                 .padding(.vertical, 18)
                 .animation(.snappy, value: report.sections.map(\.id))
             }
+            .dashboardColumnsFromWidth()
             .sheet(isPresented: $isEditing) {
                 PriorityEditSheet(sizes: report.sizes)
             }
@@ -103,6 +108,7 @@ struct PriorityView: View {
 extension PrioritySectionKey {
     var systemImage: String {
         switch self {
+        case .meters: "gauge.with.needle"
         case .alerts: "exclamationmark.triangle"
         case .news: "bell.badge"
         case .watch: "gauge.with.dots.needle.33percent"
@@ -115,6 +121,7 @@ extension PrioritySectionKey {
 
     var tint: Color {
         switch self {
+        case .meters: .accentColor
         case .alerts, .watch: .orange
         case .usedUp: .red
         case .news, .comingUp: .blue
@@ -125,6 +132,7 @@ extension PrioritySectionKey {
 
     var accessibilityID: String {
         switch self {
+        case .meters: "priority-meters"
         case .alerts: "priority-alerts"
         case .news: "priority-news"
         case .watch: "priority-watch"
@@ -175,6 +183,75 @@ private struct PrioritySectionCard: View {
         .cardSurface()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(section.key.accessibilityID)
+    }
+}
+
+/// Pinned meters: each provider's name once, then the cards its own page draws for those limits.
+private struct PriorityMeterCards: View {
+    @Environment(AppModel.self) private var model
+    let runs: [PriorityMeters.Run]
+
+    private struct Cell: Identifiable {
+        let id: String
+        let key: String
+        var limitWindow: AdditionalLimitWindow?
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppChrome.sectionSpacing) {
+            ForEach(runs) { run in
+                if let usage = model.usageSnapshot(for: run.provider) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label {
+                            Text(run.provider.displayName)
+                        } icon: {
+                            ProviderMark(provider: run.provider)
+                                .frame(width: 18, height: 18)
+                        }
+                        .font(.headline.bold())
+                        .foregroundStyle(.primary)
+                        .textCase(nil)
+                        .padding(.horizontal, 4)
+                        .accessibilityAddTraits(.isHeader)
+                        DashboardCardGrid(items: cells(run, usage)) { cell in
+                            Button {
+                                model.select(provider: run.provider)
+                            } label: {
+                                card(cell, provider: run.provider, usage: usage)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens \(run.provider.displayName)")
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(PrioritySectionKey.meters.accessibilityID)
+    }
+
+    /// A limit with two windows is two cards, as on the provider's page.
+    private func cells(_ run: PriorityMeters.Run, _ usage: UsageSnapshot) -> [Cell] {
+        run.keys.flatMap { key -> [Cell] in
+            guard run.provider != .grokBuild, let limit = PriorityMeters.limit(usage, key: key) else {
+                return [Cell(id: key, key: key)]
+            }
+            return AdditionalLimitWindow.windows(of: limit, keyPrefix: key).map {
+                Cell(id: $0.id, key: key, limitWindow: $0)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func card(_ cell: Cell, provider: UsageProvider, usage: UsageSnapshot) -> some View {
+        if let window = cell.limitWindow {
+            AdditionalLimitCard(window: window, fetchedAt: usage.fetchedAt)
+        } else if provider == .codex, let window = PriorityMeters.windows(usage, key: cell.key).first {
+            CodexMeterCard(key: cell.key, window: window)
+        } else {
+            ProviderMeterCard(provider: provider, usage: usage, key: cell.key)
+        }
     }
 }
 
@@ -303,6 +380,14 @@ struct PriorityEditSheet: View {
                     Text(Self.footer)
                 }
                 Section {
+                    NavigationLink {
+                        PriorityMetersPicker()
+                    } label: {
+                        Label(PriorityMeters.addLabel, systemImage: "plus.circle")
+                    }
+                    .accessibilityIdentifier("priority-add-meter")
+                }
+                Section {
                     Button("Reset to default order") {
                         order = PrioritySectionKey.allCases
                         hidden = []
@@ -342,5 +427,62 @@ struct PriorityEditSheet: View {
 
     private func save() {
         model.setPriorityLayout(order: order, hidden: hidden)
+    }
+}
+
+/// The meters Priority can show: a switch pins one, and pinned meters drag into order.
+struct PriorityMetersPicker: View {
+    @Environment(AppModel.self) private var model
+    @State private var choices: [PriorityMeters.Choice] = []
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(choices) { choice in
+                    Toggle(isOn: binding(choice.id)) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(choice.title)
+                                Text(choice.summary)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            ProviderMark(provider: choice.provider)
+                                .frame(width: 22, height: 22)
+                        }
+                    }
+                    .accessibilityIdentifier("priority-meter-" + choice.id)
+                }
+                .onMove { from, to in
+                    choices.move(fromOffsets: from, toOffset: to)
+                    model.setPriorityMeters(PriorityMeters.reorder(model.settings.priorityMeters,
+                                                                   shownOrder: choices.map(\.id)))
+                }
+            } header: {
+                Text(PriorityMeters.pickerIntro).textCase(nil)
+            } footer: {
+                if choices.isEmpty {
+                    Text(PriorityMeters.noMetersLine)
+                }
+            }
+        }
+        #if os(iOS)
+        .environment(\.editMode, .constant(.active))
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .navigationTitle(PriorityMeters.title)
+        .onAppear {
+            choices = model.priorityMeterChoices()
+        }
+    }
+
+    private func binding(_ id: String) -> Binding<Bool> {
+        Binding {
+            model.settings.priorityMeters.contains(id)
+        } set: { pinned in
+            let saved = PriorityMeters.setPinned(model.settings.priorityMeters, id: id, pinned: pinned)
+            model.setPriorityMeters(PriorityMeters.reorder(saved, shownOrder: choices.map(\.id)))
+        }
     }
 }

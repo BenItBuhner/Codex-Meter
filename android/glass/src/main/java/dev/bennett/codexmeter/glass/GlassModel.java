@@ -208,6 +208,8 @@ public final class GlassModel {
         public final List<Row> rows = new ArrayList<>();
         public final List<Card> cards = new ArrayList<>();
         public Mover onMove;
+        /** One more row above an edit list, such as "Add meter". */
+        public Row action;
 
         public Section(String header) {
             this.header = header;

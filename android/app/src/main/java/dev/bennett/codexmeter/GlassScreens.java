@@ -25,6 +25,7 @@ import java.util.concurrent.Executors;
 
 final class GlassScreens {
     static final String PREFIX = "x:";
+    static final String PRIORITY_METERS = PREFIX + "priority_meters";
 
     abstract static class Screen {
         final GlassScreens screens;
@@ -108,6 +109,10 @@ final class GlassScreens {
                     ? UsageProvider.CLAUDE_CODE : UsageProvider.CODEX;
             return PREFIX + "reset:" + provider.id;
         }
+        if (name.equals(DashboardReorderActivity.class.getName())
+                && intent.getBooleanExtra(DashboardReorderActivity.EXTRA_METERS, false)) {
+            return PRIORITY_METERS;
+        }
         if (name.equals(DashboardReorderActivity.class.getName())) {
             return PREFIX + "reorder:" + providerOf(intent, DashboardReorderActivity.EXTRA_PROVIDER);
         }
@@ -147,6 +152,8 @@ final class GlassScreens {
             case "reorder":
                 return new Intent(context, DashboardReorderActivity.class)
                         .putExtra(DashboardReorderActivity.EXTRA_PROVIDER, arg);
+            case "priority_meters":
+                return DashboardReorderActivity.meters(context);
             case "update":
                 return new Intent(context, UpdateActivity.class);
             case "releases":
@@ -203,6 +210,8 @@ final class GlassScreens {
                 return new About(this);
             case "reorder":
                 return new Reorder(this, UsageProvider.fromId(arg));
+            case "priority_meters":
+                return new Meters(this);
             case "releases":
                 return new Releases(this);
             case "history":
@@ -698,6 +707,59 @@ final class GlassScreens {
                 Toast.makeText(c, remaining + " more tap" + (remaining == 1 ? "" : "s")
                         + " for diagnostics.", Toast.LENGTH_SHORT).show();
             }
+        }
+    }
+
+    /** The meters Priority can show: switch one on to pin it, drag the pinned ones into order. */
+    static final class Meters extends Screen {
+        private final List<PriorityPage.MeterChoice> items = new ArrayList<>();
+
+        Meters(GlassScreens screens) {
+            super(screens);
+        }
+
+        @Override
+        void shown() {
+            items.clear();
+        }
+
+        @Override
+        GlassModel.Page page() {
+            Context c = activity();
+            if (items.isEmpty()) {
+                items.addAll(PriorityPage.meterChoices(c));
+            }
+            GlassModel.Page page = new GlassModel.Page(PRIORITY_METERS, PriorityMeters.TITLE);
+            page.intro = PriorityPage.METERS_INTRO;
+            Section list = section(null);
+            if (items.isEmpty()) {
+                list.footer = PriorityPage.NO_METERS;
+            }
+            List<String> pinned = PriorityPrefs.meters(c);
+            for (PriorityPage.MeterChoice item : items) {
+                Row r = row(Row.Kind.SWITCH, item.id, item.title, item.summary);
+                r.checked = pinned.contains(item.id);
+                r.onToggle = on -> {
+                    PriorityPage.setMeterPinned(c, item.id, on, order());
+                    changed();
+                };
+                list.rows.add(r);
+            }
+            list.onMove = (from, to) -> {
+                items.add(to, items.remove(from));
+                PriorityPage.setMeterOrder(c, order());
+                changed();
+            };
+            page.sections.add(list);
+            return page;
+        }
+
+        private List<String> order() {
+            List<String> order = new ArrayList<>();
+            for (PriorityPage.MeterChoice item : items) {
+                order.add(item.id);
+            }
+            return order;
         }
     }
 

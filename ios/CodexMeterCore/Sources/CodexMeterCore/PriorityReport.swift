@@ -9,9 +9,11 @@ public struct PriorityItem: Sendable, Equatable, Identifiable {
     public let eyebrow: String?
     public let dismissKey: String?
     public let link: URL?
+    /// For a pinned meter, the key of the limit on its provider's page ("weekly", "limit:opus").
+    public let meterKey: String?
 
     public init(provider: UsageProvider, title: String, detail: String, remainingPercent: Int? = nil, at: Date? = nil,
-                eyebrow: String? = nil, dismissKey: String? = nil, link: URL? = nil) {
+                eyebrow: String? = nil, dismissKey: String? = nil, link: URL? = nil, meterKey: String? = nil) {
         self.provider = provider
         self.title = title
         self.detail = detail
@@ -20,6 +22,7 @@ public struct PriorityItem: Sendable, Equatable, Identifiable {
         self.eyebrow = eyebrow
         self.dismissKey = dismissKey
         self.link = link
+        self.meterKey = meterKey
     }
 
     public var id: String { dismissKey ?? "\(provider.rawValue)|\(title)" }
@@ -45,6 +48,7 @@ public struct PriorityInput: Sendable {
 }
 
 public enum PrioritySectionKey: String, CaseIterable, Sendable, Identifiable {
+    case meters
     case alerts
     case news
     case watch
@@ -57,6 +61,7 @@ public enum PrioritySectionKey: String, CaseIterable, Sendable, Identifiable {
 
     public var label: String {
         switch self {
+        case .meters: PriorityMeters.title
         case .alerts: "Outages and slowdowns"
         case .news: "Recent activity"
         case .watch: "Limits to watch"
@@ -136,6 +141,7 @@ public struct PriorityReport: Sendable, Equatable {
         events: [ProviderEvents.Event] = [],
         slowdowns: [PriorityItem] = [],
         newModels: [PriorityItem] = [],
+        meters: [String] = [],
         order: [PrioritySectionKey] = PrioritySectionKey.allCases,
         hidden: Set<PrioritySectionKey> = [],
         now: Date = Date(),
@@ -240,6 +246,13 @@ public struct PriorityReport: Sendable, Equatable {
             ((a.element.at ?? distant), a.offset) < ((b.element.at ?? distant), b.offset)
         }.map(\.element)
         lists[.models] = newModels
+        lists[.meters] = PriorityMeters.sanitized(meters).flatMap { id -> [PriorityItem] in
+            let providerID = PriorityMeters.providerID(id)
+            guard let input = providers.first(where: { $0.provider.rawValue == providerID }), let usage = input.usage
+            else { return [] }
+            return PriorityMeters.items(input.provider, usage, key: PriorityMeters.meterKey(id), now: now,
+                                        calendar: calendar, locale: locale, uses24HourClock: uses24HourClock)
+        }
 
         var sections: [PrioritySection] = []
         var sizes: [PrioritySectionKey: Int] = [:]

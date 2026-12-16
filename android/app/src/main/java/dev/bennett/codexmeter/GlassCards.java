@@ -83,6 +83,20 @@ final class GlassCards {
         }
         for (String key : PriorityPrefs.sectionOrder(a)) {
             switch (key) {
+                case PriorityMeters.SECTION:
+                    if (!page.meters.isEmpty()) {
+                        // each pinned meter is the card its provider's own page shows, unchanged;
+                        // the provider's name is the header above its cards
+                        UsageProvider last = null;
+                        for (PriorityPage.Limit l : page.meters) {
+                            if (l.provider != last) {
+                                d.cards.add(heading(l.provider.displayName));
+                                last = l.provider;
+                            }
+                            d.cards.add(meter(a, l.provider, l.label, l.snapshot, l.window, now));
+                        }
+                    }
+                    break;
                 case "alerts":
                     for (PriorityView.Item alert : page.alerts) {
                         Card c = new Card(Card.Kind.NOTE);

@@ -49,7 +49,7 @@ final class RailOverlay implements Screen {
         double rail = CodexGlass.rail(t);
         railW = rail;
         if (rail <= 0) {
-            return null;
+            return topBar(host);
         }
         CodexGlass.RailState dash = CodexGlass.dashboardRail;
         CodexGlass.RailState settings = CodexGlass.settingsRail;
@@ -69,11 +69,28 @@ final class RailOverlay implements Screen {
                         "tabsShift", shift)));
     }
 
+    /**
+     * Without the Duo column: the top screen's bar buttons in the same nav bar component the screens
+     * use, so they sit exactly where each screen's own bar would put them but never slide with a page.
+     */
+    private static com.benitbuhner.glasse.kit.El topBar(Host host) {
+        String top = host.topApp();
+        CodexGlass.TopBar bar = CodexGlass.bar(host.env, top != null ? top : CodexGlass.LAUNCHER);
+        if (bar == null && top != null) {
+            bar = CodexGlass.bar(host.env, CodexGlass.LAUNCHER);
+        }
+        return Kit.Box(P.of("fill", true),
+                com.benitbuhner.glasse.kit.KitUi.GlassNavBar(P.of("key", "shared-bar", "title", "", "titleVisible", false,
+                        "trailing", bar == null ? null : bar.trailing,
+                        "onBack", bar == null ? null : bar.back)));
+    }
+
     @Override
     public void under(Picture pic) {
         double rail = railW;
         double m = 24;
-        kit.glassArea = new double[] {host.env.getW() - rail - m, 0, rail + m, host.env.getH()};
+        kit.glassArea = rail > 0 ? new double[] {host.env.getW() - rail - m, 0, rail + m, host.env.getH()}
+                : new double[] {0, 0, host.env.getW(), host.env.getH()};
         kit.under(pic);
     }
 

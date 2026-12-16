@@ -103,13 +103,13 @@ final class PriorityAndModelsTests: XCTestCase {
     func testSectionOrderKeepsUnknownSectionsInTheirDefaultPlace() {
         XCTAssertEqual(PrioritySectionKey.order(saved: []), PrioritySectionKey.allCases)
         XCTAssertEqual(PrioritySectionKey.order(saved: ["models", "alerts"]).map(\.rawValue),
-                       ["models", "news", "watch", "used_up", "ready", "coming_up", "alerts"],
+                       ["meters", "models", "news", "watch", "used_up", "ready", "coming_up", "alerts"],
                        "a missing section goes back at its default index, as on Android")
         XCTAssertEqual(PrioritySectionKey.order(saved: ["watch", "bogus", "watch", "news"]).map(\.rawValue),
-                       ["alerts", "watch", "news", "used_up", "ready", "coming_up", "models"],
+                       ["meters", "alerts", "watch", "news", "used_up", "ready", "coming_up", "models"],
                        "unknown keys and repeats are dropped")
         XCTAssertEqual(PrioritySectionKey.allCases.map(\.label), [
-            "Outages and slowdowns", "Recent activity", "Limits to watch", "Used up",
+            "Meters", "Outages and slowdowns", "Recent activity", "Limits to watch", "Used up",
             "Saved resets you can use", "Coming up", "New models",
         ])
     }
@@ -214,6 +214,111 @@ final class PriorityAndModelsTests: XCTestCase {
         let report = build([PriorityInput(provider: .grokBuild, usage: usedUpMonthly)])
         XCTAssertTrue(report.comingUp.isEmpty, "a used-up monthly limit is under Used up, not Coming up")
         XCTAssertEqual(report.usedUp.count, 1)
+    }
+
+    // MARK: Pinned meters
+
+    private var metered: [PriorityInput] {
+        let codex = UsageSnapshot(
+            planType: "plus", allowed: true, limitReached: false,
+            fiveHour: window(used: 37, seconds: 18_000, resetsIn: 4 * 3_600),
+            weekly: window(used: 61, seconds: 604_800, resetsIn: 6 * 86_400),
+            additionalLimits: [UsageLimit(id: "Spark", name: "Spark",
+                                          primary: window(used: 10, seconds: 18_000, resetsIn: 3_600),
+                                          secondary: window(used: 20, seconds: 604_800, resetsIn: 86_400))],
+            fetchedAt: now
+        )
+        let claude = UsageSnapshot(
+            planType: "Max", allowed: true, limitReached: false,
+            fiveHour: window(used: 71, seconds: 18_000, resetsIn: 3_600),
+            weekly: window(used: 34, seconds: 604_800, resetsIn: 5 * 86_400), fetchedAt: now
+        )
+        return [PriorityInput(provider: .codex, usage: codex), PriorityInput(provider: .claudeCode, usage: claude),
+                PriorityInput(provider: .grokBuild, usage: nil)]
+    }
+
+    func testMeterIdsSplitOnTheFirstColonAndStorageDropsJunk() {
+        let id = PriorityMeters.id(provider: .claudeCode, key: "limit:opus")
+        XCTAssertEqual(id, "claude_code:limit:opus")
+        XCTAssertEqual(PriorityMeters.providerID(id), "claude_code")
+        XCTAssertEqual(PriorityMeters.meterKey(id), "limit:opus")
+        XCTAssertEqual(PriorityMeters.sanitized(["claude_code:weekly", " codex:five_hour", "claude_code:weekly", "junk", "",
+                                                 "codex:x", "codex:usage_history", ":weekly", "codex:limit:"]),
+                       ["claude_code:weekly", "codex:five_hour"])
+    }
+
+    func testNothingIsPinnedByDefaultAndPinnedMetersLeadThePage() {
+        XCTAssertNil(build(metered).sections.first { $0.key == .meters }, "optional: no section until a meter is pinned")
+        XCTAssertEqual(PrioritySectionKey.allCases.first, .meters)
+
+        let report = PriorityReport.build(metered, meters: ["claude_code:weekly", "codex:five_hour"], now: now,
+                                          calendar: utc, locale: Locale(identifier: "en_US_POSIX"))
+        XCTAssertEqual(report.sections.first?.key, .meters)
+        let rows = report.items(.meters)
+        XCTAssertEqual(rows.map(\.title), ["Claude · Weekly", "ChatGPT · 5-hour"])
+        XCTAssertEqual(rows.map(\.remainingPercent), [66, 63])
+        XCTAssertTrue(rows[0].detail.hasPrefix("66% left · Resets "), rows[0].detail)
+        XCTAssertEqual(rows[0].provider, .claudeCode, "a tap opens the provider the meter belongs to")
+        XCTAssertEqual(report.sizes[.meters], 2)
+        XCTAssertEqual(report.attentionCount, build(metered).attentionCount, "a pinned meter is not an alert")
+    }
+
+    func testMetersSectionHidesAndReordersLikeAnyOther() {
+        let pinned = ["codex:weekly"]
+        let hidden = PriorityReport.build(mixed, meters: pinned, hidden: [.meters], now: now)
+        XCTAssertNil(hidden.sections.first { $0.key == .meters })
+        XCTAssertTrue(hidden.filtered)
+        XCTAssertEqual(hidden.sizes[.meters], 1, "Edit still counts it")
+        let moved = PriorityReport.build(mixed, meters: pinned,
+                                         order: PrioritySectionKey.order(saved: ["watch", "meters"]), now: now)
+        XCTAssertEqual(Array(moved.sections.map(\.key).prefix(2)), [.watch, .meters])
+    }
+
+    func testSignedOutOrUnreportedMetersAreSkippedAndModelLimitsShowBothWindows() {
+        let report = PriorityReport.build(metered, meters: ["cursor:weekly", "kimi:weekly", "codex:monthly",
+                                                            "codex:limit:spark"], now: now)
+        XCTAssertEqual(report.items(.meters).map(\.title), ["ChatGPT · Spark · 5-hour", "ChatGPT · Spark · Weekly"])
+        XCTAssertEqual(report.items(.meters).map(\.remainingPercent), [90, 80])
+    }
+
+    func testPinnedMetersGroupIntoOneRunPerProviderInPinnedOrder() {
+        let report = PriorityReport.build(metered, meters: ["codex:weekly", "codex:limit:spark", "claude_code:weekly",
+                                                            "cursor:weekly", "codex:five_hour"], now: now)
+        XCTAssertEqual(report.items(.meters).map(\.meterKey),
+                       ["weekly", "limit:spark", "limit:spark", "weekly", "five_hour"])
+        let runs = PriorityMeters.runs(report.items(.meters))
+        XCTAssertEqual(runs.map(\.provider), [.codex, .claudeCode, .codex], "one header per run, not per provider")
+        XCTAssertEqual(runs.map(\.keys), [["weekly", "limit:spark"], ["weekly"], ["five_hour"]],
+                       "a two-window limit is one card group")
+        XCTAssertEqual(Set(runs.map(\.id)).count, 3)
+        XCTAssertEqual(PriorityMeters.runs(report.watch), [], "only pinned meters carry a key")
+    }
+
+    func testPickerOffersWhatSignedInProvidersReportPinnedFirst() {
+        XCTAssertEqual(PriorityMeters.keys(metered[0].usage), ["five_hour", "weekly", "limit:spark"])
+        XCTAssertEqual(PriorityMeters.keys(nil), [])
+        let choices = PriorityMeters.choices(metered, saved: ["claude_code:weekly", "kimi:weekly"])
+        XCTAssertEqual(choices.map(\.id), ["claude_code:weekly", "codex:five_hour", "codex:weekly", "codex:limit:spark",
+                                           "claude_code:five_hour"])
+        XCTAssertEqual(choices.map(\.pinned), [true, false, false, false, false])
+        XCTAssertEqual(choices[0].title, "Claude · Weekly")
+        XCTAssertEqual(choices[0].summary, "66% left")
+        XCTAssertEqual(choices[3].title, "ChatGPT · Spark")
+    }
+
+    func testPinningAndReorderingKeepMetersThatAreNotShown() {
+        var ids = PriorityMeters.setPinned([], id: "codex:weekly", pinned: true)
+        ids = PriorityMeters.setPinned(ids, id: "claude_code:weekly", pinned: true)
+        ids = PriorityMeters.setPinned(ids, id: "codex:weekly", pinned: true)
+        XCTAssertEqual(ids, ["codex:weekly", "claude_code:weekly"])
+        XCTAssertEqual(PriorityMeters.setPinned(ids, id: "codex:weekly", pinned: false), ["claude_code:weekly"])
+        XCTAssertEqual(PriorityMeters.setPinned(ids, id: "nonsense", pinned: true), ids)
+
+        let saved = ["codex:weekly", "kimi:weekly", "claude_code:weekly", "codex:five_hour"]
+        XCTAssertEqual(PriorityMeters.reorder(saved, shownOrder: ["codex:five_hour", "zai:weekly", "claude_code:weekly",
+                                                                  "codex:weekly"]),
+                       ["codex:five_hour", "kimi:weekly", "claude_code:weekly", "codex:weekly"])
+        XCTAssertEqual(PriorityMeters.reorder(saved, shownOrder: []), saved)
     }
 
     // MARK: New models

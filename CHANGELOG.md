@@ -1,9 +1,15 @@
 # Changelog
 
-## Unreleased
+## 2.9.0-alpha.51 — 2026-12-15
+
+### Added
+
+- **Pin meters to Priority.** Add meter puts any limit from a signed-in provider, such as Claude's Weekly, on Priority as the same usage card its provider page shows. All platforms.
 
 ### Changed
 
+- **Top bar buttons stay put between Home and Settings.** Opening Settings no longer slides a second bar in: Edit and Settings melt away where they are while Back forms at the left, and closing Settings runs it in reverse. Android Liquid Glass.
+- **Scroll edges blur and fade together.** Content going under the top bar or the tab bar is now blurred and dimmed into the page as one soft edge, the way iOS does it. Before, it was only blurred. Android Liquid Glass.
 - **Claude Code is now Claude, and Codex is now ChatGPT.** These limits cover more than the coding tools, so the providers carry the account's name everywhere. Your sign-ins, history and settings are untouched. All platforms.
 - **Cleaner widget settings.** The long explanations on the widget and lock screen widget pages are gone or cut to one short line. Android.
 
