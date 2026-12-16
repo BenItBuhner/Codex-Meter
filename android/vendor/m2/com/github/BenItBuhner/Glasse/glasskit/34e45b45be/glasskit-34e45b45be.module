@@ -3,7 +3,7 @@
   "component": {
     "group": "com.github.BenItBuhner.Glasse",
     "module": "glasskit",
-    "version": "7cd638ba0c",
+    "version": "34e45b45be",
     "attributes": {
       "org.gradle.status": "release"
     }
@@ -36,8 +36,8 @@
       ],
       "files": [
         {
-          "name": "glasskit-7cd638ba0c.jar",
-          "url": "glasskit-7cd638ba0c.jar",
+          "name": "glasskit-34e45b45be.jar",
+          "url": "glasskit-34e45b45be.jar",
           "size": 1038228,
           "sha512": "a72fe5e3a912c64585d5b57ada02dd13052b4cef00e14b3f5d9063deadad4a0009ba371806807a5fd86fa72741e8125ba86407f77bd3144097c98e8def1a9a27",
           "sha256": "85024a528284249c804a410011dbc9d835ac8096aa4ae10a28425f129eeeb819",
@@ -68,8 +68,8 @@
       ],
       "files": [
         {
-          "name": "glasskit-7cd638ba0c.jar",
-          "url": "glasskit-7cd638ba0c.jar",
+          "name": "glasskit-34e45b45be.jar",
+          "url": "glasskit-34e45b45be.jar",
           "size": 1038228,
           "sha512": "a72fe5e3a912c64585d5b57ada02dd13052b4cef00e14b3f5d9063deadad4a0009ba371806807a5fd86fa72741e8125ba86407f77bd3144097c98e8def1a9a27",
           "sha256": "85024a528284249c804a410011dbc9d835ac8096aa4ae10a28425f129eeeb819",
@@ -88,8 +88,8 @@
       },
       "files": [
         {
-          "name": "glasskit-7cd638ba0c-sources.jar",
-          "url": "glasskit-7cd638ba0c-sources.jar",
+          "name": "glasskit-34e45b45be-sources.jar",
+          "url": "glasskit-34e45b45be-sources.jar",
           "size": 262220,
           "sha512": "75fea1e95ca8b732a5771fc7d4395d23f79b38076a2848bc41d488518ff0b14db56e307ed0ce2deab7244b3cebd0a878700230e39893b1558d157facf0433c89",
           "sha256": "059f9398cc8f039c01b4a82d9ec72674d13ac85e11846428c1024bde4746be4a",

@@ -3,7 +3,7 @@
   "component": {
     "group": "com.github.BenItBuhner.Glasse",
     "module": "glasse-android",
-    "version": "7cd638ba0c",
+    "version": "34e45b45be",
     "attributes": {
       "org.gradle.status": "release"
     }
@@ -27,14 +27,14 @@
           "group": "com.github.BenItBuhner.Glasse",
           "module": "glasskit",
           "version": {
-            "requires": "7cd638ba0c"
+            "requires": "34e45b45be"
           }
         },
         {
           "group": "com.github.BenItBuhner.Glasse",
           "module": "glasse-assets",
           "version": {
-            "requires": "7cd638ba0c"
+            "requires": "34e45b45be"
           }
         },
         {
@@ -54,13 +54,13 @@
       ],
       "files": [
         {
-          "name": "glasse-android-7cd638ba0c.aar",
-          "url": "glasse-android-7cd638ba0c.aar",
-          "size": 19134684,
-          "sha512": "9c53e4075ac5905d780e94e36ce997cc20d07af2104e1d7d8df9f5f5b34d1c30dc6a6494bc22e509319f878d2beb0b4c17fb5a33498cdc1e2c651f99ddb2f8f3",
-          "sha256": "ee5614d7fcb9fe35a38c97be9898bc714e6c83446f8256de9e4aa3f37204cf23",
-          "sha1": "4398ad3176632a2d22426fd7f7861791f3f61118",
-          "md5": "b220f576920b9d04b24e6eccd17a2380"
+          "name": "glasse-android-34e45b45be.aar",
+          "url": "glasse-android-34e45b45be.aar",
+          "size": 19135349,
+          "sha512": "5a23fcb41886cb6d248fdae3851fdf40ed77cb59a12e17ea1414b1fea6c568459b5c048a6768458db10e0916585e6f2589eaa64b062a7c9558d7115a99c3d286",
+          "sha256": "503b4f539da7ba18c100f0b1285520de1797e26febe9a93632c78c8b16d0e3fc",
+          "sha1": "bc32d1b5389866488887dcbc1c4e20834e29ea42",
+          "md5": "088844d4c13cc1e105361f7815b7c0f6"
         }
       ]
     },
@@ -77,14 +77,14 @@
           "group": "com.github.BenItBuhner.Glasse",
           "module": "glasskit",
           "version": {
-            "requires": "7cd638ba0c"
+            "requires": "34e45b45be"
           }
         },
         {
           "group": "com.github.BenItBuhner.Glasse",
           "module": "glasse-assets",
           "version": {
-            "requires": "7cd638ba0c"
+            "requires": "34e45b45be"
           }
         },
         {
@@ -104,13 +104,13 @@
       ],
       "files": [
         {
-          "name": "glasse-android-7cd638ba0c.aar",
-          "url": "glasse-android-7cd638ba0c.aar",
-          "size": 19134684,
-          "sha512": "9c53e4075ac5905d780e94e36ce997cc20d07af2104e1d7d8df9f5f5b34d1c30dc6a6494bc22e509319f878d2beb0b4c17fb5a33498cdc1e2c651f99ddb2f8f3",
-          "sha256": "ee5614d7fcb9fe35a38c97be9898bc714e6c83446f8256de9e4aa3f37204cf23",
-          "sha1": "4398ad3176632a2d22426fd7f7861791f3f61118",
-          "md5": "b220f576920b9d04b24e6eccd17a2380"
+          "name": "glasse-android-34e45b45be.aar",
+          "url": "glasse-android-34e45b45be.aar",
+          "size": 19135349,
+          "sha512": "5a23fcb41886cb6d248fdae3851fdf40ed77cb59a12e17ea1414b1fea6c568459b5c048a6768458db10e0916585e6f2589eaa64b062a7c9558d7115a99c3d286",
+          "sha256": "503b4f539da7ba18c100f0b1285520de1797e26febe9a93632c78c8b16d0e3fc",
+          "sha1": "bc32d1b5389866488887dcbc1c4e20834e29ea42",
+          "md5": "088844d4c13cc1e105361f7815b7c0f6"
         }
       ]
     },
@@ -124,13 +124,13 @@
       },
       "files": [
         {
-          "name": "glasse-android-7cd638ba0c-sources.jar",
-          "url": "glasse-android-7cd638ba0c-sources.jar",
-          "size": 21266,
-          "sha512": "f5ae657bea83da1ced57d193995777cbbf9716a52d8385061b0f0209f74e12a886a384aaf33de773007539ce3a9573d681072e7ba5a65e5b8a4b85da06c20bf2",
-          "sha256": "36bbdd5d9b70c65bdc9b0a9a72a33a2613895e702d9bbd823b42a3f406e8ae90",
-          "sha1": "daa202025dc4681a81fc42a69a3aa9230333d0e3",
-          "md5": "146e8df16b253a26a8dd148a210acc5a"
+          "name": "glasse-android-34e45b45be-sources.jar",
+          "url": "glasse-android-34e45b45be-sources.jar",
+          "size": 21598,
+          "sha512": "7e18061896a44f91ff535ae7c6e48aad92d51d59ee60fad25788951ee29858573259dc9cc695c26bde72e072291ea4ea6bbd6eeb2cf3cad6815537feb9217e3d",
+          "sha256": "c9eff102cc35f05347c3ff689cfc3321a4655f0ecb994e0a7420e887a496e6c0",
+          "sha1": "e424f5bc4f1a14f21ce72a64701e573a2ad1858d",
+          "md5": "e229f6f8b7bd9065610ab17d6e717ab0"
         }
       ]
     },
@@ -144,13 +144,13 @@
       },
       "files": [
         {
-          "name": "glasse-android-7cd638ba0c-javadoc.jar",
-          "url": "glasse-android-7cd638ba0c-javadoc.jar",
-          "size": 489707,
-          "sha512": "760915d40a805f5c29ff17506a644d0fe507a0a505e56a21731e168ededf2ae1ba6fcf16beaf7e2c71c523990f5e781d9539e7dbe340631368752b6131184da6",
-          "sha256": "f7e742141e95e812c11ff4d06e6fa4dbef85a20facd685c5196a408621759bcf",
-          "sha1": "ec3af514840a6a347b39e64b90f536c7f642a625",
-          "md5": "e5febf758da9f06bcbec38a27989cf80"
+          "name": "glasse-android-34e45b45be-javadoc.jar",
+          "url": "glasse-android-34e45b45be-javadoc.jar",
+          "size": 489687,
+          "sha512": "39c4ee6adfa766c9642e72f7bbf290c67b29941d829d5aac7a5f26e6feb595b6de11f4f12d3a2f2e700be3dd2352d18526631afdf50b037a5cfba1e52d677d97",
+          "sha256": "d69368de376c8cf84422f603396e133f64b6f8b207f904e29080e8ad53943d54",
+          "sha1": "71b919e6e844af369d665e8cf40eec6279d2f259",
+          "md5": "c3ba2348a194f8e1cb5c1a50c69b2abd"
         }
       ]
     }
