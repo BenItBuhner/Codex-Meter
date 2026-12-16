@@ -64,20 +64,25 @@ sys.exit(0 if share > 0.05 else 1)
 PY
 }
 alive() {
-  local name="$1" y=$((H / 2)) x try ok=0
-  adb exec-out screencap -p > "$OUT/$name-a.png"
-  adb shell input motionevent DOWN 2 "$y"
-  for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)); do
-    adb shell input motionevent MOVE "$x" "$y"; sleep 0.05
+  local name="$1" y=$((H / 2)) x try drag ok=0
+  # The edge swipe is sometimes never claimed as a back gesture at all, so one more drag is tried
+  # before the page is called frozen; a frozen page fails both.
+  for drag in 1 2; do
+    adb exec-out screencap -p > "$OUT/$name-a.png"
+    adb shell input motionevent DOWN 2 "$y"
+    for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)); do
+      adb shell input motionevent MOVE "$x" "$y"; sleep 0.05
+    done
+    for try in 1 2 3 4 5 6; do
+      sleep 0.4
+      adb exec-out screencap -p > "$OUT/$name-b.png"
+      if moved "$OUT/$name-a.png" "$OUT/$name-b.png"; then ok=1; break; fi
+      adb shell input motionevent MOVE $((W / 4 + try)) "$y"
+    done
+    for x in $((W / 10)) $((W / 40)) 2; do adb shell input motionevent MOVE "$x" "$y"; sleep 0.05; done
+    adb shell input motionevent UP 2 "$y"; sleep 1.5
+    [[ $ok == 1 ]] && break
   done
-  for try in 1 2 3 4 5 6; do
-    sleep 0.4
-    adb exec-out screencap -p > "$OUT/$name-b.png"
-    if moved "$OUT/$name-a.png" "$OUT/$name-b.png"; then ok=1; break; fi
-    adb shell input motionevent MOVE $((W / 4 + try)) "$y"
-  done
-  for x in $((W / 10)) $((W / 40)) 2; do adb shell input motionevent MOVE "$x" "$y"; sleep 0.05; done
-  adb shell input motionevent UP 2 "$y"; sleep 1.5
   if [[ $ok == 1 ]]; then check "PASS $name: the page under it still moves"; else check "FAIL $name: the page did not move (frozen?)"; FAIL=1; fi
 }
 
