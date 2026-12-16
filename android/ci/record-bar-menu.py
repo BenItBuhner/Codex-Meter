@@ -87,6 +87,16 @@ def settle(limit=12):
         prev = now
     return prev
 
+def changed_from(base, limit=30):
+    """Waits for the screen to differ from base. The emulator's software GPU can present only one frame every
+    6-10 s while a menu's first morph warms its shaders (EGL app_time_stats avg=6162 ms in the trace, while the
+    menu model was already open 7 ms after the tap), so settle() alone saw two identical old frames."""
+    for _ in range(limit * 2):
+        if diff(base, png()) > 0.01:
+            break
+        time.sleep(0.5)
+    return settle()
+
 def tap(p):
     sh("input", "tap", str(p[0]), str(p[1]))
 
@@ -117,8 +127,8 @@ for design in DESIGNS:
     more = find("More", "More options", "···", "Settings", "Open settings") or top_right_button() or (W - dp(38), status_bar() + dp(32))
     print(design, "··· at", more, "status bar", status_bar(), flush=True)
     try:
-        tap(more); settle()
-        opened = png(); save(f"{design}-1-menu-open", opened)
+        tap(more)
+        opened = changed_from(base); save(f"{design}-1-menu-open", opened)
         assert diff(base, opened) > 0.01, "the ··· menu did not open"
         if find("Appearance") and find("Settings"):
             # One UI, Expressive and Classic show Settings as its own bar button: it opened Settings directly.
@@ -129,15 +139,15 @@ for design in DESIGNS:
             continue
         tap((W // 2, H * 3 // 4))
         # The close animation runs at a few frames a second on the emulator's software GPU: wait for it to
-        # settle (up to 12 s) instead of a fixed pause. A frozen menu never comes back to the dashboard.
-        for _ in range(12):
+        # settle (up to 30 s) instead of a fixed pause. A frozen menu never comes back to the dashboard.
+        for _ in range(30):
             time.sleep(1)
             shut = png()
             if diff(base, shut) < diff(base, opened) / 3:
                 break
         shut = png(); save(f"{design}-2-menu-closed", shut)
         assert diff(base, shut) < diff(base, opened) / 3, "the ··· menu stayed on screen (frozen)"
-        tap(more); settle()
+        tap(more); changed_from(base)
         hit = find("Settings")
         if hit is None:
             # Liquid Glass draws on one surface: Settings is the menu's last row, so probe up from below it.
@@ -149,7 +159,7 @@ for design in DESIGNS:
                     hit = (W - dp(140), y)
                     break
                 if diff(base, now) < 0.01:
-                    tap(more); settle()
+                    tap(more); changed_from(base)
                 y -= dp(22)
         else:
             tap(hit)
