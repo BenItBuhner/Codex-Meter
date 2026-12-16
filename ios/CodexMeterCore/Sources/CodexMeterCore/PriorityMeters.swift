@@ -147,8 +147,34 @@ public enum PriorityMeters {
                 }
             }
             return PriorityItem(provider: provider, title: "\(provider.displayName) · \(label)", detail: detail,
-                                remainingPercent: left, at: resetAt)
+                                remainingPercent: left, at: resetAt, meterKey: key)
         }
+    }
+
+    /// Pinned meters that sit together and belong to one provider: the page draws the provider's
+    /// name once above them, then that provider's own card for each key.
+    public struct Run: Sendable, Equatable, Identifiable {
+        public let provider: UsageProvider
+        public let keys: [String]
+
+        public var id: String { PriorityMeters.id(provider: provider, key: keys.first ?? "") }
+    }
+
+    /// The Meters section's rows as runs, in pinned order. A provider pinned on both sides of
+    /// another gets a run on each side.
+    public static func runs(_ items: [PriorityItem]) -> [Run] {
+        var runs: [Run] = []
+        for item in items {
+            guard let key = item.meterKey else { continue }
+            if let last = runs.last, last.provider == item.provider {
+                if !last.keys.contains(key) {
+                    runs[runs.count - 1] = Run(provider: last.provider, keys: last.keys + [key])
+                }
+            } else {
+                runs.append(Run(provider: item.provider, keys: [key]))
+            }
+        }
+        return runs
     }
 
     static func keyLabel(_ provider: UsageProvider, _ usage: UsageSnapshot?, key: String) -> String {

@@ -199,6 +199,34 @@ public class PriorityAndModelsTests
     }
 
     [Fact]
+    public void PinnedMetersGroupIntoOneRunPerProviderAndDrawTheProviderPagesCards()
+    {
+        var metered = Metered();
+        var report = PriorityReport.Build([], [], Now).WithMeters(metered,
+            ["codex:weekly", "codex:limit:spark", "claude_code:weekly", "cursor:weekly", "codex:five_hour"], Now);
+        var runs = PriorityMeters.Runs(report.Meters);
+        Assert.Equal([UsageProvider.Codex, UsageProvider.ClaudeCode, UsageProvider.Codex], runs.Select(r => r.Provider));
+        Assert.Equal<IEnumerable<string>>([["codex:weekly", "codex:limit:spark"], ["claude_code:weekly"], ["codex:five_hour"]],
+            runs.Select(r => r.MeterIds));
+        Assert.Empty(PriorityMeters.Runs(report.Watch));
+
+        var codex = metered[0].Item2!;
+        var weekly = Assert.Single(MeterCards.For(codex, "weekly"));
+        Assert.Equal(("Weekly", codex.Weekly, "Meter_weekly", false), (weekly.Title, weekly.Window, weekly.Id, weekly.LimitReached));
+        Assert.Equal("5-hour", Assert.Single(MeterCards.For(codex, "five_hour")).Title);
+        var spark = MeterCards.For(codex, "limit:spark");
+        Assert.Equal(["Spark · 5-hour", "Spark · Weekly"], spark.Select(c => c.Title));
+        Assert.Equal(["Meter_Spark_primary", "Meter_Spark_secondary"], spark.Select(c => c.Id));
+        Assert.Empty(MeterCards.For(codex, "monthly"));
+        Assert.Empty(MeterCards.For(codex, "usage_history"));
+
+        var history = new ProviderHistory();
+        Assert.Same(history.Weekly, MeterCards.History(history, "weekly"));
+        Assert.Same(history.FiveHour, MeterCards.History(history, "five_hour"));
+        Assert.Null(MeterCards.History(history, "limit:spark"));
+    }
+
+    [Fact]
     public void MeterPickerOffersWhatSignedInProvidersReportPinnedFirst()
     {
         var metered = Metered();

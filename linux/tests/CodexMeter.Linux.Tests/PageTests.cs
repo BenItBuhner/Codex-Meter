@@ -4,6 +4,7 @@ using CodexMeter.Core.Providers;
 using CodexMeter.Core.Services;
 using CodexMeter.Linux.Services;
 using CodexMeter.Linux.Views;
+using CodexMeter.Linux.Widgets;
 
 namespace CodexMeter.Linux.Tests;
 
@@ -180,6 +181,15 @@ public sealed class PageTests(UiHost host)
         finally { window.Window.Destroy(); }
     });
 
+    /// <summary>Opens a card's menu and presses one of its entries.</summary>
+    private static async Task PressAsync(Gtk.Widget root, string menu, string entry)
+    {
+        Assert.IsType<Gtk.MenuButton>(Tree.Require(root, menu)).Popup();
+        var button = Assert.IsType<Gtk.Button>(Tree.Require(root, entry));
+        await UiHost.Until(button.GetRealized);
+        button.Activate();
+    }
+
     [Fact]
     public Task MetersArePinnedFromTheAddMenuAndLeadPriority() => host.RunAsync(async () =>
     {
@@ -201,16 +211,28 @@ public sealed class PageTests(UiHost host)
             Assert.IsType<Gtk.CheckButton>(Tree.Require(page.Page, "MeterChoice_codex:weekly")).SetActive(true);
             await UiHost.Settle();
             Assert.Equal(["claude_code:weekly", "codex:weekly"], state.Settings.Current.PriorityMeters);
-            var meters = Tree.Texts(Tree.Require(page.Page, "PriorityMeters"));
-            Assert.Contains("Claude · Weekly", meters);
-            Assert.True(meters.IndexOf("Claude · Weekly") < meters.IndexOf("ChatGPT · Weekly"));
+            // each pinned meter is its provider page's own card, under the provider's name
+            Assert.Equal("Claude", Assert.IsType<Adw.PreferencesGroup>(Tree.Require(page.Page, "PriorityMeters")).GetTitle());
+            Assert.Equal("ChatGPT", Assert.IsType<Adw.PreferencesGroup>(Tree.Require(page.Page, "PriorityMeters2")).GetTitle());
+            var card = Tree.Require(page.Page, "PriorityMeter_claude_code:weekly_Meter_weekly");
+            Assert.Contains("Weekly", Tree.Texts(card));
+            Assert.DoesNotContain("Claude · Weekly", Tree.Texts(card));
+            var entry = state[UsageProvider.ClaudeCode];
+            var settings = state.Settings.Current;
+            var expected = Cards.Meter(MeterCards.For(entry.Usage!, "weekly")[0], entry.Usage!.FetchedAt,
+                new Cards.MeterOptions(settings.DisplayMode, settings.ResetDisplay, settings.Use24HourClock, settings.ShowPace, settings.PaceSensitivity),
+                MeterCards.History(entry.History, "weekly"));
+            Assert.Equal(Tree.Texts(expected), Tree.Texts(card));
+            Assert.IsType<Gtk.MenuButton>(Tree.Require(page.Page, "MeterOptions_claude_code:weekly"));
 
-            Assert.IsType<Gtk.Button>(Tree.Require(page.Page, "MeterDown_claude_code:weekly")).Activate();
+            await PressAsync(page.Page, "MeterOptions_claude_code:weekly", "MeterDown_claude_code:weekly");
             await UiHost.Until(() => state.Settings.Current.PriorityMeters.FirstOrDefault() == "codex:weekly");
-            Assert.IsType<Gtk.Button>(Tree.Require(page.Page, "MeterRemove_codex:weekly")).Activate();
+            await UiHost.Until(() => Tree.Named(page.Page, "PriorityMeters") is Adw.PreferencesGroup first && first.GetTitle() == "ChatGPT");
+            await PressAsync(page.Page, "MeterOptions_codex:weekly", "MeterRemove_codex:weekly");
             await UiHost.Until(() => state.Settings.Current.PriorityMeters.Count == 1);
             Assert.Equal(["claude_code:weekly"], state.Settings.Current.PriorityMeters);
-            Assert.DoesNotContain("ChatGPT · Weekly", Tree.Texts(Tree.Require(page.Page, "PriorityMeters")));
+            await UiHost.Until(() => Tree.Named(page.Page, "PriorityMeters2") is null);
+            Assert.Null(Tree.Named(page.Page, "PriorityMeter_codex:weekly_Meter_weekly"));
         }
         finally { window.Window.Destroy(); }
     });

@@ -87,8 +87,7 @@ public sealed class PriorityPage : PageBase
         AutomationProperties.SetAutomationId(headline, "PriorityHeadline");
         content.Children.Add(headline);
         if (addMeter.Flyout is not MenuFlyout { IsOpen: true }) FillMeterMenu();
-        var shown = report.Meters.Select(m => m.MeterId ?? "").Distinct().ToList();
-        Section(PriorityMeters.Title, "\uE9D9", report.Meters, "PriorityMeters", item => MeterMenu(item, shown));
+        Meters(report);
         Section("Service status", "\uE7BA", report.Service, "PriorityService");
         if (Section("Running slow", "\uE916", report.Slow, "PrioritySlow"))
             content.Children.Add(Cards.Text(PriorityReport.SlowNote, "CaptionSecondaryTextStyle"));
@@ -119,16 +118,64 @@ public sealed class PriorityPage : PageBase
         addMeter.Flyout = flyout;
     }
 
-    private Button? MeterMenu(PriorityItem item, List<string> shown)
+    /// <summary>
+    /// Pinned meters: each provider's name once, then the usage cards its own page draws for those
+    /// limits. The first card of a meter carries its menu in the corner.
+    /// </summary>
+    private void Meters(PriorityReport report)
     {
-        if (item.MeterId is not { } id) return null;
+        var runs = PriorityMeters.Runs(report.Meters);
+        var shown = runs.SelectMany(r => r.MeterIds).ToList();
+        var settings = State.Settings.Current;
+        var options = new Cards.MeterOptions(settings.DisplayMode, settings.ResetDisplay, settings.Use24HourClock, settings.ShowPace, settings.PaceSensitivity);
+        foreach (var run in runs)
+        {
+            var entry = State[run.Provider];
+            if (entry.Usage is not { } usage) continue;
+            var name = SectionHeader(run.Provider.DisplayName);
+            var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = name.Margin };
+            name.Margin = new Thickness(0);
+            name.VerticalAlignment = VerticalAlignment.Center;
+            var icon = ProviderIcons.Create(run.Provider.Id, 16);
+            icon.VerticalAlignment = VerticalAlignment.Center;
+            header.Children.Add(icon);
+            header.Children.Add(name);
+            content.Children.Add(header);
+            var panel = new CardPanel { MinColumnWidth = 300, Spacing = 12 };
+            foreach (var id in run.MeterIds)
+            {
+                var key = PriorityMeters.MeterKey(id);
+                var menu = MeterMenu(id, shown);
+                foreach (var meter in MeterCards.For(usage, key))
+                {
+                    var card = Cards.Meter(meter, usage.FetchedAt, options, MeterCards.History(entry.History, key), $"PriorityMeter_{id}_{meter.Id}");
+                    if (menu is null)
+                    {
+                        panel.Children.Add(card);
+                        continue;
+                    }
+                    var host = new Grid();
+                    host.Children.Add(card);
+                    host.Children.Add(menu);
+                    menu = null;
+                    panel.Children.Add(host);
+                }
+            }
+            content.Children.Add(panel);
+        }
+    }
+
+    private Button MeterMenu(string id, List<string> shown)
+    {
         var more = new Button
         {
             Content = new FontIcon { Glyph = "\uE712", FontSize = 14 },
             Padding = new Thickness(8, 6, 8, 6),
+            Margin = new Thickness(0, 6, 6, 0),
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
             BorderThickness = new Thickness(0),
-            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
         };
         AutomationProperties.SetName(more, "Meter options");
         AutomationProperties.SetAutomationId(more, "MeterOptions_" + id);
@@ -155,8 +202,7 @@ public sealed class PriorityPage : PageBase
         return more;
     }
 
-    private bool Section(string title, string glyph, IReadOnlyList<PriorityItem> items, string id,
-        Func<PriorityItem, FrameworkElement?>? trailing = null)
+    private bool Section(string title, string glyph, IReadOnlyList<PriorityItem> items, string id)
     {
         if (items.Count == 0) return false;
         content.Children.Add(SectionHeader(title));
@@ -177,12 +223,6 @@ public sealed class PriorityPage : PageBase
             if (item.RemainingPercent is { } left && left > 0) texts.Children.Add(Cards.Bar(left, Cards.Level(left)));
             Grid.SetColumn(texts, 1);
             row.Children.Add(texts);
-            if (trailing?.Invoke(item) is { } extra)
-            {
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                Grid.SetColumn(extra, 2);
-                row.Children.Add(extra);
-            }
             list.Children.Add(row);
         }
         var header = new StackPanel { Spacing = 10 };

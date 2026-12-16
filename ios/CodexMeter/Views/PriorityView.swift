@@ -19,10 +19,14 @@ struct PriorityView: View {
                     MacPriorityUpdateCard()
                     #endif
                     ForEach(report.sections) { section in
-                        PrioritySectionCard(section: section, note: note(for: section)) { item in
-                            open(item)
-                        } dismiss: { items in
-                            withAnimation(.snappy) { model.dismissPriorityItems(items) }
+                        if section.key == .meters {
+                            PriorityMeterCards(runs: PriorityMeters.runs(section.items))
+                        } else {
+                            PrioritySectionCard(section: section, note: note(for: section)) { item in
+                                open(item)
+                            } dismiss: { items in
+                                withAnimation(.snappy) { model.dismissPriorityItems(items) }
+                            }
                         }
                     }
                     if report.isEmpty {
@@ -35,6 +39,7 @@ struct PriorityView: View {
                 .padding(.vertical, 18)
                 .animation(.snappy, value: report.sections.map(\.id))
             }
+            .dashboardColumnsFromWidth()
             .sheet(isPresented: $isEditing) {
                 PriorityEditSheet(sizes: report.sizes)
             }
@@ -178,6 +183,75 @@ private struct PrioritySectionCard: View {
         .cardSurface()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(section.key.accessibilityID)
+    }
+}
+
+/// Pinned meters: each provider's name once, then the cards its own page draws for those limits.
+private struct PriorityMeterCards: View {
+    @Environment(AppModel.self) private var model
+    let runs: [PriorityMeters.Run]
+
+    private struct Cell: Identifiable {
+        let id: String
+        let key: String
+        var limitWindow: AdditionalLimitWindow?
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppChrome.sectionSpacing) {
+            ForEach(runs) { run in
+                if let usage = model.usageSnapshot(for: run.provider) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label {
+                            Text(run.provider.displayName)
+                        } icon: {
+                            ProviderMark(provider: run.provider)
+                                .frame(width: 18, height: 18)
+                        }
+                        .font(.headline.bold())
+                        .foregroundStyle(.primary)
+                        .textCase(nil)
+                        .padding(.horizontal, 4)
+                        .accessibilityAddTraits(.isHeader)
+                        DashboardCardGrid(items: cells(run, usage)) { cell in
+                            Button {
+                                model.select(provider: run.provider)
+                            } label: {
+                                card(cell, provider: run.provider, usage: usage)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens \(run.provider.displayName)")
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(PrioritySectionKey.meters.accessibilityID)
+    }
+
+    /// A limit with two windows is two cards, as on the provider's page.
+    private func cells(_ run: PriorityMeters.Run, _ usage: UsageSnapshot) -> [Cell] {
+        run.keys.flatMap { key -> [Cell] in
+            guard run.provider != .grokBuild, let limit = PriorityMeters.limit(usage, key: key) else {
+                return [Cell(id: key, key: key)]
+            }
+            return AdditionalLimitWindow.windows(of: limit, keyPrefix: key).map {
+                Cell(id: $0.id, key: key, limitWindow: $0)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func card(_ cell: Cell, provider: UsageProvider, usage: UsageSnapshot) -> some View {
+        if let window = cell.limitWindow {
+            AdditionalLimitCard(window: window, fetchedAt: usage.fetchedAt)
+        } else if provider == .codex, let window = PriorityMeters.windows(usage, key: cell.key).first {
+            CodexMeterCard(key: cell.key, window: window)
+        } else {
+            ProviderMeterCard(provider: provider, usage: usage, key: cell.key)
+        }
     }
 }
 

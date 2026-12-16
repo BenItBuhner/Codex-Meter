@@ -9,9 +9,11 @@ public struct PriorityItem: Sendable, Equatable, Identifiable {
     public let eyebrow: String?
     public let dismissKey: String?
     public let link: URL?
+    /// For a pinned meter, the key of the limit on its provider's page ("weekly", "limit:opus").
+    public let meterKey: String?
 
     public init(provider: UsageProvider, title: String, detail: String, remainingPercent: Int? = nil, at: Date? = nil,
-                eyebrow: String? = nil, dismissKey: String? = nil, link: URL? = nil) {
+                eyebrow: String? = nil, dismissKey: String? = nil, link: URL? = nil, meterKey: String? = nil) {
         self.provider = provider
         self.title = title
         self.detail = detail
@@ -20,6 +22,7 @@ public struct PriorityItem: Sendable, Equatable, Identifiable {
         self.eyebrow = eyebrow
         self.dismissKey = dismissKey
         self.link = link
+        self.meterKey = meterKey
     }
 
     public var id: String { dismissKey ?? "\(provider.rawValue)|\(title)" }

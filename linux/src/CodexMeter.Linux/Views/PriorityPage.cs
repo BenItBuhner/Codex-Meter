@@ -104,8 +104,7 @@ public sealed class PriorityPage : IPage
         Add(top);
         UpdateCard();
         if (!meterMenu.GetVisible()) FillMeterMenu();
-        var shown = report.Meters.Select(m => m.MeterId ?? "").Distinct().ToList();
-        Section(PriorityMeters.Title, report.Meters, "PriorityMeters", extra: (row, item) => MeterButtons(row, item, shown));
+        Meters(report);
         Section("Service status", report.Service, "PriorityService");
         Section("Running slow", report.Slow, "PrioritySlow", PriorityReport.SlowNote);
         Section("Limits to watch", report.Watch, "PriorityWatch");
@@ -145,37 +144,95 @@ public sealed class PriorityPage : IPage
         meterMenu.SetChild(list);
     }
 
-    private void MeterButtons(Adw.ActionRow row, PriorityItem item, List<string> shown)
+    /// <summary>
+    /// Pinned meters: each provider's name once, then the usage cards its own page draws for those
+    /// limits. The first card of a meter carries its menu in the corner.
+    /// </summary>
+    private void Meters(PriorityReport report)
     {
-        if (item.MeterId is not { } id) return;
-        void Add(string icon, string tip, string name, bool enabled, Func<List<string>> change)
+        var runs = PriorityMeters.Runs(report.Meters);
+        var shown = runs.SelectMany(r => r.MeterIds).ToList();
+        var settings = state.Settings.Current;
+        var options = new Cards.MeterOptions(settings.DisplayMode, settings.ResetDisplay, settings.Use24HourClock, settings.ShowPace, settings.PaceSensitivity);
+        var count = 0;
+        foreach (var run in runs)
         {
-            var button = Gtk.Button.NewFromIconName(icon);
-            button.SetTooltipText(tip);
+            var entry = state[run.Provider];
+            if (entry.Usage is not { } usage) continue;
+            var group = Adw.PreferencesGroup.New();
+            group.SetTitle(run.Provider.DisplayName);
+            group.SetName(count++ == 0 ? "PriorityMeters" : "PriorityMeters" + count);
+            var flow = Cards.Flow("PriorityMeterCards");
+            foreach (var id in run.MeterIds)
+            {
+                var key = PriorityMeters.MeterKey(id);
+                Gtk.Widget? menu = MeterMenu(id, shown);
+                foreach (var meter in MeterCards.For(usage, key))
+                {
+                    var card = Cards.Meter(meter, usage.FetchedAt, options, MeterCards.History(entry.History, key), $"PriorityMeter_{id}_{meter.Id}");
+                    if (menu is null)
+                    {
+                        Cards.AddToFlow(flow, card);
+                        continue;
+                    }
+                    var host = Gtk.Overlay.New();
+                    host.SetChild(card);
+                    host.AddOverlay(menu);
+                    menu = null;
+                    Cards.AddToFlow(flow, card, host);
+                }
+            }
+            group.Add(flow);
+            Add(group);
+        }
+    }
+
+    private Gtk.MenuButton MeterMenu(string id, List<string> shown)
+    {
+        var more = Gtk.MenuButton.New();
+        more.SetIconName("view-more-symbolic");
+        more.SetTooltipText("Meter options");
+        more.SetName("MeterOptions_" + id);
+        more.AddCssClass("flat");
+        more.SetHalign(Gtk.Align.End);
+        more.SetValign(Gtk.Align.Start);
+        more.SetMarginTop(6);
+        more.SetMarginEnd(6);
+        var popover = Gtk.Popover.New();
+        var list = Gtk.Box.New(Gtk.Orientation.Vertical, 2);
+        void Add(string text, string name, bool enabled, Func<List<string>> change)
+        {
+            var button = Gtk.Button.NewWithLabel(text);
             button.SetName(name + "_" + id);
             button.AddCssClass("flat");
-            button.SetValign(Gtk.Align.Center);
             button.SetSensitive(enabled);
-            button.OnClicked += (_, _) => GLib.Functions.IdleAdd(GLib.Constants.PRIORITY_DEFAULT_IDLE, () =>
+            if (button.GetChild() is Gtk.Label label) label.SetXalign(0);
+            button.OnClicked += (_, _) =>
             {
-                state.SetPriorityMeters(change());
-                Render();
-                return false;
-            });
-            row.AddSuffix(button);
+                popover.Popdown();
+                GLib.Functions.IdleAdd(GLib.Constants.PRIORITY_DEFAULT_IDLE, () =>
+                {
+                    state.SetPriorityMeters(change());
+                    Render();
+                    return false;
+                });
+            };
+            list.Append(button);
         }
         var saved = state.Settings.Current.PriorityMeters;
         var index = shown.IndexOf(id);
         if (shown.Count > 1)
         {
-            Add("go-up-symbolic", "Move up", "MeterUp", index > 0, () => PriorityMeters.Move(saved, shown, id, -1));
-            Add("go-down-symbolic", "Move down", "MeterDown", index < shown.Count - 1, () => PriorityMeters.Move(saved, shown, id, 1));
+            Add("Move up", "MeterUp", index > 0, () => PriorityMeters.Move(saved, shown, id, -1));
+            Add("Move down", "MeterDown", index < shown.Count - 1, () => PriorityMeters.Move(saved, shown, id, 1));
         }
-        Add("list-remove-symbolic", "Remove from Priority", "MeterRemove", true, () => PriorityMeters.SetPinned(saved, id, false));
+        Add("Remove from Priority", "MeterRemove", true, () => PriorityMeters.SetPinned(saved, id, false));
+        popover.SetChild(list);
+        more.SetPopover(popover);
+        return more;
     }
 
-    private void Section(string title, IReadOnlyList<PriorityItem> items, string name, string? note = null,
-        Action<Adw.ActionRow, PriorityItem>? extra = null)
+    private void Section(string title, IReadOnlyList<PriorityItem> items, string name, string? note = null)
     {
         if (items.Count == 0) return;
         var group = Adw.PreferencesGroup.New();
@@ -207,7 +264,6 @@ public sealed class PriorityPage : IPage
                 open.OnClicked += (_, _) => _ = Browser.OpenAsync(uri);
                 row.AddSuffix(open);
             }
-            extra?.Invoke(row, item);
             group.Add(row);
         }
         Add(group);

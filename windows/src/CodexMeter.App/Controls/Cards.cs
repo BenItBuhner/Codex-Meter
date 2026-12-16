@@ -138,6 +138,12 @@ public static class Cards
         return card;
     }
 
+    /// <summary>A provider page's usage card for one limit. Priority draws a pinned meter with the same call.</summary>
+    public static Border Meter(MeterCard meter, DateTimeOffset fetchedAt, MeterOptions options, UsageHistory? history = null,
+        string? automationId = null) =>
+        Meter(meter.Title, Glyph(meter.Window.WindowSeconds), meter.Window, fetchedAt, options, meter.LimitReached,
+            automationId ?? meter.Id, history?.UsageStart(meter.Window, fetchedAt));
+
     public static StackPanel Status(string text, string style, string? glyph, string? glyphBrush)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };

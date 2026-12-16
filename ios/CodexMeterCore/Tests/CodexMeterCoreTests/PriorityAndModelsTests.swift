@@ -281,6 +281,19 @@ final class PriorityAndModelsTests: XCTestCase {
         XCTAssertEqual(report.items(.meters).map(\.remainingPercent), [90, 80])
     }
 
+    func testPinnedMetersGroupIntoOneRunPerProviderInPinnedOrder() {
+        let report = PriorityReport.build(metered, meters: ["codex:weekly", "codex:limit:spark", "claude_code:weekly",
+                                                            "cursor:weekly", "codex:five_hour"], now: now)
+        XCTAssertEqual(report.items(.meters).map(\.meterKey),
+                       ["weekly", "limit:spark", "limit:spark", "weekly", "five_hour"])
+        let runs = PriorityMeters.runs(report.items(.meters))
+        XCTAssertEqual(runs.map(\.provider), [.codex, .claudeCode, .codex], "one header per run, not per provider")
+        XCTAssertEqual(runs.map(\.keys), [["weekly", "limit:spark"], ["weekly"], ["five_hour"]],
+                       "a two-window limit is one card group")
+        XCTAssertEqual(Set(runs.map(\.id)).count, 3)
+        XCTAssertEqual(PriorityMeters.runs(report.watch), [], "only pinned meters carry a key")
+    }
+
     func testPickerOffersWhatSignedInProvidersReportPinnedFirst() {
         XCTAssertEqual(PriorityMeters.keys(metered[0].usage), ["five_hour", "weekly", "limit:spark"])
         XCTAssertEqual(PriorityMeters.keys(nil), [])

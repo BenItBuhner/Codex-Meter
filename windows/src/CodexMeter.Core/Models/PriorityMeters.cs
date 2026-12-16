@@ -6,6 +6,12 @@ namespace CodexMeter.Core.Models;
 /// <summary>A meter the picker offers: its id, its name, and what it reads right now.</summary>
 public sealed record PriorityMeterChoice(string Id, UsageProvider Provider, string Title, string Summary, bool Pinned);
 
+/// <summary>
+/// Pinned meters that sit together and belong to one provider: the page shows the provider's name
+/// once above them, then that provider's own card for each meter.
+/// </summary>
+public sealed record PriorityMeterRun(UsageProvider Provider, IReadOnlyList<string> MeterIds);
+
 /// <summary>The meters a user pinned to the Priority page, stored as ordered <c>providerId:meterKey</c> ids.</summary>
 public static class PriorityMeters
 {
@@ -141,6 +147,22 @@ public static class PriorityMeters
             }
         }
         return items;
+    }
+
+    /// <summary>
+    /// The pinned meters' rows as runs, in pinned order. A provider pinned on both sides of another
+    /// gets a run on each side.
+    /// </summary>
+    public static List<PriorityMeterRun> Runs(IEnumerable<PriorityItem> items)
+    {
+        var runs = new List<(UsageProvider Provider, List<string> Ids)>();
+        foreach (var item in items)
+        {
+            if (item.MeterId is not { } id) continue;
+            if (runs.Count == 0 || runs[^1].Provider != item.Provider) runs.Add((item.Provider, []));
+            if (!runs[^1].Ids.Contains(id)) runs[^1].Ids.Add(id);
+        }
+        return runs.Select(r => new PriorityMeterRun(r.Provider, r.Ids)).ToList();
     }
 
     private static string KeyLabel(UsageSnapshot? usage, string key) => key switch
