@@ -82,6 +82,13 @@ for design in DESIGNS:
         tap(more); time.sleep(1.5)
         opened = png(); save(f"{design}-1-menu-open", opened)
         assert diff(base, opened) > 0.01, "the ··· menu did not open"
+        if find("Appearance") and find("Settings"):
+            # One UI, Expressive and Classic show Settings as its own bar button: it opened Settings directly.
+            sh("input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
+            back = png(); save(f"{design}-2-back", back)
+            assert diff(base, back) < 0.05, "back from Settings did not return to the dashboard"
+            print(design, "OK (Settings is a bar button here)", flush=True)
+            continue
         tap((W // 2, H * 3 // 4)); time.sleep(1.5)
         shut = png(); save(f"{design}-2-menu-closed", shut)
         assert diff(base, shut) < diff(base, opened) / 3, "the ··· menu stayed on screen (frozen)"
