@@ -202,15 +202,15 @@ public sealed class PageTests(UiHost host)
             await UiHost.Settle();
             Assert.Equal(["claude_code:weekly", "codex:weekly"], state.Settings.Current.PriorityMeters);
             var meters = Tree.Texts(Tree.Require(page.Page, "PriorityMeters"));
-            Assert.Contains("Claude Code · Weekly", meters);
-            Assert.True(meters.IndexOf("Claude Code · Weekly") < meters.IndexOf("Codex · Weekly"));
+            Assert.Contains("Claude · Weekly", meters);
+            Assert.True(meters.IndexOf("Claude · Weekly") < meters.IndexOf("ChatGPT · Weekly"));
 
             Assert.IsType<Gtk.Button>(Tree.Require(page.Page, "MeterDown_claude_code:weekly")).Activate();
             await UiHost.Until(() => state.Settings.Current.PriorityMeters.FirstOrDefault() == "codex:weekly");
             Assert.IsType<Gtk.Button>(Tree.Require(page.Page, "MeterRemove_codex:weekly")).Activate();
             await UiHost.Until(() => state.Settings.Current.PriorityMeters.Count == 1);
             Assert.Equal(["claude_code:weekly"], state.Settings.Current.PriorityMeters);
-            Assert.DoesNotContain("Codex · Weekly", Tree.Texts(Tree.Require(page.Page, "PriorityMeters")));
+            Assert.DoesNotContain("ChatGPT · Weekly", Tree.Texts(Tree.Require(page.Page, "PriorityMeters")));
         }
         finally { window.Window.Destroy(); }
     });

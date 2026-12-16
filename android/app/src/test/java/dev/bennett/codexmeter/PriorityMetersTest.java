@@ -71,7 +71,7 @@ public final class PriorityMetersTest {
         List<PriorityPage.MeterChoice> choices = PriorityPage.meterChoices(app, BOTH);
         assertEquals(Arrays.asList("codex:five_hour", "codex:weekly", "claude_code:five_hour", "claude_code:weekly"),
                 ids(choices));
-        assertEquals("Claude Code · Weekly", choices.get(3).title);
+        assertEquals("Claude · Weekly", choices.get(3).title);
         assertEquals("66% left", choices.get(3).summary);
         assertFalse(choices.get(3).pinned);
     }
@@ -81,7 +81,7 @@ public final class PriorityMetersTest {
         PriorityPage.setMeterPinned(app, "claude_code:weekly", true, null);
         PriorityPage.setMeterPinned(app, "codex:five_hour", true, null);
         PriorityPage page = page(UsageProvider.CODEX, UsageProvider.CLAUDE_CODE);
-        assertEquals(Arrays.asList("Claude Code · Weekly", "Codex · 5-hour"), titles(page.meters));
+        assertEquals(Arrays.asList("Claude · Weekly", "ChatGPT · 5-hour"), titles(page.meters));
         assertEquals(66, page.meters.get(0).left);
         assertFalse(page.allClear());
         assertEquals("pinned meters lead the picker",
@@ -94,7 +94,7 @@ public final class PriorityMetersTest {
         PriorityPage.setMeterPinned(app, "claude_code:weekly", true, null);
         PriorityPage.setMeterPinned(app, "codex:weekly", true, null);
         PriorityPage page = page(UsageProvider.CODEX);
-        assertEquals(Collections.singletonList("Codex · Weekly"), titles(page.meters));
+        assertEquals(Collections.singletonList("ChatGPT · Weekly"), titles(page.meters));
         assertEquals(Arrays.asList("claude_code:weekly", "codex:weekly"), PriorityPrefs.meters(app));
     }
 

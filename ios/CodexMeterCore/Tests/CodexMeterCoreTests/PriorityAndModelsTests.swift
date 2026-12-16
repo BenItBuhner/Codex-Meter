@@ -255,7 +255,7 @@ final class PriorityAndModelsTests: XCTestCase {
                                           calendar: utc, locale: Locale(identifier: "en_US_POSIX"))
         XCTAssertEqual(report.sections.first?.key, .meters)
         let rows = report.items(.meters)
-        XCTAssertEqual(rows.map(\.title), ["Claude Code · Weekly", "Codex · 5-hour"])
+        XCTAssertEqual(rows.map(\.title), ["Claude · Weekly", "ChatGPT · 5-hour"])
         XCTAssertEqual(rows.map(\.remainingPercent), [66, 63])
         XCTAssertTrue(rows[0].detail.hasPrefix("66% left · Resets "), rows[0].detail)
         XCTAssertEqual(rows[0].provider, .claudeCode, "a tap opens the provider the meter belongs to")
@@ -277,7 +277,7 @@ final class PriorityAndModelsTests: XCTestCase {
     func testSignedOutOrUnreportedMetersAreSkippedAndModelLimitsShowBothWindows() {
         let report = PriorityReport.build(metered, meters: ["cursor:weekly", "kimi:weekly", "codex:monthly",
                                                             "codex:limit:spark"], now: now)
-        XCTAssertEqual(report.items(.meters).map(\.title), ["Codex · Spark · 5-hour", "Codex · Spark · Weekly"])
+        XCTAssertEqual(report.items(.meters).map(\.title), ["ChatGPT · Spark · 5-hour", "ChatGPT · Spark · Weekly"])
         XCTAssertEqual(report.items(.meters).map(\.remainingPercent), [90, 80])
     }
 
@@ -288,9 +288,9 @@ final class PriorityAndModelsTests: XCTestCase {
         XCTAssertEqual(choices.map(\.id), ["claude_code:weekly", "codex:five_hour", "codex:weekly", "codex:limit:spark",
                                            "claude_code:five_hour"])
         XCTAssertEqual(choices.map(\.pinned), [true, false, false, false, false])
-        XCTAssertEqual(choices[0].title, "Claude Code · Weekly")
+        XCTAssertEqual(choices[0].title, "Claude · Weekly")
         XCTAssertEqual(choices[0].summary, "66% left")
-        XCTAssertEqual(choices[3].title, "Codex · Spark")
+        XCTAssertEqual(choices[3].title, "ChatGPT · Spark")
     }
 
     func testPinningAndReorderingKeepMetersThatAreNotShown() {

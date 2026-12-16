@@ -33,7 +33,7 @@ public class PriorityMetersTest {
     public void editOffersAddMeterAboveTheSections() {
         FakeSource src = new FakeSource();
         src.priority = true;
-        src.pinMeters("Claude Code · Weekly", "Codex · 5-hour");
+        src.pinMeters("Claude · Weekly", "ChatGPT · 5-hour");
         Map<String, ScreenMaker> makers = new LinkedHashMap<>();
         Capture c = new Capture(W, H, 32, 24, 2, System.getProperty("cap.scheme", "light"),
                 env -> CodexGlass.dashboard(env, src), makers);
@@ -57,14 +57,14 @@ public class PriorityMetersTest {
     @Test
     public void thePickerPinsWithASwitch() {
         FakeSource src = new FakeSource();
-        src.pinMeters("Claude Code · Weekly", "Codex · 5-hour");
+        src.pinMeters("Claude · Weekly", "ChatGPT · 5-hour");
         Map<String, ScreenMaker> makers = new LinkedHashMap<>();
         Capture c = new Capture(W, H, 32, 24, 2, System.getProperty("cap.scheme", "light"),
                 env -> CodexGlass.page(env, src, "x:priority_meters"), makers);
         c.run(2500);
         shot(c, "priority-meters-picker");
         GlassModel.Page page = src.page("x:priority_meters");
-        assertEquals("Claude Code · Weekly", page.sections.get(0).rows.get(0).title);
+        assertEquals("Claude · Weekly", page.sections.get(0).rows.get(0).title);
         assertTrue(page.sections.get(0).rows.get(0).checked);
         page.sections.get(0).rows.get(2).onToggle.on(true);
         c.run(600);

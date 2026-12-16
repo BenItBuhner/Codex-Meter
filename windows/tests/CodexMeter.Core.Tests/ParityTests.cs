@@ -180,7 +180,7 @@ public class PriorityAndModelsTests
         var plain = PriorityReport.Build([], [], Now).WithMeters(Metered(), [], Now);
         Assert.Empty(plain.Meters);
         var report = PriorityReport.Build([], [], Now).WithMeters(Metered(), ["claude_code:weekly", "codex:five_hour"], Now);
-        Assert.Equal(["Claude Code · Weekly", "Codex · 5-hour"], report.Meters.Select(i => i.Title));
+        Assert.Equal(["Claude · Weekly", "ChatGPT · 5-hour"], report.Meters.Select(i => i.Title));
         Assert.Equal([66, 63], report.Meters.Select(i => i.RemainingPercent ?? -1));
         Assert.StartsWith("66% left · ", report.Meters[0].Detail);
         Assert.Equal(UsageProvider.ClaudeCode, report.Meters[0].Provider);
@@ -194,7 +194,7 @@ public class PriorityAndModelsTests
     {
         var report = PriorityReport.Build([], [], Now)
             .WithMeters(Metered(), ["cursor:weekly", "kimi:weekly", "codex:monthly", "codex:limit:spark"], Now);
-        Assert.Equal(["Codex · Spark · 5-hour", "Codex · Spark · Weekly"], report.Meters.Select(i => i.Title));
+        Assert.Equal(["ChatGPT · Spark · 5-hour", "ChatGPT · Spark · Weekly"], report.Meters.Select(i => i.Title));
         Assert.Equal([90, 80], report.Meters.Select(i => i.RemainingPercent ?? -1));
     }
 
@@ -208,9 +208,9 @@ public class PriorityAndModelsTests
         Assert.Equal(["claude_code:weekly", "codex:five_hour", "codex:weekly", "codex:limit:spark", "claude_code:five_hour"],
             choices.Select(c => c.Id));
         Assert.Equal([true, false, false, false, false], choices.Select(c => c.Pinned));
-        Assert.Equal("Claude Code · Weekly", choices[0].Title);
+        Assert.Equal("Claude · Weekly", choices[0].Title);
         Assert.Equal("66% left", choices[0].Summary);
-        Assert.Equal("Codex · Spark", choices[3].Title);
+        Assert.Equal("ChatGPT · Spark", choices[3].Title);
     }
 
     [Fact]
