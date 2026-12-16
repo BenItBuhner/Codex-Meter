@@ -48,15 +48,24 @@ def nodes():
     for n in root.iter("node"):
         b = [int(v) for v in re.findall(r"\d+", n.get("bounds", ""))]
         if len(b) == 4:
-            out.append((n.get("text", ""), n.get("content-desc", ""), b))
+            out.append((n.get("text", ""), n.get("content-desc", ""), b, n.get("clickable") == "true"))
     return out
 
 def find(*labels):
-    for text, desc, b in nodes():
+    for text, desc, b, _ in nodes():
         for l in labels:
             if text == l or desc == l:
                 return ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
     return None
+
+def top_right_button():
+    """The rightmost small tappable thing in the top third: the bar's last button (One UI puts it under the title)."""
+    best = None
+    for _, _, b, click in nodes():
+        if click and b[3] < H // 3 and b[2] - b[0] < dp(90) and b[3] - b[1] < dp(90):
+            if best is None or b[2] > best[2]:
+                best = b
+    return ((best[0] + best[2]) // 2, (best[1] + best[3]) // 2) if best else None
 
 def tap(p):
     sh("input", "tap", str(p[0]), str(p[1]))
@@ -76,7 +85,7 @@ for design in DESIGNS:
     rec = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "40", f"/sdcard/{design}.mp4"])
     time.sleep(1)
     base = png(); save(f"{design}-0-dashboard", base)
-    more = find("More", "More options", "···") or (W - dp(38), dp(30 + 32))
+    more = find("More", "More options", "···", "Settings", "Open settings") or top_right_button() or (W - dp(38), dp(30 + 32))
     print(design, "··· at", more, flush=True)
     try:
         tap(more); time.sleep(1.5)
