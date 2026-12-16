@@ -90,8 +90,8 @@ final class MoreTabUITests: XCTestCase {
         let app = launch()
         openMore(app)
         pushZai(app)
-        UITestSupport.tap(app.tabBars.buttons["Codex"].firstMatch)
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
+        UITestSupport.tap(app.tabBars.buttons["ChatGPT"].firstMatch)
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
         UITestSupport.tap(moreTab(app))
         XCTAssertTrue(app.navigationBars["Z.ai"].waitForExistence(timeout: 5),
                       "More shows the provider it had pushed")

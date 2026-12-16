@@ -19,9 +19,9 @@ public class TrayTests
         state.Settings.Update(s => s with { EnabledProviders = ["codex", "claude_code", "cursor"] });
         var lines = TrayIcon.SummaryLines(state);
         Assert.Equal(3, lines.Count);
-        Assert.StartsWith("Codex · ", lines[0]);
+        Assert.StartsWith("ChatGPT · ", lines[0]);
         Assert.Contains("% left", lines[0]);
-        Assert.StartsWith("Claude Code: ", lines[1]);
+        Assert.StartsWith("Claude: ", lines[1]);
     }
 
     [Fact]

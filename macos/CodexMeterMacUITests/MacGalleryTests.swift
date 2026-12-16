@@ -75,7 +75,7 @@ final class MacGalleryTests: XCTestCase {
 
         MacUITestSupport.click(MacUITestSupport.sidebarRow("cursor", in: app))
         XCTAssertTrue(
-            MacUITestSupport.text("Included usage · Weekly", in: app).waitForExistence(timeout: 8)
+            MacUITestSupport.text("Weekly", in: app).waitForExistence(timeout: 8)
         )
         MacUITestSupport.settle(1.0)
         capture("\(prefix)-04-cursor", app)

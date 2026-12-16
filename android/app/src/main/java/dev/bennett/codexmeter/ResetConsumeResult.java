@@ -25,7 +25,7 @@ public final class ResetConsumeResult {
             if (this.windowsReset > 0) {
                 message = "Reset applied to " + this.windowsReset + " usage window" + (this.windowsReset == 1 ? "." : "s.");
             } else {
-                message = "Codex usage reset applied.";
+                message = "ChatGPT usage reset applied.";
             }
             if (!this.refreshWarning.isEmpty()) {
                 return message + " " + this.refreshWarning;
@@ -33,7 +33,7 @@ public final class ResetConsumeResult {
             return message;
         }
         if (NOTHING_TO_RESET.equals(this.outcome)) {
-            return "There is no used Codex allowance to reset right now.";
+            return "There is no used ChatGPT allowance to reset right now.";
         }
         if (NO_CREDIT.equals(this.outcome)) {
             return "No reset credit is currently available.";

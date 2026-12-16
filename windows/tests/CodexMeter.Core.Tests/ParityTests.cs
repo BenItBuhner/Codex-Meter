@@ -90,8 +90,8 @@ public class UsageBackTests
 
         (armed, alerts) = UsageRefill.Observe(Claude, At(Now.AddHours(2.1), 3, Now.AddHours(7)), armed, Now.AddHours(2.1));
         var alert = Assert.Single(alerts);
-        Assert.Equal("Claude Code usage is back", alert.Title);
-        Assert.Equal("Your 5-hour limit refilled to 97% left. You can use Claude Code again.", alert.Body);
+        Assert.Equal("Claude usage is back", alert.Title);
+        Assert.Equal("Your 5-hour limit refilled to 97% left. You can use Claude again.", alert.Body);
         Assert.Empty(armed);
         (_, alerts) = UsageRefill.Observe(Claude, At(Now.AddHours(2.2), 5, Now.AddHours(7)), armed, Now.AddHours(2.2));
         Assert.Empty(alerts);
@@ -104,7 +104,7 @@ public class UsageBackTests
         var (still, none) = UsageRefill.Due(armed, UsageProvider.Find, Now.AddMinutes(30));
         Assert.Empty(none);
         var (cleared, alerts) = UsageRefill.Due(still, UsageProvider.Find, Now.AddHours(1).AddSeconds(1));
-        Assert.Equal("Your 5-hour limit has reset. You can use Claude Code again.", Assert.Single(alerts).Body);
+        Assert.Equal("Your 5-hour limit has reset. You can use Claude again.", Assert.Single(alerts).Body);
         Assert.Empty(cleared);
     }
 
@@ -119,7 +119,7 @@ public class UsageBackTests
         var early = UsageAlerts.Evaluate(Claude, At(Now, 80, Now.AddHours(3)), At(Now.AddMinutes(10), 10, Now.AddHours(3)), 15, true, true, true);
         var refill = Assert.Single(early);
         Assert.Equal(UsageAlertKind.Refill, refill.Kind);
-        Assert.Equal("Claude Code refilled early", refill.Title);
+        Assert.Equal("Claude refilled early", refill.Title);
     }
 }
 
@@ -138,9 +138,9 @@ public class PriorityAndModelsTests
             new UsageWindow(40, 2592000, 0, Now.AddDays(2)), null, null, null, null, Now);
         var credits = new ResetCreditsSnapshot(1, [new RateLimitResetCredit("c1", "full", "available", Now.AddDays(-20), Now.AddDays(1))], Now);
         var report = PriorityReport.Build([(UsageProvider.Codex, codex, credits), (UsageProvider.GrokBuild, cursor, null)], [], Now);
-        Assert.Equal("Codex 5-hour", Assert.Single(report.Watch).Title);
-        Assert.Equal("Codex weekly", Assert.Single(report.UsedUp).Title);
-        Assert.Equal(["Grok Build monthly renews", "Codex reset credit expires"], report.ComingUp.Select(i => i.Title).OrderBy(t => t.StartsWith("Codex")));
+        Assert.Equal("ChatGPT 5-hour", Assert.Single(report.Watch).Title);
+        Assert.Equal("ChatGPT weekly", Assert.Single(report.UsedUp).Title);
+        Assert.Equal(["Grok Build monthly renews", "ChatGPT reset credit expires"], report.ComingUp.Select(i => i.Title).OrderBy(t => t.StartsWith("ChatGPT")));
         Assert.Equal("1 limit needs watching.", report.Headline);
         Assert.True(PriorityReport.Build([], [], Now).IsEmpty);
     }
@@ -165,8 +165,8 @@ public class PriorityAndModelsTests
 
         var items = ModelDiscovery.Items(state, [UsageProvider.ClaudeCode, UsageProvider.GrokBuild], Now.AddHours(25));
         var item = Assert.Single(items);
-        Assert.Equal("Anthropic model, for your Claude Code", item.Detail);
-        Assert.StartsWith("Shown for Claude Code. Tools that offer many makers' models, like Grok Build or Copilot, add none.", ModelDiscovery.Note(items));
+        Assert.Equal("Anthropic model, for your Claude", item.Detail);
+        Assert.StartsWith("Shown for Claude. Tools that offer many makers' models, like Grok Build or Copilot, add none.", ModelDiscovery.Note(items));
         Assert.Empty(ModelDiscovery.Items(state, [UsageProvider.GrokBuild, UsageProvider.Copilot], Now.AddHours(25)));
     }
 }

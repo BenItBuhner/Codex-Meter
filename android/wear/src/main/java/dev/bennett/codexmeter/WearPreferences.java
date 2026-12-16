@@ -102,7 +102,7 @@ public final class WearPreferences {
 
     public static String selectedProviderName(Context context) {
         WearProvidersState.Entry selected = selectedProvider(context);
-        return selected == null ? "Codex" : selected.displayName;
+        return selected == null ? "ChatGPT" : selected.displayName;
     }
 
     public static void setWatchProvider(Context context, String providerId) {

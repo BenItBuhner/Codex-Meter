@@ -14,7 +14,7 @@ struct CodexMeterHomeWidget: Widget {
             CodexMeterHomeWidgetView(entry: entry)
         }
         .configurationDisplayName("Codex Meter")
-        .description("See both allowance windows for Codex or another connected provider, or focus on one responsive usage dial.")
+        .description("Both allowance windows for a connected provider, or one usage dial.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
     }
 }

@@ -198,10 +198,10 @@ public sealed class DashboardPage : IPage
                     AddMeter(usage.FiveHour is { } five ? UsageFormat.WindowName(five.WindowSeconds) : "5-hour", usage.FiveHour, "Meter_fiveHour", history: entry.History.FiveHour);
                     break;
                 case DashboardSections.Weekly:
-                    AddMeter(provider.MeterTitle("Weekly"), usage.Weekly, "Meter_weekly", history: entry.History.Weekly);
+                    AddMeter("Weekly", usage.Weekly, "Meter_weekly", history: entry.History.Weekly);
                     break;
                 case DashboardSections.Monthly:
-                    AddMeter(provider.MeterTitle("Monthly"), usage.Monthly, "Meter_monthly", history: entry.History.Monthly);
+                    AddMeter("Monthly", usage.Monthly, "Meter_monthly", history: entry.History.Monthly);
                     break;
                 case DashboardSections.SpendControl when usage.SpendControlLimit is { } spend:
                     AddMeter("Monthly credit limit", new UsageWindow(spend.UsedPercent, 2_592_000, spend.ResetAfterSeconds, spend.ResetAt),
@@ -462,7 +462,7 @@ public sealed class DashboardPage : IPage
             : credits.NumericBalance is { } value ? UsageFormat.CreditAmount(value) + " credits"
             : credits.Balance ?? "Available";
         panel.Append(Cards.Label(amount, "title-3"));
-        panel.Append(Cards.Label("Purchased credits keep Codex going after a limit is reached.", "dim-label"));
+        panel.Append(Cards.Label("Purchased credits keep ChatGPT going after a limit is reached.", "dim-label"));
         var card = Cards.Card(panel, "UsageCreditsCard");
         card.RemoveCssClass("meter-card");
         card.AddCssClass("extra-card");

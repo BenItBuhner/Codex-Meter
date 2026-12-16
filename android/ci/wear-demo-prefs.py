@@ -24,8 +24,8 @@ copilot = {"plan_type": "", "allowed": True, "limit_reached": False,
                                   "primary": win(64, 2592000, 9*1440)}],
            "fetched_at": now - 1200000}
 providers = {"providers": [
-    {"id": "codex", "name": "Codex", "signed_in": True, "usage": codex},
-    {"id": "claude_code", "name": "Claude Code", "signed_in": True, "usage": claude},
+    {"id": "codex", "name": "ChatGPT", "signed_in": True, "usage": codex},
+    {"id": "claude_code", "name": "Claude", "signed_in": True, "usage": claude},
     {"id": "cursor", "name": "Grok Build", "signed_in": True, "usage": cursor},
     {"id": "copilot", "name": "Copilot", "signed_in": True, "usage": copilot},
     {"id": "kimi", "name": "Kimi Code", "signed_in": False}],

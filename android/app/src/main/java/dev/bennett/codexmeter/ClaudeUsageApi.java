@@ -120,7 +120,7 @@ public final class ClaudeUsageApi {
                         System.currentTimeMillis());
                 if (snapshot.fiveHour == null && snapshot.weekly == null
                         && snapshot.additionalLimits.isEmpty()) {
-                    throw new Exception("Anthropic returned no recognizable Claude Code usage data.");
+                    throw new Exception("Anthropic returned no recognizable Claude usage data.");
                 }
                 ClaudeSavedResets savedResets = plainOnly
                         ? ProviderPreferences.loadSavedResets(context, PROVIDER)

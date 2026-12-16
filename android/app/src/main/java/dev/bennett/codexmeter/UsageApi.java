@@ -44,16 +44,16 @@ public final class UsageApi {
                 }
                 if (response.status < 200 || response.status >= 300) {
                     if (response.status == 403) {
-                        fallbackError = "Codex usage access was denied for this account.";
+                        fallbackError = "ChatGPT usage access was denied for this account.";
                     } else {
-                        fallbackError = response.status == 404 ? "The Codex usage endpoint is unavailable or has changed." : "Usage refresh failed (HTTP " + response.status + ").";
+                        fallbackError = response.status == 404 ? "The ChatGPT usage endpoint is unavailable or has changed." : "Usage refresh failed (HTTP " + response.status + ").";
                     }
                     throw new Exception(OAuthClient.readError(response.body, fallbackError));
                 }
                 usageSnapshot = UsageParser.parse(response.body,
                         System.currentTimeMillis());
                 if (!usageSnapshot.hasDisplayableData()) {
-                    throw new Exception("OpenAI returned no recognizable Codex usage data.");
+                    throw new Exception("OpenAI returned no recognizable ChatGPT usage data.");
                 }
                 UsageSnapshot previousSnapshot = AppPreferences.loadSnapshot(context);
                 if (RefillHold.shouldHold(context, UsageProvider.CODEX, previousSnapshot,

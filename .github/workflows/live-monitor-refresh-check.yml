@@ -203,11 +203,11 @@ jobs:
             adb shell cmd statusbar collapse; sleep 1
           }
 
-          run claude-background claude_code "Claude Code" claude_usage_refresh_started background
-          run codex-background codex "Codex" usage_refresh_started background
+          run claude-background claude_code "Claude" claude_usage_refresh_started background
+          run codex-background codex "ChatGPT" usage_refresh_started background
           run cursor-background cursor "Grok Build" cursor_usage_refresh_started background
-          run claude-killed claude_code "Claude Code" claude_usage_refresh_started killed
-          run claude-restricted claude_code "Claude Code" claude_usage_refresh_started restricted
+          run claude-killed claude_code "Claude" claude_usage_refresh_started killed
+          run claude-restricted claude_code "Claude" claude_usage_refresh_started restricted
           adb shell am set-standby-bucket $PKG active || true
           adb shell cmd appops set $PKG RUN_ANY_IN_BACKGROUND allow || true
 

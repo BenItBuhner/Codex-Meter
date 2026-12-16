@@ -33,8 +33,8 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
 
     public var displayName: String {
         switch self {
-        case .codex: "Codex"
-        case .claudeCode: "Claude Code"
+        case .codex: "ChatGPT"
+        case .claudeCode: "Claude"
         case .grokBuild: "Grok Build"
         case .copilot: "Copilot"
         case .kimi: "Kimi Code"

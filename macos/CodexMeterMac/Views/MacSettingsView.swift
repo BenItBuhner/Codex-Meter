@@ -113,7 +113,7 @@ struct MacMenuBarSettingsView: View {
                     Text(model.settings.refreshMode == .automatic ? "Automatic" : "Every \(model.settings.refreshMinutes) min or at the next reset")
                 }
             } footer: {
-                Text("On the Mac, Codex Meter refreshes on its own while it runs, at the interval in General → Refresh or when a limit resets, whichever is sooner. Claude Code and Grok Build refresh when you open their dashboard or the menu bar panel.")
+                Text("On the Mac, Codex Meter refreshes on its own while it runs, at the interval in General → Refresh or when a limit resets, whichever is sooner. Claude and Grok Build refresh when you open their dashboard or the menu bar panel.")
             }
         }
     }

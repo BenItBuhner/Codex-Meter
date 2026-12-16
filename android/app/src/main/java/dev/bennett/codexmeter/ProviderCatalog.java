@@ -51,7 +51,7 @@ public final class ProviderCatalog {
             new Entry(UsageProvider.CLAUDE_CODE, SignIn.BROWSER,
                     "5-hour and weekly limits", "Claude sign-in", "", false, false),
             new Entry(UsageProvider.GROK_BUILD, SignIn.BROWSER,
-                    "Included usage and extra spend", "Grok Build sign-in (formerly Cursor)", "", false, false),
+                    "Weekly limit and extra spend", "Grok Build sign-in (formerly Cursor)", "", false, false),
             new Entry(UsageProvider.COPILOT, SignIn.DEVICE_CODE,
                     "Monthly premium requests and chat", "GitHub sign-in", "", false, false),
             new Entry(UsageProvider.KIMI, SignIn.DEVICE_CODE,
@@ -148,10 +148,6 @@ public final class ProviderCatalog {
         }
         return new Entry(provider, SignIn.BROWSER, "Usage limits",
                 provider.accountName + " sign-in", "", false, false);
-    }
-
-    public static String meterTitle(UsageProvider provider, String cadence) {
-        return provider == UsageProvider.GROK_BUILD ? "Included usage · " + cadence : cadence;
     }
 
     public static List<UsageProvider> recommendedOrder() {

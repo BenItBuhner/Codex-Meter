@@ -69,11 +69,8 @@ public final class ProviderParsersSelfTest {
                         && "Windsurf token".equals(
                                 ProviderCatalog.get(UsageProvider.WINDSURF).signInSummary),
                 "Devin signs in with its own session, not a Windsurf token");
-        check("Included usage · Weekly".equals(ProviderCatalog.meterTitle(UsageProvider.GROK_BUILD,
-                        "Weekly")) && "Weekly".equals(ProviderCatalog.meterTitle(
-                                UsageProvider.CODEX, "Weekly"))
-                        && "Included usage and extra spend".equals(
-                                ProviderCatalog.get(UsageProvider.GROK_BUILD).meters),
+        check("Weekly limit and extra spend".equals(
+                        ProviderCatalog.get(UsageProvider.GROK_BUILD).meters),
                 "Grok Build meter copy");
         check(!ProviderCatalog.get(UsageProvider.COPILOT).inferred
                         && !ProviderCatalog.get(UsageProvider.CODEX).usesSignInScreen()

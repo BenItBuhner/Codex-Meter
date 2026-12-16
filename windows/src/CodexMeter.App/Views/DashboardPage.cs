@@ -224,10 +224,10 @@ public sealed class DashboardPage : PageBase
                     }
                     break;
                 case DashboardSections.Weekly:
-                    AddMeter(provider.MeterTitle("Weekly"), usage.Weekly, "Meter_weekly", history: entry.History.Weekly);
+                    AddMeter("Weekly", usage.Weekly, "Meter_weekly", history: entry.History.Weekly);
                     break;
                 case DashboardSections.Monthly:
-                    AddMeter(provider.MeterTitle("Monthly"), usage.Monthly, "Meter_monthly", history: entry.History.Monthly);
+                    AddMeter("Monthly", usage.Monthly, "Meter_monthly", history: entry.History.Monthly);
                     break;
                 case DashboardSections.SpendControl when usage.SpendControlLimit is { } spend:
                     AddMeter("Monthly credit limit", new UsageWindow(spend.UsedPercent, 2_592_000, spend.ResetAfterSeconds, spend.ResetAt),

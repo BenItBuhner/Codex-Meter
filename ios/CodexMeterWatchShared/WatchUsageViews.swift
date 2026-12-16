@@ -139,7 +139,7 @@ struct UsageComplicationView: View {
     }
 
     private var inline: some View {
-        Text("\(provider?.name ?? "Codex") \(provider?.pairText(at: date) ?? "--")")
+        Text("\(provider?.name ?? "ChatGPT") \(provider?.pairText(at: date) ?? "--")")
     }
 
     private var accessibilityText: String {

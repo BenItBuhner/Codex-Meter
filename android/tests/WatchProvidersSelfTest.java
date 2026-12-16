@@ -88,10 +88,10 @@ public final class WatchProvidersSelfTest {
 
     private static void testProvidersRoundTrip() throws Exception {
         List<WearProvidersState.Entry> entries = new ArrayList<>();
-        entries.add(new WearProvidersState.Entry("codex", "Codex", true,
+        entries.add(new WearProvidersState.Entry("codex", "ChatGPT", true,
                 new UsageSnapshot("plus", true, false,
                         window(20, TimeUnit.HOURS.toSeconds(5), 60), null, NOW), ""));
-        entries.add(new WearProvidersState.Entry("Claude_Code", "Claude Code", true, null,
+        entries.add(new WearProvidersState.Entry("Claude_Code", "Claude", true, null,
                 "Rate limited"));
         entries.add(new WearProvidersState.Entry("claude_code", "Duplicate", true, null, ""));
         WearProvidersState state = new WearProvidersState(entries, "claude_code", NOW);
@@ -108,7 +108,7 @@ public final class WatchProvidersSelfTest {
 
     private static void testResolveOrder() {
         List<WearProvidersState.Entry> entries = new ArrayList<>();
-        entries.add(new WearProvidersState.Entry("codex", "Codex", false, null, ""));
+        entries.add(new WearProvidersState.Entry("codex", "ChatGPT", false, null, ""));
         entries.add(new WearProvidersState.Entry("cursor", "Grok Build", true, null, ""));
         entries.add(new WearProvidersState.Entry("copilot", "Copilot", true, null, ""));
         WearProvidersState state = new WearProvidersState(entries, "copilot", NOW);

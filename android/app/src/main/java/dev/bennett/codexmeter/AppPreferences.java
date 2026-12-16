@@ -208,7 +208,7 @@ public final class AppPreferences {
         try {
             return prefs(context).edit().putString(KEY_RESET_CREDITS, resetCreditsSnapshot.toJson().toString()).remove(KEY_RESET_ERROR).remove(KEY_RESET_ERROR_AT).commit();
         } catch (Exception e) {
-            setResetCreditsError(context, "Could not cache Codex reset credits.");
+            setResetCreditsError(context, "Could not cache ChatGPT reset credits.");
             return false;
         }
     }

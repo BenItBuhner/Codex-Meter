@@ -144,7 +144,7 @@ public actor DemoCodexService: CodexService {
                 status: RateLimitResetCredit.availableStatus,
                 grantedAt: referenceDate.addingTimeInterval(grantedOffset),
                 expiresAt: referenceDate.addingTimeInterval(expiryOffset),
-                title: "Codex reset",
+                title: "ChatGPT reset",
                 description: "Demo reset credit"
             )
             )

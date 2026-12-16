@@ -44,7 +44,7 @@ public final class ResetCreditApi {
             responseRequest = request(context, "reset_credit_list", "GET",
                     AppConstants.RESET_CREDITS_URL, authTokensRefresh, null);
         }
-        ensureSuccess(responseRequest, "Could not load Codex reset credits");
+        ensureSuccess(responseRequest, "Could not load ChatGPT reset credits");
         ResetCreditsSnapshot resetCreditsSnapshot = ResetCreditsParser.parse(responseRequest.body, System.currentTimeMillis());
         if (!AppPreferences.saveResetCredits(context, resetCreditsSnapshot)) {
             throw new Exception("Reset credits were received, but could not be saved on this device.");
@@ -107,7 +107,7 @@ public final class ResetCreditApi {
                 response = request(app, "reset_credit_consume", "POST",
                         AppConstants.RESET_CREDITS_CONSUME_URL, tokens, payload);
             }
-            ensureSuccess(response, "Could not apply the Codex reset");
+            ensureSuccess(response, "Could not apply the ChatGPT reset");
 
             JSONObject object = new JSONObject(response.body);
             String code = object.optString("code", "");

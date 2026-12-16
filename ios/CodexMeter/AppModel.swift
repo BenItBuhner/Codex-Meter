@@ -318,7 +318,7 @@ final class AppModel {
                         resetType: "rate_limit",
                         status: RateLimitResetCredit.availableStatus,
                         expiresAt: now.addingTimeInterval(500_000),
-                        title: "Codex reset"
+                        title: "ChatGPT reset"
                     )
                 ],
                 fetchedAt: now

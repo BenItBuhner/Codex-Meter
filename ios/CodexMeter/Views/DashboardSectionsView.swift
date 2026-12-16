@@ -283,7 +283,7 @@ private struct UsageCreditsCard: View {
         if credits.unlimited {
             return "Usage-credit balance is not capped"
         }
-        return "Purchased Codex usage-credit balance"
+        return "Purchased ChatGPT usage-credit balance"
     }
 
     var body: some View {

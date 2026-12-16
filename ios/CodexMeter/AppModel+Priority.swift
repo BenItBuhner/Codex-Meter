@@ -97,7 +97,7 @@ extension AppModel {
     }
 
     static func demoNewModels(now: Date) -> [PriorityItem] {
-        [PriorityItem(provider: .claudeCode, title: "Claude Sonnet 6 (Demo)", detail: "For Claude Code",
+        [PriorityItem(provider: .claudeCode, title: "Claude Sonnet 6 (Demo)", detail: "For Claude",
                       at: now.addingTimeInterval(-6 * 3_600), dismissKey: ModelDiscovery.dismissPrefix + "demo-sonnet-6")]
     }
 
@@ -107,7 +107,7 @@ extension AppModel {
                               detail: "Your monthly limit is full again before its reset.",
                               at: now.addingTimeInterval(-32 * 60)),
          ProviderEvents.Event(kind: ProviderEvents.newResetsKind, provider: UsageProvider.claudeCode.rawValue,
-                              line: "1 Full reset added", title: "Claude Code: 1 Full reset added",
+                              line: "1 Full reset added", title: "Claude: 1 Full reset added",
                               detail: "You now have 2 saved resets.", at: now.addingTimeInterval(-3 * 3_600))]
     }
 

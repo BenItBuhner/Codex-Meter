@@ -395,7 +395,7 @@ public sealed class DesktopParityTests
         var before = new ResetCreditsSnapshot(1, [], Now);
         var after = new ResetCreditsSnapshot(3, [], Now);
         var alert = Assert.Single(RefreshAlerts.NewResets(store, UsageProvider.ClaudeCode, before, after));
-        Assert.Equal("New Claude Code saved resets", alert.Title);
+        Assert.Equal("New Claude saved resets", alert.Title);
         Assert.Empty(RefreshAlerts.NewResets(store, UsageProvider.Codex, after, before));
         Assert.Empty(RefreshAlerts.NewResets(store, UsageProvider.Codex, null, after));
         store.Update(s => s with { NotifyNewResets = false });
@@ -409,7 +409,7 @@ public sealed class DesktopParityTests
         var due = Now.AddMinutes(-1).ToUnixTimeSeconds();
         store.Update(s => s with { UsedUpLimits = new() { ["codex:five_hour"] = due, ["cursor:monthly"] = due } });
         var alert = Assert.Single(RefreshAlerts.Tick(store, Now, [UsageProvider.Codex]));
-        Assert.Equal("Codex usage is back", alert.Title);
+        Assert.Equal("ChatGPT usage is back", alert.Title);
         Assert.Empty(store.Current.UsedUpLimits);
         Assert.Empty(RefreshAlerts.Tick(store, Now, [UsageProvider.Codex, UsageProvider.GrokBuild]));
     }
@@ -425,7 +425,7 @@ public sealed class DesktopParityTests
             new RateLimitResetCredit("later", "full", "available", Now.AddDays(-3), Now.AddDays(6), "Full reset", ""),
         ], Now);
         var alert = Assert.Single(RefreshAlerts.ExpiringResets(store, [(UsageProvider.ClaudeCode, credits)], Now));
-        Assert.Equal("Claude Code full reset expires soon", alert.Title);
+        Assert.Equal("Claude full reset expires soon", alert.Title);
         Assert.Contains("in 5", alert.Body);
         store.Update(s => s with { NotifyExpiringResets = false });
         Assert.Empty(RefreshAlerts.ExpiringResets(store, [(UsageProvider.ClaudeCode, credits)], Now));

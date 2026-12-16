@@ -341,8 +341,8 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
                 return "Create a key on " + provider.vendorName + "’s site and paste it below. "
                         + "Codex Meter only uses it to read your usage.";
             default:
-                return "Sign in with the " + provider.accountName + " account you use in "
-                        + provider.displayName + ". The browser handles your password; Codex "
+                return "Sign in with " + provider.signInAccount()
+                        + ". The browser handles your password; Codex "
                         + "Meter never sees it.";
         }
     }

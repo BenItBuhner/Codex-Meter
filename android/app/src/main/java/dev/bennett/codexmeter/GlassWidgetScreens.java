@@ -139,9 +139,9 @@ final class GlassWidgetScreens {
             page.sections.add(top);
 
             Section providerSection = GlassScreens.section(slots > 1 ? "Providers" : "Provider");
-            providerSection.footer = slots > 1
-                    ? "Pick one provider for two of its meters, or two providers for one meter each."
-                    : "This widget shows one provider.";
+            if (slots > 1) {
+                providerSection.footer = "One provider with two meters, or two with one each.";
+            }
             for (UsageProvider provider : providerChoices(c, providers)) {
                 providerSection.rows.add(providerRow(provider, providers.contains(provider),
                         on -> toggleProvider(provider, on)));
@@ -177,8 +177,7 @@ final class GlassWidgetScreens {
             page.sections.add(meterSection);
 
             Section content = GlassScreens.section("Content");
-            content.footer = "A reset is never consumed directly from the lock screen. The tile opens "
-                    + "a confirmation screen first.";
+            content.footer = "A reset is never consumed from the lock screen.";
             content.rows.add(toggle("countdown", "Show live time until reset", countdown, on -> {
                 countdown = on;
                 redraw();
@@ -222,17 +221,8 @@ final class GlassWidgetScreens {
         };
 
         private String metersHint() {
-            int capacity = slots > 1 ? WidgetMeters.lockSlotCapacity() : 1;
-            String message = providers.size() > 1
-                    ? "With two providers, each shows the first meter it reports."
-                    : slots > 1 ? "Lock widgets show up to " + capacity + " meters."
-                    : "The gauge shows the first meter it can.";
-            int selected = selectedCount(lockAvailable(snapshots(activity(), providers)));
-            if (selected > capacity && slots > 1 && providers.size() <= 1) {
-                message += " " + (selected - capacity) + " extra selection"
-                        + (selected - capacity == 1 ? " is" : "s are") + " ignored until you deselect others.";
-            }
-            return message;
+            return slots > 1 && providers.size() <= 1
+                    ? "Up to " + WidgetMeters.lockSlotCapacity() + " meters." : null;
         }
 
         private void toggleProvider(UsageProvider provider, boolean on) {
@@ -402,10 +392,7 @@ final class GlassWidgetScreens {
             page.sections.add(top);
 
             Section providerSection = GlassScreens.section("Providers");
-            boolean full = providers.size() >= WidgetProviders.MAX_HOME;
-            providerSection.footer = "Choose up to " + WidgetProviders.MAX_HOME + ". They stack one row each, in "
-                    + "this order: touch and hold one and drag it to move it."
-                    + (full ? " Turn one off to pick another." : "");
+            providerSection.footer = "Up to " + WidgetProviders.MAX_HOME + " providers. Touch and hold to reorder.";
             for (UsageProvider provider : rows) {
                 Row row = providerRow(provider, providers.contains(provider), on -> {
                     List<UsageProvider> updated = WidgetProviders.toggled(providers, provider, on,
@@ -451,8 +438,7 @@ final class GlassWidgetScreens {
             page.sections.add(appearance);
 
             Section meters = GlassScreens.section("Meters");
-            meters.footer = metersHint() + " Touch and hold a meter and drag it to choose which fill slots first. Empty "
-                    + "selected meters keep a blank dash on the widget.";
+            meters.footer = metersHint();
             List<UsageSnapshot> snapshots = cachedSnapshots();
             List<String> shown = shownMeters(snapshots);
             for (String key : shown) {
@@ -478,8 +464,6 @@ final class GlassWidgetScreens {
 
             if (stackedBars() && anyBothWindows(snapshots)) {
                 Section bars = GlassScreens.section("Two-tone bars");
-                bars.footer = "Each provider with a 5-hour and a weekly limit gets one bar: weekly fills it and "
-                        + "the 5-hour limit is the lighter line along its bottom.";
                 bars.rows.add(toggle("two_tone", "One bar for both limits", twoTone, on -> {
                     twoTone = on;
                     redraw();
@@ -631,13 +615,7 @@ final class GlassWidgetScreens {
             String visual = WidgetMeters.resolveHomeVisualStyle(options.layoutPreference(), options.singleMetric(),
                     rows, columns, height, width);
             int capacity = WidgetMeters.slotCapacity(visual, height);
-            String message = "This size shows up to " + capacity + " meter" + (capacity == 1 ? "" : "s") + ".";
-            int count = chosenMeters().size();
-            if (count > capacity) {
-                message += " " + (count - capacity) + " extra selection" + (count - capacity == 1 ? " is" : "s are")
-                        + " saved and appear when the widget is larger.";
-            }
-            return message;
+            return "This size shows up to " + capacity + " meter" + (capacity == 1 ? "" : "s") + ".";
         }
 
         private float aspect() {
