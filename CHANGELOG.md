@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **Scroll edges blur and fade together.** Content going under the top bar or the tab bar is now blurred and dimmed into the page as one soft edge, the way iOS does it. Before, it was only blurred. Android Liquid Glass.
+
 ### Fixed
 
 - **Tab bar merges the same from every tab.** Going from a provider like Claude Code to More, the selection dropped back early, so its lift and merge looked far weaker than from Priority. The lens now stays lifted for the same time on every hop. Android Liquid Glass.
