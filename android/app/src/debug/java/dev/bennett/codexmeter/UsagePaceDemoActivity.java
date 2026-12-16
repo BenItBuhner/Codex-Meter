@@ -559,6 +559,8 @@ public final class UsagePaceDemoActivity extends Activity {
                         + "\"fetched_at\":" + now + "}")));
         ProviderPreferences.setEmail(this, UsageProvider.GROK_BUILD, "alex@studio.work");
         ProviderPreferences.setShown(this, UsageProvider.GROK_BUILD);
+        ProviderPreferences.setFamilyViewAll(this, codex, false);
+        ProviderPreferences.setFamilyViewAll(this, grok, false);
         String all = getIntent().getStringExtra("demo_view_all");
         if (all != null) {
             for (String id : all.split(",")) {

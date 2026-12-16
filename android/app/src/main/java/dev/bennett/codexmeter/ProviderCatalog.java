@@ -208,6 +208,28 @@ public final class ProviderCatalog {
         return names.append(" account").toString();
     }
 
+    public static String signInIntro(UsageProvider provider) {
+        String limits;
+        if (provider == UsageProvider.GROK_BUILD) {
+            limits = provider.displayName
+                    + " usage and when it refreshes, plus any extra spend on top of your plan";
+        } else if (provider == UsageProvider.CLAUDE_CODE) {
+            limits = provider.displayName
+                    + " 5-hour and weekly limits, plus any model-only allocation your plan has";
+        } else {
+            limits = provider.backendName + " " + midSentence(get(provider).meters);
+        }
+        return "See your " + limits + ". Sign in with " + signInAccount(provider)
+                + ". Your tokens stay encrypted on this device.";
+    }
+
+    static String midSentence(String phrase) {
+        if (phrase.length() < 2 || phrase.startsWith("Gemini") || phrase.startsWith("SuperGrok")) {
+            return phrase;
+        }
+        return Character.toLowerCase(phrase.charAt(0)) + phrase.substring(1);
+    }
+
     public static String kindLabel(UsageProvider member) {
         return member.backendName + " · " + kindSummary(member);
     }

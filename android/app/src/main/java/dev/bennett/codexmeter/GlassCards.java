@@ -526,7 +526,7 @@ final class GlassCards {
     }
 
     private static Card freeLimit(MainActivity a, long now) {
-        Card free = credits(UsageFormat.resetAt(a, OpenCodeFree.nextResetMillis(now), "both", now),
+        Card free = credits(UsageFormat.resetAt(a, OpenCodeFree.nextResetMillis(now), "absolute", now),
                 OpenCodeFree.EXPLANATION, OpenCodeFree.CARD_TITLE);
         free.icon = "clock";
         free.color = "#0a84ff";
@@ -552,13 +552,7 @@ final class GlassCards {
                     + "Sign in with your ChatGPT account. Your tokens stay encrypted on this device.";
             c.button = ProviderPreferences.isSignInPending(a, target) ? "Continue sign-in" : "Sign in with ChatGPT";
         } else {
-            String limits = target == UsageProvider.GROK_BUILD
-                    ? " usage and when it refreshes, plus any extra spend on top of your plan."
-                    : target == UsageProvider.CLAUDE_CODE
-                            ? " 5-hour and weekly limits, plus any model-only allocation your plan has."
-                            : ": " + ProviderCatalog.get(target).meters.toLowerCase(Locale.ROOT) + ".";
-            c.summary = "See your " + target.displayName + limits + " Sign in with " + ProviderCatalog.signInAccount(target)
-                    + ". Your tokens stay encrypted on this device.";
+            c.summary = ProviderCatalog.signInIntro(target);
             c.button = ProviderPreferences.isSignInPending(a, target) ? "Continue sign-in" : ProviderCatalog.signInLabel(target);
         }
         c.onPress = () -> a.startOrContinueSignIn(target);

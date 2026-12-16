@@ -226,6 +226,17 @@ public final class ProviderFamilySelfTest {
         check("your Grok Build or xAI account".equals(ProviderCatalog.signInAccount(GROK))
                 && CLAUDE.signInAccount().equals(ProviderCatalog.signInAccount(CLAUDE)),
                 "the Grok prompt names both accounts");
+        check(("See your OpenCode Go 5-hour, weekly and monthly limits. Sign in with your OpenCode "
+                + "account. Your tokens stay encrypted on this device.").equals(ProviderCatalog.signInIntro(GO)),
+                "OpenCode's prompt: " + ProviderCatalog.signInIntro(GO));
+        check(ProviderCatalog.signInIntro(BUILD).startsWith("See your Grok usage and when it refreshes")
+                && ProviderCatalog.signInIntro(BUILD).contains("Sign in with your Grok Build or xAI account."),
+                "Grok's prompt: " + ProviderCatalog.signInIntro(BUILD));
+        check(ProviderCatalog.signInIntro(UsageProvider.ANTIGRAVITY)
+                .startsWith("See your Antigravity Gemini and Claude model limits")
+                && ProviderCatalog.signInIntro(UsageProvider.COPILOT).contains(
+                        "Sign in with the GitHub account you use in Copilot."),
+                "prompts keep names in their case");
         check(ProviderCatalog.get(BUILD).signIn == ProviderCatalog.SignIn.BROWSER
                 && ProviderCatalog.get(GROK).signIn == ProviderCatalog.SignIn.DEVICE_CODE,
                 "each backend keeps its own sign-in flow");

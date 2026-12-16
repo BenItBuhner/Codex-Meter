@@ -45,7 +45,7 @@ final class OneUi9ProviderBar implements ProviderBar {
         this.lens = OneUi95Glass.isOn(page.activity) ? OneUi95Glass.dressBar(page, nav) : null;
         nav.setOnItemSelectedListener(this::onItemSelected);
         nav.setOnItemReselectedListener(item -> {
-            if (item.getItemId() == MORE_ID) {
+            if (!syncing && item.getItemId() == MORE_ID) {
                 showMore();
             }
         });

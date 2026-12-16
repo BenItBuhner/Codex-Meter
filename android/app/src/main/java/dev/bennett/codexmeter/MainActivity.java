@@ -2222,15 +2222,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         TextView title = Ui.text(this, target.displayName, 18, Ui.mainText(this.dark));
         title.setTypeface(Ui.mediumTypeface(this));
         card.addView(title);
-        String limits = target == UsageProvider.GROK_BUILD
-                ? " usage and when it refreshes, plus any extra spend on top of your plan."
-                : target == UsageProvider.CLAUDE_CODE
-                        ? " 5-hour and weekly limits, plus any model-only allocation your plan "
-                                + "has."
-                        : ": " + ProviderCatalog.get(target).meters.toLowerCase(Locale.ROOT) + ".";
-        TextView summary = Ui.text(this, "See your " + target.displayName
-                        + limits + " Sign in with " + ProviderCatalog.signInAccount(target)
-                        + ". Your tokens stay encrypted on this device.",
+        TextView summary = Ui.text(this, ProviderCatalog.signInIntro(target),
                 13, Ui.secondaryText(this.dark));
         LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(-1, -2);
         summaryParams.setMargins(0, Ui.dp(this, 7), 0, 0);

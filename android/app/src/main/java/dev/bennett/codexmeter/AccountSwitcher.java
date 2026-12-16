@@ -168,7 +168,9 @@ final class AccountSwitcher {
                 android.view.Gravity.END);
         android.view.Menu menu = popup.getMenu();
         List<ProviderAccountSlots.Account> accounts = accounts(activity, provider);
-        List<String> labels = choiceLabels(accounts);
+        List<String> labels = new ArrayList<>();
+        if (offersAll(accounts)) labels.add(PooledAccounts.ALL);
+        for (ProviderAccountSlots.Account account : accounts) labels.add(account.shortSummary());
         int checked = checkedChoice(accounts, PooledAccounts.isAll(activity, provider));
         for (int i = 0; i < labels.size(); i++) {
             android.view.MenuItem item = menu.add(1, i, i, labels.get(i));

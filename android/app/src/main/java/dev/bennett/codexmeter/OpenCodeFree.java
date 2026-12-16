@@ -5,9 +5,8 @@ public final class OpenCodeFree {
 
     public static final String CARD_TITLE = "Daily free limit";
 
-    public static final String EXPLANATION = "OpenCode counts free-model requests from your "
-            + "network each day and resets them at midnight UTC. It doesn't share how many "
-            + "are left.";
+    public static final String EXPLANATION = "For free models, counted per network. "
+            + "OpenCode doesn't share how much is left.";
 
     public static final String EDIT_SUMMARY = "When OpenCode's free models reset each day";
 

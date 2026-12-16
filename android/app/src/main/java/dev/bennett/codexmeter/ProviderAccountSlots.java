@@ -124,6 +124,11 @@ public final class ProviderAccountSlots {
             return plan.isEmpty() ? kind : kind + " · " + plan;
         }
 
+        public String shortSummary() {
+            String tag = kind.isEmpty() ? plan : kind;
+            return tag.isEmpty() ? label : label + " · " + tag;
+        }
+
         public String summary() {
             String detail = detail();
             return detail.isEmpty() ? label : label + " · " + detail;

@@ -604,12 +604,43 @@ motion_scenes() {
 # dashboard with its account button, the switcher open, a switch to the personal account, the
 # personal account's dashboard, and the provider's Accounts page in Settings; then a recording.
 # One UI, Classic and Material 3 Expressive find the button and menu rows by name; Liquid Glass
-# draws on one surface, so there they go by position (the bar's second button from the right).
+# draws on one surface, so there they go by position (the bar's last button).
 open_account_menu() {
-  if tap_desc "Accounts" 2>/dev/null; then return 0; fi
   local d
-  d="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
-  adb shell input tap $(( W - 92 * d / 160 )) $(( 84 * d / 160 ))
+  if [[ "$DESIGN" == liquid_glass ]]; then
+    # the bar's last button (···) folds the accounts and Settings into one pull-down menu
+    d="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
+    adb shell input tap $(( W - 38 * d / 160 )) $(( 84 * d / 160 ))
+    return 0
+  fi
+  # the button reads "Accounts, All" while the pooled view is showing
+  tap_desc "Accounts" 2>/dev/null || tap_desc "Accounts, All" 2>/dev/null || return 1
+  wait_for "$1"
+}
+
+# Waits until a view named $1 is on screen (up to about 10 seconds). Liquid Glass has no views to find.
+wait_for() {
+  [[ -n "${1:-}" ]] || return 0
+  local x
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    read -r x _ _ _ <<<"$(center_of "$1")"
+    [[ -n "${x:-}" ]] && return 0
+    sleep 1
+  done
+  echo "no view for $1" >&2
+  return 1
+}
+
+# Waits until no view named $1 is on screen.
+wait_gone() {
+  local x
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    read -r x _ _ _ <<<"$(center_of "$1")"
+    [[ -z "${x:-}" ]] && return 0
+    sleep 1
+  done
+  echo "$1 is still on screen" >&2
+  return 1
 }
 
 pick_personal_account() {
@@ -655,18 +686,25 @@ accounts_scenes() {
 # and a Grok account. The account menu with "All" first, the pooled page with each account's
 # breakdown, the same for Grok, OpenCode with its free-limit card, and the Account row in the home
 # and lock-screen widget settings.
+close_account_menu() {
+  adb shell input keyevent KEYCODE_BACK
+  if [[ "$DESIGN" == liquid_glass ]]; then sleep 1; else wait_gone "All" || true; fi
+}
+
 pooling_scenes() {
   for THEME in light dark; do
     demo --ez demo_pooling true --es open_provider codex
     shot "$THEME-70-pooling-chatgpt" 6
-    open_account_menu || true
+    open_account_menu "All" || true
     shot "$THEME-71-pooling-chatgpt-menu" 2
+    close_account_menu
     demo --ez demo_pooling true --es demo_view_all codex --es open_provider codex
     shot "$THEME-72-pooling-chatgpt-all" 6
     demo --ez demo_pooling true --es open_provider cursor
     sleep 5
-    open_account_menu || true
+    open_account_menu "All" || true
     shot "$THEME-73-pooling-grok-menu" 2
+    close_account_menu
     demo --ez demo_pooling true --es demo_view_all cursor --es open_provider cursor
     shot "$THEME-74-pooling-grok-all" 6
     demo --ez demo_pooling true --ez demo_opencode_free true --es open_provider opencode_free

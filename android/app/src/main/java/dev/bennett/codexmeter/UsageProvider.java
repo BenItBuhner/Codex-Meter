@@ -156,7 +156,7 @@ public enum UsageProvider {
     }
 
     public String signInAccount() {
-        return accountName.equals(backendName) ? "your " + accountName + " account"
+        return backendName.startsWith(accountName) ? "your " + accountName + " account"
                 : "the " + accountName + " account you use in " + backendName;
     }
 
