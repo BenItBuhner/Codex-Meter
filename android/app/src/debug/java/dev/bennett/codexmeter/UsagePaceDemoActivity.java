@@ -93,6 +93,12 @@ public final class UsagePaceDemoActivity extends Activity {
         String cloud = getIntent().getStringExtra("demo_cloud");
         if (cloud != null && !cloud.isEmpty()) {
             seedCloud(cloud);
+            try {
+                AppPreferences.completeOnboarding(this);
+                DemoMode.enter(this);
+            } catch (Exception exception) {
+                throw new IllegalStateException("Could not seed demo providers", exception);
+            }
             String open = getIntent().getStringExtra("open_cloud");
             if (open != null && !open.isEmpty()) {
                 Intent page = open.equals("agents") ? CloudAccountActivity.agents(this)
