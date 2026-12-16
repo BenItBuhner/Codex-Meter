@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Pin meters to Priority.** Add meter puts any limit from a signed-in provider, such as Claude Code's Weekly, in a Meters section on Priority. All platforms.
+
 ### Changed
 
 - **Scroll edges blur and fade together.** Content going under the top bar or the tab bar is now blurred and dimmed into the page as one soft edge, the way iOS does it. Before, it was only blurred. Android Liquid Glass.

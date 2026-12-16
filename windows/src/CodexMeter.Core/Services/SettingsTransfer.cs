@@ -97,6 +97,7 @@ public static class SettingsTransfer
             SectionOrder = s.SectionOrder ?? [],
             HiddenSections = s.HiddenSections ?? [],
             HistoryOverrides = s.HistoryOverrides ?? [],
+            PriorityMeters = Models.PriorityMeters.Sanitized(s.PriorityMeters),
             AutoUseFiveHourWaitMinutes = Models.LowUsageAutoUse.NormalizedFiveHourWait(s.AutoUseFiveHourWaitMinutes),
             AutoUseWeeklyWaitMinutes = Models.LowUsageAutoUse.NormalizedWeeklyWait(s.AutoUseWeeklyWaitMinutes),
             ClaudeResets = s.ClaudeResets is { } rules

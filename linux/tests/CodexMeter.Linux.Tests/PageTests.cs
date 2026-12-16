@@ -179,4 +179,39 @@ public sealed class PageTests(UiHost host)
         }
         finally { window.Window.Destroy(); }
     });
+
+    [Fact]
+    public Task MetersArePinnedFromTheAddMenuAndLeadPriority() => host.RunAsync(async () =>
+    {
+        var state = await States.DemoAsync(enabled: ["codex", "claude_code"]);
+        state.Settings.Update(s => s with { ShowPriority = true, ShowServiceStatus = false, ShowSlowdowns = false });
+        var window = await OpenAsync(host, state, "priority");
+        try
+        {
+            var page = window.CurrentPage!;
+            Assert.Null(Tree.Named(page.Page, "PriorityMeters"));
+            Tree.Require(page.Page, "PriorityAddMeter");
+            var offered = Tree.All(page.Page).OfType<Gtk.CheckButton>().Where(c => c.GetName().StartsWith("MeterChoice_", StringComparison.Ordinal)).ToList();
+            Assert.NotEmpty(offered);
+            Assert.All(offered, c => Assert.False(c.GetActive()));
+            Assert.All(offered, c => Assert.True(c.GetName().StartsWith("MeterChoice_codex:", StringComparison.Ordinal)
+                || c.GetName().StartsWith("MeterChoice_claude_code:", StringComparison.Ordinal), c.GetName()));
+
+            Assert.IsType<Gtk.CheckButton>(Tree.Require(page.Page, "MeterChoice_claude_code:weekly")).SetActive(true);
+            Assert.IsType<Gtk.CheckButton>(Tree.Require(page.Page, "MeterChoice_codex:weekly")).SetActive(true);
+            await UiHost.Settle();
+            Assert.Equal(["claude_code:weekly", "codex:weekly"], state.Settings.Current.PriorityMeters);
+            var meters = Tree.Texts(Tree.Require(page.Page, "PriorityMeters"));
+            Assert.Contains("Claude Code · Weekly", meters);
+            Assert.True(meters.IndexOf("Claude Code · Weekly") < meters.IndexOf("Codex · Weekly"));
+
+            Assert.IsType<Gtk.Button>(Tree.Require(page.Page, "MeterDown_claude_code:weekly")).Activate();
+            await UiHost.Until(() => state.Settings.Current.PriorityMeters.FirstOrDefault() == "codex:weekly");
+            Assert.IsType<Gtk.Button>(Tree.Require(page.Page, "MeterRemove_codex:weekly")).Activate();
+            await UiHost.Until(() => state.Settings.Current.PriorityMeters.Count == 1);
+            Assert.Equal(["claude_code:weekly"], state.Settings.Current.PriorityMeters);
+            Assert.DoesNotContain("Codex · Weekly", Tree.Texts(Tree.Require(page.Page, "PriorityMeters")));
+        }
+        finally { window.Window.Destroy(); }
+    });
 }

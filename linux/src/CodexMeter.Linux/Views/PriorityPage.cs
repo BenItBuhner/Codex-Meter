@@ -19,6 +19,8 @@ public sealed class PriorityPage : IPage
     private readonly MainWindow window;
     private readonly List<Adw.PreferencesGroup> groups = [];
     private readonly uint timer;
+    private readonly Gtk.MenuButton addMeter = Gtk.MenuButton.New();
+    private readonly Gtk.Popover meterMenu = Gtk.Popover.New();
 
     public PriorityPage(AppState state, MainWindow window)
     {
@@ -27,7 +29,14 @@ public sealed class PriorityPage : IPage
         preferences = Adw.PreferencesPage.New();
         preferences.SetName("PriorityPage");
         var view = Adw.ToolbarView.New();
-        view.AddTopBar(Adw.HeaderBar.New());
+        var header = Adw.HeaderBar.New();
+        addMeter.SetIconName("list-add-symbolic");
+        addMeter.SetTooltipText(PriorityMeters.AddLabel);
+        addMeter.SetName("PriorityAddMeter");
+        meterMenu.SetName("PriorityMeterMenu");
+        addMeter.SetPopover(meterMenu);
+        header.PackEnd(addMeter);
+        view.AddTopBar(header);
         view.SetContent(preferences);
         Page = Adw.NavigationPage.New(view, "Priority");
         Page.SetTag("priority");
@@ -94,6 +103,9 @@ public sealed class PriorityPage : IPage
         top.SetName("PriorityHeadline");
         Add(top);
         UpdateCard();
+        if (!meterMenu.GetVisible()) FillMeterMenu();
+        var shown = report.Meters.Select(m => m.MeterId ?? "").Distinct().ToList();
+        Section(PriorityMeters.Title, report.Meters, "PriorityMeters", extra: (row, item) => MeterButtons(row, item, shown));
         Section("Service status", report.Service, "PriorityService");
         Section("Running slow", report.Slow, "PrioritySlow", PriorityReport.SlowNote);
         Section("Limits to watch", report.Watch, "PriorityWatch");
@@ -108,7 +120,62 @@ public sealed class PriorityPage : IPage
         groups.Add(group);
     }
 
-    private void Section(string title, IReadOnlyList<PriorityItem> items, string name, string? note = null)
+    /// <summary>The Add meter menu: every meter signed-in providers report, ticked while it is pinned.</summary>
+    private void FillMeterMenu()
+    {
+        var list = Gtk.Box.New(Gtk.Orientation.Vertical, 2);
+        list.SetMarginTop(6);
+        list.SetMarginBottom(6);
+        list.SetMarginStart(6);
+        list.SetMarginEnd(6);
+        var choices = state.PriorityMeterChoices();
+        if (choices.Count == 0) list.Append(Cards.Label(PriorityMeters.NoMetersLine, "caption", "dim-label"));
+        foreach (var choice in choices)
+        {
+            var check = Gtk.CheckButton.NewWithLabel(choice.Title);
+            check.SetName("MeterChoice_" + choice.Id);
+            check.SetActive(choice.Pinned);
+            check.OnToggled += (button, _) =>
+            {
+                state.SetPriorityMeters(PriorityMeters.SetPinned(state.Settings.Current.PriorityMeters, choice.Id, button.GetActive()));
+                Render();
+            };
+            list.Append(check);
+        }
+        meterMenu.SetChild(list);
+    }
+
+    private void MeterButtons(Adw.ActionRow row, PriorityItem item, List<string> shown)
+    {
+        if (item.MeterId is not { } id) return;
+        void Add(string icon, string tip, string name, bool enabled, Func<List<string>> change)
+        {
+            var button = Gtk.Button.NewFromIconName(icon);
+            button.SetTooltipText(tip);
+            button.SetName(name + "_" + id);
+            button.AddCssClass("flat");
+            button.SetValign(Gtk.Align.Center);
+            button.SetSensitive(enabled);
+            button.OnClicked += (_, _) => GLib.Functions.IdleAdd(GLib.Constants.PRIORITY_DEFAULT_IDLE, () =>
+            {
+                state.SetPriorityMeters(change());
+                Render();
+                return false;
+            });
+            row.AddSuffix(button);
+        }
+        var saved = state.Settings.Current.PriorityMeters;
+        var index = shown.IndexOf(id);
+        if (shown.Count > 1)
+        {
+            Add("go-up-symbolic", "Move up", "MeterUp", index > 0, () => PriorityMeters.Move(saved, shown, id, -1));
+            Add("go-down-symbolic", "Move down", "MeterDown", index < shown.Count - 1, () => PriorityMeters.Move(saved, shown, id, 1));
+        }
+        Add("list-remove-symbolic", "Remove from Priority", "MeterRemove", true, () => PriorityMeters.SetPinned(saved, id, false));
+    }
+
+    private void Section(string title, IReadOnlyList<PriorityItem> items, string name, string? note = null,
+        Action<Adw.ActionRow, PriorityItem>? extra = null)
     {
         if (items.Count == 0) return;
         var group = Adw.PreferencesGroup.New();
@@ -140,6 +207,7 @@ public sealed class PriorityPage : IPage
                 open.OnClicked += (_, _) => _ = Browser.OpenAsync(uri);
                 row.AddSuffix(open);
             }
+            extra?.Invoke(row, item);
             group.Add(row);
         }
         Add(group);
