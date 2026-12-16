@@ -167,6 +167,12 @@ final class RailOverlay implements Screen {
         return kit.canBack();
     }
 
+    /** Back goes to the pages under the bar unless its own ··· menu or a popup is open. */
+    @Override
+    public boolean overlayBack() {
+        return kit.overlayBack();
+    }
+
     @Override
     public boolean modal() {
         return kit.modal();
