@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Add meter on Priority opens the meter picker again.** It opened the main Settings page instead, so you couldn't pick or reorder meters. Android Liquid Glass.
+
 ## 2.9.0-alpha.52 — 2026-12-16
 
 ### Fixed
