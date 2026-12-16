@@ -101,6 +101,22 @@ public class BarMenuSettingsTest {
         }
     }
 
+    /** Android back closes the ··· menu (opened from the shared bar's overlay) and leaves the dashboard open. */
+    @Test
+    public void backClosesTheMenu() throws Exception {
+        FakeSource src = new FakeSource();
+        Capture c = open(src, "claude_code", "light");
+        BufferedImage closed = shot(c, "back-0");
+        c.tap(MORE_X, BAR_Y, 80);
+        c.run(900);
+        assertTrue("menu open", diff(closed, shot(c, "back-1-open")) > 2000);
+        assertTrue("back has the menu to close", c.host.backActive());
+        assertTrue(c.host.back());
+        c.run(1200);
+        assertTrue("back closed the menu", diff(closed, shot(c, "back-2-closed")) < 2000);
+        assertNull("still on the dashboard", c.host.topApp());
+    }
+
     @Test
     public void everyTabMenuOpensSettings() throws Exception {
         for (GlassModel.Tab t : new FakeSource().tabs()) {

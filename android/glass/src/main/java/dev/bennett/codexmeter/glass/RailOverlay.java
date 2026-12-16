@@ -132,6 +132,22 @@ final class RailOverlay implements Screen {
         kit.up(x, y, cancel);
     }
 
+    /** Back closes a menu or popup the overlay opened (the ··· menu) before it reaches the page under it. */
+    @Override
+    public boolean back() {
+        return kit.back();
+    }
+
+    @Override
+    public boolean canBack() {
+        return kit.canBack();
+    }
+
+    @Override
+    public boolean modal() {
+        return kit.modal();
+    }
+
     @Override
     public void onScheme() {
         kit.onScheme();
