@@ -51,6 +51,8 @@ back_swipe() {
 # the edge must move it. Providers is too short to scroll, so the swipe's own preview is the test.
 alive() {
   local name="$1" y=$((H / 2)) x
+  # TEMP: what the system knows about this window's back gesture right now
+  { echo "== $name"; adb shell dumpsys window | grep -iE "exclu|mCurrentFocus" | head -20; adb shell dumpsys activity activities | grep -iE "backinvoked|OnBackInvoked" | head; } >> "$OUT/gesture-state.txt" 2>&1 || true
   adb exec-out screencap -p > "$OUT/$name-a.png"
   adb shell "input motionevent DOWN 2 $y; for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)); do input motionevent MOVE \$x $y; done"
   sleep 0.4
