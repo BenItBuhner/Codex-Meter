@@ -147,7 +147,7 @@ dependencies {
     implementation("io.github.oneuiproject:icons:1.1.0")
     implementation(project(":oneui9compat"))
     implementation(project(":glass"))
-    implementation("com.github.BenItBuhner.Glasse:glasse-android:34e45b45be")
+    implementation("com.github.BenItBuhner.Glasse:glasse-android:35760cfe95")
     sesl9.forEach { (module, pinned) ->
         implementation(module) { version { strictly(pinned) } }
     }

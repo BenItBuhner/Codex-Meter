@@ -3,7 +3,7 @@
   "component": {
     "group": "com.github.BenItBuhner.Glasse",
     "module": "glasskit",
-    "version": "34e45b45be",
+    "version": "35760cfe95",
     "attributes": {
       "org.gradle.status": "release"
     }
@@ -36,13 +36,13 @@
       ],
       "files": [
         {
-          "name": "glasskit-34e45b45be.jar",
-          "url": "glasskit-34e45b45be.jar",
-          "size": 1038228,
-          "sha512": "a72fe5e3a912c64585d5b57ada02dd13052b4cef00e14b3f5d9063deadad4a0009ba371806807a5fd86fa72741e8125ba86407f77bd3144097c98e8def1a9a27",
-          "sha256": "85024a528284249c804a410011dbc9d835ac8096aa4ae10a28425f129eeeb819",
-          "sha1": "de2873a8e16bcaa6c529f83151ccef2ca3cddfce",
-          "md5": "08c43ceb797fa4b612cb8339be04c698"
+          "name": "glasskit-35760cfe95.jar",
+          "url": "glasskit-35760cfe95.jar",
+          "size": 1038098,
+          "sha512": "ae277045559ecbe45975a2d4a8a4238077c20b66115c946eafe2a2fb7d5bbefdfc3dcd32260b342e1ff88ba404b9805d11989855c3edee5c7d5c0ea5fdc91378",
+          "sha256": "e1fb5bc9094ce8ca346029173ba89e62cf173bbf7c78cb64ffa94abf2dc6953f",
+          "sha1": "ea02c234c6198ad1f8749e2b6c37c94b91694802",
+          "md5": "968ff7128aabb94fda37966c85301377"
         }
       ]
     },
@@ -68,13 +68,13 @@
       ],
       "files": [
         {
-          "name": "glasskit-34e45b45be.jar",
-          "url": "glasskit-34e45b45be.jar",
-          "size": 1038228,
-          "sha512": "a72fe5e3a912c64585d5b57ada02dd13052b4cef00e14b3f5d9063deadad4a0009ba371806807a5fd86fa72741e8125ba86407f77bd3144097c98e8def1a9a27",
-          "sha256": "85024a528284249c804a410011dbc9d835ac8096aa4ae10a28425f129eeeb819",
-          "sha1": "de2873a8e16bcaa6c529f83151ccef2ca3cddfce",
-          "md5": "08c43ceb797fa4b612cb8339be04c698"
+          "name": "glasskit-35760cfe95.jar",
+          "url": "glasskit-35760cfe95.jar",
+          "size": 1038098,
+          "sha512": "ae277045559ecbe45975a2d4a8a4238077c20b66115c946eafe2a2fb7d5bbefdfc3dcd32260b342e1ff88ba404b9805d11989855c3edee5c7d5c0ea5fdc91378",
+          "sha256": "e1fb5bc9094ce8ca346029173ba89e62cf173bbf7c78cb64ffa94abf2dc6953f",
+          "sha1": "ea02c234c6198ad1f8749e2b6c37c94b91694802",
+          "md5": "968ff7128aabb94fda37966c85301377"
         }
       ]
     },
@@ -88,13 +88,13 @@
       },
       "files": [
         {
-          "name": "glasskit-34e45b45be-sources.jar",
-          "url": "glasskit-34e45b45be-sources.jar",
-          "size": 262220,
-          "sha512": "75fea1e95ca8b732a5771fc7d4395d23f79b38076a2848bc41d488518ff0b14db56e307ed0ce2deab7244b3cebd0a878700230e39893b1558d157facf0433c89",
-          "sha256": "059f9398cc8f039c01b4a82d9ec72674d13ac85e11846428c1024bde4746be4a",
-          "sha1": "c2ada672a040707e779f9587d52542a98a4ce97d",
-          "md5": "29e05fa7c0163be1692b54d2446ee39f"
+          "name": "glasskit-35760cfe95-sources.jar",
+          "url": "glasskit-35760cfe95-sources.jar",
+          "size": 262262,
+          "sha512": "444b60cf77f3edc5cd574e7770b0e6ed385e440f03d915f05080592237cea9c65ce6686a0cd1e82706c6b5779f83f5784d041312b6978623ef71ee6ffc3f1935",
+          "sha256": "b8419a3ba6b97f94c96c8a8705dd1c424d44bb9bc5a5ff80bafca903b8bbae60",
+          "sha1": "5e8ac2833febc157caea1862caab55a8b302764b",
+          "md5": "fe1a19f779a71f4df3047198d2251fff"
         }
       ]
     }
