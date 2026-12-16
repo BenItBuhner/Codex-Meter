@@ -30,7 +30,19 @@ adb logcat -c || true
 python3 -m pip install --quiet --user pillow >/dev/null 2>&1 || true
 FAIL=0
 check() { echo "$*" | tee -a "$OUT/checks.txt"; }
-shot() { sleep "${2:-1.5}"; adb exec-out screencap -p > "$OUT/$1.png"; }
+# A screen that is one flat colour has not drawn its first frame yet (a cold Liquid Glass start on the
+# emulator's software GPU can take 10 s+). Swiping then shows the system's preview of an empty window
+# (black) rather than the app's, so wait for content before a swipe; up to 30 s.
+shot() {
+  sleep "${2:-1.5}"
+  local i
+  for i in $(seq 1 30); do
+    adb exec-out screencap -p > "$OUT/$1.png"
+    python3 -c "import sys; from PIL import Image, ImageStat; sys.exit(0 if max(ImageStat.Stat(Image.open(sys.argv[1]).convert('L').resize((108, 240)).crop((0, 20, 108, 220))).stddev) > 4 else 1)" "$OUT/$1.png" && return
+    sleep 1
+  done
+  echo "note: $1 still looked blank after 30 s"
+}
 # Each start carries its own data URI: an identical intent would only bring the app's task (whose
 # root is this same demo intent) to the front without running it again.
 demo() { adb shell am start -W -n "$PKG/.UsagePaceDemoActivity" -d "codexmeter-check://$(date +%s%N)" "$@" >/dev/null; }
