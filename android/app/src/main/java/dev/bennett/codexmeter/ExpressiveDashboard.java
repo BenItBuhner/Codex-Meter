@@ -255,6 +255,11 @@ final class ExpressiveDashboard {
             ip.setMargins(Ui.dp(this.activity, 8), 0, Ui.dp(this.activity, 8), Ui.dp(this.activity, 16));
             this.editList.addView(text, ip);
         }
+        if (section.action != null) {
+            GlassModel.Section more = new GlassModel.Section(null);
+            more.rows.add(section.action);
+            this.rows.section(this.editList, more, this.look);
+        }
         this.rows.section(this.editList, section, this.look);
     }
 

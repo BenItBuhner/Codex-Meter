@@ -115,6 +115,8 @@ javac -encoding UTF-8 -Xlint:all -Werror -cp "$JSON_JAR" -d "$OUT" \
   "$ROOT/tests/PriorityViewSelfTest.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/PriorityNote.java" \
   "$ROOT/tests/PriorityNoteSelfTest.java" \
+  "$ROOT/shared/src/main/java/dev/bennett/codexmeter/PriorityMeters.java" \
+  "$ROOT/tests/PriorityMetersSelfTest.java" \
   "$ROOT/tests/UsageRefillSelfTest.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ProviderEvents.java" \
   "$ROOT/tests/ProviderEventsSelfTest.java" \
@@ -145,6 +147,7 @@ java -ea -Dcodex.fixtures="$ROOT/tests/fixtures" -cp "$OUT:$JSON_JAR" \
   dev.bennett.codexmeter.ProviderStatusSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.PriorityViewSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.PriorityNoteSelfTest
+java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.PriorityMetersSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.UsageRefillSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.ProviderEventsSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.RefillGuardSelfTest

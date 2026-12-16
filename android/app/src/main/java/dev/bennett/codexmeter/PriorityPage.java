@@ -70,6 +70,7 @@ final class PriorityPage {
     final List<Limit> watch = new ArrayList<>();
     final List<Limit> usedUp = new ArrayList<>();
     final List<PriorityView.Item> alerts = new ArrayList<>();
+    final List<Limit> meters = new ArrayList<>();
 
     final List<PriorityNote> news = new ArrayList<>();
     final List<PriorityNote> ready = new ArrayList<>();
@@ -94,6 +95,7 @@ final class PriorityPage {
     static final String USED_UP = "Used up";
 
     static final String[][] SECTIONS = {
+            {PriorityMeters.SECTION, PriorityMeters.TITLE},
             {"alerts", "Outages and slowdowns"},
             {"news", NEWS},
             {"watch", "Limits to watch"},
@@ -125,7 +127,7 @@ final class PriorityPage {
     }
 
     boolean allClear() {
-        return watch.isEmpty() && usedUp.isEmpty() && alerts.isEmpty() && news.isEmpty() && ready.isEmpty()
+        return meters.isEmpty() && watch.isEmpty() && usedUp.isEmpty() && alerts.isEmpty() && news.isEmpty() && ready.isEmpty()
                 && comingUp.isEmpty() && models.isEmpty();
     }
 
@@ -162,11 +164,13 @@ final class PriorityPage {
             addModels(page, ModelDiscoveryStore.cardItems(a));
         }
         page.alerts.addAll(a.priorityItems());
+        page.addPinnedMeters(a);
         page.filter(a);
         return page;
     }
 
     private void filter(Context context) {
+        hide(context, PriorityMeters.SECTION, meters);
         hide(context, "alerts", alerts);
         hide(context, "news", news);
         hide(context, "watch", watch);
@@ -230,6 +234,121 @@ final class PriorityPage {
         for (Object[] entry : soon) {
             page.comingUp.add((PriorityNote) entry[1]);
         }
+    }
+
+    /** Pinned meters of the signed-in providers on this page; the rest stay saved but are skipped. */
+    void addPinnedMeters(Context context) {
+        for (String id : PriorityPrefs.meters(context)) {
+            UsageProvider p = provider(id);
+            if (p != null && providers.contains(p)) {
+                meters.addAll(pinned(p, snapshot(context, p), PriorityMeters.meterKey(id)));
+            }
+        }
+    }
+
+    private static UsageProvider provider(String meterId) {
+        String id = PriorityMeters.providerId(meterId);
+        for (UsageProvider p : UsageProvider.values()) {
+            if (p.id.equals(id)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** One pinned meter as the cards its provider's own page shows for it. */
+    static List<Limit> pinned(UsageProvider p, UsageSnapshot snapshot, String key) {
+        List<Limit> out = new ArrayList<>();
+        UsageLimit limit = PriorityMeters.limit(snapshot, key);
+        for (UsageWindow w : PriorityMeters.windows(snapshot, key)) {
+            String label;
+            if (limit != null) {
+                label = p == UsageProvider.GROK_BUILD ? limit.displayName()
+                        : MainActivity.limitTitle(limit) + " · " + MainActivity.cadenceLabel(w);
+            } else {
+                label = meterLabel(p, snapshot, key);
+            }
+            out.add(new Limit(p, label, snapshot, w, Math.max(0, Math.min(100, w.remainingPercent())), false));
+        }
+        return out;
+    }
+
+    private static String meterLabel(UsageProvider p, UsageSnapshot snapshot, String key) {
+        if (DashboardSections.WEEKLY.equals(key)) {
+            return "Weekly";
+        }
+        if (DashboardSections.MONTHLY.equals(key)) {
+            return "Monthly";
+        }
+        if (DashboardSections.FIVE_HOUR.equals(key)) {
+            return p == UsageProvider.CODEX || snapshot == null || snapshot.fiveHour == null ? "5-hour"
+                    : MainActivity.cadenceLabel(snapshot.fiveHour);
+        }
+        UsageLimit limit = PriorityMeters.limit(snapshot, key);
+        return limit == null ? key : MainActivity.limitEditTitle(limit);
+    }
+
+    /** A meter the picker offers: its id, its name, and what it reads right now. */
+    static final class MeterChoice {
+        final String id;
+        final String title;
+        final String summary;
+        final boolean pinned;
+
+        MeterChoice(String id, String title, String summary, boolean pinned) {
+            this.id = id;
+            this.title = title;
+            this.summary = summary;
+            this.pinned = pinned;
+        }
+    }
+
+    /** Every meter that signed-in providers report, pinned ones first in their saved order. */
+    static List<MeterChoice> meterChoices(Context context) {
+        List<UsageProvider> signedIn = new ArrayList<>();
+        for (UsageProvider p : ProviderPreferences.getEnabled(context)) {
+            if (SecureTokenStore.isSignedIn(context, p)) {
+                signedIn.add(p);
+            }
+        }
+        return meterChoices(context, signedIn);
+    }
+
+    static List<MeterChoice> meterChoices(Context context, List<UsageProvider> signedIn) {
+        java.util.Map<String, String[]> rows = new java.util.LinkedHashMap<>();
+        for (UsageProvider p : signedIn) {
+            UsageSnapshot snapshot = snapshot(context, p);
+            for (String key : PriorityMeters.keys(snapshot)) {
+                List<UsageWindow> windows = PriorityMeters.windows(snapshot, key);
+                if (!windows.isEmpty()) {
+                    rows.put(PriorityMeters.id(p.id, key), new String[] {
+                            p.displayName + " · " + meterLabel(p, snapshot, key),
+                            windows.get(0).remainingPercent() + "% left"});
+                }
+            }
+        }
+        List<String> saved = PriorityPrefs.meters(context);
+        List<MeterChoice> out = new ArrayList<>();
+        for (String id : PriorityMeters.choices(saved, new ArrayList<>(rows.keySet()))) {
+            String[] row = rows.get(id);
+            out.add(new MeterChoice(id, row[0], row[1], saved.contains(id)));
+        }
+        return out;
+    }
+
+    static final String METERS_INTRO = "Turn on the meters Priority should show, and drag them into order.";
+    static final String NO_METERS = "No meters yet. Refresh a provider to load its limits.";
+
+    /** Pins or unpins one meter, keeping pinned meters in the order the picker shows them. */
+    static void setMeterPinned(Context context, String id, boolean pinned, List<String> shownOrder) {
+        DiagnosticLog.info(context, "user", "priority_meter " + id + " " + pinned);
+        PriorityPrefs.setMeters(context, PriorityMeters.reorder(
+                PriorityMeters.setPinned(PriorityPrefs.meters(context), id, pinned), shownOrder));
+    }
+
+    /** Saves the order the picker shows; rows that are not pinned are ignored. */
+    static void setMeterOrder(Context context, List<String> shownOrder) {
+        PriorityPrefs.setMeters(context, PriorityMeters.reorder(PriorityPrefs.meters(context), shownOrder));
     }
 
     static void addModels(PriorityPage page, List<ModelDiscovery.Entry> items) {

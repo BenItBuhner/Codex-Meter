@@ -83,6 +83,16 @@ final class GlassCards {
         }
         for (String key : PriorityPrefs.sectionOrder(a)) {
             switch (key) {
+                case PriorityMeters.SECTION:
+                    if (!page.meters.isEmpty()) {
+                        d.cards.add(heading(PriorityMeters.TITLE));
+                        for (PriorityPage.Limit l : page.meters) {
+                            Card c = meter(a, l.provider, l.title(), l.snapshot, l.window, now);
+                            c.detailBelow = true;
+                            d.cards.add(c);
+                        }
+                    }
+                    break;
                 case "alerts":
                     for (PriorityView.Item alert : page.alerts) {
                         Card c = new Card(Card.Kind.NOTE);
