@@ -35,7 +35,7 @@ test('consent starts with refresh on and resets off, even when the client asks f
   const { t } = await withAccount();
   const a = await connectAgent(t, 'user_a');
   assert.equal(a.scope, 'usage:read usage:refresh');
-  assert.match(a.page, /name="scope_resets:use"  >/);
+  assert.match(a.page, /name="scope_resets:use" >/);
 });
 
 test('agents read usage for every account without labels or emails', async () => {

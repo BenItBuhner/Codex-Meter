@@ -1,7 +1,7 @@
 export const SCOPES = {
-  'usage:read': { label: 'See usage for every account', default: true, locked: true },
-  'usage:refresh': { label: 'Ask your devices to refresh usage', default: true, locked: false },
-  'resets:use': { label: 'Use saved reset credits', default: false, locked: false },
+  'usage:read': { label: 'See usage', default: true, locked: true },
+  'usage:refresh': { label: 'Refresh usage', default: true, locked: false },
+  'resets:use': { label: 'Use reset credits', default: false, locked: false },
 } as const;
 export type Scope = keyof typeof SCOPES;
 export const ALL_SCOPES = Object.keys(SCOPES) as Scope[];

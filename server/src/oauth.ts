@@ -3,6 +3,7 @@
 import type { Store } from './store.ts';
 import type { IdentityVerifier } from './identity.ts';
 import { ALL_SCOPES, SCOPES, cleanScopes, type Scope } from './scopes.ts';
+import { ICON_DARK, ICON_LIGHT } from './assets.ts';
 import { b64url, fromB64url, hmac, json, problem, randomToken, safeEqual, sha256 } from './util.ts';
 
 export interface OAuthConfig {
@@ -120,27 +121,51 @@ function consentHtml(o: { client: string; params: Record<string, string>; asked:
     const meta = SCOPES[s];
     // Resets always start off, whatever the client asks for: the person has to switch them on here.
     const on = meta.locked || (s !== 'resets:use' && meta.default);
-    const note = s === 'resets:use' ? '<span class="note">Lets the agent spend a saved reset. Off unless you turn it on.</span>' : meta.locked ? '<span class="note">Always on</span>' : '';
-    return `<label class="row"><span><b>${esc(meta.label)}</b>${note}</span><input type="checkbox" role="switch" name="scope_${s}" ${on ? 'checked' : ''} ${meta.locked ? 'disabled checked' : ''}></label>`;
+    return meta.locked
+      ? `<div class="row"><span class="title">${esc(meta.label)}</span><span class="value">Always</span></div>`
+      : `<label class="row"><span class="title">${esc(meta.label)}</span><input type="checkbox" class="switch" name="scope_${s}" ${on ? 'checked' : ''}></label>`;
   }).join('');
-  const signIn = o.clerkKey
-    ? `<div id="clerk"></div><script async crossorigin="anonymous" data-clerk-publishable-key="${esc(o.clerkKey)}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js" onload="(async()=>{await Clerk.load();if(!Clerk.user){Clerk.mountSignIn(document.getElementById('clerk'));return}document.getElementById('session').value=await Clerk.session.getToken();document.getElementById('who').textContent='Signed in'})()"></script>`
-    : o.devAuth ? `<p class="note">Local test sign-in</p>` : '<p class="note">Sign-in is not configured on this server.</p>';
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect ${esc(o.client)} to Codex Meter</title>
+  const devUser = o.devAuth && !o.clerkKey && o.params.dev_user ? o.params.dev_user : '';
+  const devName = devUser ? String(o.params.dev_name || devUser).slice(0, 40) : '';
+  const account = o.clerkKey
+    ? `<div id="clerk"></div><script async crossorigin="anonymous" data-clerk-publishable-key="${esc(o.clerkKey)}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js" onload="(async()=>{await Clerk.load();if(!Clerk.user){Clerk.mountSignIn(document.getElementById('clerk'));return}document.getElementById('session').value=await Clerk.session.getToken();document.getElementById('who').textContent=Clerk.user.firstName||Clerk.user.username||'Your account'})()"></script>`
+    : '';
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Connect ${esc(o.client)} to Codex Meter</title>
 <style>
-:root{color-scheme:light dark;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif}
-body{margin:0;display:grid;place-items:center;min-height:100vh;background:Canvas}
-main{width:min(420px,92vw);padding:28px;border-radius:24px;background:color-mix(in srgb,CanvasText 4%,Canvas);box-shadow:0 10px 40px #0002}
-h1{font-size:22px;margin:0 0 6px}p{margin:0 0 18px;opacity:.75}
-.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-top:1px solid color-mix(in srgb,CanvasText 10%,transparent)}
-.row span{display:flex;flex-direction:column;gap:2px}.note{font-size:13px;opacity:.65}
-input[type=checkbox]{width:44px;height:26px;accent-color:#0a84ff}
-.buttons{display:flex;gap:10px;margin-top:20px}button{flex:1;padding:12px;border-radius:14px;border:0;font-size:16px}
-button[value=allow]{background:#0a84ff;color:#fff}button[value=deny]{background:color-mix(in srgb,CanvasText 10%,transparent);color:CanvasText}
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--text:#000;--sub:#3c3c4399;--sep:#3c3c4329;--blue:#007aff;--green:#34c759;--off:#e9e9eb}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#ebebf599;--sep:#54545899;--blue:#0a84ff;--green:#30d158;--off:#39393d}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;display:flex;justify-content:center}
+main{width:100%;max-width:440px;padding:56px 20px 32px;display:flex;flex-direction:column}
+.icon{width:76px;height:76px;border-radius:17px;align-self:center;box-shadow:0 4px 16px #0000001f}
+.icon.dark{display:none}@media (prefers-color-scheme:dark){.icon.light{display:none}.icon.dark{display:block}}
+h1{font-size:24px;line-height:1.2;font-weight:700;text-align:center;margin:18px 8px 8px;letter-spacing:-.3px}
+.lead{font-size:15px;color:var(--sub);text-align:center;margin:0 12px 28px}
+.header{font-size:13px;color:var(--sub);margin:0 16px 7px}
+.group{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:0 16px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
+.title{font-size:17px}.value{color:var(--sub)}
+.footer{font-size:13px;color:var(--sub);margin:7px 16px 24px;line-height:1.35}
+.who{display:flex;align-items:center;gap:12px;padding:10px 16px}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(#a2a2a7,#6c6c70);color:#fff;font-weight:600;display:grid;place-items:center;font-size:16px}
+.who small{display:block;font-size:13px;color:var(--sub)}
+.switch{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;background:var(--off);position:relative;cursor:pointer;transition:background .2s;flex:none;margin:0}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px #00000026,0 1px 1px #00000029;transition:transform .2s}
+.switch:checked{background:var(--green)}.switch:checked::after{transform:translateX(20px)}
+.switch:disabled{opacity:.5;cursor:default}
+.actions{margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:6px}
+button{font:inherit;font-weight:600;border:0;border-radius:14px;height:50px;cursor:pointer}
+.allow{background:var(--blue);color:#fff}.cancel{background:none;color:var(--blue);font-weight:400}
 </style></head><body><main>
-<h1>Connect ${esc(o.client)}</h1><p>This agent will see usage for your Codex Meter accounts. It never sees your sign-ins.</p>
-<form method="post" action="/oauth/authorize">${hidden}<input type="hidden" id="session" name="session" value="${o.devAuth && !o.clerkKey ? esc(o.params.dev_user ? `dev:${o.params.dev_user}` : '') : ''}">
-${signIn}<span id="who"></span>${rows}
-<div class="buttons"><button name="decision" value="deny">Cancel</button><button name="decision" value="allow">Allow</button></div>
+<img class="icon light" alt="" src="${ICON_LIGHT}"><img class="icon dark" alt="" src="${ICON_DARK}">
+<h1>${esc(o.client)} wants to see your usage</h1>
+<p class="lead">It reads usage limits from Codex Meter. Your sign-ins stay on your devices.</p>
+<form method="post" action="/oauth/authorize">${hidden}<input type="hidden" id="session" name="session" value="${devUser ? esc(`dev:${devUser}`) : ''}">
+${account}${o.clerkKey || devUser ? `<div class="group"><div class="who"><div class="avatar">${esc(devName.slice(0, 1).toUpperCase() || '·')}</div><div><span id="who">${esc(devName)}</span><small>Codex Meter account</small></div></div></div><div class="footer"></div>` : ''}
+<div class="header">Allow</div>
+<div class="group">${rows}</div>
+<div class="footer">Without reset credits, the agent is told they're off and nothing is spent. Change this anytime in Settings, Connected agents.</div>
+<div class="actions"><button class="allow" name="decision" value="allow">Allow</button><button class="cancel" name="decision" value="deny">Cancel</button></div>
 </form></main></body></html>`;
 }
