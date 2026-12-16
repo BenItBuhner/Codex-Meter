@@ -171,6 +171,14 @@ public final class CodexGlass {
     /** The launcher screen's slot in a host's shared bar; an opened screen uses its app name. */
     static final String LAUNCHER = "launcher";
 
+    /**
+     * Off since 2.9.0-alpha.52: with the buttons in the host overlay, a pull-down menu (the ··· menu with
+     * accounts and Settings) opened inside the overlay, which takes no touches outside the bar, so the menu
+     * could never be closed or picked from and froze. Each screen draws its own bar again until the overlay
+     * can host menus; BarMenuSettingsTest guards it either way.
+     */
+    static boolean SHARED_BAR = false;
+
     private static final Map<Env, Map<String, TopBar>> BARS = new java.util.WeakHashMap<>();
 
     /** Whether this screen's host has the overlay that draws its top bar buttons (the app does; bare test screens don't). */
@@ -182,6 +190,9 @@ public final class CodexGlass {
 
     /** Hands a screen's buttons to its host's overlay; false when the screen has to draw them itself. */
     static boolean publishBar(Env env, String slot, Runnable back, List<El> trailing) {
+        if (!SHARED_BAR) {
+            return false;
+        }
         synchronized (BARS) {
             Map<String, TopBar> bars = BARS.get(env);
             if (bars == null) {
