@@ -715,8 +715,9 @@ public final class WidgetConfigActivity extends AppCompatActivity
         String visual = WidgetMeters.resolveHomeVisualStyle(options.layoutPreference(),
                 options.singleMetric(), rows, columns, height, width);
         int capacity = WidgetMeters.slotCapacity(visual, height);
-        this.metersHint.setText("This size shows up to " + capacity + " meter"
-                + (capacity == 1 ? "" : "s") + ".");
+        String message = "This size shows up to " + capacity + " meter"
+                + (capacity == 1 ? "" : "s") + ".";
+        this.metersHint.setText(message);
     }
 
     private void renderPreview() {
