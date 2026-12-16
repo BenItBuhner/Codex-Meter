@@ -85,11 +85,15 @@ final class GlassCards {
             switch (key) {
                 case PriorityMeters.SECTION:
                     if (!page.meters.isEmpty()) {
-                        d.cards.add(heading(PriorityMeters.TITLE));
+                        // each pinned meter is the card its provider's own page shows, unchanged;
+                        // the provider's name is the header above its cards
+                        UsageProvider last = null;
                         for (PriorityPage.Limit l : page.meters) {
-                            Card c = meter(a, l.provider, l.title(), l.snapshot, l.window, now);
-                            c.detailBelow = true;
-                            d.cards.add(c);
+                            if (l.provider != last) {
+                                d.cards.add(heading(l.provider.displayName));
+                                last = l.provider;
+                            }
+                            d.cards.add(meter(a, l.provider, l.label, l.snapshot, l.window, now));
                         }
                     }
                     break;

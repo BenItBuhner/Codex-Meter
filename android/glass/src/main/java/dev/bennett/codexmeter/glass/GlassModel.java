@@ -36,8 +36,6 @@ public final class GlassModel {
         public String color;
         public double remaining;
         public boolean fast;
-        /** Puts a meter's reset line under its title, for titles that need the whole row. */
-        public boolean detailBelow;
         public String paceLabel;
         public String pace;
         public String button;

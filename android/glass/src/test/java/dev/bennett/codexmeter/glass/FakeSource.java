@@ -165,10 +165,15 @@ final class FakeSource implements GlassSource {
                 d.cards.add(c);
             }
             if (METERS.equals(label) && !hidden.contains(label) && !pinned.isEmpty()) {
-                GlassModel.Card heading = new GlassModel.Card(GlassModel.Card.Kind.HEADING);
-                heading.title = METERS;
-                d.cards.add(heading);
+                String last = null;
                 for (String title : pinned) {
+                    String provider = title.substring(0, title.indexOf(" · "));
+                    if (!provider.equals(last)) {
+                        GlassModel.Card heading = new GlassModel.Card(GlassModel.Card.Kind.HEADING);
+                        heading.title = provider;
+                        d.cards.add(heading);
+                        last = provider;
+                    }
                     d.cards.add(pinnedMeter(title));
                 }
             }
@@ -200,7 +205,7 @@ final class FakeSource implements GlassSource {
                 left = Integer.parseInt(choice[1].substring(0, choice[1].indexOf('%')));
             }
         }
-        c.title = title;
+        c.title = title.substring(title.indexOf(" · ") + 3);
         c.icon = weekly ? "calendar" : "clock";
         c.color = weekly ? "#5856d6" : "#007aff";
         c.remaining = left / 100.0;
@@ -208,7 +213,6 @@ final class FakeSource implements GlassSource {
         c.detail = weekly ? "Resets Sat 9:40 AM" : "Resets in 2 h 14 min";
         c.paceLabel = "At this pace it lasts";
         c.pace = weekly ? "5d 2h" : "3h 40m";
-        c.detailBelow = true;
         return c;
     }
 

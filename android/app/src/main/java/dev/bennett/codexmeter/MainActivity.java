@@ -956,9 +956,13 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 case PriorityMeters.SECTION: {
                     boolean inverted = false;
                     if (!page.meters.isEmpty()) {
-                        this.content.addView(sectionLabel(PriorityMeters.TITLE, 10));
+                        UsageProvider last = null;
                         for (PriorityPage.Limit l : page.meters) {
-                            this.content.addView(buildMetricCard(l.provider, l.title(), l.snapshot, l.window, inverted));
+                            if (l.provider != last) {
+                                this.content.addView(sectionLabel(l.provider.displayName, 10));
+                                last = l.provider;
+                            }
+                            this.content.addView(buildMetricCard(l.provider, l.label, l.snapshot, l.window, inverted));
                             Ui.addSpacer(this.content, 20);
                             inverted = !inverted;
                         }
