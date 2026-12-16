@@ -121,16 +121,8 @@ for design in DESIGNS:
     time.sleep(3)
     rec = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "40", f"/sdcard/{design}.mp4"])
     time.sleep(1)
-    # The page can still be taking its status bar inset: the starting shot is one that has stopped changing.
-    base = png()
-    for _ in range(20):
-        time.sleep(1)
-        again = png()
-        settled = diff(base, again) < 0.002
-        base = again
-        if settled:
-            break
-    save(f"{design}-0-dashboard", base)
+    # the first frames can still be laying out (bar over the status bar): compare against a still screen
+    base = settle(); save(f"{design}-0-dashboard", base)
     # Liquid Glass draws its bar in GL (no accessibility nodes): the ··· button's centre is 38 dp from the right
     # edge and 32 dp below the status bar (a nav bar is 60 dp tall under the inset).
     more = find("More", "More options", "···", "Settings", "Open settings") or top_right_button() or (W - dp(38), status_bar() + dp(32))

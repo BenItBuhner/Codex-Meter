@@ -28,10 +28,14 @@ if [[ ! -f "$KEYSTORE" ]]; then
     >/dev/null 2>&1
 fi
 
+# The phone and watch apps build side by side. BUILD_EXTRA_ARGS adds Gradle flags (release tags whose
+# commit already passed lint on its push skip the lint-vital pass, see build-apk.yml).
+# shellcheck disable=SC2086
 "$ROOT/gradlew" --project-dir "$ROOT" \
   :app:assembleRelease \
   :wear:assembleRelease \
-  --console=plain
+  --parallel \
+  --console=plain ${BUILD_EXTRA_ARGS:-}
 
 SOURCE_APK="$ROOT/app/build/outputs/apk/release/app-release.apk"
 OUT="$DIST/CodexMeter-$VERSION_NAME.apk"
