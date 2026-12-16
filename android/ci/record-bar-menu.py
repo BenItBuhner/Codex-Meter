@@ -82,6 +82,13 @@ for design in DESIGNS:
     sh("am", "start", "-W", "-n", f"{PKG}/.UsagePaceDemoActivity", "--es", "design", design, "--es", "theme", "dark",
        "--ez", "demo_providers", "true", "--ez", "demo_accounts", "true", "--ez", "open_priority", "false")
     time.sleep(7)
+    # Liquid Glass's first frames take a while on the emulator's software GPU: wait for a drawn page.
+    from PIL import ImageStat
+    for _ in range(40):
+        if ImageStat.Stat(pixels(png())).mean[0] + ImageStat.Stat(pixels(png())).mean[1] > 12:
+            break
+        time.sleep(3)
+    time.sleep(3)
     rec = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "40", f"/sdcard/{design}.mp4"])
     time.sleep(1)
     base = png(); save(f"{design}-0-dashboard", base)
