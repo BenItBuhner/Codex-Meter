@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.9.0-alpha.51 — 2026-12-15
 
 ### Added
 
-- **Pin meters to Priority.** Add meter puts any limit from a signed-in provider, such as Claude's Weekly, in a Meters section on Priority. All platforms.
+- **Pin meters to Priority.** Add meter puts any limit from a signed-in provider, such as Claude's Weekly, on Priority as the same usage card its provider page shows. All platforms.
 
 ### Changed
 
