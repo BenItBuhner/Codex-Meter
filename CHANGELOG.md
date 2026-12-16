@@ -8,6 +8,7 @@
 
 ### Changed
 
+- **Top bar buttons stay put between Home and Settings.** Opening Settings no longer slides a second bar in: Edit and Settings melt away where they are while Back forms at the left, and closing Settings runs it in reverse. Android Liquid Glass.
 - **Scroll edges blur and fade together.** Content going under the top bar or the tab bar is now blurred and dimmed into the page as one soft edge, the way iOS does it. Before, it was only blurred. Android Liquid Glass.
 
 ### Fixed

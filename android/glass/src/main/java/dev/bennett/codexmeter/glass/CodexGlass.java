@@ -146,7 +146,58 @@ public final class CodexGlass {
 
     public static void attach(Host host) {
         shared = true;
+        synchronized (BARS) {
+            BARS.put(host.env, new HashMap<>());
+        }
         host.overlay = new RailOverlay(host);
+    }
+
+    /**
+     * One screen's top bar buttons, held by the host's overlay instead of the screen's own nav bar. The
+     * overlay never slides with a page, so going between Home and Settings the buttons stay where they
+     * are and change the way the glass does everywhere else: the leaving ones blur out in place, Back
+     * materializes at the leading end, and buttons both screens have are simply kept.
+     */
+    static final class TopBar {
+        final Runnable back;
+        final List<El> trailing;
+
+        TopBar(Runnable back, List<El> trailing) {
+            this.back = back;
+            this.trailing = trailing;
+        }
+    }
+
+    /** The launcher screen's slot in a host's shared bar; an opened screen uses its app name. */
+    static final String LAUNCHER = "launcher";
+
+    private static final Map<Env, Map<String, TopBar>> BARS = new java.util.WeakHashMap<>();
+
+    /** Whether this screen's host has the overlay that draws its top bar buttons (the app does; bare test screens don't). */
+    static boolean sharesBar(Env env) {
+        synchronized (BARS) {
+            return BARS.containsKey(env);
+        }
+    }
+
+    /** Hands a screen's buttons to its host's overlay; false when the screen has to draw them itself. */
+    static boolean publishBar(Env env, String slot, Runnable back, List<El> trailing) {
+        synchronized (BARS) {
+            Map<String, TopBar> bars = BARS.get(env);
+            if (bars == null) {
+                return false;
+            }
+            bars.put(slot, new TopBar(back, trailing));
+        }
+        RailOverlay.changed();
+        return true;
+    }
+
+    static TopBar bar(Env env, String slot) {
+        synchronized (BARS) {
+            Map<String, TopBar> bars = BARS.get(env);
+            return bars == null ? null : bars.get(slot);
+        }
     }
 
     static final class RailState {
@@ -480,6 +531,7 @@ public final class CodexGlass {
                             "value", value, "onChange", pickTab, "onReselect", reselect)),
                     R.h(CodexGlass.DialogLayer, P.of("src", src, "screen", DASHBOARD, "v", version)));
         }
+        boolean barShared = publishBar(kit.scene.env, LAUNCHER, pushed ? back : null, trailing);
         return Box(P.of("fill", true, "bg", t.pal.grouped),
                 page,
                 edits,
@@ -488,7 +540,7 @@ public final class CodexGlass {
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
                 GlassNavBar(P.of("key", navKey(t), "title", barTitle,
                         "titleVisible", fade && navTitleShows(barTitle, trailingWidth(hasEdit, edit, fold, menu), pushed, t.W),
-                        "trailing", trailing, "onBack", pushed ? back : null)
+                        "trailing", barShared ? null : trailing, "onBack", barShared || !pushed ? null : back)
                         .with(navTitleInsets(barTitle, trailingWidth(hasEdit, edit, fold, menu), pushed, t.W))),
                 kitTabs.size() >= 2 ? GlassTabBar(P.of(
                         "key", tabKey.toString(),
@@ -991,6 +1043,8 @@ public final class CodexGlass {
                     shared ? null : duoColumn(t, rail, railButtons.size(), 0, P.of("buttons", railButtons)),
                     R.h(CodexGlass.DialogLayer, P.of("src", src, "screen", SETTINGS, "v", version)));
         }
+        boolean barShared = publishBar(env, start != null ? LAUNCHER : SETTINGS, back,
+                actions.isEmpty() ? null : actions);
         return Box(P.of("fill", true, "bg", t.pal.grouped),
                 Stack(P.of("onPop", pop, "bg", t.pal.grouped), els),
                 EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", under.get())),
@@ -998,8 +1052,8 @@ public final class CodexGlass {
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
                 GlassNavBar(P.of("key", navKey(t), "title", navTitle, "titleVisible",
                         past.get() && navTitleFits(navTitle, labelsWidth, sub, t.W),
-                        "trailing", actions.isEmpty() ? null : actions,
-                        "onBack", back)),
+                        "trailing", barShared || actions.isEmpty() ? null : actions,
+                        "onBack", barShared ? null : back)),
                 ROOT.equals(pages.get(0)) ? Anim(P.of("abs", true, "left", 16, "right", 16, "bottom", t.B + 14,
                                 "to", P.of("opacity", sub ? 0 : 1, "scale", sub ? 0.96 : 1),
                                 "pointerEvents", sub ? "none" : null),
