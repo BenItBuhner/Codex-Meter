@@ -103,6 +103,7 @@ struct PriorityView: View {
 extension PrioritySectionKey {
     var systemImage: String {
         switch self {
+        case .meters: "gauge.with.needle"
         case .alerts: "exclamationmark.triangle"
         case .news: "bell.badge"
         case .watch: "gauge.with.dots.needle.33percent"
@@ -115,6 +116,7 @@ extension PrioritySectionKey {
 
     var tint: Color {
         switch self {
+        case .meters: .accentColor
         case .alerts, .watch: .orange
         case .usedUp: .red
         case .news, .comingUp: .blue
@@ -125,6 +127,7 @@ extension PrioritySectionKey {
 
     var accessibilityID: String {
         switch self {
+        case .meters: "priority-meters"
         case .alerts: "priority-alerts"
         case .news: "priority-news"
         case .watch: "priority-watch"
@@ -303,6 +306,14 @@ struct PriorityEditSheet: View {
                     Text(Self.footer)
                 }
                 Section {
+                    NavigationLink {
+                        PriorityMetersPicker()
+                    } label: {
+                        Label(PriorityMeters.addLabel, systemImage: "plus.circle")
+                    }
+                    .accessibilityIdentifier("priority-add-meter")
+                }
+                Section {
                     Button("Reset to default order") {
                         order = PrioritySectionKey.allCases
                         hidden = []
@@ -342,5 +353,62 @@ struct PriorityEditSheet: View {
 
     private func save() {
         model.setPriorityLayout(order: order, hidden: hidden)
+    }
+}
+
+/// The meters Priority can show: a switch pins one, and pinned meters drag into order.
+struct PriorityMetersPicker: View {
+    @Environment(AppModel.self) private var model
+    @State private var choices: [PriorityMeters.Choice] = []
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(choices) { choice in
+                    Toggle(isOn: binding(choice.id)) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(choice.title)
+                                Text(choice.summary)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            ProviderMark(provider: choice.provider)
+                                .frame(width: 22, height: 22)
+                        }
+                    }
+                    .accessibilityIdentifier("priority-meter-" + choice.id)
+                }
+                .onMove { from, to in
+                    choices.move(fromOffsets: from, toOffset: to)
+                    model.setPriorityMeters(PriorityMeters.reorder(model.settings.priorityMeters,
+                                                                   shownOrder: choices.map(\.id)))
+                }
+            } header: {
+                Text(PriorityMeters.pickerIntro).textCase(nil)
+            } footer: {
+                if choices.isEmpty {
+                    Text(PriorityMeters.noMetersLine)
+                }
+            }
+        }
+        #if os(iOS)
+        .environment(\.editMode, .constant(.active))
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .navigationTitle(PriorityMeters.title)
+        .onAppear {
+            choices = model.priorityMeterChoices()
+        }
+    }
+
+    private func binding(_ id: String) -> Binding<Bool> {
+        Binding {
+            model.settings.priorityMeters.contains(id)
+        } set: { pinned in
+            let saved = PriorityMeters.setPinned(model.settings.priorityMeters, id: id, pinned: pinned)
+            model.setPriorityMeters(PriorityMeters.reorder(saved, shownOrder: choices.map(\.id)))
+        }
     }
 }
