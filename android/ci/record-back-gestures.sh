@@ -38,14 +38,13 @@ front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivit
 
 # A back swipe from the left edge, held half way for a screenshot of the predictive back preview.
 back_swipe() {
-  local name="$1" y=$((H / 2)) x
-  adb shell input motionevent DOWN 2 "$y"
-  for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)) $((W / 3)); do
-    adb shell input motionevent MOVE "$x" "$y"; sleep 0.05
-  done
+  local name="$1" y=$((H / 2))
+  # One shell for the whole drag: a separate `adb shell input` per event takes ~0.5-1 s on the CI
+  # emulator, so the drag crawled and the system often didn't take it as a back gesture at all.
+  adb shell "input motionevent DOWN 2 $y; for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)) $((W / 3)); do input motionevent MOVE \$x $y; done"
+  sleep 0.4
   adb exec-out screencap -p > "$OUT/$name-mid.png"
-  adb shell input motionevent MOVE $((W / 2)) "$y"; sleep 0.05
-  adb shell input motionevent UP $((W / 2)) "$y"
+  adb shell "input motionevent MOVE $((W / 2)) $y; input motionevent UP $((W / 2)) $y"
 }
 
 # The page in front still draws (the old freeze): a back swipe that is started and then taken back to
@@ -53,14 +52,10 @@ back_swipe() {
 alive() {
   local name="$1" y=$((H / 2)) x
   adb exec-out screencap -p > "$OUT/$name-a.png"
-  adb shell input motionevent DOWN 2 "$y"
-  for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)); do
-    adb shell input motionevent MOVE "$x" "$y"; sleep 0.05
-  done
+  adb shell "input motionevent DOWN 2 $y; for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)); do input motionevent MOVE \$x $y; done"
   sleep 0.4
   adb exec-out screencap -p > "$OUT/$name-b.png"
-  for x in $((W / 10)) $((W / 40)) 2; do adb shell input motionevent MOVE "$x" "$y"; sleep 0.05; done
-  adb shell input motionevent UP 2 "$y"; sleep 1.5
+  adb shell "for x in $((W / 10)) $((W / 40)) 2; do input motionevent MOVE \$x $y; done; input motionevent UP 2 $y"; sleep 1.5
   if python3 - "$OUT/$name-a.png" "$OUT/$name-b.png" <<'PY'
 import sys
 from PIL import Image, ImageChops
