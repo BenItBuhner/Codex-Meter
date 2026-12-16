@@ -1,0 +1,12 @@
+{
+  "name": "codex-meter-sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Codex Meter sync server: usage numbers only, portable across Workers, Vercel and Node",
+  "scripts": {
+    "start": "node src/node.ts",
+    "test": "node --test test/*.test.ts"
+  },
+  "engines": { "node": ">=22.18" }
+}

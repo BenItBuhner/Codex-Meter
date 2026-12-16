@@ -47,7 +47,7 @@ Everything is scoped to a Clerk user id (`user_…`), the only identity the serv
 ## Privacy and end-to-end encryption
 
 - **Sync key.** On first sign-in a device creates a random 256-bit sync key. Other devices get it by a short pairing step (QR code or 8-word code shown on a signed-in device, sealed with X25519 to the new device's key). The server never sees it. Lose every device → start fresh history (we say so plainly in the UI).
-- **What is sealed** (XChaCha20-Poly1305 with the sync key): device names, account labels ("Personal", "Work"), plan names, full snapshot bodies and history.
+- **What is sealed** (AES-256-GCM with the sync key; native on Android, Apple, .NET and Web Crypto): device names, account labels ("Personal", "Work"), plan names, full snapshot bodies and history.
 - **What the server can read**, because it needs it: provider kind (`claude`, `codex`, …), opaque `account_ref`, timestamps, device liveness, and a tiny `meter_summary` (percent used per window and next reset time). The summary exists only so the MCP server can answer without a device online; users can turn it off ("Agents read only while a device is online").
 - **Never sent**: provider tokens, cookies, API keys, emails, org ids, raw provider responses.
 - Transport is HTTPS only; HSTS; no third-party analytics. Logs carry request ids and status codes, never bodies.
