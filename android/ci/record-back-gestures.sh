@@ -50,15 +50,16 @@ back_swipe() {
 # The page in front still draws (the old freeze): a back swipe that is started and then taken back to
 # the edge must move it. Providers is too short to scroll, so the swipe's own preview is the test.
 alive() {
-  local name="$1" y=$((H / 2)) x
-  # TEMP: what the system knows about this window's back gesture right now
-  { echo "== $name"; adb shell dumpsys window | grep -iE "exclu|mCurrentFocus" | head -20; adb shell dumpsys activity activities | grep -iE "backinvoked|OnBackInvoked" | head; } >> "$OUT/gesture-state.txt" 2>&1 || true
-  adb exec-out screencap -p > "$OUT/$name-a.png"
-  adb shell "input motionevent DOWN 2 $y; for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)); do input motionevent MOVE \$x $y; done"
-  sleep 0.4
-  adb exec-out screencap -p > "$OUT/$name-b.png"
-  adb shell "for x in $((W / 10)) $((W / 40)) 2; do input motionevent MOVE \$x $y; done; input motionevent UP 2 $y"; sleep 1.5
-  if python3 - "$OUT/$name-a.png" "$OUT/$name-b.png" <<'PY'
+  local name="$1" y=$((H / 2)) try
+  # The CI emulator's gesture recogniser sometimes ignores one edge drag (it happened on every branch,
+  # One UI included, at a different step each run); a real freeze fails both tries.
+  for try in 1 2; do
+    adb exec-out screencap -p > "$OUT/$name-a.png"
+    adb shell "input motionevent DOWN 2 $y; for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)); do input motionevent MOVE \$x $y; done"
+    sleep 0.4
+    adb exec-out screencap -p > "$OUT/$name-b.png"
+    adb shell "for x in $((W / 10)) $((W / 40)) 2; do input motionevent MOVE \$x $y; done; input motionevent UP 2 $y"; sleep 1.5
+    if python3 - "$OUT/$name-a.png" "$OUT/$name-b.png" <<'PY'
 import sys
 from PIL import Image, ImageChops
 a, b = (Image.open(p).convert('L').resize((108, 240)) for p in sys.argv[1:3])
@@ -67,7 +68,10 @@ share = sum(1 for v in diff.getdata() if v) / (108 * 240)
 print(f"moved share {share:.2f}")
 sys.exit(0 if share > 0.05 else 1)
 PY
-  then check "PASS $name: the page under it still moves"; else check "FAIL $name: the page did not move (frozen?)"; FAIL=1; fi
+    then check "PASS $name: the page under it still moves (try $try)"; return; fi
+    sleep 1
+  done
+  check "FAIL $name: the page did not move on two tries (frozen?)"; FAIL=1
 }
 
 # A mid-swipe frame that is almost all black is the "background turns black" bug. With "info" the
