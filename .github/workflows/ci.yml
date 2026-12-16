@@ -218,10 +218,12 @@ jobs:
         run: ../release-invariants.sh
       - name: JVM self-tests and resource checks (javac -Xlint:all -Werror)
         run: ./run-tests.sh
-      - name: Robolectric tests, compile with -Werror, and lint with warnings as errors
+      # :glass:test runs Liquid Glass in the app's real host (BarMenuSettingsTest opens the ··· menu
+      # and Settings from it); before 2.9.0-alpha.52 the gate never ran these.
+      - name: Robolectric and Liquid Glass tests, compile with -Werror, and lint with warnings as errors
         run: |
           ./gradlew --console=plain \
-            :app:testDebugUnitTest :wear:testDebugUnitTest \
+            :app:testDebugUnitTest :wear:testDebugUnitTest :glass:test \
             :app:compileReleaseJavaWithJavac :wear:compileReleaseJavaWithJavac \
             :app:lintRelease :wear:lintRelease :wear:minifyReleaseWithR8
       - name: Upload lint and test reports
@@ -475,6 +477,13 @@ jobs:
           DESIGNS: ${{ matrix.designs }}
           PART: ${{ matrix.part }}
         run: ./android/ci/shrunk-smoke.sh "$RUNNER_TEMP/app-debug-shrunk.apk" shrunk-smoke
+      # The alpha.51 freeze: the ··· menu (accounts + Settings) opened but never closed. Each design's
+      # first part opens it on a real emulator, closes it, and opens Settings from it.
+      - name: ··· menu opens, closes and opens Settings
+        if: matrix.part == '1/2' || matrix.part == '1/3'
+        run: |
+          python3 -c 'import PIL' 2>/dev/null || pip install --quiet pillow
+          python3 android/ci/record-bar-menu.py "$RUNNER_TEMP/app-debug-shrunk.apk" shrunk-smoke/bar-menu ${{ matrix.designs }}
       - name: Upload the R8 smoke screenshots
         if: success() || failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
