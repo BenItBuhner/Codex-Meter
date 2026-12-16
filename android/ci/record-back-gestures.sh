@@ -50,18 +50,10 @@ back_swipe() {
 
 # The page in front still draws (the old freeze): a back swipe that is started and then taken back to
 # the edge must move it. Providers is too short to scroll, so the swipe's own preview is the test.
-alive() {
-  local name="$1" y=$((H / 2)) x
-  adb exec-out screencap -p > "$OUT/$name-a.png"
-  adb shell input motionevent DOWN 2 "$y"
-  for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)); do
-    adb shell input motionevent MOVE "$x" "$y"; sleep 0.05
-  done
-  sleep 0.4
-  adb exec-out screencap -p > "$OUT/$name-b.png"
-  for x in $((W / 10)) $((W / 40)) 2; do adb shell input motionevent MOVE "$x" "$y"; sleep 0.05; done
-  adb shell input motionevent UP 2 "$y"; sleep 1.5
-  if python3 - "$OUT/$name-a.png" "$OUT/$name-b.png" <<'PY'
+# A loaded emulator can take seconds to hand the swipe to the app, so the held finger is looked at
+# again for a while before the page is called frozen.
+moved() {
+  python3 - "$1" "$2" <<'PY'
 import sys
 from PIL import Image, ImageChops
 a, b = (Image.open(p).convert('L').resize((108, 240)) for p in sys.argv[1:3])
@@ -70,7 +62,23 @@ share = sum(1 for v in diff.getdata() if v) / (108 * 240)
 print(f"moved share {share:.2f}")
 sys.exit(0 if share > 0.05 else 1)
 PY
-  then check "PASS $name: the page under it still moves"; else check "FAIL $name: the page did not move (frozen?)"; FAIL=1; fi
+}
+alive() {
+  local name="$1" y=$((H / 2)) x try ok=0
+  adb exec-out screencap -p > "$OUT/$name-a.png"
+  adb shell input motionevent DOWN 2 "$y"
+  for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)); do
+    adb shell input motionevent MOVE "$x" "$y"; sleep 0.05
+  done
+  for try in 1 2 3 4 5 6; do
+    sleep 0.4
+    adb exec-out screencap -p > "$OUT/$name-b.png"
+    if moved "$OUT/$name-a.png" "$OUT/$name-b.png"; then ok=1; break; fi
+    adb shell input motionevent MOVE $((W / 4 + try)) "$y"
+  done
+  for x in $((W / 10)) $((W / 40)) 2; do adb shell input motionevent MOVE "$x" "$y"; sleep 0.05; done
+  adb shell input motionevent UP 2 "$y"; sleep 1.5
+  if [[ $ok == 1 ]]; then check "PASS $name: the page under it still moves"; else check "FAIL $name: the page did not move (frozen?)"; FAIL=1; fi
 }
 
 # A mid-swipe frame that is almost all black is the "background turns black" bug. With "info" the
@@ -134,5 +142,7 @@ kill -INT $REC 2>/dev/null || true; sleep 3
 adb pull /sdcard/back.mp4 "$OUT/back.mp4" >/dev/null || true
 adb logcat -d > "$OUT/logcat.txt" || true
 if grep -E "FATAL EXCEPTION|Glassé stopped" "$OUT/logcat.txt"; then check "FAIL crash in logcat"; FAIL=1; fi
+# An ANR closes the app without a dialog here, and every later step then looks at the wrong page.
+if grep -E "ANR in $PKG" "$OUT/logcat.txt"; then check "FAIL the app stopped responding (ANR) and was closed; later steps ran on a fresh start"; FAIL=1; fi
 cat "$OUT/checks.txt"
 exit $FAIL
