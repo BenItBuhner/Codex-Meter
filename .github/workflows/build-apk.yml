@@ -185,6 +185,12 @@ jobs:
 
       - name: Build and verify APK
         shell: bash
+        env:
+          # A release tag whose commit passed lint and the gate on its push skips the lint-vital pass
+          # (~40 s of the tag-to-APK wait); the heap covers both apps' R8 runs at once.
+          BUILD_EXTRA_ARGS: >-
+            -Dorg.gradle.jvmargs=-Xmx6g
+            ${{ steps.checks.outputs.full == 'false' && '-x :app:lintVitalRelease -x :wear:lintVitalRelease' || '' }}
         run: |
           set -euo pipefail
           mkdir -p dist
