@@ -80,8 +80,15 @@ public sealed class AppState
         var signedIn = EnabledProviders.Where(p => this[p].SignedIn).ToList();
         var models = Models is { } store ? ModelDiscovery.Items(store.State, signedIn, now) : [];
         return PriorityReport.Build(signedIn.Select(p => (p, this[p].Usage, this[p].Cache?.Credits)), models, now, Settings.Current.PaceSensitivity)
-            .WithService(signedIn.Select(p => (p, ServiceStatus(p, now), Slowdowns(p, now))));
+            .WithService(signedIn.Select(p => (p, ServiceStatus(p, now), Slowdowns(p, now))))
+            .WithMeters(signedIn.Select(p => (p, this[p].Usage)), Settings.Current.PriorityMeters, now);
     }
+
+    /// <summary>The meters Priority can pin: what each signed-in provider reports, pinned ones first.</summary>
+    public List<PriorityMeterChoice> PriorityMeterChoices() =>
+        PriorityMeters.Choices(EnabledProviders.Where(p => this[p].SignedIn).Select(p => (p, this[p].Usage)), Settings.Current.PriorityMeters);
+
+    public void SetPriorityMeters(List<string> ids) => Settings.Update(s => s with { PriorityMeters = ids });
 
     public ProviderStatus? ServiceStatus(UsageProvider provider, DateTimeOffset now) =>
         !Settings.Current.ShowServiceStatus ? null

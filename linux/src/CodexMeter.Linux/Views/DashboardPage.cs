@@ -167,21 +167,15 @@ public sealed class DashboardPage : IPage
             }
             if (flow is null)
             {
-                flow = Gtk.FlowBox.New();
-                flow.SetSelectionMode(Gtk.SelectionMode.None);
-                flow.SetHomogeneous(true);
-                flow.SetMinChildrenPerLine(1);
-                flow.SetMaxChildrenPerLine(2);
-                flow.SetColumnSpacing(12);
-                flow.SetRowSpacing(12);
-                flow.SetName(flows++ == 0 ? "MeterCards" : "MeterCards" + flows);
+                flow = Cards.Flow(flows++ == 0 ? "MeterCards" : "MeterCards" + flows);
                 body.Append(flow);
             }
-            card.SetSizeRequest(280, -1);
-            var child = Gtk.FlowBoxChild.New();
-            child.SetChild(card);
-            child.SetFocusable(false);
-            flow.Append(child);
+            Cards.AddToFlow(flow, card);
+        }
+        void AddMeters(string key)
+        {
+            foreach (var meter in MeterCards.For(usage, key))
+                Add(Cards.Meter(meter, usage.FetchedAt, options, MeterCards.History(entry.History, key)));
         }
         void AddMeter(string text, UsageWindow? usageWindow, string id, bool reached = false, UsageHistory? history = null)
         {
@@ -195,13 +189,9 @@ public sealed class DashboardPage : IPage
             switch (key)
             {
                 case DashboardSections.FiveHour:
-                    AddMeter(usage.FiveHour is { } five ? UsageFormat.WindowName(five.WindowSeconds) : "5-hour", usage.FiveHour, "Meter_fiveHour", history: entry.History.FiveHour);
-                    break;
                 case DashboardSections.Weekly:
-                    AddMeter("Weekly", usage.Weekly, "Meter_weekly", history: entry.History.Weekly);
-                    break;
                 case DashboardSections.Monthly:
-                    AddMeter("Monthly", usage.Monthly, "Meter_monthly", history: entry.History.Monthly);
+                    AddMeters(key);
                     break;
                 case DashboardSections.SpendControl when usage.SpendControlLimit is { } spend:
                     AddMeter("Monthly credit limit", new UsageWindow(spend.UsedPercent, 2_592_000, spend.ResetAfterSeconds, spend.ResetAt),
@@ -220,15 +210,7 @@ public sealed class DashboardPage : IPage
                     Add(ValueCard(pricing, usage));
                     break;
                 default:
-                    if (!DashboardSections.IsLimitKey(key)) break;
-                    foreach (var limit in usage.AdditionalLimits.Where(l => DashboardSections.LimitKey(l) == key))
-                    {
-                        var both = limit.Primary is not null && limit.Secondary is not null;
-                        AddMeter(both ? $"{limit.DisplayName} · {UsageFormat.WindowName(limit.Primary!.WindowSeconds)}" : limit.DisplayName,
-                            limit.Primary, "Meter_" + limit.Id + "_primary", limit.LimitReached);
-                        AddMeter(both ? $"{limit.DisplayName} · {UsageFormat.WindowName(limit.Secondary!.WindowSeconds)}" : limit.DisplayName,
-                            limit.Secondary, "Meter_" + limit.Id + "_secondary", limit.LimitReached);
-                    }
+                    AddMeters(key);
                     break;
             }
         }

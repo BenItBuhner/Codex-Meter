@@ -59,6 +59,7 @@ public sealed record AppSettings
     public Dictionary<string, long> UsedUpLimits { get; init; } = [];
     public bool NotifyNewModels { get; init; } = true;
     public bool ShowPriority { get; init; } = true;
+    public List<string> PriorityMeters { get; init; } = [];
     public bool ShowServiceStatus { get; init; } = true;
     public bool ShowSlowdowns { get; init; } = true;
     public ClaudeResetRules ClaudeResets { get; init; } = new();

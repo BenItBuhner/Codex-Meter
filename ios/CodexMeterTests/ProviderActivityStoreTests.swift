@@ -138,13 +138,16 @@ final class ProviderActivityStoreTests: XCTestCase {
         let legacy = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
         XCTAssertEqual(legacy.prioritySectionOrder, PrioritySectionKey.allCases)
         XCTAssertTrue(legacy.priorityHidden.isEmpty)
+        XCTAssertTrue(legacy.priorityMeters.isEmpty, "nothing is pinned by default")
 
         var custom = AppSettings()
         custom.priorityOrder = ["models", "bogus", "watch", "models"]
         custom.priorityHiddenSections = ["alerts", "nope"]
+        custom.priorityMeters = ["claude_code:weekly", "bogus", "codex:five_hour", "claude_code:weekly"]
         let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(custom))
         XCTAssertEqual(decoded.priorityOrder, ["models", "watch"])
         XCTAssertEqual(decoded.priorityHiddenSections, ["alerts"])
+        XCTAssertEqual(decoded.priorityMeters, ["claude_code:weekly", "codex:five_hour"])
         let order = decoded.prioritySectionOrder
         XCTAssertLessThan(try XCTUnwrap(order.firstIndex(of: .models)), try XCTUnwrap(order.firstIndex(of: .watch)))
         XCTAssertEqual(Set(decoded.prioritySectionOrder), Set(PrioritySectionKey.allCases))

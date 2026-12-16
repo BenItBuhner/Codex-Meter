@@ -735,6 +735,15 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
     }
 
+    void openPriorityMeters() {
+        DiagnosticLog.info(this, "user", "priority_meters_opened");
+        if (this.glass != null) {
+            this.glass.openSettings(GlassScreens.PRIORITY_METERS, false);
+            return;
+        }
+        Ui.startSecondaryActivity(this, DashboardReorderActivity.meters(this));
+    }
+
     void openProviderAccounts(UsageProvider target) {
         DiagnosticLog.info(this, "user", "manage_accounts_opened", "provider", target.id);
         if (this.glass != null) {
@@ -970,6 +979,22 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         }
         for (String key : PriorityPrefs.sectionOrder(this)) {
             switch (key) {
+                case PriorityMeters.SECTION: {
+                    boolean inverted = false;
+                    if (!page.meters.isEmpty()) {
+                        UsageProvider last = null;
+                        for (PriorityPage.Limit l : page.meters) {
+                            if (l.provider != last) {
+                                this.content.addView(sectionLabel(l.provider.displayName, 10));
+                                last = l.provider;
+                            }
+                            this.content.addView(buildMetricCard(l.provider, l.label, l.snapshot, l.window, inverted));
+                            Ui.addSpacer(this.content, 20);
+                            inverted = !inverted;
+                        }
+                    }
+                    break;
+                }
                 case "alerts":
                     for (PriorityView.Item alert : page.alerts) {
                         this.content.addView(sectionLabel(alert.kind == PriorityView.Kind.DOWNTIME

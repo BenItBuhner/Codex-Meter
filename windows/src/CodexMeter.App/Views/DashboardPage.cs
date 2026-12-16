@@ -212,22 +212,26 @@ public sealed class DashboardPage : PageBase
                 history?.UsageStart(window, usage.FetchedAt)));
         }
 
+        void AddMeters(string key)
+        {
+            foreach (var meter in MeterCards.For(usage, key))
+                cards.Children.Add(Cards.Meter(meter, usage.FetchedAt, options, MeterCards.History(entry.History, key)));
+        }
+
         foreach (var key in State.VisibleSections(provider))
         {
             switch (key)
             {
                 case DashboardSections.FiveHour:
-                    AddMeter(usage.FiveHour is { } five ? UsageFormat.WindowName(five.WindowSeconds) : "5-hour", usage.FiveHour, "Meter_fiveHour", history: entry.History.FiveHour);
+                    AddMeters(key);
                     if (provider == UsageProvider.ClaudeCode && usage.FiveHour is null && usage.Weekly is not null)
                     {
                         cards.Children.Add(Cards.Text(ClaudeUsageParser.NoSessionLimitNote, "CaptionSecondaryTextStyle"));
                     }
                     break;
                 case DashboardSections.Weekly:
-                    AddMeter("Weekly", usage.Weekly, "Meter_weekly", history: entry.History.Weekly);
-                    break;
                 case DashboardSections.Monthly:
-                    AddMeter("Monthly", usage.Monthly, "Meter_monthly", history: entry.History.Monthly);
+                    AddMeters(key);
                     break;
                 case DashboardSections.SpendControl when usage.SpendControlLimit is { } spend:
                     AddMeter("Monthly credit limit", new UsageWindow(spend.UsedPercent, 2_592_000, spend.ResetAfterSeconds, spend.ResetAt),
@@ -246,15 +250,7 @@ public sealed class DashboardPage : PageBase
                     cards.Children.Add(ValueCard(pricing, usage));
                     break;
                 default:
-                    if (!DashboardSections.IsLimitKey(key)) break;
-                    foreach (var limit in usage.AdditionalLimits.Where(l => DashboardSections.LimitKey(l) == key))
-                    {
-                        var both = limit.Primary is not null && limit.Secondary is not null;
-                        AddMeter(both ? $"{limit.DisplayName} · {UsageFormat.WindowName(limit.Primary!.WindowSeconds)}" : limit.DisplayName,
-                            limit.Primary, "Meter_" + limit.Id + "_primary", limit.LimitReached);
-                        AddMeter(both ? $"{limit.DisplayName} · {UsageFormat.WindowName(limit.Secondary!.WindowSeconds)}" : limit.DisplayName,
-                            limit.Secondary, "Meter_" + limit.Id + "_secondary", limit.LimitReached);
-                    }
+                    AddMeters(key);
                     break;
             }
         }

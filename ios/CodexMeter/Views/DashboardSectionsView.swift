@@ -10,39 +10,15 @@ struct DashboardSectionsView: View {
 
         if model.settings.showFiveHour, let window = usage?.fiveHour {
             available[DashboardSections.fiveHour] = DashboardSectionItem(
-                key: DashboardSections.fiveHour,
-                kind: .meter(
-                    title: "5-hour",
-                    systemImage: "clock",
-                    window: window,
-                    accent: .mint,
-                    pace: model.usagePace(for: window, kind: .fiveHour)
-                )
-            )
+                key: DashboardSections.fiveHour, kind: .meter(window))
         }
         if model.settings.showWeekly, let window = usage?.weekly {
             available[DashboardSections.weekly] = DashboardSectionItem(
-                key: DashboardSections.weekly,
-                kind: .meter(
-                    title: "Weekly",
-                    systemImage: "calendar",
-                    window: window,
-                    accent: .indigo,
-                    pace: model.usagePace(for: window, kind: .weekly)
-                )
-            )
+                key: DashboardSections.weekly, kind: .meter(window))
         }
         if model.settings.showMonthly, let window = usage?.monthly {
             available[DashboardSections.monthly] = DashboardSectionItem(
-                key: DashboardSections.monthly,
-                kind: .meter(
-                    title: "Monthly",
-                    systemImage: "calendar.badge.clock",
-                    window: window,
-                    accent: .blue,
-                    pace: model.usagePace(for: window, kind: .monthly)
-                )
-            )
+                key: DashboardSections.monthly, kind: .meter(window))
         }
         if model.settings.showAdditionalLimits {
             for limit in usage?.additionalLimits ?? [] {
@@ -130,15 +106,8 @@ struct DashboardSectionsView: View {
     @ViewBuilder
     private func sectionView(_ section: DashboardSectionItem) -> some View {
         switch section.kind {
-        case let .meter(title, systemImage, window, accent, pace):
-            UsageMeterCard(
-                title: LocalizedStringKey(title),
-                systemImage: systemImage,
-                window: window,
-                accent: accent,
-                fetchedAt: model.usage?.fetchedAt ?? .now,
-                pace: pace
-            )
+        case let .meter(window):
+            CodexMeterCard(key: section.key, window: window)
         case let .additional(limit):
             AdditionalLimitCards(
                 limit: limit,
@@ -167,13 +136,7 @@ struct DashboardSectionsView: View {
 
 private struct DashboardSectionItem: Identifiable {
     enum Kind {
-        case meter(
-            title: String,
-            systemImage: String,
-            window: UsageWindow,
-            accent: Color,
-            pace: UsagePaceAssessment
-        )
+        case meter(UsageWindow)
         case additional(UsageLimit)
         case additionalWindow(AdditionalLimitWindow)
         case usageCredits(UsageCredits)
@@ -192,6 +155,36 @@ private struct DashboardSectionItem: Identifiable {
             return true
         }
         return false
+    }
+}
+
+/// The 5-hour, Weekly or Monthly card of the ChatGPT page. Priority draws a pinned meter with it too.
+struct CodexMeterCard: View {
+    @Environment(AppModel.self) private var model
+    let key: String
+    let window: UsageWindow
+
+    var body: some View {
+        switch key {
+        case DashboardSections.weekly:
+            card("Weekly", systemImage: "calendar", accent: .indigo, kind: .weekly)
+        case DashboardSections.monthly:
+            card("Monthly", systemImage: "calendar.badge.clock", accent: .blue, kind: .monthly)
+        default:
+            card("5-hour", systemImage: "clock", accent: .mint, kind: .fiveHour)
+        }
+    }
+
+    private func card(_ title: LocalizedStringKey, systemImage: String, accent: Color,
+                      kind: UsageHistoryKind) -> UsageMeterCard {
+        UsageMeterCard(
+            title: title,
+            systemImage: systemImage,
+            window: window,
+            accent: accent,
+            fetchedAt: model.usage?.fetchedAt ?? .now,
+            pace: model.usagePace(for: window, kind: kind)
+        )
     }
 }
 
@@ -569,6 +562,26 @@ struct ProviderDashboardCards: View {
     @ViewBuilder
     private func card(for key: String) -> some View {
         switch key {
+        case DashboardSections.valueEstimates:
+            if let pricing {
+                ValueEstimatesCard(usage: usage, pricing: pricing)
+            }
+        case DashboardSections.resetCredits:
+            ClaudeSavedResetsCard()
+        default:
+            ProviderMeterCard(provider: provider, usage: usage, key: key)
+        }
+    }
+}
+
+/// The card a provider's page draws for one of its limits. Priority draws a pinned meter with it too.
+struct ProviderMeterCard: View {
+    let provider: UsageProvider
+    let usage: UsageSnapshot
+    let key: String
+
+    var body: some View {
+        switch key {
         case DashboardSections.fiveHour:
             UsageMeterCard(
                 title: provider.isBuiltIn
@@ -595,12 +608,6 @@ struct ProviderDashboardCards: View {
                 accent: .indigo,
                 fetchedAt: usage.fetchedAt
             )
-        case DashboardSections.valueEstimates:
-            if let pricing {
-                ValueEstimatesCard(usage: usage, pricing: pricing)
-            }
-        case DashboardSections.resetCredits:
-            ClaudeSavedResetsCard()
         default:
             if let limit = usage.additionalLimits.first(where: { DashboardSections.limitKey($0) == key }) {
                 if provider == .grokBuild {

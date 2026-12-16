@@ -42,7 +42,14 @@ public final class DashboardReorderActivity extends AppCompatActivity {
                 .putStringArrayListExtra(EXTRA_PRIORITY_SIZES, sizes);
     }
 
+    static final String EXTRA_METERS = "priority_meters";
+
+    static Intent meters(Context context) {
+        return new Intent(context, DashboardReorderActivity.class).putExtra(EXTRA_METERS, true);
+    }
+
     private boolean priority;
+    private boolean meters;
     private final List<SectionItem> items = new ArrayList<>();
     private UsageProvider provider = UsageProvider.CODEX;
     private RecyclerView recycler;
@@ -70,12 +77,14 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         this.dark = Ui.isDark(this);
         this.provider = UsageProvider.fromId(getIntent().getStringExtra(EXTRA_PROVIDER));
         this.priority = getIntent().getBooleanExtra(EXTRA_PRIORITY, false);
-        LinearLayout content = Ui.installPage(this, priority ? "Edit Priority" : "Edit dashboard", true).content;
+        this.meters = getIntent().getBooleanExtra(EXTRA_METERS, false);
+        LinearLayout content = Ui.installPage(this, meters ? PriorityMeters.TITLE
+                : priority ? "Edit Priority" : "Edit dashboard", true).content;
         androidx.swiperefreshlayout.widget.SwipeRefreshLayout refresh =
                 findViewById(R.id.dashboard_refresh);
         refresh.setEnabled(false);
 
-        TextView hint = Ui.text(this, priority
+        TextView hint = Ui.text(this, meters ? PriorityPage.METERS_INTRO : priority
                 ? "Choose what Priority shows, and drag the handles to change the order."
                 : provider == UsageProvider.CODEX
                 ? "Drag the handles to arrange your ChatGPT cards and use the switches to hide the "
@@ -102,8 +111,19 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         adapter.touchHelper = touchHelper;
         listCard.addView(recycler, new LinearLayout.LayoutParams(-1, -2));
         content.addView(listCard);
+        if (priority) {
+            android.widget.Button add = Ui.button(this, PriorityMeters.ADD, false, dark);
+            add.setOnClickListener(v -> {
+                DiagnosticLog.info(this, "user", "priority_meters_opened");
+                Ui.startSecondaryActivity(this, meters(this));
+            });
+            LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-1, -2);
+            addParams.setMargins(0, Ui.dp(this, 14), 0, 0);
+            content.addView(add, addParams);
+        }
 
-        TextView note = Ui.text(this, priority
+        TextView note = Ui.text(this, meters ? (items.isEmpty() ? PriorityPage.NO_METERS
+                : "Changes are saved instantly.") : priority
                 ? "Changes are saved instantly. A section shows only while it has something in it."
                 : provider == UsageProvider.CODEX
                 ? "Changes are saved instantly. Usage-credit balance and reset credits stay hidden "
@@ -127,6 +147,12 @@ public final class DashboardReorderActivity extends AppCompatActivity {
     }
 
     private void buildItems() {
+        if (meters) {
+            for (PriorityPage.MeterChoice choice : PriorityPage.meterChoices(this)) {
+                items.add(new SectionItem(choice.id, choice.title, choice.summary));
+            }
+            return;
+        }
         if (priority) {
             buildPriorityItems();
             return;
@@ -256,6 +282,10 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         for (SectionItem item : items) {
             order.add(item.key);
         }
+        if (meters) {
+            PriorityPage.setMeterOrder(this, order);
+            return;
+        }
         if (priority) {
             PriorityPrefs.setSectionOrder(this, order);
             return;
@@ -264,6 +294,9 @@ public final class DashboardReorderActivity extends AppCompatActivity {
     }
 
     private boolean isSectionVisible(String key) {
+        if (meters) {
+            return PriorityPrefs.meters(this).contains(key);
+        }
         if (priority) {
             return PriorityPrefs.isSectionShown(this, key);
         }
@@ -271,6 +304,14 @@ public final class DashboardReorderActivity extends AppCompatActivity {
     }
 
     private void setSectionVisible(String key, boolean visible) {
+        if (meters) {
+            List<String> order = new ArrayList<>();
+            for (SectionItem item : items) {
+                order.add(item.key);
+            }
+            PriorityPage.setMeterPinned(this, key, visible, order);
+            return;
+        }
         if (priority) {
             DiagnosticLog.info(this, "user", "priority_section " + key + " " + visible);
             PriorityPrefs.setSectionShown(this, key, visible);
@@ -306,7 +347,7 @@ public final class DashboardReorderActivity extends AppCompatActivity {
             row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1.0f));
 
             SwitchCompat toggle = new SwitchCompat(DashboardReorderActivity.this);
-            toggle.setContentDescription(priority ? "Show on Priority" : "Show on dashboard");
+            toggle.setContentDescription(priority || meters ? "Show on Priority" : "Show on dashboard");
             LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(-2, -2);
             toggleParams.setMargins(Ui.dp(DashboardReorderActivity.this, 8), 0,
                     Ui.dp(DashboardReorderActivity.this, 4), 0);

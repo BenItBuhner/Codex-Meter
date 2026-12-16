@@ -88,7 +88,7 @@ public final class PriorityEditOneUiTest {
     @Test
     public void listsPrioritySectionsInTheTabsOrderWithTheirCounts() {
         PriorityPrefs.setSectionOrder(app, Arrays.asList(
-                "models", "used_up", "alerts", "news", "watch", "ready", "coming_up"));
+                "models", "used_up", "alerts", "news", "watch", "ready", "coming_up", "meters"));
         PriorityPage page = new PriorityPage();
         page.sizes.put("models", 3);
         page.sizes.put("used_up", 1);
@@ -120,7 +120,7 @@ public final class PriorityEditOneUiTest {
     @Test
     public void itsSwitchHidesTheSectionOnPriority() {
         PriorityPrefs.setSectionOrder(app, Arrays.asList(
-                "news", "alerts", "watch", "used_up", "ready", "coming_up", "models"));
+                "news", "alerts", "watch", "used_up", "ready", "coming_up", "models", "meters"));
         DashboardReorderActivity activity = open(new PriorityPage());
         RecyclerView list = recycler(activity.getWindow().getDecorView());
         list.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),

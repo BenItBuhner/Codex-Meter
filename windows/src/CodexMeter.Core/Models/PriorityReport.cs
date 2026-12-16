@@ -6,6 +6,9 @@ namespace CodexMeter.Core.Models;
 public sealed record PriorityItem(UsageProvider Provider, string Title, string Detail, int? RemainingPercent, DateTimeOffset? At)
 {
     public string? Link { get; init; }
+
+    /// <summary>Set on a pinned meter's row: the id it is saved under.</summary>
+    public string? MeterId { get; init; }
 }
 
 public sealed record PriorityReport(
@@ -19,6 +22,13 @@ public sealed record PriorityReport(
 
     public IReadOnlyList<PriorityItem> Service { get; init; } = [];
     public IReadOnlyList<PriorityItem> Slow { get; init; } = [];
+
+    /// <summary>The meters the user pinned. They sit first on the page and never count as needing attention.</summary>
+    public IReadOnlyList<PriorityItem> Meters { get; init; } = [];
+
+    public PriorityReport WithMeters(IEnumerable<(UsageProvider Provider, UsageSnapshot? Usage)> providers,
+        IEnumerable<string>? pinned, DateTimeOffset now) =>
+        this with { Meters = PriorityMeters.Items(providers, pinned, now) };
 
     public const string SlowNote = "Performance figures come from official status pages and public OpenRouter data, not your own requests.";
 
