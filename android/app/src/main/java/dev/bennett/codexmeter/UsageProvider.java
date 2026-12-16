@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Locale;
 
 public enum UsageProvider {
-    CODEX("codex", "Codex", "ChatGPT", "OpenAI"),
-    CLAUDE_CODE("claude_code", "Claude Code", "Claude", "Anthropic"),
+    CODEX("codex", "ChatGPT", "ChatGPT", "OpenAI"),
+    CLAUDE_CODE("claude_code", "Claude", "Claude", "Anthropic"),
     GROK_BUILD("cursor", "Grok Build", "Grok Build", "Grok Build"),
     COPILOT("copilot", "Copilot", "GitHub", "GitHub"),
     KIMI("kimi", "Kimi Code", "Kimi", "Moonshot AI"),
@@ -145,6 +145,11 @@ public enum UsageProvider {
             return selected;
         }
         return enabled.get(0);
+    }
+
+    public String signInAccount() {
+        return accountName.equals(displayName) ? "your " + accountName + " account"
+                : "the " + accountName + " account you use in " + displayName;
     }
 
     public String signInLabel() {

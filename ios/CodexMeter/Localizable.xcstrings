@@ -86,10 +86,10 @@
     "Codex Meter uses OpenAI's device-code flow. Your password is entered only on the OpenAI-controlled page and is never visible to this app." : {
 
     },
-    "Codex reset" : {
+    "ChatGPT reset" : {
 
     },
-    "Codex usage is not currently available for this account." : {
+    "ChatGPT usage is not currently available for this account." : {
 
     },
     "Connect account" : {
@@ -306,13 +306,13 @@
     "Use 1 reset" : {
 
     },
-    "Use one Codex reset?" : {
+    "Use one ChatGPT reset?" : {
 
     },
     "Use reset" : {
 
     },
-    "Using a credit asks OpenAI to reset the currently used Codex rate-limit windows. The app reloads usage and the remaining credit inventory afterward." : {
+    "Using a credit asks OpenAI to reset the currently used ChatGPT rate-limit windows. The app reloads usage and the remaining credit inventory afterward." : {
 
     },
     "Version %@" : {
@@ -327,7 +327,7 @@
     "Weekly" : {
 
     },
-    "Your Codex allowance at a glance" : {
+    "Your ChatGPT allowance at a glance" : {
 
     }
   },

@@ -29,9 +29,9 @@ final class ProviderParsersTests: XCTestCase {
         }
         XCTAssertEqual(ProviderCatalog.entry(for: .devin).signInSummary, "Devin session")
         XCTAssertEqual(ProviderCatalog.entry(for: .windsurf).signInSummary, "Windsurf token")
-        XCTAssertEqual(ProviderCatalog.meterTitle(.grokBuild, "Weekly"), "Included usage · Weekly")
+        XCTAssertEqual(ProviderCatalog.meterTitle(.grokBuild, "Weekly"), "Weekly")
         XCTAssertEqual(ProviderCatalog.meterTitle(.copilot, "Weekly"), "Weekly")
-        XCTAssertEqual(ProviderCatalog.entry(for: .grokBuild).meters, "Included usage and extra spend")
+        XCTAssertEqual(ProviderCatalog.entry(for: .grokBuild).meters, "Weekly limit and extra spend")
         XCTAssertFalse(ProviderCatalog.entry(for: .codex).usesSignInScreen)
         XCTAssertTrue(ProviderCatalog.entry(for: .copilot).usesSignInScreen)
     }

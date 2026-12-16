@@ -87,7 +87,7 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         TextView hint = Ui.text(this, meters ? PriorityPage.METERS_INTRO : priority
                 ? "Choose what Priority shows, and drag the handles to change the order."
                 : provider == UsageProvider.CODEX
-                ? "Drag the handles to arrange your Codex cards and use the switches to hide the "
+                ? "Drag the handles to arrange your ChatGPT cards and use the switches to hide the "
                         + "ones you don't need. Model-specific limits such as GPT-5.3-Codex-Spark "
                         + "appear here automatically once OpenAI reports them for your account."
                 : "Drag the handles to arrange your " + provider.displayName + " cards and use "
@@ -169,12 +169,12 @@ public final class DashboardReorderActivity extends AppCompatActivity {
                 DashboardSections.defaultOrder(limits));
         for (String key : ordered) {
             if (DashboardSections.FIVE_HOUR.equals(key)) {
-                items.add(new SectionItem(key, "5-hour limit", "Rolling 5-hour Codex window"));
+                items.add(new SectionItem(key, "5-hour limit", "Rolling 5-hour ChatGPT window"));
             } else if (DashboardSections.WEEKLY.equals(key)) {
-                items.add(new SectionItem(key, "Weekly limit", "Rolling 7-day Codex window"));
+                items.add(new SectionItem(key, "Weekly limit", "Rolling 7-day ChatGPT window"));
             } else if (DashboardSections.MONTHLY.equals(key)) {
                 items.add(new SectionItem(key, "Monthly limit",
-                        "Rolling ~30-day Codex window (free tier)"));
+                        "Rolling ~30-day ChatGPT window (free tier)"));
             } else if (DashboardSections.SPEND_CONTROL.equals(key)) {
                 items.add(new SectionItem(key, "Monthly credit limit",
                         "Workspace spend limit · shown only when OpenAI reports one"));

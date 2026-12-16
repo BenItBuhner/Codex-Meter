@@ -141,13 +141,13 @@ public final class LockWidgetConfigActivity extends AppCompatActivity
 
         linearLayout.addView(Ui.separator(this, this.slots > 1 ? "Providers" : "Provider"));
         RoundedLinearLayout providersCard = Ui.seslCard(this, this.dark);
-        TextView providersHint = Ui.text(this, this.slots > 1
-                        ? "Pick one provider for two of its meters, or two providers for one "
-                                + "meter each."
-                        : "This widget shows one provider.",
-                13.0f, Ui.secondaryText(this.dark));
-        providersHint.setPadding(0, 0, 0, Ui.dp(this, 8));
-        providersCard.addView(providersHint);
+        if (this.slots > 1) {
+            TextView providersHint = Ui.text(this,
+                    "One provider with two meters, or two with one each.",
+                    13.0f, Ui.secondaryText(this.dark));
+            providersHint.setPadding(0, 0, 0, Ui.dp(this, 8));
+            providersCard.addView(providersHint);
+        }
         boolean firstProvider = true;
         for (UsageProvider provider : GlassWidgetScreens.providerChoices(this, this.providers)) {
             SwitchCompat toggle = new SwitchCompat(this);
@@ -163,7 +163,7 @@ public final class LockWidgetConfigActivity extends AppCompatActivity
         linearLayout.addView(Ui.separator(this, "Meters"));
         RoundedLinearLayout metersCard = Ui.seslCard(this, this.dark);
         this.metersHint = Ui.text(this,
-                "Lock widgets show up to 2 meters. Extra selections are ignored.",
+                "Up to " + WidgetMeters.lockSlotCapacity() + " meters.",
                 13.0f, Ui.secondaryText(this.dark));
         this.metersHint.setPadding(0, 0, 0, Ui.dp(this, 8));
         metersCard.addView(this.metersHint);
@@ -222,7 +222,7 @@ public final class LockWidgetConfigActivity extends AppCompatActivity
         contentCard.addView(this.showResetCredits);
         contentCard.addView(this.showResetAction);
         TextView textViewText = Ui.text(this,
-                "A reset is never consumed directly from the lock screen. The tile opens a confirmation screen first.",
+                "A reset is never consumed from the lock screen.",
                 12.0f, Ui.secondaryText(this.dark));
         LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, -2);
         layoutParams3.setMargins(0, Ui.dp(this, 12.0f), 0, 0);
@@ -266,18 +266,8 @@ public final class LockWidgetConfigActivity extends AppCompatActivity
         if (this.metersHint == null) {
             return;
         }
-        int selected = this.selectedMeters.size();
-        int capacity = this.slots > 1 ? WidgetMeters.lockSlotCapacity() : 1;
-        String message = this.providers.size() > 1
-                ? "With two providers, each shows the first meter it reports."
-                : this.slots > 1 ? "Lock widgets show up to " + capacity + " meters."
-                : "The gauge shows the first meter it can.";
-        if (selected > capacity && this.slots > 1 && this.providers.size() <= 1) {
-            message += " " + (selected - capacity)
-                    + " extra selection" + (selected - capacity == 1 ? " is" : "s are")
-                    + " ignored until you deselect others.";
-        }
-        this.metersHint.setText(message);
+        this.metersHint.setVisibility(this.slots > 1 && this.providers.size() <= 1
+                ? View.VISIBLE : View.GONE);
     }
 
     private LockWidgetOptions currentOptions() {

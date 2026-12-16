@@ -52,7 +52,7 @@ public final class ProviderEventsSelfTest {
         List<String> labels = ProviderEvents.refilledEarly(before, after, "5-hour");
         check(labels.equals(Collections.singletonList("Weekly")), "weekly refilled early: " + labels);
         ProviderEvents.Event e = ProviderEvents.surpriseRefill(UsageProvider.CLAUDE_CODE, labels, NOW);
-        check(e.title.equals("Surprise Claude Code refill"), e.title);
+        check(e.title.equals("Surprise Claude refill"), e.title);
         check(e.detail.equals("Your weekly limit jumped back to 100% before its scheduled reset."), e.detail);
         check(e.line.equals("Weekly refilled early"), e.line);
         check(ProviderEvents.surpriseRefill(UsageProvider.GROK_BUILD, new ArrayList<String>(), NOW) == null,
@@ -147,7 +147,7 @@ public final class ProviderEventsSelfTest {
         Map<String, Integer> added = ProviderEvents.addedSavedResets(before, after, NOW);
         check(added.size() == 1 && added.get("Fable reset") == 3, "three new Fable resets: " + added);
         ProviderEvents.Event e = ProviderEvents.newSavedResets(UsageProvider.CLAUDE_CODE, added, 4, "Mar 9", NOW);
-        check(e.title.equals("Claude Code: 3 Fable resets added"), e.title);
+        check(e.title.equals("Claude: 3 Fable resets added"), e.title);
         check(e.detail.equals("You now have 4 saved resets. The soonest expires Mar 9."), e.detail);
         check(e.line.equals("3 Fable resets added"), e.line);
         check(ProviderEvents.addedSavedResets(after, after, NOW).isEmpty(), "nothing new, nothing said");
@@ -161,7 +161,7 @@ public final class ProviderEventsSelfTest {
 
     private static void resetCreditCountRise() {
         ProviderEvents.Event e = ProviderEvents.newResetCredits(UsageProvider.CODEX, 1, 3, NOW);
-        check(e.title.equals("Codex: 2 reset credits added") && e.detail.equals("You now have 3."), e.title);
+        check(e.title.equals("ChatGPT: 2 reset credits added") && e.detail.equals("You now have 3."), e.title);
         check(ProviderEvents.newResetCredits(UsageProvider.CODEX, 3, 3, NOW) == null, "same count");
         check(ProviderEvents.newResetCredits(UsageProvider.CODEX, 3, 2, NOW) == null, "a spent credit");
     }

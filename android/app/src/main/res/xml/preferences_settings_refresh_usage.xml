@@ -32,7 +32,7 @@
             app:useSimpleSummaryProvider="true" />
         <SwitchPreferenceCompat
             android:key="model_speed_reference_ui"
-            android:summary="On the Priority tab only when a Codex, Claude Code or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed."
+            android:summary="On the Priority tab only when a ChatGPT, Claude or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed."
             android:title="Model slowdown warnings" />
     </PreferenceCategory>
 

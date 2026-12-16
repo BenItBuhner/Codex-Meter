@@ -27,7 +27,7 @@ final class IPadLayoutTests: XCTestCase {
             "-ui-testing-demo",
             "-ui-testing-providers", providers
         ])
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["5-hour"].waitForExistence(timeout: 10))
         UITestSupport.settle(1.2)
         return app
@@ -38,15 +38,15 @@ final class IPadLayoutTests: XCTestCase {
     func testLandscapeDashboardUsesColumnsSidebarAndKeyboard() throws {
         let app = launch(.landscapeLeft)
         capture("01-landscape-sidebar-codex")
-        assertSideBySide(app.staticTexts["5-hour"], app.staticTexts["Weekly"], "Codex 5-hour and Weekly share a row in landscape")
+        assertSideBySide(app.staticTexts["5-hour"], app.staticTexts["Weekly"], "ChatGPT 5-hour and Weekly share a row in landscape")
 
         if openSidebar(in: app) {
             UITestSupport.settle(1.0)
             capture("02-landscape-tab-bar")
             XCTAssertTrue(tab("Copilot", in: app).exists, "The sidebar lists the added providers too")
             assertSideBySide(app.staticTexts["5-hour"], app.staticTexts["Weekly"], "Columns survive the sidebar")
-            UITestSupport.tap(tab("Claude Code", in: app))
-            XCTAssertTrue(app.navigationBars["Claude Code"].waitForExistence(timeout: 5), "Sidebar rows switch tabs")
+            UITestSupport.tap(tab("Claude", in: app))
+            XCTAssertTrue(app.navigationBars["Claude"].waitForExistence(timeout: 5), "Sidebar rows switch tabs")
             UITestSupport.settle(0.8)
             capture("03-landscape-claude-from-sidebar")
             closeSidebar(in: app)
@@ -54,7 +54,7 @@ final class IPadLayoutTests: XCTestCase {
         }
 
         XCTAssertTrue(UITestSupport.press("3", in: app, until: app.navigationBars["Grok Build"]), "⌘3 opens Grok Build")
-        XCTAssertTrue(app.staticTexts["Included usage · Weekly"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Weekly"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
         capture("04-landscape-cursor")
 
@@ -62,21 +62,21 @@ final class IPadLayoutTests: XCTestCase {
         UITestSupport.settle(0.8)
         capture("05-landscape-copilot")
 
-        XCTAssertTrue(UITestSupport.press("2", in: app, until: app.navigationBars["Claude Code"]), "⌘2 opens Claude Code")
-        assertSideBySide(app.staticTexts["5-hour"], app.staticTexts["Weekly"], "Claude Code windows share a row")
+        XCTAssertTrue(UITestSupport.press("2", in: app, until: app.navigationBars["Claude"]), "⌘2 opens Claude")
+        assertSideBySide(app.staticTexts["5-hour"], app.staticTexts["Weekly"], "Claude windows share a row")
         UITestSupport.settle(0.6)
         capture("06-landscape-claude")
 
-        XCTAssertTrue(UITestSupport.press("1", in: app, until: app.navigationBars["Codex"]), "⌘1 returns to Codex")
+        XCTAssertTrue(UITestSupport.press("1", in: app, until: app.navigationBars["ChatGPT"]), "⌘1 returns to ChatGPT")
         app.typeKey("r", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["5-hour"].waitForExistence(timeout: 5), "⌘R keeps the dashboard")
 
         XCTAssertTrue(UITestSupport.press(",", in: app, until: app.navigationBars["Settings"]), "⌘, opens Settings")
         UITestSupport.settle(0.8)
         capture("07-landscape-settings")
         UITestSupport.tap(app.buttons["Done"])
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
 
         UITestSupport.scrollDashboard(untilVisible: app.staticTexts["Usage history"], in: app)
         UITestSupport.settle(0.8)
@@ -98,8 +98,8 @@ final class IPadLayoutTests: XCTestCase {
         UITestSupport.settle(0.8)
         capture("12-portrait-copilot")
 
-        selectTab("Codex", shortcut: "1", in: app)
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
+        selectTab("ChatGPT", shortcut: "1", in: app)
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
         UITestSupport.scrollDashboard(untilVisible: app.buttons["Use 1 reset"], in: app)
         UITestSupport.settle(0.8)
         capture("13-portrait-codex-scrolled")
@@ -117,7 +117,7 @@ final class IPadLayoutTests: XCTestCase {
         let signIn = app.buttons["Sign in with ChatGPT"]
         XCTAssertTrue(signIn.waitForExistence(timeout: 8))
         UITestSupport.settle(1.0)
-        XCTAssertTrue(app.staticTexts["Your Codex allowance at a glance"].exists)
+        XCTAssertTrue(app.staticTexts["Your ChatGPT allowance at a glance"].exists)
         capture("20-landscape-signed-out")
         app.terminate()
 

@@ -65,7 +65,7 @@ final class ProviderActivityStoreTests: XCTestCase {
                      "signing in never announces resets the person already had")
         let added = try XCTUnwrap(store.savedResetsChanging(.claudeCode, stored: saved(1), current: saved(3), now: now))
         XCTAssertEqual(added.kind, ProviderEvents.newResetsKind)
-        XCTAssertTrue(added.title.hasPrefix("Claude Code: 2 "), added.title)
+        XCTAssertTrue(added.title.hasPrefix("Claude: 2 "), added.title)
         XCTAssertNil(store.savedResetsChanging(.claudeCode, stored: saved(3), current: saved(3), now: now + 60))
     }
 

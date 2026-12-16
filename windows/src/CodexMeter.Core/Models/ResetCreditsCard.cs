@@ -33,7 +33,7 @@ public sealed record ResetCreditsCard(
             if (claude.AutoUseWhenLow) rules.Add($"when a limit falls to {claude.Threshold}% left");
             return new ResetCreditsCard(
                 saved?.AvailableTitle(now) ?? "No resets available",
-                (usable ?? next)?.RefillsText ?? "Saved resets refill a Claude Code limit you've hit. Anthropic gives them out from time to time.",
+                (usable ?? next)?.RefillsText ?? "Saved resets refill a Claude limit you've hit. Anthropic gives them out from time to time.",
                 lines,
                 AutoUseText(rules, claude.AutoUseWhenLow ? claude.RefillWait : null, settings, now),
                 usable is not null,
@@ -52,12 +52,12 @@ public sealed record ResetCreditsCard(
         if (settings.AutoUseWhenLow) codexRules.Add($"when a limit falls to {settings.AutoUseThreshold}% left");
         return new ResetCreditsCard(
             count == 1 ? "1 reset available" : $"{count} resets available",
-            "A reset clears your Codex 5-hour and weekly limits right away.",
+            "A reset clears your ChatGPT 5-hour and weekly limits right away.",
             codexLines,
             AutoUseText(codexRules, settings.AutoUseWhenLow ? settings.AutoUseRefillWait : null, settings, now),
             count > 0,
             null,
-            "This clears your Codex 5-hour and weekly limits. The reset that expires first is used.",
+            "This clears your ChatGPT 5-hour and weekly limits. The reset that expires first is used.",
             null);
     }
 

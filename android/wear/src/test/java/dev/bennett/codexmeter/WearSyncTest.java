@@ -106,7 +106,7 @@ public final class WearSyncTest {
     public void theWatchFollowsItsOwnChoiceThenThePhonesTab() throws JSONException {
         assertTrue(pushUsage(usage(40, NOW), NOW));
         assertTrue(pushProviders("cursor", NOW,
-                entry("codex", "Codex", usage(40, NOW)),
+                entry("codex", "ChatGPT", usage(40, NOW)),
                 entry("cursor", "Grok Build", usage(80, NOW)),
                 entry("copilot", "Copilot", usage(10, NOW))));
         assertEquals("cursor", WearPreferences.selectedProviderId(app));
@@ -117,10 +117,10 @@ public final class WearSyncTest {
         assertEquals(10, WearPreferences.loadSnapshot(app).fiveHour.usedPercent);
 
         assertTrue(pushProviders("codex", NOW + 1_000L,
-                entry("codex", "Codex", usage(41, NOW + 1_000L)),
+                entry("codex", "ChatGPT", usage(41, NOW + 1_000L)),
                 entry("copilot", "Copilot", usage(12, NOW + 1_000L))));
         assertEquals(12, WearPreferences.loadSnapshot(app).fiveHour.usedPercent);
-        assertTrue(pushProviders("codex", NOW + 2_000L, entry("codex", "Codex", usage(42, NOW + 2_000L))));
+        assertTrue(pushProviders("codex", NOW + 2_000L, entry("codex", "ChatGPT", usage(42, NOW + 2_000L))));
         assertEquals("codex", WearPreferences.selectedProviderId(app));
         assertEquals(40, WearPreferences.loadSnapshot(app).fiveHour.usedPercent);
     }
@@ -130,7 +130,7 @@ public final class WearSyncTest {
         assertTrue(pushUsage(usage(40, NOW), NOW));
         assertEquals("60·70", WatchMeters.pairShortText(WearPreferences.loadSnapshot(app), NOW));
         assertTrue(pushProviders("cursor", NOW + 1_000L,
-                entry("codex", "Codex", usage(40, NOW)),
+                entry("codex", "ChatGPT", usage(40, NOW)),
                 entry("cursor", "Grok Build", usage(80, NOW + 1_000L))));
         assertEquals("Grok Build", WearPreferences.selectedProviderName(app));
         assertEquals("20·70", WatchMeters.pairShortText(WearPreferences.loadSnapshot(app), NOW + 1_000L));

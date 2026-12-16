@@ -286,7 +286,7 @@ final class ClaudeUsageParserTests: XCTestCase {
         XCTAssertEqual(UsageProvider.resolve(nil), .codex)
         XCTAssertEqual(UsageProvider.codex.accountName, "ChatGPT")
         XCTAssertEqual(UsageProvider.claudeCode.accountName, "Claude")
-        XCTAssertEqual(UsageProvider.claudeCode.displayName, "Claude Code")
+        XCTAssertEqual(UsageProvider.claudeCode.displayName, "Claude")
         XCTAssertEqual(UsageProvider.claudeCode.signInLabel, "Sign in with Claude")
     }
 

@@ -588,13 +588,9 @@ final class GlassScreens {
             GlassModel.Page page = new GlassModel.Page(PREFIX + "lock_widgets", "Lock screen widgets");
             List<SamsungLockWidgetSupport.LockInstance> widgets = SamsungLockWidgetSupport.placedWidgets(c);
             if (widgets.isEmpty()) {
-                page.intro = "No Codex Meter widgets on your lock screen yet. Touch and hold the lock "
-                        + "screen, tap Edit, then Widgets, and add Gauge or Gauges from Codex Meter. "
-                        + "They come back here to be set up.";
+                page.intro = "No widgets yet. Add one from the lock screen: touch and hold, Edit, Widgets.";
                 return page;
             }
-            page.intro = "Tap a widget to choose its providers and meters. Until you do, it shows the "
-                    + "providers you're signed in to, in your tab order.";
             Section list = section(null);
             for (SamsungLockWidgetSupport.LockInstance widget : widgets) {
                 int slots = SamsungLockWidgetSupport.slotCount(c, widget.appWidgetId) > 1
@@ -789,7 +785,7 @@ final class GlassScreens {
             }
             GlassModel.Page page = new GlassModel.Page(PREFIX + "reorder:" + provider.id, "Edit dashboard");
             page.intro = provider == UsageProvider.CODEX
-                    ? "Drag the handles to arrange your Codex cards and use the switches to hide the "
+                    ? "Drag the handles to arrange your ChatGPT cards and use the switches to hide the "
                             + "ones you don't need. Model-specific limits such as GPT-5.3-Codex-Spark "
                             + "appear here automatically once OpenAI reports them for your account."
                     : "Drag the handles to arrange your " + provider.displayName + " cards and use "
@@ -845,11 +841,11 @@ final class GlassScreens {
                     DashboardSections.defaultOrder(limits));
             for (String key : ordered) {
                 if (DashboardSections.FIVE_HOUR.equals(key)) {
-                    add(items, key, "5-hour limit", "Rolling 5-hour Codex window");
+                    add(items, key, "5-hour limit", "Rolling 5-hour ChatGPT window");
                 } else if (DashboardSections.WEEKLY.equals(key)) {
-                    add(items, key, "Weekly limit", "Rolling 7-day Codex window");
+                    add(items, key, "Weekly limit", "Rolling 7-day ChatGPT window");
                 } else if (DashboardSections.MONTHLY.equals(key)) {
-                    add(items, key, "Monthly limit", "Rolling ~30-day Codex window (free tier)");
+                    add(items, key, "Monthly limit", "Rolling ~30-day ChatGPT window (free tier)");
                 } else if (DashboardSections.SPEND_CONTROL.equals(key)) {
                     add(items, key, "Monthly credit limit",
                             "Workspace spend limit · shown only when OpenAI reports one");

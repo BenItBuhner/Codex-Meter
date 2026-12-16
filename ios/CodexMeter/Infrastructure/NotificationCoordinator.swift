@@ -191,12 +191,12 @@ public actor NotificationCoordinator {
         let content = UNMutableNotificationContent()
         switch result.outcome {
         case .reset:
-            content.title = "Expiring Codex reset used"
+            content.title = "Expiring ChatGPT reset used"
             content.body = result.userMessage + " It would have expired at "
                 + expiresAt.formatted(date: .omitted, time: .shortened) + "."
         case .nothingToReset:
             content.title = "Expiring reset had nothing to reset"
-            content.body = "Your Codex limits were already full, so the credit was left to expire."
+            content.body = "Your ChatGPT limits were already full, so the credit was left to expire."
         case .noCredit, .alreadyRedeemed:
             content.title = "Expiring reset was already gone"
             content.body = result.userMessage
@@ -221,7 +221,7 @@ public actor NotificationCoordinator {
     ) async {
         let content = UNMutableNotificationContent()
         if result.applied {
-            content.title = "Codex reset used automatically"
+            content.title = "ChatGPT reset used automatically"
             content.body = "Your \(windowLabel) limit reached \(max(0, remainingPercent))% remaining. "
                 + result.userMessage
         } else {
@@ -394,7 +394,7 @@ public actor NotificationCoordinator {
         currentResetIdentifiers.insert(resetIdentifier)
 
         let resetContent = UNMutableNotificationContent()
-        resetContent.title = "Codex \(label) usage reset"
+        resetContent.title = "ChatGPT \(label) usage reset"
         resetContent.body = "Your \(label.lowercased()) allowance should be available again. Open Codex Meter to refresh."
         resetContent.sound = .default
         let components = Calendar.current.dateComponents(
@@ -426,7 +426,7 @@ public actor NotificationCoordinator {
             return
         }
         let lowContent = UNMutableNotificationContent()
-        lowContent.title = "\(label) Codex usage is low"
+        lowContent.title = "\(label) ChatGPT usage is low"
         lowContent.body = "\(window.remainingPercent)% remaining in the current \(label.lowercased()) window."
         lowContent.sound = .default
         do {
@@ -493,16 +493,16 @@ public actor NotificationCoordinator {
             filtered.contains(.monthly) ? "monthly" : nil
         ].compactMap { $0 }
         if windows.count > 1 {
-            title = "Codex allowance refilled"
+            title = "ChatGPT allowance refilled"
             body = "Your \(windows.joined(separator: " and ")) windows refilled before their scheduled reset."
         } else if filtered.contains(.fiveHour) {
-            title = "5-hour Codex allowance refilled"
+            title = "5-hour ChatGPT allowance refilled"
             body = "Your five-hour window refilled before its scheduled reset."
         } else if filtered.contains(.monthly) {
-            title = "Monthly Codex allowance refilled"
+            title = "Monthly ChatGPT allowance refilled"
             body = "Your monthly window refilled before its scheduled reset."
         } else {
-            title = "Weekly Codex allowance refilled"
+            title = "Weekly ChatGPT allowance refilled"
             body = "Your weekly window refilled before its scheduled reset."
         }
 
@@ -537,10 +537,10 @@ public actor NotificationCoordinator {
         guard enabled, added > 0 else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = added == 1 ? "Codex reset credit added" : "Codex reset credits added"
+        content.title = added == 1 ? "ChatGPT reset credit added" : "ChatGPT reset credits added"
         content.body = added == 1
-            ? "One Codex reset credit was added. You now have \(count)."
-            : "\(added) Codex reset credits were added. You now have \(count)."
+            ? "One ChatGPT reset credit was added. You now have \(count)."
+            : "\(added) ChatGPT reset credits were added. You now have \(count)."
         content.sound = .default
         content.userInfo = [NotificationDeduplication.routeUserInfoKey: "reset"]
         try? await center.add(
@@ -587,7 +587,7 @@ public actor NotificationCoordinator {
             guard fireDate < reminder.expiresAt else { continue }
 
             let content = UNMutableNotificationContent()
-            content.title = "Codex reset credit expires soon"
+            content.title = "ChatGPT reset credit expires soon"
             content.body = "One reset credit expires \(UsageFormat.absolute(reminder.expiresAt, relativeTo: now)) (\(UsageFormat.relative(until: reminder.expiresAt, from: now))). Use it before it expires."
             content.sound = .default
             content.categoryIdentifier = NotificationDeduplication.expiryCategoryIdentifier
@@ -716,7 +716,7 @@ public actor NotificationCoordinator {
             let fireDate = max(now.addingTimeInterval(1), apply.triggerAt)
             guard fireDate < apply.expiresAt else { continue }
             let content = UNMutableNotificationContent()
-            content.title = "Codex reset expires soon"
+            content.title = "ChatGPT reset expires soon"
             content.body = "An unused reset expires in "
                 + CreditExpiryAutoApply.leadLabel(leadMinutes)
                 + ". Open Codex Meter so it gets used instead of lost."

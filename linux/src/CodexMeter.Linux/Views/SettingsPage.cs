@@ -11,8 +11,8 @@ namespace CodexMeter.Linux.Views;
 public sealed class SettingsPage : IPage
 {
     private static readonly LowUsageAutoUseMetric[] AlertFor = [LowUsageAutoUseMetric.Both, LowUsageAutoUseMetric.FiveHour, LowUsageAutoUseMetric.Weekly];
-    private const string SlowdownNote = "On the Priority page only when a Codex, Claude Code or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed.";
-    private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for Codex, Anthropic for Claude Code, ...). Tools that offer many makers' models, like Grok Build or Copilot, add none.";
+    private const string SlowdownNote = "On the Priority page only when a ChatGPT, Claude or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed.";
+    private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for ChatGPT, Anthropic for Claude, ...). Tools that offer many makers' models, like Grok Build or Copilot, add none.";
     private readonly AppState state;
     private readonly Adw.PreferencesPage preferences;
     private readonly Adw.PreferencesGroup providersGroup;
@@ -65,7 +65,7 @@ public sealed class SettingsPage : IPage
         dashboard.Add(Combo("Fast-usage warnings", "How readily a card warns that a window would run out before it resets.",
             UsagePace.Choices.Select(UsagePace.Label).ToArray(), (uint)Math.Max(0, Array.IndexOf(UsagePace.Choices, s.PaceSensitivity)),
             i => state.Settings.Update(x => x with { PaceSensitivity = UsagePace.Choices[i] }), "PaceSensitivityRow"));
-        dashboard.Add(Switch("Service status", "Official outages and maintenance for Codex, Claude Code, Grok Build and Grok, from each status page.",
+        dashboard.Add(Switch("Service status", "Official outages and maintenance for ChatGPT, Claude, Grok Build and Grok, from each status page.",
             s.ShowServiceStatus, on => state.Settings.Update(x => x with { ShowServiceStatus = on }), "ServiceStatusSwitch"));
         dashboard.Add(Switch("Model slowdown warnings", SlowdownNote,
             s.ShowSlowdowns, on => state.Settings.Update(x => x with { ShowSlowdowns = on }), "SlowdownSwitch"));
@@ -114,7 +114,7 @@ public sealed class SettingsPage : IPage
             Group("Reset credits", "Spend resets automatically so they don't go to waste. Auto-use watches both the 5-hour and weekly limits.");
         if (codexResets)
         {
-            var codex = Group("Codex");
+            var codex = Group("ChatGPT");
             codex.Add(ResetsRow(UsageProvider.Codex));
             var expiring = Expander("Use before they expire", "Spend a reset shortly before it would expire unused.",
                 s.AutoUseExpiringResets, on => state.Settings.Update(x => x with { AutoUseExpiringResets = on }), "AutoUseExpiringSwitch");
@@ -138,7 +138,7 @@ public sealed class SettingsPage : IPage
         if (claudeResets)
         {
             var rules = s.ClaudeResets;
-            var claude = Group("Claude Code", "Saved resets Anthropic gives out. Each one refills a limit you've hit.");
+            var claude = Group("Claude", "Saved resets Anthropic gives out. Each one refills a limit you've hit.");
             claude.Add(ResetsRow(UsageProvider.ClaudeCode));
             var expiring = Expander("Use before they expire", "Spend a saved reset shortly before it would expire, once you're at a limit it refills.",
                 rules.AutoUseExpiring, on => state.Settings.Update(x => x with { ClaudeResets = x.ClaudeResets with { AutoUseExpiring = on } }), "ClaudeAutoUseExpiringSwitch");
@@ -171,7 +171,7 @@ public sealed class SettingsPage : IPage
                 try { report = await state.CheckClaudeResetsAsync(); }
                 catch (Exception error) { report = "The check didn't finish: " + error.Message; }
                 checkButton.SetSensitive(true);
-                var dialog = Adw.AlertDialog.New("Claude Code saved resets", report);
+                var dialog = Adw.AlertDialog.New("Claude saved resets", report);
                 dialog.AddResponse("close", "_Close");
                 dialog.SetDefaultResponse("close");
                 dialog.SetCloseResponse("close");

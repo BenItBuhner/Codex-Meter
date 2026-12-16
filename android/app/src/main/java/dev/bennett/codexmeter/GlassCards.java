@@ -294,11 +294,9 @@ final class GlassCards {
                     out.add(meter(a, target, MainActivity.cadenceLabel(snapshot.fiveHour), snapshot,
                             snapshot.fiveHour, now));
                 } else if (DashboardSections.WEEKLY.equals(key)) {
-                    out.add(meter(a, target, ProviderCatalog.meterTitle(target, "Weekly"),
-                            snapshot, snapshot.weekly, now));
+                    out.add(meter(a, target, "Weekly", snapshot, snapshot.weekly, now));
                 } else if (DashboardSections.MONTHLY.equals(key)) {
-                    out.add(meter(a, target, ProviderCatalog.meterTitle(target, "Monthly"),
-                            snapshot, snapshot.monthly, now));
+                    out.add(meter(a, target, "Monthly", snapshot, snapshot.monthly, now));
                 } else if (DashboardSections.USAGE_HISTORY.equals(key)) {
                     out.add(history(a, target, snapshot));
                 } else if (DashboardSections.RESET_CREDITS.equals(key)) {
@@ -474,7 +472,7 @@ final class GlassCards {
     private static Card exploreDemo(MainActivity a) {
         Card c = new Card(Card.Kind.UPDATE);
         c.title = "Just looking?";
-        c.summary = "See Codex, Claude Code and Grok Build with sample usage. Nothing is sent "
+        c.summary = "See ChatGPT, Claude and Grok Build with sample usage. Nothing is sent "
                 + "anywhere, and signing in replaces the sample data.";
         c.button = "Explore demo";
         c.onPress = a::enterDemo;
@@ -496,8 +494,8 @@ final class GlassCards {
         c.icon = "provider_" + target.id;
         c.color = "#1c1c1e";
         if (target == UsageProvider.CODEX) {
-            c.summary = "See your Codex 5-hour and weekly limits, reset credits and usage credits. "
-                    + "Sign in with the ChatGPT account you use in Codex. Your tokens stay encrypted on this device.";
+            c.summary = "See your ChatGPT 5-hour and weekly limits, reset credits and usage credits. "
+                    + "Sign in with your ChatGPT account. Your tokens stay encrypted on this device.";
             c.button = ProviderPreferences.isSignInPending(a, target) ? "Continue sign-in" : "Sign in with ChatGPT";
         } else {
             String limits = target == UsageProvider.GROK_BUILD
@@ -505,8 +503,7 @@ final class GlassCards {
                     : target == UsageProvider.CLAUDE_CODE
                             ? " 5-hour and weekly limits, plus any model-only allocation your plan has."
                             : ": " + ProviderCatalog.get(target).meters.toLowerCase(Locale.ROOT) + ".";
-            c.summary = "See your " + target.displayName + limits + " Sign in with the "
-                    + target.accountName + " account you use in " + target.displayName
+            c.summary = "See your " + target.displayName + limits + " Sign in with " + target.signInAccount()
                     + ". Your tokens stay encrypted on this device.";
             c.button = ProviderPreferences.isSignInPending(a, target) ? "Continue sign-in" : target.signInLabel();
         }

@@ -169,7 +169,7 @@ public actor LiveCodexService: CodexService {
             url: backend.consumeURL,
             body: body
         )
-        let data = try ensureBackendSuccess(payload, operation: "Could not apply the Codex reset")
+        let data = try ensureBackendSuccess(payload, operation: "Could not apply the ChatGPT reset")
         guard let response = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw CodexServiceError.invalidResponse
         }
@@ -392,7 +392,7 @@ public actor LiveCodexService: CodexService {
 
     private func fetchCredits() async throws -> ResetCreditsSnapshot {
         let payload = try await authenticatedRequest(method: "GET", url: backend.creditsURL)
-        let data = try ensureBackendSuccess(payload, operation: "Could not load Codex reset credits")
+        let data = try ensureBackendSuccess(payload, operation: "Could not load ChatGPT reset credits")
         return try ResetCreditsParser.parse(data, fetchedAt: now())
     }
 
@@ -446,9 +446,9 @@ public actor LiveCodexService: CodexService {
         let fallback: String
         switch payload.statusCode {
         case 403:
-            fallback = "\(operation): this account is not allowed to use this Codex feature."
+            fallback = "\(operation): this account is not allowed to use this ChatGPT feature."
         case 404:
-            fallback = "\(operation): the private Codex endpoint is unavailable or has changed."
+            fallback = "\(operation): the private ChatGPT endpoint is unavailable or has changed."
         default:
             fallback = "\(operation) (HTTP \(payload.statusCode))."
         }

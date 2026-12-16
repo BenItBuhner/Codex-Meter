@@ -456,8 +456,8 @@ public struct ClaudeResetClaimResult: Sendable, Equatable {
         case .reset:
             let windows = cleared.count
             return windows > 0 ? "Reset applied to \(windows) usage window\(windows == 1 ? "." : "s.")"
-                : "Claude Code usage reset applied."
-        case .notLimited: return "There is no used Claude Code allowance to reset right now."
+                : "Claude usage reset applied."
+        case .notLimited: return "There is no used Claude allowance to reset right now."
         case .alreadyUsed: return "That reset request was already redeemed."
         case .ineligible, .unavailable: return "No reset credit is currently available."
         case .cooldown: return "Resets are cooling down. Try again in a few minutes."

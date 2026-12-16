@@ -107,17 +107,17 @@ struct DashboardEditView: View {
             DashboardSections.fiveHour: DashboardEditItem(
                 key: DashboardSections.fiveHour,
                 title: "5-hour limit",
-                summary: "Rolling 5-hour Codex window"
+                summary: "Rolling 5-hour ChatGPT window"
             ),
             DashboardSections.weekly: DashboardEditItem(
                 key: DashboardSections.weekly,
                 title: "Weekly limit",
-                summary: "Rolling 7-day Codex window"
+                summary: "Rolling 7-day ChatGPT window"
             ),
             DashboardSections.monthly: DashboardEditItem(
                 key: DashboardSections.monthly,
                 title: "Monthly limit",
-                summary: "Free-tier ~30-day Codex window"
+                summary: "Free-tier ~30-day ChatGPT window"
             ),
             DashboardSections.usageCredits: DashboardEditItem(
                 key: DashboardSections.usageCredits,
@@ -183,13 +183,13 @@ extension DashboardEditView {
                 DashboardEditItem(key: key, title: "5-hour limit", summary: "Rolling 5-hour \(name) window")
             case DashboardSections.weekly:
                 if isGrokBuild {
-                    DashboardEditItem(key: key, title: "Included usage", summary: "Your plan's included usage, refreshed weekly")
+                    DashboardEditItem(key: key, title: "Weekly limit", summary: "Your plan's included usage, refreshed weekly")
                 } else {
                     DashboardEditItem(key: key, title: "Weekly limit", summary: "Rolling 7-day \(name) window")
                 }
             case DashboardSections.monthly:
                 if isGrokBuild {
-                    DashboardEditItem(key: key, title: "Included usage", summary: "Your plan's included usage for the billing month")
+                    DashboardEditItem(key: key, title: "Monthly limit", summary: "Your plan's included usage for the billing month")
                 } else {
                     DashboardEditItem(key: key, title: "Monthly limit", summary: "Monthly \(name) window")
                 }

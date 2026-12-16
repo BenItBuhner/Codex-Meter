@@ -532,7 +532,7 @@ public sealed class AppState
                 {
                     if (!autoUsedCredits.Add(due.Token)) continue;
                     var result = await UseResetAsync(due.CreditId);
-                    Alerts?.Invoke((UsageAlert[])[new UsageAlert(UsageAlertKind.Reset, "Used an expiring Codex reset",
+                    Alerts?.Invoke((UsageAlert[])[new UsageAlert(UsageAlertKind.Reset, "Used an expiring ChatGPT reset",
                         result.Applied ? "It would have expired soon, so Codex Meter used it. Your 5-hour and weekly limits are clear."
                             : result.UserMessage, "autouse:" + due.Token)]);
                     return;
@@ -548,7 +548,7 @@ public sealed class AppState
                 if (!decision.Fires) return;
                 Settings.Update(s => s with { AutoUseLastToken = decision.WindowToken });
                 var result = await UseResetAsync(null);
-                Alerts?.Invoke((UsageAlert[])[new UsageAlert(UsageAlertKind.Reset, "Used a Codex reset",
+                Alerts?.Invoke((UsageAlert[])[new UsageAlert(UsageAlertKind.Reset, "Used a ChatGPT reset",
                     result.Applied ? $"Your {decision.WindowLabel} limit was down to {decision.RemainingPercent}%, so Codex Meter used a banked reset."
                         : result.UserMessage, "autouse:" + decision.WindowToken)]);
             }

@@ -56,11 +56,11 @@ final class MacLiveUsageTests: XCTestCase {
         let reading = MacLiveReading(provider: .codex, meter: meter, fetchedAt: now)
         XCTAssertTrue(reading.isExhausted)
         XCTAssertEqual(reading.compactText(now: now), "2h 14m")
-        XCTAssertEqual(reading.headline(now: now), "Codex · 5-hour resets in 2h 14m")
+        XCTAssertEqual(reading.headline(now: now), "ChatGPT · 5-hour resets in 2h 14m")
         let later = now.addingTimeInterval(3 * 3_600)
         XCTAssertNil(reading.untilReset(now: later))
         XCTAssertEqual(reading.compactText(now: later), "0%")
-        XCTAssertEqual(reading.headline(now: later), "Codex · 5-hour used up")
+        XCTAssertEqual(reading.headline(now: later), "ChatGPT · 5-hour used up")
     }
 
     func testAHealthyWindowShowsWhatIsLeft() throws {
@@ -68,7 +68,7 @@ final class MacLiveUsageTests: XCTestCase {
         let reading = MacLiveReading(provider: .claudeCode, meter: meter, fetchedAt: now)
         XCTAssertFalse(reading.isExhausted)
         XCTAssertEqual(reading.compactText(now: now), "62%")
-        XCTAssertEqual(reading.headline(now: now), "Claude Code · 5-hour 62% left")
+        XCTAssertEqual(reading.headline(now: now), "Claude · 5-hour 62% left")
         XCTAssertEqual(reading.fraction, 0.62, accuracy: 0.0001)
     }
 

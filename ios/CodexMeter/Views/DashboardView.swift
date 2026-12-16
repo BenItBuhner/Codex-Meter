@@ -65,7 +65,7 @@ struct DashboardView: View {
             .padding(.vertical, 18)
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle("Codex")
+        .navigationTitle("ChatGPT")
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if model.mode != .signedOut {
@@ -164,7 +164,7 @@ private struct DashboardStatusStrip: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.orange)
             } else if !usage.allowed {
-                Label("Codex usage is not currently available for this account.", systemImage: "nosign")
+                Label("ChatGPT usage is not currently available for this account.", systemImage: "nosign")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.orange)
             }
@@ -186,7 +186,7 @@ private struct SignedOutView: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 8) {
-                Text("Your Codex allowance at a glance")
+                Text("Your ChatGPT allowance at a glance")
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
                 Text("Connect your ChatGPT account to see current usage limits, purchased usage credits, reset times, and earned reset credits.")

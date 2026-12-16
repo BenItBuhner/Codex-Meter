@@ -35,7 +35,7 @@ final class DemoGalleryTests: XCTestCase {
         XCTAssertTrue(app.buttons["Explore demo"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.5)
 
-        UITestSupport.tap(app.buttons["Claude Code"])
+        UITestSupport.tap(app.buttons["Claude"])
         XCTAssertTrue(app.buttons["Sign in with Claude"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
         capture("02b-claude-signed-out")
@@ -56,24 +56,24 @@ final class DemoGalleryTests: XCTestCase {
         capture("02e-cursor-sign-in")
         UITestSupport.tap(app.buttons["Cancel"])
         XCTAssertTrue(app.buttons["Sign in with Grok Build"].waitForExistence(timeout: 5))
-        UITestSupport.tap(app.buttons["Codex"])
+        UITestSupport.tap(app.buttons["ChatGPT"])
         XCTAssertTrue(app.buttons["Explore demo"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.5)
 
         UITestSupport.tap(app.buttons["Explore demo"])
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["5-hour"].waitForExistence(timeout: 8))
         UITestSupport.settle(1.2)
         capture("03-demo-dashboard")
 
-        UITestSupport.tap(app.buttons["Claude Code"])
-        XCTAssertTrue(app.navigationBars["Claude Code"].waitForExistence(timeout: 5))
+        UITestSupport.tap(app.buttons["Claude"])
+        XCTAssertTrue(app.navigationBars["Claude"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Weekly"].waitForExistence(timeout: 5))
         UITestSupport.settle(1.0)
         capture("03b-claude-code-demo")
         UITestSupport.tap(app.buttons["Grok Build"])
         XCTAssertTrue(app.navigationBars["Grok Build"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Included usage · Weekly"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Weekly"].waitForExistence(timeout: 5))
         UITestSupport.settle(1.0)
         capture("03c-cursor-demo")
         UITestSupport.tap(app.buttons["Priority"].firstMatch)
@@ -87,8 +87,8 @@ final class DemoGalleryTests: XCTestCase {
         capture("03e-priority-edit")
         UITestSupport.tap(app.buttons["priority-edit-done"])
         XCTAssertTrue(app.navigationBars["Edit Priority"].waitForNonExistence(timeout: 5))
-        UITestSupport.tap(app.buttons["Codex"])
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
+        UITestSupport.tap(app.buttons["ChatGPT"])
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.6)
 
         UITestSupport.scrollDashboard(untilVisible: app.staticTexts["17,000 credits remaining"], in: app)
@@ -104,16 +104,16 @@ final class DemoGalleryTests: XCTestCase {
         capture("06-demo-reset-credits")
 
         UITestSupport.tap(app.buttons["Use 1 reset"])
-        XCTAssertTrue(app.navigationBars["Codex reset"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["ChatGPT reset"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
         capture("07-reset-sheet")
         UITestSupport.tap(app.buttons["Use reset"])
-        XCTAssertTrue(app.alerts["Use one Codex reset?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts["Use one ChatGPT reset?"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.6)
         capture("08-reset-confirm")
-        UITestSupport.tap(app.alerts["Use one Codex reset?"].buttons["Cancel"])
+        UITestSupport.tap(app.alerts["Use one ChatGPT reset?"].buttons["Cancel"])
         UITestSupport.tap(app.buttons["Close"])
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.4)
 
         UITestSupport.tap(app.buttons["Edit dashboard"])
@@ -121,7 +121,7 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(0.8)
         capture("09-edit-dashboard")
         UITestSupport.tap(app.buttons["Done"])
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
 
         UITestSupport.tap(app.buttons["Settings"])
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
@@ -193,7 +193,7 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(0.8)
         capture("14-settings-dark")
         UITestSupport.tap(app.buttons["Done"])
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
 
         app.terminate()
         app.launchArguments = ["-ui-testing-demo"]
@@ -235,7 +235,7 @@ final class DemoGalleryTests: XCTestCase {
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
         ]
         app.launch()
-        guard app.navigationBars["Codex"].waitForExistence(timeout: 8),
+        guard app.navigationBars["ChatGPT"].waitForExistence(timeout: 8),
               app.staticTexts["5-hour"].waitForExistence(timeout: 8) else {
             XCTFail("The demo dashboard did not appear at the AX5 text size")
             return
@@ -252,7 +252,7 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.settle(0.8)
         capture("16d-settings-ax5")
         UITestSupport.tap(app.buttons["Done"])
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
 
         UITestSupport.scrollDashboardToBottom(in: app)
         UITestSupport.settle(0.8)
@@ -272,9 +272,9 @@ final class DemoGalleryTests: XCTestCase {
         app.launchArguments = ["-ui-testing-demo", "-ui-testing-providers", "cursor,codex"]
         app.launch()
         XCTAssertTrue(app.buttons["Grok Build"].waitForExistence(timeout: 8))
-        XCTAssertFalse(app.buttons["Claude Code"].exists)
+        XCTAssertFalse(app.buttons["Claude"].exists)
         UITestSupport.tap(app.buttons["Grok Build"])
-        XCTAssertTrue(app.staticTexts["Included usage · Weekly"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Weekly"].waitForExistence(timeout: 5))
         UITestSupport.settle(1.0)
         capture("17-providers-two-tabs")
 
@@ -282,8 +282,8 @@ final class DemoGalleryTests: XCTestCase {
         app.launchArguments = ["-ui-testing-demo", "-ui-testing-providers", "cursor"]
         app.launch()
         XCTAssertTrue(app.navigationBars["Grok Build"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["Included usage · Weekly"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Codex"].exists)
+        XCTAssertTrue(app.staticTexts["Weekly"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["ChatGPT"].exists)
         UITestSupport.settle(1.0)
         capture("18-providers-cursor-only")
 
@@ -310,7 +310,7 @@ final class DemoGalleryTests: XCTestCase {
         capture("21-onboarding-providers")
 
         UITestSupport.tap(app.buttons["Continue"])
-        XCTAssertTrue(app.staticTexts["Connect Claude Code"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Connect Claude"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
         capture("22-onboarding-connect")
 
@@ -332,11 +332,11 @@ final class DemoGalleryTests: XCTestCase {
         capture("23b-providers-page")
 
         UITestSupport.tap(app.buttons["provider-codex"])
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["provider-sign-in"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
         capture("23c-provider-page")
-        tapBack(in: app, from: "Codex", to: "Providers")
+        tapBack(in: app, from: "ChatGPT", to: "Providers")
 
         UITestSupport.tap(app.buttons["account-add"])
         XCTAssertTrue(app.navigationBars["Add account"].waitForExistence(timeout: 5))

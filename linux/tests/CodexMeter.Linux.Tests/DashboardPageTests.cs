@@ -93,7 +93,7 @@ public sealed class DashboardPageTests(UiHost host)
         {
             var notice = Tree.Texts(Tree.Require(page.Page, "StatusNotice"));
             Assert.Equal("Limit reached", notice[0]);
-            Assert.StartsWith("Codex usage is paused until a window resets (in ", notice[1]);
+            Assert.StartsWith("ChatGPT usage is paused until a window resets (in ", notice[1]);
             Assert.StartsWith("0% left", Meter(page, "Meter_fiveHour"));
         }
         finally { window.Window.Destroy(); }

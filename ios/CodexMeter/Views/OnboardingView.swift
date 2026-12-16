@@ -112,7 +112,7 @@ struct OnboardingView: View {
         OnboardingHeader(
             systemImage: "gauge.with.dots.needle.67percent",
             title: "Meet Codex Meter",
-            message: "Your Codex, Claude Code, Grok Build, Copilot and other AI coding limits, reset timing, and credits in one place. Next, pick the ones you use."
+            message: "Your ChatGPT, Claude, Grok Build, Copilot and other AI coding limits, reset timing, and credits in one place. Next, pick the ones you use."
         )
         .accessibilityIdentifier("onboarding-welcome")
     }
@@ -282,9 +282,9 @@ struct OnboardingView: View {
     private static func connectMessage(_ provider: UsageProvider) -> String {
         switch provider {
         case .codex:
-            "Sign in with ChatGPT to see your Codex 5-hour and weekly limits, usage credits, and reset credits."
+            "Sign in with ChatGPT to see your 5-hour and weekly limits, usage credits, and reset credits."
         case .claudeCode:
-            "Sign in with your Claude account to see the 5-hour and weekly limits Claude Code reports, plus any model-only allocation."
+            "Sign in with your Claude account to see your 5-hour and weekly limits, plus any model-only allocation."
         case .grokBuild:
             "Sign in with Grok Build to see your included usage and when it refreshes, plus any extra spend on top of your plan."
         default:

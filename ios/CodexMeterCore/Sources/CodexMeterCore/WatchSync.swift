@@ -297,8 +297,8 @@ extension WatchSyncPayload {
         )
         return WatchSyncPayload(
             providers: [
-                WatchProviderSummary(id: "codex", name: "Codex", signedIn: true, usage: codex),
-                WatchProviderSummary(id: "claude_code", name: "Claude Code", signedIn: true,
+                WatchProviderSummary(id: "codex", name: "ChatGPT", signedIn: true, usage: codex),
+                WatchProviderSummary(id: "claude_code", name: "Claude", signedIn: true,
                                      usage: claude),
                 WatchProviderSummary(id: "cursor", name: "Grok Build", signedIn: true, usage: grokBuild),
                 WatchProviderSummary(id: "copilot", name: "Copilot", signedIn: true,

@@ -15,7 +15,7 @@ struct ClaudeSavedResetsCard: View {
             Text(claude.savedResets?.availableTitle(at: now) ?? "No resets available")
                 .font(.title3.bold())
             if choices.isEmpty {
-                Text("Anthropic sometimes gives Claude Code saved resets. They show up here when it does.")
+                Text("Anthropic sometimes gives out saved resets. They show up here when it does.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -138,16 +138,16 @@ struct ClaudeResetCreditsSettingsSection: View {
                     .foregroundStyle(.secondary)
             }
         } header: {
-            Text("Claude Code")
+            Text("Claude")
         } footer: {
-            Text("Saved resets refill a Claude Code limit you've hit. Anthropic spends nothing when no limit is in the way. Running-low use watches the 5-hour and weekly limits, fires once per window, and waits instead when that limit refills on its own within the time you choose.")
+            Text("Saved resets refill a Claude limit you've hit. Anthropic spends nothing when no limit is in the way. Running-low use watches the 5-hour and weekly limits, fires once per window, and waits instead when that limit refills on its own within the time you choose.")
         }
         .disabled(claude.phase == .signedOut)
         .alert("Use resets automatically?", isPresented: $confirmingLowUsage) {
             Button("Cancel", role: .cancel) {}
             Button("Turn on") { model.settings.claudeResetLowUsageAutoUseEnabled = true }
         } message: {
-            Text("Codex Meter will spend one saved Claude Code reset when your remaining usage reaches the level you choose. Used resets can't be undone.")
+            Text("Codex Meter will spend one saved Claude reset when your remaining usage reaches the level you choose. Used resets can't be undone.")
         }
     }
 

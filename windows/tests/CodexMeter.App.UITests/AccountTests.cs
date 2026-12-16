@@ -51,7 +51,7 @@ public class AccountTests
     public void AddSwitchAndSignOutOfASecondAccount()
     {
         using var app = new AppSession("--page", "claude_code", "--theme", Theme);
-        app.WaitUntil(() => app.TextOf("PlanBadge") == "Max", "Claude Code didn't open on the Max account.");
+        app.WaitUntil(() => app.TextOf("PlanBadge") == "Max", "Claude didn't open on the Max account.");
         Shot(app, "dashboard-one-account");
 
         Press(app.Find("AccountButton"));
@@ -94,7 +94,7 @@ public class AccountTests
         Shot(app, "signed-out-work");
 
         app.Open("Nav_claude_code");
-        app.WaitUntil(() => app.TextOf("PlanBadge") == "Max", "Claude Code didn't fall back to the personal account.");
+        app.WaitUntil(() => app.TextOf("PlanBadge") == "Max", "Claude didn't fall back to the personal account.");
         Press(app.Find("AccountButton"));
         Assert.Null(app.TryFind("SwitchAccount_1", TimeSpan.FromSeconds(1)));
         Shot(app, "account-menu-after");

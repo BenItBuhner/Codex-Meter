@@ -810,7 +810,7 @@ public final class NowBarManager {
 
     private static void createChannel(NotificationManager manager) {
         NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                "Codex live monitor", NotificationManager.IMPORTANCE_DEFAULT);
+                "Live usage monitor", NotificationManager.IMPORTANCE_DEFAULT);
         channel.setDescription(
                 "Usage monitor that ends at the next reset; may start from Settings or when remaining usage hits your threshold");
         channel.setSound(null, null);

@@ -531,7 +531,7 @@ public final class SettingsActivity extends AppCompatActivity {
             List<String> parts = new ArrayList<>();
             if (SecureTokenStore.isSignedIn(context, UsageProvider.CODEX)) {
                 ResetCreditsSnapshot credits = AppPreferences.loadResetCredits(context);
-                parts.add("Codex " + (credits == null ? "not checked"
+                parts.add("ChatGPT " + (credits == null ? "not checked"
                         : credits.availableCount <= 0 ? "none"
                         : String.valueOf(credits.availableCount)));
             }
@@ -539,10 +539,10 @@ public final class SettingsActivity extends AppCompatActivity {
                 ClaudeSavedResets saved = ProviderPreferences.loadSavedResets(context,
                         UsageProvider.CLAUDE_CODE);
                 int count = saved == null ? -1 : saved.availableCount(now);
-                parts.add("Claude Code " + (saved == null ? "not checked"
+                parts.add("Claude " + (saved == null ? "not checked"
                         : count <= 0 ? "none" : String.valueOf(count)));
             }
-            return parts.isEmpty() ? "For Codex and Claude Code"
+            return parts.isEmpty() ? "For ChatGPT and Claude"
                     : android.text.TextUtils.join(" · ", parts);
         }
 
@@ -601,7 +601,7 @@ public final class SettingsActivity extends AppCompatActivity {
             add.setKey("account_add");
             add.setTitle("Add account");
             if (accounts.getPreferenceCount() == 0) {
-                add.setSummary("Codex, Claude Code, Grok Build, Copilot and more");
+                add.setSummary("ChatGPT, Claude, Grok Build, Copilot and more");
             }
             add.setIcon(tinted(context, R.drawable.ic_oui_add, dark));
             add.setOnPreferenceClickListener(preference -> {
@@ -1089,7 +1089,7 @@ public final class SettingsActivity extends AppCompatActivity {
                 } else {
                     ResetCreditsSnapshot credits = AppPreferences.loadResetCredits(context);
                     status.setSummary(!signedIn ? "Sign in to view reset credits"
-                            : credits == null ? "Not checked yet. Refresh the Codex tab."
+                            : credits == null ? "Not checked yet. Refresh the ChatGPT tab."
                             : resetStatus(context, credits.availableCount,
                                     credits.nextExpiryMillis(now), now));
                 }
@@ -1100,7 +1100,7 @@ public final class SettingsActivity extends AppCompatActivity {
             check.setOnPreferenceClickListener(preference -> {
                 Context context = requireContext().getApplicationContext();
                 if (!SecureTokenStore.isSignedIn(context, UsageProvider.CLAUDE_CODE)) {
-                    Toast.makeText(context, "Sign in to Claude Code first.",
+                    Toast.makeText(context, "Sign in to Claude first.",
                             Toast.LENGTH_SHORT).show();
                     return true;
                 }
@@ -1115,7 +1115,7 @@ public final class SettingsActivity extends AppCompatActivity {
                         preference.setSummary(CHECK_SUMMARY);
                         updateResetStatus();
                         new AppDialog(requireContext())
-                                .setTitle("Claude Code resets")
+                                .setTitle("Claude resets")
                                 .setMessage(report)
                                 .setPositiveButton("Close", null)
                                 .setNeutralButton("Copy", (dialog, which) -> {
@@ -1124,7 +1124,7 @@ public final class SettingsActivity extends AppCompatActivity {
                                                     .getSystemService(Context.CLIPBOARD_SERVICE);
                                     if (clipboard != null) {
                                         clipboard.setPrimaryClip(android.content.ClipData
-                                                .newPlainText("Claude Code resets", report));
+                                                .newPlainText("Claude resets", report));
                                     }
                                 })
                                 .show();
@@ -1145,7 +1145,7 @@ public final class SettingsActivity extends AppCompatActivity {
                     UsageProvider.CLAUDE_CODE);
             if (ClaudeSavedResets.needsClaudeCodeSignIn(ProviderPreferences.getGrantedScope(
                     context, UsageProvider.CLAUDE_CODE))) {
-                return "Sign out of Claude Code and sign in again to turn on resets";
+                return "Sign out of Claude and sign in again to turn on resets";
             }
             if (saved == null) {
                 return "Not checked yet. Tap Check with Anthropic below.";
@@ -1978,7 +1978,7 @@ public final class SettingsActivity extends AppCompatActivity {
                 Preference none = new Preference(context);
                 none.setIconSpaceReserved(false);
                 none.setTitle("No accounts connected");
-                none.setSummary("Sign in to Codex, Claude Code or another service first.");
+                none.setSummary("Sign in to ChatGPT, Claude or another service first.");
                 none.setSelectable(false);
                 apps.addPreference(none);
                 return;

@@ -39,16 +39,16 @@ public final class PriorityNoteSelfTest {
         check(PriorityNote.fromModels(Collections.singletonList(
                 model("anthropic/fable-5.1", "Claude Fable 5.1", "", UsageProvider.CLAUDE_CODE))).get(0).dismissible(),
                 "a new model can be dismissed");
-        check(!new PriorityNote(UsageProvider.CODEX, "Codex · Monthly limit", "Renews in 2d").dismissible(),
+        check(!new PriorityNote(UsageProvider.CODEX, "ChatGPT · Monthly limit", "Renews in 2d").dismissible(),
                 "Coming up rows can't be dismissed (they clear themselves)");
-        check(!new PriorityNote(UsageProvider.CODEX, "Codex · 2 reset credits", "Ready to use").dismissible(),
+        check(!new PriorityNote(UsageProvider.CODEX, "ChatGPT · 2 reset credits", "Ready to use").dismissible(),
                 "Saved resets you can use can't be dismissed");
     }
 
     private static void eventRowsSplitIntoWhatThenWhereAndWhen() {
         String[] lines = event("Fable reset used", "32m ago", "k").lines();
         check("Fable reset used".equals(lines[0]), "first line is what happened: " + lines[0]);
-        check("Claude Code · 32m ago".equals(lines[1]), "second line is provider and when: " + lines[1]);
+        check("Claude · 32m ago".equals(lines[1]), "second line is provider and when: " + lines[1]);
         String[] other = new PriorityNote(UsageProvider.GROK_BUILD, "Something", "now", "k2").lines();
         check("Something".equals(other[0]) && "now".equals(other[1]), "other notes keep title over value");
     }
@@ -60,7 +60,7 @@ public final class PriorityNoteSelfTest {
                 model("c/3", "Some model", "", null)));
         check(rows.size() == 3, "one row per model");
         check("Claude Fable 5.1".equals(rows.get(0).lines()[0]), "model name first");
-        check("For Claude Code".equals(rows.get(0).lines()[1]), "who it is for second: " + rows.get(0).lines()[1]);
+        check("For Claude".equals(rows.get(0).lines()[1]), "who it is for second: " + rows.get(0).lines()[1]);
         check("GPT-5.6 Codex (preview)".equals(rows.get(1).title), "stage in brackets: " + rows.get(1).title);
         check("New on OpenRouter".equals(rows.get(2).value), "unmatched models name their catalog: " + rows.get(2).value);
         check(PriorityNote.fromModels(null).isEmpty(), "no models, no rows");
