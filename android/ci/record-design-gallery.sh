@@ -677,9 +677,10 @@ cloud_scenes() {
   local rec=$!
   sleep 2
   at 0.5 0.19; sleep 3          # the account row at the top of Settings
-  adb shell input swipe $(( W / 2 )) $(( H * 3 / 4 )) $(( W / 2 )) $(( H / 3 )) 600; sleep 2.5
-  { tap_desc "Connected agents" || at 0.5 0.62; } ; sleep 3
-  at 0.5 0.17; sleep 3          # Claude Desktop
+  at 0.5 0.80; sleep 3          # Connected agents
+  at 0.5 0.23; sleep 3          # Claude Desktop
+  at 0.88 0.36; sleep 2.5       # Use reset credits: asks first
+  adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell pkill -INT screenrecord || true
