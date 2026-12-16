@@ -49,6 +49,23 @@ final class GlassWidgetScreens {
         return r;
     }
 
+    private static void addAccounts(Context c, GlassModel.Page page, List<UsageProvider> providers,
+            String stored, java.util.function.Consumer<String> set) {
+        Section section = GlassScreens.section("Account");
+        for (UsageProvider provider : providers) {
+            PooledAccounts.WidgetChoice choice = PooledAccounts.widgetChoice(c, provider, stored);
+            if (choice == null) continue;
+            Row r = GlassScreens.row(Row.Kind.CHOICE, "account_" + provider.id,
+                    provider.displayName, null);
+            r.entries = choice.labelArray();
+            r.selected = choice.selected;
+            r.onChoose = i -> set.accept(WidgetAccounts.with(stored, ProviderFamily.id(provider),
+                    choice.values.get(i)));
+            section.rows.add(r);
+        }
+        if (!section.rows.isEmpty()) page.sections.add(section);
+    }
+
     static List<UsageProvider> providerChoices(Context c, List<UsageProvider> current) {
         List<UsageProvider> signedIn = new ArrayList<>();
         for (UsageProvider provider : UsageProvider.values()) {
@@ -89,6 +106,7 @@ final class GlassWidgetScreens {
         private boolean countdown;
         private boolean resetCredits;
         private boolean resetAction;
+        private String accounts = "";
         private byte[] preview;
 
         Lock(GlassScreens screens, int appWidgetId, Runnable done) {
@@ -115,6 +133,7 @@ final class GlassWidgetScreens {
             countdown = saved.showCountdown;
             resetCredits = saved.showResetCredits;
             resetAction = saved.showResetAction;
+            accounts = saved.accounts;
             preview = null;
         }
 
@@ -147,6 +166,10 @@ final class GlassWidgetScreens {
                         on -> toggleProvider(provider, on)));
             }
             page.sections.add(providerSection);
+            addAccounts(c, page, providers, accounts, value -> {
+                accounts = value;
+                redraw();
+            });
 
             Section meterSection = GlassScreens.section("Meters");
             meterSection.footer = metersHint();
@@ -262,7 +285,7 @@ final class GlassWidgetScreens {
                 metricMode = WidgetOptions.METRIC_WEEKLY;
             }
             return new LockWidgetOptions(metricMode, resetCredits, resetAction, countdown,
-                    WidgetMeters.serialize(ordered));
+                    WidgetMeters.serialize(ordered)).withAccounts(accounts);
         }
 
         private void save() {
@@ -298,6 +321,7 @@ final class GlassWidgetScreens {
         private int display;
         private boolean percentSymbol;
         private boolean twoTone;
+        private String accounts = "";
         private byte[] preview;
         /** Picker rows: the widget's providers first, in its order, then the other signed-in ones. */
         private List<UsageProvider> rows = new ArrayList<>();
@@ -330,6 +354,7 @@ final class GlassWidgetScreens {
             display = indexOf(WidgetOptionCatalog.DISPLAY_VALUES, saved.displayMode);
             percentSymbol = saved.showPercentSymbol;
             twoTone = saved.twoToneBars;
+            accounts = saved.accounts;
             snapshotCache.clear();
             rows = WidgetProviders.pickerOrder(providers, providerChoices(c, providers));
             List<String> available = WidgetMeters.availableKeys(null);
@@ -412,6 +437,11 @@ final class GlassWidgetScreens {
                 redraw();
             };
             page.sections.add(providerSection);
+            addAccounts(c, page, providers, accounts, value -> {
+                accounts = value;
+                snapshotCache.clear();
+                redraw();
+            });
 
             Section appearance = GlassScreens.section("Appearance");
             appearance.rows.add(toggle("background", c.getString(R.string.widget_background), background, on -> {
@@ -570,7 +600,8 @@ final class GlassWidgetScreens {
                     WidgetOptions.METRIC_BOTH, false, false, false, false, false, false)
                     .withPercentSymbol(percentSymbol)
                     .withVisibleMeters(WidgetMeters.serialize(ordered))
-                    .withTwoToneBars(twoTone);
+                    .withTwoToneBars(twoTone)
+                    .withAccounts(accounts);
         }
 
         private List<UsageSnapshot> cachedSnapshots() {

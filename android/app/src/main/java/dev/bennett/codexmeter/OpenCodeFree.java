@@ -9,6 +9,8 @@ public final class OpenCodeFree {
             + "network each day and resets them at midnight UTC. It doesn't share how many "
             + "are left.";
 
+    public static final String EDIT_SUMMARY = "When OpenCode's free models reset each day";
+
     public static final String HOW_IT_WORKS = "No sign-in needed. OpenCode's free models have "
             + "a daily limit for each network, and Codex Meter shows when it resets. OpenCode "
             + "doesn't share how much of it is used, so there's no percentage.";

@@ -113,6 +113,17 @@ public final class WidgetConfigActivity extends AppCompatActivity
     private final LinkedHashSet<String> selectedMeters = new LinkedHashSet<>();
     private String tapAction = WidgetOptions.TAP_OPEN_APP;
     private List<UsageProvider> widgetProviders = new ArrayList<>();
+    private String accounts = "";
+    private LinearLayout accountRows;
+
+    private void renderAccountRows() {
+        if (this.accountRows == null) return;
+        WidgetAccountRows.render(this, this.dark, this.accountRows, this.widgetProviders,
+                () -> this.accounts, value -> {
+                    this.accounts = value;
+                    renderPreview();
+                });
+    }
     private final java.util.Map<UsageProvider, SwitchCompat> providerSwitches =
             new java.util.EnumMap<>(UsageProvider.class);
     private final int tapOpenId = View.generateViewId();
@@ -178,6 +189,11 @@ public final class WidgetConfigActivity extends AppCompatActivity
                 Ui.secondaryText(this.dark));
         providersHint.setPadding(Ui.dp(this, 24), Ui.dp(this, 8), Ui.dp(this, 24), 0);
         content.addView(providersHint);
+        this.accounts = saved.accounts;
+        this.accountRows = new LinearLayout(this);
+        this.accountRows.setOrientation(LinearLayout.VERTICAL);
+        content.addView(this.accountRows, new LinearLayout.LayoutParams(-1, -2));
+        renderAccountRows();
 
         content.addView(Ui.separator(this, "Appearance"));
         RoundedLinearLayout appearanceCard = Ui.seslRowCard(this, this.dark);
@@ -328,6 +344,7 @@ public final class WidgetConfigActivity extends AppCompatActivity
                     return;
                 }
                 this.widgetProviders = updated;
+                renderAccountRows();
                 refreshProviderSwitches();
                 if (this.meterAdapter != null) {
                     this.meterAdapter.notifyItemRangeChanged(0, this.meterOrder.size());
@@ -481,7 +498,8 @@ public final class WidgetConfigActivity extends AppCompatActivity
                 .withPercentSymbol(this.percentSymbolSwitch == null
                         || this.percentSymbolSwitch.isChecked())
                 .withVisibleMeters(WidgetMeters.serialize(orderedSelectedMeters()))
-                .withTwoToneBars(this.twoToneSwitch != null && this.twoToneSwitch.isChecked());
+                .withTwoToneBars(this.twoToneSwitch != null && this.twoToneSwitch.isChecked())
+                .withAccounts(this.accounts);
     }
 
     private void loadMeterSelection(WidgetOptions saved, UsageSnapshot snapshot) {

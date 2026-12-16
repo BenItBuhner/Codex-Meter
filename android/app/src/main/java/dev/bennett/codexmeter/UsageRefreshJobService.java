@@ -91,6 +91,7 @@ public final class UsageRefreshJobService extends JobService {
                     if (RefreshScheduler.REASON_USER_REFRESH.equals(this.reason)) {
                         runUserRefresh(app,
                                 RefreshScheduler.userRefreshTargets(this.params.getExtras()));
+                        ParkedAccountRefresh.await();
                         WidgetRenderer.updateAll(app);
                         DiagnosticLog.info(UsageRefreshJobService.this, "scheduler",
                                 "refresh_job_succeeded",
@@ -117,6 +118,7 @@ public final class UsageRefreshJobService extends JobService {
                         RefreshScheduler.scheduleAtNextReset(app, UsageApi.refreshAndCache(app));
                         AppPreferences.recordRefreshSuccess(app);
                     }
+                    ParkedAccountRefresh.await();
                     try {
                         ModelDiscoveryStore.refreshIfDue(app, false);
                     } catch (RuntimeException e) {

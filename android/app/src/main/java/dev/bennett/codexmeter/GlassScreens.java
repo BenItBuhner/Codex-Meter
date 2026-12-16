@@ -276,9 +276,11 @@ final class GlassScreens {
                 query = text;
                 changed();
             }, provider -> {
-                DiagnosticLog.info(activity(), "user", "add_account_picked", "provider", provider.id);
-                picked = provider;
-                activity().startActivity(SignInActivity.intent(activity(), provider));
+                SignInKind.choose(activity(), provider, kind -> {
+                    DiagnosticLog.info(activity(), "user", "add_account_picked", "provider", kind.id);
+                    picked = kind;
+                    activity().startActivity(SignInActivity.intent(activity(), kind));
+                });
             });
         }
 
@@ -380,7 +382,8 @@ final class GlassScreens {
                 items = new ArrayList<>();
                 List<UsageProvider> enabled = ProviderPreferences.getEnabled(activity());
                 for (UsageProvider provider : ProviderPreferences.getOrder(activity())) {
-                    if (enabled.contains(provider) || ProviderAccounts.isSignedIn(activity(), provider)) {
+                    if (enabled.contains(provider)
+                            || ProviderPreferences.isAvailable(activity(), provider)) {
                         items.add(provider);
                     }
                 }
@@ -435,24 +438,26 @@ final class GlassScreens {
     }
 
     static final class Provider extends Screen {
-        private final UsageProvider provider;
+        private final UsageProvider tab;
 
         Provider(GlassScreens screens, UsageProvider provider) {
             super(screens);
-            this.provider = provider;
+            this.tab = provider;
         }
 
         @Override
         GlassModel.Page page() {
             Context c = activity();
-            GlassModel.Page page = new GlassModel.Page(PREFIX + "provider:" + provider.id, provider.displayName);
+            UsageProvider provider = ProviderPreferences.shown(c, tab);
+            GlassModel.Page page = new GlassModel.Page(PREFIX + "provider:" + tab.id, provider.displayName);
             boolean signedIn = ProviderAccounts.isSignedIn(c, provider);
             Section account = section(signedIn ? "Accounts" : "Account");
             if (signedIn) {
                 List<ProviderAccountSlots.Account> accounts =
                         AccountSwitcher.cached(c, provider, this::changed);
                 for (ProviderAccountSlots.Account a : accounts) {
-                    Row r = row(Row.Kind.RADIO, "account:" + a.key, a.label, a.plan);
+                    Row r = row(Row.Kind.RADIO, "account:" + a.provider.id + ":" + a.key, a.label,
+                            a.detail());
                     r.checked = a.active;
                     r.onPress = () -> switchAccount(a);
                     account.rows.add(r);
@@ -461,14 +466,16 @@ final class GlassScreens {
                 add.icon = "plus";
                 add.plainIcon = true;
                 add.color = "#34c759";
-                add.onPress = () -> screens.app.start(SignInActivity.addAccountIntent(c, provider));
+                add.onPress = () -> SignInKind.choose(activity(), provider,
+                        kind -> screens.app.start(SignInActivity.addAccountIntent(c, kind)));
                 account.rows.add(add);
                 account.footer = accounts.size() > 1
                         ? "The dashboard, widgets and alerts follow the checked account."
                         : null;
             } else {
                 Row signIn = row(Row.Kind.BUTTON, "sign_in", "Sign in to " + provider.displayName, null);
-                signIn.onPress = () -> screens.app.start(SignInActivity.intent(c, provider));
+                signIn.onPress = () -> SignInKind.choose(activity(), provider,
+                        kind -> screens.app.start(SignInActivity.intent(c, kind)));
                 account.rows.add(signIn);
                 account.footer = ProviderAccounts.summary(c, provider) + ".";
             }
@@ -476,7 +483,7 @@ final class GlassScreens {
 
             Section dashboard = section("Dashboard");
             Row show = row(Row.Kind.SWITCH, "show", "Show on dashboard", null);
-            show.checked = ProviderPreferences.getEnabled(c).contains(provider);
+            show.checked = ProviderPreferences.isEnabled(c, provider);
             show.onToggle = on -> {
                 if (!ProviderPreferences.setEnabled(c, provider, on)) {
                     Toast.makeText(c, "Keep at least one provider on.", Toast.LENGTH_SHORT).show();
@@ -488,6 +495,24 @@ final class GlassScreens {
             cards.onPress = () -> screens.app.openPage(PREFIX + "reorder:" + provider.id, null);
             dashboard.rows.add(cards);
             page.sections.add(dashboard);
+
+            if (ProviderFamily.choosesAccountKind(provider)) {
+                Section logo = section("Logo");
+                String current = ProviderPreferences.getGrokLogo(c);
+                for (UsageProvider member : ProviderFamily.family(provider)) {
+                    String value = member == UsageProvider.GROK
+                            ? ProviderFamily.LOGO_GROK : ProviderFamily.LOGO_GROK_BUILD;
+                    Row r = row(Row.Kind.RADIO, "logo:" + value, member.backendName, null);
+                    r.checked = value.equals(current);
+                    r.onPress = () -> {
+                        DiagnosticLog.info(c, "user", "grok_logo_changed", "logo", value);
+                        GlassApp.applyGrokLogo(c, value);
+                        changed();
+                    };
+                    logo.rows.add(r);
+                }
+                page.sections.add(logo);
+            }
 
             if (signedIn && (provider == UsageProvider.CODEX || provider == UsageProvider.CLAUDE_CODE)) {
                 Section resets = section("Reset credits");
@@ -518,11 +543,12 @@ final class GlassScreens {
         private void switchAccount(ProviderAccountSlots.Account account) {
             if (account.active) return;
             Context app = activity().getApplicationContext();
+            UsageProvider provider = account.provider == null ? tab : account.provider;
             DiagnosticLog.info(app, "user", "account_switch_picked", "provider", provider.id);
             MainActivity.housekeeping(() -> {
                 boolean ok;
                 try {
-                    ok = ProviderAccountSlots.switchTo(app, provider, account.key);
+                    ok = AccountSwitcher.activate(app, account, provider);
                 } catch (Exception error) {
                     DiagnosticLog.error(app, "auth", "account_switch_failed", error, "provider", provider.id);
                     ok = false;
@@ -539,6 +565,7 @@ final class GlassScreens {
 
         private void confirmSignOut() {
             Context c = activity();
+            UsageProvider provider = ProviderPreferences.shown(c, tab);
             boolean several = ProviderAccountSlots.hasOthers(c, provider);
             String who = ProviderAccounts.email(c, provider);
             String name = several && !who.isEmpty() ? who : provider.accountName;
@@ -557,7 +584,7 @@ final class GlassScreens {
                             screens.app.post(() -> {
                                 Toast.makeText(app, "Signed out of " + name + ".", Toast.LENGTH_SHORT).show();
                                 changed();
-                                if (!ProviderAccounts.isSignedIn(app, provider)) {
+                                if (!ProviderPreferences.isAvailable(app, provider)) {
                                     screens.app.pop();
                                 }
                             });
@@ -810,6 +837,9 @@ final class GlassScreens {
                     && ProviderPreferences.loadSavedResets(c, provider) != null) {
                 sections.add(DashboardSections.RESET_CREDITS);
             }
+            if (provider.hasFreeLimit()) {
+                sections.add(DashboardSections.FREE_LIMIT);
+            }
             List<String> ordered = DashboardSections.resolveOrder(
                     ProviderPreferences.getDashboardOrder(c, provider), sections);
             boolean cursor = provider == UsageProvider.GROK_BUILD;
@@ -828,6 +858,8 @@ final class GlassScreens {
                     add(items, key, "Usage history", "Burn charts from usage samples kept on this device");
                 } else if (DashboardSections.RESET_CREDITS.equals(key)) {
                     add(items, key, "Reset credits", "Hidden automatically when no resets are available");
+                } else if (DashboardSections.FREE_LIMIT.equals(key)) {
+                    add(items, key, OpenCodeFree.CARD_TITLE, OpenCodeFree.EDIT_SUMMARY);
                 } else {
                     add(items, key, limitName(limits, key), "Reported by " + provider.vendorName + " for your plan");
                 }

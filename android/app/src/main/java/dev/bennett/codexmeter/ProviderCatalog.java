@@ -163,19 +163,73 @@ public final class ProviderCatalog {
             String query) {
         List<UsageProvider> result = new ArrayList<>();
         String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        for (UsageProvider provider : recommendedOrder()) {
-            if (connected != null && connected.contains(provider)) continue;
+        for (UsageProvider provider : ProviderFamily.shown(recommendedOrder(),
+                ProviderFamily::primary)) {
+            if (connectable(provider, connected).isEmpty()) continue;
             if (!needle.isEmpty() && !matches(provider, needle)) continue;
             result.add(provider);
         }
         return result;
     }
 
+    public static List<UsageProvider> connectable(UsageProvider provider,
+            Collection<UsageProvider> connected) {
+        List<UsageProvider> result = new ArrayList<>();
+        for (UsageProvider member : ProviderFamily.family(provider)) {
+            if (get(member).signIn == SignIn.NONE) continue;
+            if (connected != null && connected.contains(member)) continue;
+            result.add(member);
+        }
+        return result;
+    }
+
+    public static List<UsageProvider> signInKinds(UsageProvider provider) {
+        return ProviderFamily.choosesAccountKind(provider)
+                ? connectable(provider, null) : new ArrayList<>();
+    }
+
+    public static String kindSummary(UsageProvider member) {
+        return member == UsageProvider.GROK_BUILD ? "Formerly Cursor" : get(member).signInSummary;
+    }
+
+    public static String signInLabel(UsageProvider provider) {
+        return signInKinds(provider).size() > 1
+                ? "Sign in to " + provider.displayName : provider.signInLabel();
+    }
+
+    public static String signInAccount(UsageProvider provider) {
+        List<UsageProvider> kinds = signInKinds(provider);
+        if (kinds.size() < 2) return provider.signInAccount();
+        StringBuilder names = new StringBuilder("your ");
+        for (int i = 0; i < kinds.size(); i++) {
+            if (i > 0) names.append(" or ");
+            names.append(kinds.get(i).accountName);
+        }
+        return names.append(" account").toString();
+    }
+
+    public static String kindLabel(UsageProvider member) {
+        return member.backendName + " · " + kindSummary(member);
+    }
+
+    public static String pickerSummary(UsageProvider provider) {
+        if (ProviderFamily.primary(provider) == UsageProvider.GROK_BUILD) {
+            return "Weekly limit or SuperGrok credits · Grok Build or xAI sign-in";
+        }
+        if (ProviderFamily.primary(provider) == UsageProvider.OPENCODE_GO) {
+            return "5-hour, weekly and monthly limits, daily free reset · OpenCode sign-in";
+        }
+        return get(provider).pickerSummary();
+    }
+
     static boolean matches(UsageProvider provider, String needle) {
-        Entry entry = get(provider);
-        String haystack = (provider.displayName + " " + provider.accountName + " "
-                + provider.vendorName + " " + entry.meters + " " + entry.signInSummary)
-                .toLowerCase(Locale.ROOT);
-        return haystack.contains(needle);
+        StringBuilder haystack = new StringBuilder(pickerSummary(provider));
+        for (UsageProvider member : ProviderFamily.family(provider)) {
+            Entry entry = get(member);
+            haystack.append(' ').append(member.displayName).append(' ').append(member.backendName)
+                    .append(' ').append(member.accountName).append(' ').append(member.vendorName)
+                    .append(' ').append(entry.meters).append(' ').append(entry.signInSummary);
+        }
+        return haystack.toString().toLowerCase(Locale.ROOT).contains(needle);
     }
 }

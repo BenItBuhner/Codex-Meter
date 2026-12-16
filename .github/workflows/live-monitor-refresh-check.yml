@@ -205,7 +205,7 @@ jobs:
 
           run claude-background claude_code "Claude" claude_usage_refresh_started background
           run codex-background codex "ChatGPT" usage_refresh_started background
-          run cursor-background cursor "Grok Build" cursor_usage_refresh_started background
+          run cursor-background cursor "Grok" cursor_usage_refresh_started background
           run claude-killed claude_code "Claude" claude_usage_refresh_started killed
           run claude-restricted claude_code "Claude" claude_usage_refresh_started restricted
           adb shell am set-standby-bucket $PKG active || true

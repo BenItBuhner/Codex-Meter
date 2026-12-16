@@ -21,12 +21,19 @@ public final class WidgetProviders {
         for (String part : csv.split(",")) {
             String id = part.trim().toLowerCase(Locale.ROOT);
             for (UsageProvider provider : UsageProvider.values()) {
-                if (provider.id.equals(id) && !providers.contains(provider)) {
-                    providers.add(provider);
-                }
+                if (provider.id.equals(id)) add(providers, provider);
             }
         }
         return providers;
+    }
+
+    private static void add(List<UsageProvider> providers, UsageProvider provider) {
+        UsageProvider present = ProviderFamily.memberIn(providers, provider);
+        if (present == null) {
+            providers.add(provider);
+        } else if (!present.hasMeters() && provider.hasMeters()) {
+            providers.set(providers.indexOf(present), provider);
+        }
     }
 
     public static String serialize(Collection<UsageProvider> providers) {
@@ -52,18 +59,19 @@ public final class WidgetProviders {
         List<UsageProvider> base = current == null ? new ArrayList<>() : current;
         List<UsageProvider> result = new ArrayList<>(base);
         if (on) {
-            if (result.contains(provider)) return result;
+            if (ProviderFamily.containsFamily(result, provider)) return result;
             if (result.size() >= Math.max(1, max)) return result;
             result.add(provider);
             return result;
         }
-        result.remove(provider);
+        result.removeAll(ProviderFamily.family(provider));
         return result.isEmpty() ? new ArrayList<>(base) : result;
     }
 
     /** True when {@code provider} could be turned on now: it's already on, or there's room. */
     public static boolean canTurnOn(List<UsageProvider> current, UsageProvider provider, int max) {
-        return current != null && (current.contains(provider) || current.size() < Math.max(1, max));
+        return current != null && (ProviderFamily.containsFamily(current, provider)
+                || current.size() < Math.max(1, max));
     }
 
     /**
@@ -75,12 +83,16 @@ public final class WidgetProviders {
         List<UsageProvider> rows = new ArrayList<>();
         if (current != null) {
             for (UsageProvider provider : current) {
-                if (provider != null && !rows.contains(provider)) rows.add(provider);
+                if (provider != null && !ProviderFamily.containsFamily(rows, provider)) {
+                    rows.add(provider);
+                }
             }
         }
         if (choices != null) {
             for (UsageProvider provider : choices) {
-                if (provider != null && !rows.contains(provider)) rows.add(provider);
+                if (provider != null && !ProviderFamily.containsFamily(rows, provider)) {
+                    rows.add(provider);
+                }
             }
         }
         return rows;
@@ -197,9 +209,13 @@ public final class WidgetProviders {
                 ? UsageProvider.orderFromIds(null) : order;
         List<UsageProvider> result = new ArrayList<>();
         for (UsageProvider provider : sequence) {
-            boolean shown = (signedIn != null && signedIn.contains(provider) && provider.hasMeters())
-                    || (current != null && current.contains(provider));
-            if (shown && !result.contains(provider)) result.add(provider);
+            if (ProviderFamily.containsFamily(result, provider)) continue;
+            UsageProvider chosen = ProviderFamily.memberIn(current, provider);
+            if (chosen != null) {
+                result.add(chosen);
+            } else if (signedIn != null && signedIn.contains(provider) && provider.hasMeters()) {
+                result.add(provider);
+            }
         }
         if (result.isEmpty()) {
             result.add(sequence.get(0));
@@ -215,8 +231,6 @@ public final class WidgetProviders {
         switch (provider) {
             case CLAUDE_CODE:
                 return "CLAUDE";
-            case GROK_BUILD:
-                return "CURSOR";
             case CODEX:
                 return "CODEX";
             default:

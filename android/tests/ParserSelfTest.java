@@ -2878,7 +2878,7 @@ public final class ParserSelfTest {
                 && WidgetProviders.metersPerProvider(2, 2) == 1,
                 "providers get two rows only when all of them fit twice");
         check("ChatGPT + Claude".equals(WidgetProviders.summary(two))
-                && "Grok Build + 2 more".equals(WidgetProviders.summary(order)),
+                && "Grok + 2 more".equals(WidgetProviders.summary(order)),
                 "widget provider summary");
         check("CLAUDE".equals(WidgetProviders.shortTag(UsageProvider.CLAUDE_CODE)),
                 "lock labels use short provider tags");

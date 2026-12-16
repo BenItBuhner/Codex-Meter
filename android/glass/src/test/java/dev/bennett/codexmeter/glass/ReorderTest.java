@@ -36,7 +36,7 @@ public class ReorderTest {
         if (out != null) {
             c.shot(out + "/page-tabs-dragged.png");
         }
-        assertEquals(Arrays.asList("Claude", "Grok Build", "ChatGPT", "Copilot"), src.tabOrderView());
+        assertEquals(Arrays.asList("Claude", "Grok", "ChatGPT", "Copilot"), src.tabOrderView());
     }
 
     @Test
@@ -53,7 +53,7 @@ public class ReorderTest {
         }
         c.host.up(x, y + ReorderTestRows.step);
         c.run(1200);
-        assertEquals(Arrays.asList("Claude", "Grok Build", "ChatGPT", "Copilot"), src.tabOrderView());
+        assertEquals(Arrays.asList("Claude", "Grok", "ChatGPT", "Copilot"), src.tabOrderView());
     }
 }
 

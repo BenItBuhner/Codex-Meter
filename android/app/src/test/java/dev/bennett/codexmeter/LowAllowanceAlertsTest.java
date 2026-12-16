@@ -47,14 +47,14 @@ public final class LowAllowanceAlertsTest {
     }
 
     @Test
-    public void aLowGrokBuildMonthAlertsOnceNamingGrokBuild() {
+    public void aLowGrokBuildMonthAlertsOnceNamingGrok() {
         ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(80));
         assertTrue("one low reading is held until a second confirms it",
                 notifications.getAllNotifications().isEmpty());
         ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(82, 60_000L));
         assertEquals(1, notifications.size());
         Notification posted = notifications.getAllNotifications().get(0);
-        assertEquals("Monthly Grok Build usage is low",
+        assertEquals("Monthly Grok usage is low",
                 posted.extras.getString(Notification.EXTRA_TITLE));
         ProviderPreferences.saveSnapshot(app, UsageProvider.GROK_BUILD, monthly(85, 120_000L));
         assertEquals("the same window alerts once", 1, notifications.size());

@@ -49,7 +49,12 @@ public final class ClaudeUsageApi {
 
     static UsageSnapshot refreshAndCache(Context context, boolean autoUse) throws Exception {
         if (DemoMode.isOn(context, PROVIDER)) return DemoMode.refresh(context, PROVIDER);
-        UsageSnapshot fresh = refreshAndCacheLocked(context);
+        UsageSnapshot fresh;
+        try {
+            fresh = refreshAndCacheLocked(context);
+        } finally {
+            ParkedAccountRefresh.request(context, PROVIDER);
+        }
         if (autoUse) ClaudeResetApi.autoUseIfDue(context);
         try {
             ClaudeResetExpiryReceiver.schedule(context);
@@ -156,6 +161,67 @@ public final class ClaudeUsageApi {
             ProviderPreferences.setLastError(context, PROVIDER, MainActivity.safeMessage(exception));
             throw exception;
         }
+    }
+
+    static ProviderAccountSlots.Fetched fetchFor(Context context, AuthTokens tokens,
+            UsageSnapshot previous) throws Exception {
+        AuthTokens current = tokens;
+        if (current.shouldRefresh(System.currentTimeMillis())) {
+            current = refreshDetached(context, current);
+        }
+        Response usage = get(context, "claude_usage", ClaudeCodeApi.USAGE_WITH_SAVED_RESETS_URL,
+                current);
+        if (usage.status == 401) {
+            current = refreshDetached(context, current);
+            usage = get(context, "claude_usage", ClaudeCodeApi.USAGE_WITH_SAVED_RESETS_URL,
+                    current);
+        }
+        if (usage.status == 401) {
+            throw new ProviderClient.Unauthorized(SIGN_IN_AGAIN_MESSAGE);
+        }
+        if (shouldRetryPlain(usage.status)) {
+            Response plain = get(context, "claude_usage_plain", ClaudeCodeApi.USAGE_URL, current);
+            if (plain.status >= 200 && plain.status < 300 || plain.status == 429) usage = plain;
+        }
+        if (usage.status < 200 || usage.status >= 300) {
+            throw new Exception(usageError(usage));
+        }
+        String plan = "";
+        String email = current.email;
+        try {
+            Response profile = get(context, "claude_profile", ClaudeCodeApi.PROFILE_URL, current);
+            if (profile.status >= 200 && profile.status < 300) {
+                plan = ClaudeUsageParser.planLabel(profile.body);
+                String profileEmail = ClaudeUsageParser.email(profile.body);
+                if (!profileEmail.isEmpty()) email = profileEmail;
+            }
+        } catch (Exception profileError) {
+            DiagnosticLog.warn(context, "refresh", "claude_profile_failed",
+                    "error", profileError.getClass().getSimpleName());
+        }
+        if (plan.isEmpty() && previous != null) {
+            plan = ClaudeUsageParser.currentPlanName(previous.planType);
+        }
+        UsageSnapshot snapshot = ClaudeUsageParser.parse(usage.body, plan,
+                System.currentTimeMillis());
+        if (snapshot.fiveHour == null && snapshot.weekly == null
+                && snapshot.additionalLimits.isEmpty()) {
+            throw new Exception("Anthropic returned no recognizable Claude usage data.");
+        }
+        return new ProviderAccountSlots.Fetched(current, snapshot, email);
+    }
+
+    private static AuthTokens refreshDetached(Context context, AuthTokens current)
+            throws Exception {
+        Response response = postRefresh(context,
+                ClaudeCodeApi.refreshBody(current.refreshToken, ClaudeCodeApi.SCOPE));
+        if (response.status == 400 && !isGrantError(response.body)) {
+            response = postRefresh(context, ClaudeCodeApi.refreshBody(current.refreshToken));
+        }
+        if ((response.status == 400 || response.status == 401) && isGrantError(response.body)) {
+            throw new ProviderClient.Unauthorized(SIGN_IN_AGAIN_MESSAGE);
+        }
+        return current.mergeRefresh(parseTokens(response, current));
     }
 
     static boolean shouldRetryPlain(int status) {

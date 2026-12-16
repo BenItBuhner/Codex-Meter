@@ -51,7 +51,7 @@ public final class AppPreferences {
     private static final String KEY_RESET_ERROR = "reset_credits_error";
     private static final String KEY_RESET_ERROR_AT = "reset_credits_error_at";
     private static final String KEY_SCHEDULER_ERROR = "scheduler_error";
-    private static final String KEY_SNAPSHOT = "last_snapshot";
+    static final String KEY_SNAPSHOT = "last_snapshot";
     private static final String KEY_HISTORY_FIVE_HOUR = "usage_history_five_hour";
     private static final String KEY_HISTORY_WEEKLY = "usage_history_weekly";
     private static final String KEY_HISTORY_MONTHLY = "usage_history_monthly";
@@ -698,7 +698,8 @@ public final class AppPreferences {
                         widgetOptionsLoadDefaultWidgetOptions.showPercentSymbol))
                 .withVisibleMeters(settings.getString(prefix + "visible_meters",
                         widgetOptionsLoadDefaultWidgetOptions.visibleMeters)))
-                .withTwoToneBars(settings.getBoolean(prefix + "two_tone_bars", false));
+                .withTwoToneBars(settings.getBoolean(prefix + "two_tone_bars", false))
+                .withAccounts(settings.getString(prefix + "accounts", ""));
     }
 
     public static String getWidgetTapAction(Context context, int appWidgetId) {
@@ -750,6 +751,7 @@ public final class AppPreferences {
                 .putBoolean(prefix + "show_reset_action", widgetOptions.showResetAction)
                 .putBoolean(prefix + "show_percent_symbol", widgetOptions.showPercentSymbol)
                 .putBoolean(prefix + "two_tone_bars", widgetOptions.twoToneBars)
+                .putString(prefix + "accounts", widgetOptions.accounts)
                 .apply();
     }
 
@@ -773,7 +775,7 @@ public final class AppPreferences {
                 "graphic_scale", "theme", "accent", "opacity", "reset_mode", "display_mode",
                 "metric_mode", "visible_meters", "show_title", "show_plan", "show_updated",
                 "show_refresh", "show_reset_credits", "show_reset_action", "show_percent_symbol",
-                "tap_action"}) {
+                "tap_action", "two_tone_bars", "accounts"}) {
             editor.remove(prefix + key);
         }
         editor.apply();
@@ -790,7 +792,8 @@ public final class AppPreferences {
                 settings.getBoolean(prefix + "show_reset_credits", false),
                 settings.getBoolean(prefix + "show_reset_action", false),
                 settings.getBoolean(prefix + "show_countdown", true),
-                settings.getString(prefix + "visible_meters", ""));
+                settings.getString(prefix + "visible_meters", ""))
+                .withAccounts(settings.getString(prefix + "accounts", ""));
     }
 
     public static void saveLockWidgetOptions(Context context, int widgetId, LockWidgetOptions lockWidgetOptions) {
@@ -802,6 +805,7 @@ public final class AppPreferences {
                     .putBoolean(prefix + "show_reset_action", lockWidgetOptions.showResetAction)
                     .putBoolean(prefix + "show_countdown", lockWidgetOptions.showCountdown)
                     .putString(prefix + "visible_meters", lockWidgetOptions.visibleMeters)
+                    .putString(prefix + "accounts", lockWidgetOptions.accounts)
                     .apply();
         }
     }
@@ -814,6 +818,7 @@ public final class AppPreferences {
                 .remove(prefix + "show_reset_action")
                 .remove(prefix + "show_countdown")
                 .remove(prefix + "visible_meters")
+                .remove(prefix + "accounts")
                 .apply();
     }
 

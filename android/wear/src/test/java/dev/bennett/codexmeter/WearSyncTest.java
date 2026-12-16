@@ -107,7 +107,7 @@ public final class WearSyncTest {
         assertTrue(pushUsage(usage(40, NOW), NOW));
         assertTrue(pushProviders("cursor", NOW,
                 entry("codex", "ChatGPT", usage(40, NOW)),
-                entry("cursor", "Grok Build", usage(80, NOW)),
+                entry("cursor", "Grok", usage(80, NOW)),
                 entry("copilot", "Copilot", usage(10, NOW))));
         assertEquals("cursor", WearPreferences.selectedProviderId(app));
         assertEquals(80, WearPreferences.loadSnapshot(app).fiveHour.usedPercent);
@@ -131,22 +131,22 @@ public final class WearSyncTest {
         assertEquals("60·70", WatchMeters.pairShortText(WearPreferences.loadSnapshot(app), NOW));
         assertTrue(pushProviders("cursor", NOW + 1_000L,
                 entry("codex", "ChatGPT", usage(40, NOW)),
-                entry("cursor", "Grok Build", usage(80, NOW + 1_000L))));
-        assertEquals("Grok Build", WearPreferences.selectedProviderName(app));
+                entry("cursor", "Grok", usage(80, NOW + 1_000L))));
+        assertEquals("Grok", WearPreferences.selectedProviderName(app));
         assertEquals("20·70", WatchMeters.pairShortText(WearPreferences.loadSnapshot(app), NOW + 1_000L));
     }
 
     @Test
     public void anOlderProviderListIsIgnored() throws JSONException {
-        assertTrue(pushProviders("cursor", NOW, entry("cursor", "Grok Build", usage(80, NOW))));
-        assertFalse(pushProviders("cursor", NOW - 1L, entry("cursor", "Grok Build", usage(1, NOW - 1L))));
+        assertTrue(pushProviders("cursor", NOW, entry("cursor", "Grok", usage(80, NOW))));
+        assertFalse(pushProviders("cursor", NOW - 1L, entry("cursor", "Grok", usage(1, NOW - 1L))));
         assertEquals(80, WearPreferences.loadSnapshot(app).fiveHour.usedPercent);
     }
 
     @Test
     public void aSignedOutProviderShowsNoUsageAndItsError() throws JSONException {
         assertTrue(pushProviders("cursor", NOW,
-                new WearProvidersState.Entry("cursor", "Grok Build", false, usage(80, NOW), "Sign in again")));
+                new WearProvidersState.Entry("cursor", "Grok", false, usage(80, NOW), "Sign in again")));
         assertNull(WearPreferences.loadSnapshot(app));
         assertFalse(WearPreferences.isSelectedSignedIn(app));
         assertEquals("Sign in again", WearPreferences.selectedError(app));

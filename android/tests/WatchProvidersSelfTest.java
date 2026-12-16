@@ -109,11 +109,13 @@ public final class WatchProvidersSelfTest {
     private static void testResolveOrder() {
         List<WearProvidersState.Entry> entries = new ArrayList<>();
         entries.add(new WearProvidersState.Entry("codex", "ChatGPT", false, null, ""));
-        entries.add(new WearProvidersState.Entry("cursor", "Grok Build", true, null, ""));
+        entries.add(new WearProvidersState.Entry("cursor", "Grok", true, null, ""));
         entries.add(new WearProvidersState.Entry("copilot", "Copilot", true, null, ""));
         WearProvidersState state = new WearProvidersState(entries, "copilot", NOW);
         check("cursor".equals(state.resolve("cursor").id), "the watch's own pick wins");
         check("copilot".equals(state.resolve("gone").id), "then the phone's selected tab");
+        check("cursor".equals(state.resolve("grok").id), "a pick saved for the other Grok member follows the merged tab");
+        check("copilot".equals(state.resolve("opencode_free").id), "a merged pick the phone no longer lists falls back");
         WearProvidersState noPhonePick = new WearProvidersState(entries, "", NOW);
         check("cursor".equals(noPhonePick.resolve("").id), "then the first signed-in provider");
         check(new WearProvidersState(null, "", NOW).resolve("codex") == null, "empty list");

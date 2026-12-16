@@ -116,7 +116,7 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
     }
 
     private String heroTitle() {
-        return adding ? "Add a " + provider.displayName + " account" : "Connect " + provider.displayName;
+        return adding ? "Add a " + provider.backendName + " account" : "Connect " + provider.backendName;
     }
 
     @Override
@@ -465,7 +465,7 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
             Button open = secondary("Create a key on " + provider.vendorName);
             open.setOnClickListener(view -> openUrl(entry.keyUrl, false));
         }
-        EditText field = inputField("Paste your " + provider.displayName + " key", keyDraft,
+        EditText field = inputField("Paste your " + provider.backendName + " key", keyDraft,
                 true);
         field.addTextChangedListener(new SimpleWatcher(text -> keyDraft = text));
         if (primaryMethod) addStatus();
@@ -692,7 +692,7 @@ public final class SignInActivity extends AppCompatActivity implements GlassApp.
             section.rows.add(glassAction("create", "Create a key on " + provider.vendorName,
                     () -> openUrl(entry.keyUrl, false)));
         }
-        section.rows.add(glassField("key", "Paste your " + provider.displayName + " key", keyDraft, true,
+        section.rows.add(glassField("key", "Paste your " + provider.backendName + " key", keyDraft, true,
                 text -> keyDraft = text));
         section.rows.add(glassButton("connect_key", flow.connecting() ? "Checking…" : primaryMethod ? "Connect" : "Connect with key",
                 () -> {

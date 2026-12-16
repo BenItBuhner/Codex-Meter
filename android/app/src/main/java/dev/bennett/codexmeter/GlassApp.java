@@ -506,6 +506,15 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
         }
     }
 
+    static void applyGrokLogo(Context context, String logo) {
+        ProviderPreferences.setGrokLogo(context, logo);
+        for (UsageProvider member : ProviderFamily.family(UsageProvider.GROK_BUILD)) {
+            registerIcon(context, member);
+        }
+        Context app = context.getApplicationContext();
+        MainActivity.housekeeping(() -> WidgetRenderer.updateAll(app));
+    }
+
     private static void registerIcon(Context context, UsageProvider provider) {
         StringBuilder d = new StringBuilder();
         try (XmlResourceParser xml = context.getResources().getXml(ProvidersActivity.iconRes(provider))) {

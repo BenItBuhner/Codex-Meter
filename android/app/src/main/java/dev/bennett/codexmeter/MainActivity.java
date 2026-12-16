@@ -78,6 +78,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             R.id.provider_tab_24};
     private List<UsageProvider> tabProviders = new ArrayList<>();
     private boolean tabPriority;
+    private String tabLogo = "";
     private int menuSlots = TAB_SLOTS.length;
     private Ui.Header header;
     private ProviderBar oneUi9Bar;
@@ -230,6 +231,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         if (accounts != null) {
             accounts.setVisible(!this.onPriority && this.provider != null
                     && ProviderAccounts.isSignedIn(this, this.provider));
+            accounts.setTitle(!this.onPriority && PooledAccounts.isAll(this, this.provider)
+                    ? "Accounts, All" : "Accounts");
         }
         return super.onPrepareOptionsMenu(menu);
     }
@@ -416,7 +419,15 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
     }
 
     UsageProvider glassProvider() {
+        followShownMember();
         return this.provider;
+    }
+
+    private void followShownMember() {
+        UsageProvider shown = ProviderPreferences.shown(this, this.provider);
+        if (shown != this.provider) {
+            this.provider = shown;
+        }
     }
 
     void glassSelectProvider(UsageProvider selected) {
@@ -496,7 +507,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 : intent.getStringExtra(EXTRA_PROVIDER);
         if (requestedProvider != null) {
             intent.removeExtra(EXTRA_PROVIDER);
-            UsageProvider requested = UsageProvider.fromId(requestedProvider);
+            UsageProvider requested = ProviderPreferences.shown(this,
+                    UsageProvider.fromId(requestedProvider));
             if (this.glass != null) {
                 this.glass.showDashboard();
             }
@@ -616,7 +628,10 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         if (this.providerTabs == null) {
             return;
         }
-        if (!enabled.equals(this.tabProviders) || withPriority != this.tabPriority) {
+        String logo = ProviderPreferences.cachedGrokLogo();
+        if (!enabled.equals(this.tabProviders) || withPriority != this.tabPriority
+                || !logo.equals(this.tabLogo)) {
+            this.tabLogo = logo;
             this.tabProviders = new ArrayList<>(enabled);
             this.tabPriority = withPriority;
             int offset = withPriority ? 1 : 0;
@@ -730,6 +745,11 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
     }
 
     void onAccountSwitched(UsageProvider switched) {
+        if (ProviderFamily.same(switched, this.provider) && switched != this.provider) {
+            this.provider = switched;
+            ProviderPreferences.setSelected(this, switched);
+            applyEnabledProviders();
+        }
         invalidateOptionsMenu();
         rebuild();
         refreshIfStale(switched);
@@ -758,6 +778,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
     }
 
     public void rebuild() {
+        followShownMember();
         if (this.glass != null) {
             this.glass.changed();
             return;
@@ -770,6 +791,11 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         if (this.content != null && this.onPriority) {
             this.content.removeAllViews();
             buildPriorityPage();
+            return;
+        }
+        if (this.content != null && PooledAccounts.isAll(this, this.provider)) {
+            this.content.removeAllViews();
+            buildPooledDashboard(this.provider);
             return;
         }
         if (this.content != null && this.provider != UsageProvider.CODEX) {
@@ -1466,29 +1492,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
     }
 
     static String cadenceLabel(UsageWindow window) {
-        long seconds = window.windowSeconds;
-        if (seconds >= 432_000L && seconds <= 777_600L) {
-            return "Weekly";
-        }
-        if (seconds >= 2_419_200L && seconds <= 2_678_400L) {
-            return "Monthly";
-        }
-        if (seconds >= 10_800L && seconds <= 28_800L) {
-            long hours = Math.max(1L, Math.round(seconds / 3600.0d));
-            return hours + "-hour";
-        }
-        if (seconds == 86_400L) {
-            return "Daily";
-        }
-        if (seconds % 86_400L == 0L) {
-            long days = seconds / 86_400L;
-            return days + "-day";
-        }
-        if (seconds % 3_600L == 0L) {
-            long hours = seconds / 3_600L;
-            return hours + "-hour";
-        }
-        return "Usage";
+        return PooledUsage.cadenceLabel(window);
     }
 
     static String limitEditTitle(UsageLimit limit) {
@@ -1755,7 +1759,13 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             rebuild();
             return;
         }
-        launchSignIn(target);
+        for (UsageProvider member : ProviderFamily.family(target)) {
+            if (ProviderPreferences.isSignInPending(this, member)) {
+                launchSignIn(member);
+                return;
+            }
+        }
+        SignInKind.choose(this, target, this::launchSignIn);
     }
 
     void launchSignIn(UsageProvider target) {
@@ -1839,11 +1849,18 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         if (this.provider != UsageProvider.CODEX) {
             if (!SecureTokenStore.isSignedIn(this, this.provider)) {
                 showRefreshing();
-                Toast.makeText(this, this.provider.signInLabel() + " to refresh usage.",
+                Toast.makeText(this, ProviderCatalog.signInLabel(this.provider) + " to refresh usage.",
                         Toast.LENGTH_SHORT).show();
                 return;
             }
             refreshProvider(this.provider, "pull");
+            if (PooledAccounts.isAll(this, this.provider)) {
+                for (UsageProvider backend : PooledAccounts.backends(this.provider)) {
+                    if (backend != this.provider && SecureTokenStore.isSignedIn(this, backend)) {
+                        refreshProvider(backend, "tab");
+                    }
+                }
+            }
             return;
         }
         DiagnosticLog.info(this, "user", "manual_refresh_requested", "source", "pull");
@@ -1987,10 +2004,14 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             Ui.addSpacer(this.content, 20);
             Button signIn = Ui.nativePrimaryButton(this,
                     ProviderPreferences.isSignInPending(this, target)
-                            ? "Continue sign-in" : target.signInLabel());
+                            ? "Continue sign-in" : ProviderCatalog.signInLabel(target));
             signIn.setOnClickListener(view -> startOrContinueSignIn(target));
             this.content.addView(signIn, new LinearLayout.LayoutParams(-1, Ui.dp(this, 60)));
             addExploreDemoButton(target);
+            if (showsFreeLimit(target)) {
+                Ui.addSpacer(this.content, 20);
+                this.content.addView(buildOpenCodeFreeCard());
+            }
             return;
         }
         if (DemoMode.isOn(this, target)) addDemoNotice();
@@ -2028,6 +2049,9 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             if (savedResets != null && savedResets.shouldDisplay(System.currentTimeMillis())) {
                 sections.add(DashboardSections.RESET_CREDITS);
             }
+            if (target.hasFreeLimit()) {
+                sections.add(DashboardSections.FREE_LIMIT);
+            }
             for (String key : sections) {
                 if (DashboardSections.USAGE_HISTORY.equals(key)
                         && (snapshot.fetchedAtMillis <= 0L || (snapshot.fiveHour == null
@@ -2059,6 +2083,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                     addDashboardCard(column, buildUsageHistoryCard(target));
                 } else if (DashboardSections.RESET_CREDITS.equals(key)) {
                     addDashboardCard(column, buildResetCreditsCard(target));
+                } else if (DashboardSections.FREE_LIMIT.equals(key)) {
+                    addDashboardCard(column, buildOpenCodeFreeCard());
                 } else {
                     UsageLimit limit = limitsByKey.get(key);
                     if (limit == null) continue;
@@ -2080,9 +2106,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 }
             }
         }
-        if (target == UsageProvider.OPENCODE_FREE && snapshot != null) {
+        if (snapshot == null && showsFreeLimit(target)) {
             addDashboardCard(column, buildOpenCodeFreeCard());
-            anyUsage = true;
         }
         if (!anyUsage) {
             TextView empty = Ui.text(this, "Pull down to load your " + target.displayName
@@ -2097,6 +2122,76 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             addDashboardCard(column, buildProviderBalanceCard(target, snapshot.usageCredits));
         }
         this.content.addView(column);
+    }
+
+    private void buildPooledDashboard(UsageProvider target) {
+        GitHubRelease update = updateCardOnDashboard()
+                ? UpdatePreferences.availableUpdate(this) : null;
+        if (update != null) {
+            this.content.addView(buildUpdateCard(update));
+            Ui.addSpacer(this.content, 20);
+        }
+        addStatusCard(target);
+        long now = System.currentTimeMillis();
+        List<ProviderAccountSlots.Account> accounts = PooledAccounts.accounts(this, target);
+        PooledUsage.Pool pool = PooledUsage.pool(PooledAccounts.members(accounts), now);
+        this.content.addView(sectionLabel(PooledAccounts.HEADING, 10));
+        List<PooledUsage.Meter> meters = PooledAccounts.visibleMeters(this, target, pool);
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        boolean inverted = false;
+        for (PooledUsage.Meter meter : meters) {
+            LinearLayout card = Ui.card(this, this.dark);
+            card.setPadding(0, 0, 0, 0);
+            card.setMinimumHeight(Ui.dp(this, 103.0f));
+            UsageWaveView wave = new UsageWaveView(this);
+            wave.setUsage(meter.title, meter.limitReached ? "Limit reached"
+                            : meter.resetAtMillis > 0L ? UsageFormat.resetAt(this,
+                                    meter.resetAtMillis, WidgetOptions.RESET_RELATIVE, now) : "",
+                    "", meter.remainingPercent,
+                    meter.windowSeconds >= 86_400L
+                            ? R.drawable.ic_oui_calendar_week : R.drawable.ic_oui_time,
+                    inverted, false);
+            card.addView(wave, new LinearLayout.LayoutParams(-1, Ui.dp(this, 103.0f)));
+            inverted = !inverted;
+            addDashboardCard(column, card);
+            Ui.addSpacer(column, 8);
+            column.addView(buildPooledBreakdown(target, accounts, meter.lines, now));
+        }
+        if (meters.isEmpty()) {
+            TextView empty = Ui.text(this, PooledAccounts.EMPTY, 14.0f,
+                    Ui.secondaryText(this.dark));
+            empty.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams emptyParams = new LinearLayout.LayoutParams(-1, -2);
+            emptyParams.setMargins(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
+            column.addView(empty, emptyParams);
+            column.addView(buildPooledBreakdown(target, accounts,
+                    PooledAccounts.idleLines(pool), now));
+        }
+        if (showsFreeLimit(target)) {
+            addDashboardCard(column, buildOpenCodeFreeCard());
+        }
+        this.content.addView(column);
+    }
+
+    private LinearLayout buildPooledBreakdown(UsageProvider target,
+            List<ProviderAccountSlots.Account> accounts, List<PooledUsage.Line> lines, long now) {
+        LinearLayout group = Ui.cardGroup(this, this.dark);
+        for (PooledUsage.Line line : lines) {
+            LinearLayout row = valueRow(line.member.title(),
+                    PooledAccounts.lineValue(this, line, now));
+            ProviderAccountSlots.Account account = PooledAccounts.find(accounts, line.member.id);
+            if (account != null) {
+                row.setOnClickListener(view -> AccountSwitcher.switchTo(this, target, account));
+            }
+            addPriorityRow(group, row);
+        }
+        return group;
+    }
+
+    boolean showsFreeLimit(UsageProvider target) {
+        return target.hasFreeLimit() && ProviderPreferences.isDashboardSectionVisible(this, target,
+                DashboardSections.FREE_LIMIT);
     }
 
     private LinearLayout buildOpenCodeFreeCard() {
@@ -2134,7 +2229,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                                 + "has."
                         : ": " + ProviderCatalog.get(target).meters.toLowerCase(Locale.ROOT) + ".";
         TextView summary = Ui.text(this, "See your " + target.displayName
-                        + limits + " Sign in with " + target.signInAccount()
+                        + limits + " Sign in with " + ProviderCatalog.signInAccount(target)
                         + ". Your tokens stay encrypted on this device.",
                 13, Ui.secondaryText(this.dark));
         LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(-1, -2);

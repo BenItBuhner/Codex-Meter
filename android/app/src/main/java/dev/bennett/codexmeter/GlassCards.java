@@ -30,10 +30,17 @@ final class GlassCards {
             s.summary = status.detail().isEmpty() ? checked : status.detail() + "\n" + checked;
             d.cards.add(s);
         }
+        if (PooledAccounts.isAll(activity, provider)) {
+            pooled(activity, provider, d.cards);
+            return d;
+        }
         boolean signedIn = SecureTokenStore.isSignedIn(activity, provider);
         if (!signedIn) {
             d.cards.add(signIn(activity, provider));
             if (DemoMode.PROVIDERS.contains(provider)) d.cards.add(exploreDemo(activity));
+            if (activity.showsFreeLimit(provider)) {
+                d.cards.add(freeLimit(activity, System.currentTimeMillis()));
+            }
             return d;
         }
         if (DemoMode.isOn(activity, provider)) d.cards.add(demoNotice(activity));
@@ -155,6 +162,55 @@ final class GlassCards {
         d.cards.add(c);
     }
 
+    private static void pooled(MainActivity a, UsageProvider provider, List<Card> out) {
+        long now = System.currentTimeMillis();
+        List<ProviderAccountSlots.Account> accounts = PooledAccounts.accounts(a, provider);
+        PooledUsage.Pool pool = PooledUsage.pool(PooledAccounts.members(accounts), now);
+        out.add(heading(PooledAccounts.HEADING));
+        List<PooledUsage.Meter> meters = PooledAccounts.visibleMeters(a, provider, pool);
+        for (PooledUsage.Meter meter : meters) {
+            Card c = new Card(Card.Kind.METER);
+            c.title = meter.title;
+            c.value = meter.remainingPercent + "%";
+            c.remaining = meter.remainingPercent / 100.0;
+            boolean daily = meter.windowSeconds >= 86_400L;
+            c.icon = daily ? "calendar" : "clock";
+            c.color = daily ? "#5856d6" : "#007aff";
+            c.detail = meter.resetAtMillis > 0L ? UsageFormat.resetAt(a, meter.resetAtMillis,
+                    WidgetOptions.RESET_RELATIVE, now) : null;
+            if (meter.limitReached) {
+                c.fast = true;
+                c.summary = "Limit reached";
+            }
+            out.add(c);
+            out.add(breakdown(a, provider, accounts, meter.lines, now));
+        }
+        if (meters.isEmpty()) {
+            Card empty = new Card(Card.Kind.MESSAGE);
+            empty.title = PooledAccounts.EMPTY;
+            out.add(empty);
+            out.add(breakdown(a, provider, accounts, PooledAccounts.idleLines(pool), now));
+        }
+        if (a.showsFreeLimit(provider)) {
+            out.add(freeLimit(a, now));
+        }
+    }
+
+    private static Card breakdown(MainActivity a, UsageProvider provider,
+            List<ProviderAccountSlots.Account> accounts, List<PooledUsage.Line> lines, long now) {
+        Card c = new Card(Card.Kind.STATS);
+        c.attached = true;
+        for (PooledUsage.Line line : lines) {
+            c.stats.add(new String[] {line.member.title(), PooledAccounts.lineValue(a, line, now)});
+            c.statIds.add(line.member.id);
+            c.statDismiss.add(null);
+            ProviderAccountSlots.Account account = PooledAccounts.find(accounts, line.member.id);
+            c.statPress.add(account == null ? null
+                    : () -> AccountSwitcher.switchTo(a, provider, account));
+        }
+        return c;
+    }
+
     private static Card heading(String title) {
         Card c = new Card(Card.Kind.HEADING);
         c.title = title;
@@ -265,6 +321,9 @@ final class GlassCards {
             if (savedResets != null && savedResets.shouldDisplay(now)) {
                 sections.add(DashboardSections.RESET_CREDITS);
             }
+            if (target.hasFreeLimit()) {
+                sections.add(DashboardSections.FREE_LIMIT);
+            }
             for (String key : sections) {
                 if (DashboardSections.USAGE_HISTORY.equals(key)
                         && (snapshot.fetchedAtMillis <= 0L || (snapshot.fiveHour == null
@@ -291,6 +350,8 @@ final class GlassCards {
                     out.add(history(a, target, snapshot));
                 } else if (DashboardSections.RESET_CREDITS.equals(key)) {
                     out.add(resetCredits(a, target, now));
+                } else if (DashboardSections.FREE_LIMIT.equals(key)) {
+                    out.add(freeLimit(a, now));
                 } else {
                     UsageLimit limit = limitsByKey.get(key);
                     if (limit == null) {
@@ -310,13 +371,8 @@ final class GlassCards {
                 }
             }
         }
-        if (target == UsageProvider.OPENCODE_FREE && snapshot != null) {
-            Card free = credits(UsageFormat.resetAt(a, OpenCodeFree.nextResetMillis(now), "both", now),
-                    OpenCodeFree.EXPLANATION, OpenCodeFree.CARD_TITLE);
-            free.icon = "clock";
-            free.color = "#0a84ff";
-            out.add(free);
-            anyUsage = true;
+        if (snapshot == null && a.showsFreeLimit(target)) {
+            out.add(freeLimit(a, now));
         }
         if (!anyUsage) {
             Card empty = new Card(Card.Kind.MESSAGE);
@@ -462,11 +518,19 @@ final class GlassCards {
     private static Card exploreDemo(MainActivity a) {
         Card c = new Card(Card.Kind.UPDATE);
         c.title = "Just looking?";
-        c.summary = "See ChatGPT, Claude and Grok Build with sample usage. Nothing is sent "
+        c.summary = "See ChatGPT, Claude and Grok with sample usage. Nothing is sent "
                 + "anywhere, and signing in replaces the sample data.";
         c.button = "Explore demo";
         c.onPress = a::enterDemo;
         return c;
+    }
+
+    private static Card freeLimit(MainActivity a, long now) {
+        Card free = credits(UsageFormat.resetAt(a, OpenCodeFree.nextResetMillis(now), "both", now),
+                OpenCodeFree.EXPLANATION, OpenCodeFree.CARD_TITLE);
+        free.icon = "clock";
+        free.color = "#0a84ff";
+        return free;
     }
 
     private static Card demoNotice(MainActivity a) {
@@ -493,9 +557,9 @@ final class GlassCards {
                     : target == UsageProvider.CLAUDE_CODE
                             ? " 5-hour and weekly limits, plus any model-only allocation your plan has."
                             : ": " + ProviderCatalog.get(target).meters.toLowerCase(Locale.ROOT) + ".";
-            c.summary = "See your " + target.displayName + limits + " Sign in with " + target.signInAccount()
+            c.summary = "See your " + target.displayName + limits + " Sign in with " + ProviderCatalog.signInAccount(target)
                     + ". Your tokens stay encrypted on this device.";
-            c.button = ProviderPreferences.isSignInPending(a, target) ? "Continue sign-in" : target.signInLabel();
+            c.button = ProviderPreferences.isSignInPending(a, target) ? "Continue sign-in" : ProviderCatalog.signInLabel(target);
         }
         c.onPress = () -> a.startOrContinueSignIn(target);
         return c;

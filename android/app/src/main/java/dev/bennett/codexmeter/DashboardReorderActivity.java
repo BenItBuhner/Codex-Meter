@@ -202,6 +202,9 @@ public final class DashboardReorderActivity extends AppCompatActivity {
                 && ProviderPreferences.loadSavedResets(this, provider) != null) {
             sections.add(DashboardSections.RESET_CREDITS);
         }
+        if (provider.hasFreeLimit()) {
+            sections.add(DashboardSections.FREE_LIMIT);
+        }
         List<String> ordered = DashboardSections.resolveOrder(
                 ProviderPreferences.getDashboardOrder(this, provider), sections);
         boolean cursor = provider == UsageProvider.GROK_BUILD;
@@ -223,6 +226,9 @@ public final class DashboardReorderActivity extends AppCompatActivity {
             } else if (DashboardSections.RESET_CREDITS.equals(key)) {
                 items.add(new SectionItem(key, "Reset credits",
                         "Hidden automatically when no resets are available"));
+            } else if (DashboardSections.FREE_LIMIT.equals(key)) {
+                items.add(new SectionItem(key, OpenCodeFree.CARD_TITLE,
+                        OpenCodeFree.EDIT_SUMMARY));
             } else {
                 items.add(new SectionItem(key, limitName(limits, key, "Additional limit"),
                         "Reported by " + provider.vendorName + " for your plan"));

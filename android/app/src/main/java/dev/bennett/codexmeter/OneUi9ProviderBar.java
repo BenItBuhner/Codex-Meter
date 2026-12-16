@@ -98,6 +98,8 @@ final class OneUi9ProviderBar implements ProviderBar {
         OneUi95Glass.refresh(lens);
     }
 
+    private String shownLogo = "";
+
     @Override
     public void update(List<UsageProvider> enabled, UsageProvider current, boolean withPriority,
             boolean onPriority) {
@@ -106,7 +108,9 @@ final class OneUi9ProviderBar implements ProviderBar {
             entries.add(null);
         }
         entries.addAll(enabled);
-        if (!entries.equals(providers)) {
+        String logo = ProviderPreferences.cachedGrokLogo();
+        if (!entries.equals(providers) || !logo.equals(shownLogo)) {
+            shownLogo = logo;
             providers = entries;
             Menu menu = nav.getMenu();
             menu.clear();

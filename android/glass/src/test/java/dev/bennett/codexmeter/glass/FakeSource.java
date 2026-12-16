@@ -71,11 +71,11 @@ final class FakeSource implements GlassSource {
         out.addAll(Arrays.asList(
                 new GlassModel.Tab("codex", "ChatGPT", "provider_codex"),
                 new GlassModel.Tab("claude_code", "Claude", "provider_claude_code"),
-                new GlassModel.Tab("cursor", "Grok Build", "provider_cursor"),
+                new GlassModel.Tab("cursor", "Grok", "provider_cursor"),
                 new GlassModel.Tab("copilot", "Copilot", "provider_copilot")));
         if (moreTabs) {
             out.add(new GlassModel.Tab("antigravity", "Antigravity", "provider_antigravity"));
-            out.add(new GlassModel.Tab("grok", "Grok", "provider_grok"));
+            out.add(new GlassModel.Tab("kimi", "Kimi Code", "provider_kimi"));
         }
         return out;
     }
@@ -132,7 +132,7 @@ final class FakeSource implements GlassSource {
         GlassModel.Card used = new GlassModel.Card(GlassModel.Card.Kind.STATS);
         used.title = "Used up";
         used.detail = used.title;
-        used.stats.add(new String[] {"Grok Build · Monthly", "Resets Dec 1"});
+        used.stats.add(new String[] {"Grok · Monthly", "Resets Dec 1"});
         built.put("Used up", used);
         GlassModel.Card models = new GlassModel.Card(GlassModel.Card.Kind.STATS);
         models.title = "New models";
@@ -538,7 +538,7 @@ final class FakeSource implements GlassSource {
         return screen.equals(dialogScreen) ? dialog : null;
     }
 
-    private final List<String> tabOrder = new ArrayList<>(Arrays.asList("ChatGPT", "Claude", "Grok Build", "Copilot"));
+    private final List<String> tabOrder = new ArrayList<>(Arrays.asList("ChatGPT", "Claude", "Grok", "Copilot"));
     private int tap;
     private double opacity = 0.5;
 
@@ -553,8 +553,8 @@ final class FakeSource implements GlassSource {
         p.sections.add(search);
         GlassModel.Section tested = new GlassModel.Section(null);
         addAccountRows(tested, new String[][] {
-                {"cursor", "Grok", "SuperGrok credits for the billing period · xAI sign-in", null},
-                {"codex", "OpenCode Free", "Daily free limit reset · No sign-in", null}});
+                {"cursor", "Grok", "Weekly limit or SuperGrok credits · Grok Build or xAI sign-in", null},
+                {"codex", "OpenCode", "5-hour, weekly and monthly limits, daily free reset · OpenCode sign-in", null}});
         p.sections.add(tested);
         GlassModel.Section untested = new GlassModel.Section("Untested");
         untested.footer = "These haven't been checked against a real account yet, so their numbers may be off.";
@@ -674,7 +674,7 @@ final class FakeSource implements GlassSource {
         GlassModel.Section list = new GlassModel.Section("On your dashboard");
         String[] ids = {"codex", "claude_code", "cursor", "copilot"};
         String[] accounts = {null, null, null, "Not signed in"};
-        List<String> names = Arrays.asList("ChatGPT", "Claude", "Grok Build", "Copilot");
+        List<String> names = Arrays.asList("ChatGPT", "Claude", "Grok", "Copilot");
         for (String name : tabOrder) {
             int i = names.indexOf(name);
             GlassModel.Row r = new GlassModel.Row(GlassModel.Row.Kind.SWITCH_LINK, name);

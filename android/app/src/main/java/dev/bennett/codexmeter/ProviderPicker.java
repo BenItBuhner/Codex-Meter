@@ -185,7 +185,7 @@ public final class ProviderPicker {
             titleLine.addView(tag, tagParams);
         }
         labels.addView(titleLine);
-        TextView summary = Ui.text(context, entry.pickerSummary(), 13.0f,
+        TextView summary = Ui.text(context, ProviderCatalog.pickerSummary(provider), 13.0f,
                 Ui.secondaryText(dark));
         LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(-2, -2);
         summaryParams.setMargins(0, Ui.dp(context, 2), 0, 0);

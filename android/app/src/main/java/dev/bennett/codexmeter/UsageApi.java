@@ -20,6 +20,50 @@ public final class UsageApi {
         if (DemoMode.isOn(context, UsageProvider.CODEX)) {
             return DemoMode.refresh(context, UsageProvider.CODEX);
         }
+        try {
+            return refreshActive(context);
+        } finally {
+            ParkedAccountRefresh.request(context, UsageProvider.CODEX);
+        }
+    }
+
+    static ProviderAccountSlots.Fetched fetchFor(Context context, AuthTokens tokens)
+            throws Exception {
+        installCookieManager();
+        AuthTokens current = tokens;
+        if (current.shouldRefresh(System.currentTimeMillis())) {
+            current = refreshParked(context, current);
+        }
+        Response response = requestUsage(context, current);
+        if (response.status == 401) {
+            current = refreshParked(context, current);
+            response = requestUsage(context, current);
+        }
+        if (response.status == 401) {
+            throw new ProviderClient.Unauthorized("ChatGPT rejected the saved sign-in.");
+        }
+        if (response.status < 200 || response.status >= 300) {
+            throw new Exception(OAuthClient.readError(response.body,
+                    "Usage refresh failed (HTTP " + response.status + ")."));
+        }
+        UsageSnapshot snapshot = UsageParser.parse(response.body, System.currentTimeMillis());
+        if (!snapshot.hasDisplayableData()) {
+            throw new Exception("OpenAI returned no recognizable ChatGPT usage data.");
+        }
+        return new ProviderAccountSlots.Fetched(current, snapshot, current.email);
+    }
+
+    private static AuthTokens refreshParked(Context context, AuthTokens tokens) throws Exception {
+        try {
+            return OAuthClient.refresh(context, tokens);
+        } catch (java.io.IOException offline) {
+            throw offline;
+        } catch (Exception rejected) {
+            throw new ProviderClient.Unauthorized(MainActivity.safeMessage(rejected));
+        }
+    }
+
+    private static UsageSnapshot refreshActive(Context context) throws Exception {
         AuthTokens authTokens;
         Response response;
         String fallbackError;
