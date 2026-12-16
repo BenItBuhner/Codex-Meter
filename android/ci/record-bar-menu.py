@@ -67,6 +67,13 @@ def top_right_button():
                 best = b
     return ((best[0] + best[2]) // 2, (best[1] + best[3]) // 2) if best else None
 
+def status_bar():
+    """The status bar's height in pixels (the top inset every design's bar sits under)."""
+    m = re.search(r"type=statusBars[^\n]*?frame=\[0,0\]\[\d+,(\d+)\]", sh("dumpsys", "window", "windows"))
+    if not m:
+        m = re.search(r"statusBars[^\n]*?\[0,0\]\[\d+,(\d+)\]", sh("dumpsys", "window"))
+    return int(m.group(1)) if m else dp(24)
+
 def tap(p):
     sh("input", "tap", str(p[0]), str(p[1]))
 
@@ -92,8 +99,10 @@ for design in DESIGNS:
     rec = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "40", f"/sdcard/{design}.mp4"])
     time.sleep(1)
     base = png(); save(f"{design}-0-dashboard", base)
-    more = find("More", "More options", "···", "Settings", "Open settings") or top_right_button() or (W - dp(38), dp(30 + 32))
-    print(design, "··· at", more, flush=True)
+    # Liquid Glass draws its bar in GL (no accessibility nodes): the ··· button's centre is 38 dp from the right
+    # edge and 32 dp below the status bar (a nav bar is 60 dp tall under the inset).
+    more = find("More", "More options", "···", "Settings", "Open settings") or top_right_button() or (W - dp(38), status_bar() + dp(32))
+    print(design, "··· at", more, "status bar", status_bar(), flush=True)
     try:
         tap(more); time.sleep(1.5)
         opened = png(); save(f"{design}-1-menu-open", opened)
