@@ -114,11 +114,13 @@ final class RailOverlay implements Screen {
 
     @Override
     public boolean hits(double x, double y) {
+        if (y < 140) System.out.println("BarTrace hits " + x + "," + y + " -> " + kit.hits(x, y) + " shared=" + CodexGlass.SHARED_BAR + " top=" + host.topApp());
         return kit.hits(x, y);
     }
 
     @Override
     public void down(double x, double y) {
+        System.out.println("BarTrace overlay down " + x + "," + y);
         kit.down(x, y);
     }
 
