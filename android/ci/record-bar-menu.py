@@ -91,7 +91,16 @@ for design in DESIGNS:
     time.sleep(3)
     rec = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "40", f"/sdcard/{design}.mp4"])
     time.sleep(1)
-    base = png(); save(f"{design}-0-dashboard", base)
+    # The page can still be taking its status bar inset: the starting shot is one that has stopped changing.
+    base = png()
+    for _ in range(20):
+        time.sleep(1)
+        again = png()
+        settled = diff(base, again) < 0.002
+        base = again
+        if settled:
+            break
+    save(f"{design}-0-dashboard", base)
     more = find("More", "More options", "···", "Settings", "Open settings") or top_right_button() or (W - dp(38), dp(30 + 32))
     print(design, "··· at", more, flush=True)
     try:
