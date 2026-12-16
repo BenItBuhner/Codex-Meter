@@ -1,0 +1,158 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.github.BenItBuhner.Glasse",
+    "module": "glasse-android",
+    "version": "34e45b45be",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "com.github.BenItBuhner.Glasse",
+          "module": "glasskit",
+          "version": {
+            "requires": "34e45b45be"
+          }
+        },
+        {
+          "group": "com.github.BenItBuhner.Glasse",
+          "module": "glasse-assets",
+          "version": {
+            "requires": "34e45b45be"
+          }
+        },
+        {
+          "group": "org.jetbrains.skiko",
+          "module": "skiko-android",
+          "version": {
+            "requires": "0.156.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "glasse-android-34e45b45be.aar",
+          "url": "glasse-android-34e45b45be.aar",
+          "size": 19135349,
+          "sha512": "5a23fcb41886cb6d248fdae3851fdf40ed77cb59a12e17ea1414b1fea6c568459b5c048a6768458db10e0916585e6f2589eaa64b062a7c9558d7115a99c3d286",
+          "sha256": "503b4f539da7ba18c100f0b1285520de1797e26febe9a93632c78c8b16d0e3fc",
+          "sha1": "bc32d1b5389866488887dcbc1c4e20834e29ea42",
+          "md5": "088844d4c13cc1e105361f7815b7c0f6"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "com.github.BenItBuhner.Glasse",
+          "module": "glasskit",
+          "version": {
+            "requires": "34e45b45be"
+          }
+        },
+        {
+          "group": "com.github.BenItBuhner.Glasse",
+          "module": "glasse-assets",
+          "version": {
+            "requires": "34e45b45be"
+          }
+        },
+        {
+          "group": "org.jetbrains.skiko",
+          "module": "skiko-android",
+          "version": {
+            "requires": "0.156.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "glasse-android-34e45b45be.aar",
+          "url": "glasse-android-34e45b45be.aar",
+          "size": 19135349,
+          "sha512": "5a23fcb41886cb6d248fdae3851fdf40ed77cb59a12e17ea1414b1fea6c568459b5c048a6768458db10e0916585e6f2589eaa64b062a7c9558d7115a99c3d286",
+          "sha256": "503b4f539da7ba18c100f0b1285520de1797e26febe9a93632c78c8b16d0e3fc",
+          "sha1": "bc32d1b5389866488887dcbc1c4e20834e29ea42",
+          "md5": "088844d4c13cc1e105361f7815b7c0f6"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "glasse-android-34e45b45be-sources.jar",
+          "url": "glasse-android-34e45b45be-sources.jar",
+          "size": 21598,
+          "sha512": "7e18061896a44f91ff535ae7c6e48aad92d51d59ee60fad25788951ee29858573259dc9cc695c26bde72e072291ea4ea6bbd6eeb2cf3cad6815537feb9217e3d",
+          "sha256": "c9eff102cc35f05347c3ff689cfc3321a4655f0ecb994e0a7420e887a496e6c0",
+          "sha1": "e424f5bc4f1a14f21ce72a64701e573a2ad1858d",
+          "md5": "e229f6f8b7bd9065610ab17d6e717ab0"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "glasse-android-34e45b45be-javadoc.jar",
+          "url": "glasse-android-34e45b45be-javadoc.jar",
+          "size": 489687,
+          "sha512": "39c4ee6adfa766c9642e72f7bbf290c67b29941d829d5aac7a5f26e6feb595b6de11f4f12d3a2f2e700be3dd2352d18526631afdf50b037a5cfba1e52d677d97",
+          "sha256": "d69368de376c8cf84422f603396e133f64b6f8b207f904e29080e8ad53943d54",
+          "sha1": "71b919e6e844af369d665e8cf40eec6279d2f259",
+          "md5": "c3ba2348a194f8e1cb5c1a50c69b2abd"
+        }
+      ]
+    }
+  ]
+}

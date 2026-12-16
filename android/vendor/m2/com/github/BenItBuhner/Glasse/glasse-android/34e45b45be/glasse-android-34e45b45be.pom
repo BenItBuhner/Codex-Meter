@@ -9,19 +9,42 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.github.BenItBuhner.Glasse</groupId>
   <artifactId>glasse-android</artifactId>
-  <version>4c979edc88</version>
+  <version>34e45b45be</version>
   <packaging>aar</packaging>
+  <name>glasse-android</name>
+  <description>Glassé kit host for Android: embeds the Glassé kit (skiko) in any Android view hierarchy.</description>
+  <url>https://github.com/BenItBuhner/Glasse</url>
+  <inceptionYear>2026</inceptionYear>
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/licenses/MIT</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <id>BenItBuhner</id>
+      <name>BenItBuhner</name>
+      <url>https://github.com/BenItBuhner</url>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:git://github.com/BenItBuhner/Glasse.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/BenItBuhner/Glasse.git</developerConnection>
+    <url>https://github.com/BenItBuhner/Glasse</url>
+  </scm>
   <dependencies>
     <dependency>
       <groupId>com.github.BenItBuhner.Glasse</groupId>
       <artifactId>glasskit</artifactId>
-      <version>4c979edc88</version>
+      <version>34e45b45be</version>
       <scope>compile</scope>
     </dependency>
     <dependency>
       <groupId>com.github.BenItBuhner.Glasse</groupId>
       <artifactId>glasse-assets</artifactId>
-      <version>4c979edc88</version>
+      <version>34e45b45be</version>
       <scope>compile</scope>
     </dependency>
     <dependency>
