@@ -172,12 +172,12 @@ public final class CodexGlass {
     static final String LAUNCHER = "launcher";
 
     /**
-     * Off since 2.9.0-alpha.52: with the buttons in the host overlay, a pull-down menu (the ··· menu with
-     * accounts and Settings) opened inside the overlay, which takes no touches outside the bar, so the menu
-     * could never be closed or picked from and froze. Each screen draws its own bar again until the overlay
-     * can host menus; BarMenuSettingsTest guards it either way.
+     * The screens' top bar buttons live in the host overlay, so they stay put while Home and Settings morph.
+     * Off in 2.9.0-alpha.52 only: the overlay then took no touches outside the bar, so its ··· menu froze.
+     * Glassé's overlay now takes every touch while one of its menus or popups is up (Glasse#184), and
+     * BarMenuSettingsTest opens, closes and picks from the menu through the overlay on every tab.
      */
-    static boolean SHARED_BAR = false;
+    static boolean SHARED_BAR = true;
 
     private static final Map<Env, Map<String, TopBar>> BARS = new java.util.WeakHashMap<>();
 

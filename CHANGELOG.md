@@ -12,11 +12,19 @@
 - **Grok Build and Grok are one provider: Grok.** Accounts from both sign-ins share one page and one account menu, and Settings › Providers › Grok lets you pick the Grok Build or Grok logo. Your sign-ins, history and widgets carry over. Android.
 - **OpenCode Go and OpenCode Free are one provider: OpenCode.** The daily free limit's reset sits at the bottom of the page, and you can hide or move it in Edit. Android.
 
+## 2.9.0-alpha.53 — 2026-12-16
+
+### Fixed
+
+- **Top bar buttons stay put between Home and Settings again.** The morph from alpha.51 is back: Edit and ··· melt into Back where they are instead of a second bar sliding in, and the ··· menu opens, closes and picks rows normally. Back swipes keep their preview on every Settings page. Android Liquid Glass.
+- **Add meter on Priority opens the meter picker again.** It opened the main Settings page instead, so you couldn't pick or reorder meters. Android Liquid Glass.
+
 ## 2.9.0-alpha.52 — 2026-12-16
 
 ### Fixed
 
 - **The ··· menu no longer freezes, and Settings opens again.** In alpha.51, opening the top bar's ··· menu (accounts and Settings) left it stuck on screen for good, so Settings couldn't be reached. The top bar is back to how it worked in alpha.50: Home and Settings each draw their own bar, so the Home to Settings button morph from alpha.51 is off for now. Android Liquid Glass.
+- **No more freeze after signing in.** Coming back from a sign-in page could stall the app for seconds and leave the page underneath frozen. Android Liquid Glass.
 - **New checks so this can't ship again.** Every build now opens the ··· menu, closes it and opens Settings from it, in the app's real setup and on a phone emulator in every design.
 
 ## 2.9.0-alpha.51 — 2026-12-15

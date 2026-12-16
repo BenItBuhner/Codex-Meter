@@ -101,6 +101,39 @@ public class BarMenuSettingsTest {
         }
     }
 
+    /** Android back closes the ··· menu (opened from the shared bar's overlay) and leaves the dashboard open. */
+    @Test
+    public void backClosesTheMenu() throws Exception {
+        FakeSource src = new FakeSource();
+        Capture c = open(src, "claude_code", "light");
+        BufferedImage closed = shot(c, "back-0");
+        c.tap(MORE_X, BAR_Y, 80);
+        c.run(900);
+        assertTrue("menu open", diff(closed, shot(c, "back-1-open")) > 2000);
+        assertTrue("back has the menu to close", c.host.backActive());
+        assertTrue(c.host.back());
+        c.run(1200);
+        assertTrue("back closed the menu", diff(closed, shot(c, "back-2-closed")) < 2000);
+        assertNull("still on the dashboard", c.host.topApp());
+    }
+
+    /** A data refresh that re-publishes the bar while the menu opens must not shut it (device: instant adb taps). */
+    @Test
+    public void menuSurvivesABarRepublish() throws Exception {
+        FakeSource src = new FakeSource();
+        Capture c = open(src, "claude_code", "light");
+        BufferedImage closed = shot(c, "repub-0");
+        c.host.down(MORE_X, BAR_Y);
+        c.host.up(MORE_X, BAR_Y);
+        for (int i = 0; i < 30; i++) {
+            RailOverlay.changed();
+            src.changed();
+            c.run(1000.0 / 60);
+        }
+        c.run(900);
+        assertTrue("menu still open after re-publishes", diff(closed, shot(c, "repub-1")) > 2000);
+    }
+
     @Test
     public void everyTabMenuOpensSettings() throws Exception {
         for (GlassModel.Tab t : new FakeSource().tabs()) {

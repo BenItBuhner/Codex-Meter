@@ -2,7 +2,7 @@ plugins {
     `java-library`
 }
 
-val glasse = "4c979edc88"
+val glasse = "ffef140ddb"
 val skiko = "0.156.1"
 
 java {
