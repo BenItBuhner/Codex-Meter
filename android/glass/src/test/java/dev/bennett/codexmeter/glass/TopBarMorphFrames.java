@@ -21,6 +21,7 @@ public class TopBarMorphFrames {
         makers.put(CodexGlass.SETTINGS, env -> CodexGlass.settings(env, src));
         Capture c = new Capture(W, H, T, B, 2, scheme, env -> CodexGlass.dashboard(env, src), makers);
         if (sharedBar) {
+            CodexGlass.SHARED_BAR = true;
             CodexGlass.attach(c.host);
         }
         src.onSettings = () -> c.host.open(CodexGlass.SETTINGS, false);

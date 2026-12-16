@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.0-alpha.52 — 2026-12-16
+
+### Fixed
+
+- **The ··· menu no longer freezes, and Settings opens again.** In alpha.51, opening the top bar's ··· menu (accounts and Settings) left it stuck on screen for good, so Settings couldn't be reached. The top bar is back to how it worked in alpha.50: Home and Settings each draw their own bar, so the Home to Settings button morph from alpha.51 is off for now. Android Liquid Glass.
+- **New checks so this can't ship again.** Every build now opens the ··· menu, closes it and opens Settings from it, in the app's real setup and on a phone emulator in every design.
+
 ## 2.9.0-alpha.51 — 2026-12-15
 
 ### Added

@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""··· menu → Settings on a real phone emulator, in every design (the alpha.51 freeze guard).
+
+For each design: open the dashboard on a provider tab with two accounts (so the bar folds Accounts and
+Settings into one ··· menu), tap ···, check the menu appeared, tap outside and check it went away (a
+frozen menu stays), then open it again and pick Settings and check Settings is on screen. Screenshots
+and a screen recording per design go to OUT. Exits non-zero on the first design that fails.
+"""
+import io, re, subprocess, sys, time, xml.etree.ElementTree as ET
+
+APK, OUT = sys.argv[1], sys.argv[2]
+import os; os.makedirs(OUT, exist_ok=True)
+PKG = "dev.bennett.codexmeter"
+DESIGNS = sys.argv[3].split(",") if len(sys.argv) > 3 else [
+    "liquid_glass", "liquid_glass_ios_26", "one_ui_9", "material_3_expressive", "classic"]
+
+def sh(*a, check=False):
+    return subprocess.run(["adb", "shell", *a], capture_output=True, text=True, check=check).stdout
+
+def png():
+    return subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, check=True).stdout
+
+def save(name, data):
+    open(f"{OUT}/{name}.png", "wb").write(data)
+    print("saved", name, flush=True)
+
+def pixels(data):
+    from PIL import Image
+    return Image.open(io.BytesIO(data)).convert("RGB").resize((180, 400))
+
+def diff(a, b):
+    pa, pb = pixels(a).load(), pixels(b).load()
+    n = 0
+    for y in range(400):
+        for x in range(180):
+            if sum(abs(i - j) for i, j in zip(pa[x, y], pb[x, y])) > 40:
+                n += 1
+    return n / (180 * 400)
+
+def nodes():
+    sh("uiautomator", "dump", "/sdcard/ui.xml")
+    xml = sh("cat", "/sdcard/ui.xml")
+    try:
+        root = ET.fromstring(xml[xml.index("<?xml"):] if "<?xml" in xml else xml)
+    except Exception:
+        return []
+    out = []
+    for n in root.iter("node"):
+        b = [int(v) for v in re.findall(r"\d+", n.get("bounds", ""))]
+        if len(b) == 4:
+            out.append((n.get("text", ""), n.get("content-desc", ""), b))
+    return out
+
+def find(*labels):
+    for text, desc, b in nodes():
+        for l in labels:
+            if text == l or desc == l:
+                return ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
+    return None
+
+def tap(p):
+    sh("input", "tap", str(p[0]), str(p[1]))
+
+W, H = [int(v) for v in re.findall(r"(\d+)x(\d+)", sh("wm", "size"))[-1]]
+DENS = int(re.findall(r"(\d+)", sh("wm", "density"))[-1])
+dp = lambda v: round(v * DENS / 160)
+subprocess.run(["adb", "install", "-r", APK], check=True)
+sh("pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+sh("settings", "put", "system", "show_touches", "1")
+fails = []
+for design in DESIGNS:
+    sh("am", "force-stop", PKG)
+    sh("am", "start", "-W", "-n", f"{PKG}/.UsagePaceDemoActivity", "--es", "design", design, "--es", "theme", "dark",
+       "--ez", "demo_providers", "true", "--ez", "demo_accounts", "true", "--ez", "open_priority", "false")
+    time.sleep(7)
+    rec = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "40", f"/sdcard/{design}.mp4"])
+    time.sleep(1)
+    base = png(); save(f"{design}-0-dashboard", base)
+    more = find("More", "More options", "···") or (W - dp(38), dp(30 + 32))
+    print(design, "··· at", more, flush=True)
+    try:
+        tap(more); time.sleep(1.5)
+        opened = png(); save(f"{design}-1-menu-open", opened)
+        assert diff(base, opened) > 0.01, "the ··· menu did not open"
+        tap((W // 2, H * 3 // 4)); time.sleep(1.5)
+        shut = png(); save(f"{design}-2-menu-closed", shut)
+        assert diff(base, shut) < diff(base, opened) / 3, "the ··· menu stayed on screen (frozen)"
+        tap(more); time.sleep(1.5)
+        hit = find("Settings")
+        if hit is None:
+            # Liquid Glass draws on one surface: Settings is the menu's last row, so probe up from below it.
+            y = dp(420)
+            while hit is None and y > dp(70):
+                tap((W - dp(140), y)); time.sleep(1.2)
+                now = png()
+                if diff(base, now) > 0.2 and diff(opened, now) > 0.05:
+                    hit = (W - dp(140), y)
+                    break
+                if diff(base, now) < 0.01:
+                    tap(more); time.sleep(1.2)
+                y -= dp(22)
+        else:
+            tap(hit)
+        time.sleep(2.5)
+        settings = png(); save(f"{design}-3-settings", settings)
+        assert hit is not None and diff(base, settings) > 0.2, "Settings did not open from the ··· menu"
+        sh("input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
+        back = png(); save(f"{design}-4-back", back)
+        assert "dev.bennett.codexmeter" in sh("dumpsys", "activity", "activities").split("topResumedActivity", 1)[-1][:300], \
+            "back from Settings left the app"
+        print(design, "OK", flush=True)
+    except AssertionError as e:
+        print(f"::error::{design}: {e}", flush=True)
+        fails.append(design)
+    finally:
+        sh("pkill", "-INT", "screenrecord"); rec.wait(); time.sleep(2)
+        subprocess.run(["adb", "pull", f"/sdcard/{design}.mp4", f"{OUT}/{design}.mp4"], capture_output=True)
+log = subprocess.run(["adb", "logcat", "-d"], capture_output=True, text=True).stdout
+open(f"{OUT}/logcat.txt", "w").write(log)
+if "FATAL EXCEPTION" in log:
+    fails.append("crash")
+sys.exit(1 if fails else 0)

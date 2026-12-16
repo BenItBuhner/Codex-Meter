@@ -49,7 +49,7 @@ final class RailOverlay implements Screen {
         double rail = CodexGlass.rail(t);
         railW = rail;
         if (rail <= 0) {
-            return topBar(host);
+            return CodexGlass.SHARED_BAR ? topBar(host) : null;
         }
         CodexGlass.RailState dash = CodexGlass.dashboardRail;
         CodexGlass.RailState settings = CodexGlass.settingsRail;
@@ -89,7 +89,7 @@ final class RailOverlay implements Screen {
     public void under(Picture pic) {
         double rail = railW;
         double m = 24;
-        kit.glassArea = rail > 0 ? new double[] {host.env.getW() - rail - m, 0, rail + m, host.env.getH()}
+        kit.glassArea = rail > 0 || !CodexGlass.SHARED_BAR ? new double[] {host.env.getW() - rail - m, 0, rail + m, host.env.getH()}
                 : new double[] {0, 0, host.env.getW(), host.env.getH()};
         kit.under(pic);
     }
