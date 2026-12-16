@@ -96,6 +96,16 @@ final class GlassScreens {
         if (name.equals(LockWidgetsActivity.class.getName())) {
             return PREFIX + "lock_widgets";
         }
+        if (name.equals(CloudAccountActivity.class.getName())) {
+            String page = intent.getStringExtra(CloudAccountActivity.EXTRA_PAGE);
+            if ("agents".equals(page)) {
+                return PREFIX + "cloud_agents";
+            }
+            if ("agent".equals(page)) {
+                return PREFIX + "cloud_agent:" + intent.getStringExtra(CloudAccountActivity.EXTRA_AGENT);
+            }
+            return PREFIX + "cloud";
+        }
         if (name.equals(AboutActivity.class.getName())) {
             return PREFIX + "about";
         }
@@ -137,6 +147,12 @@ final class GlassScreens {
                 return new Intent(context, AddAccountActivity.class);
             case "lock_widgets":
                 return new Intent(context, LockWidgetsActivity.class);
+            case "cloud":
+                return CloudAccountActivity.intent(context);
+            case "cloud_agents":
+                return CloudAccountActivity.agents(context);
+            case "cloud_agent":
+                return CloudAccountActivity.agent(context, arg);
             case "about":
                 return new Intent(context, AboutActivity.class);
             case "history":
@@ -199,6 +215,12 @@ final class GlassScreens {
                 return new Provider(this, UsageProvider.fromId(arg));
             case "lock_widgets":
                 return new LockWidgets(this);
+            case "cloud":
+                return new GlassCloudScreens.Account(this);
+            case "cloud_agents":
+                return new GlassCloudScreens.Agents(this);
+            case "cloud_agent":
+                return new GlassCloudScreens.AgentPage(this, arg);
             case "about":
                 return new About(this);
             case "reorder":

@@ -92,6 +92,9 @@ final class GlassSettings {
                 }
             }
         }
+        if (SettingsActivity.PAGE_ROOT.equals(page)) {
+            out.sections.add(0, GlassCloudScreens.settingsRow(activity));
+        }
         return out;
     }
 

@@ -46,7 +46,7 @@ public final class SettingsActivity extends AppCompatActivity {
     }
 
     static final String EXTRA_PAGE = "settings_page";
-    private static final String PAGE_ROOT = "root";
+    static final String PAGE_ROOT = "root";
     private static final String PAGE_ACCOUNTS = "accounts";
     private static final String PAGE_APPEARANCE = "appearance";
     private static final String PAGE_REFRESH_USAGE = "refresh_usage";
