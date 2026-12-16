@@ -117,6 +117,23 @@ public class BarMenuSettingsTest {
         assertNull("still on the dashboard", c.host.topApp());
     }
 
+    /** A data refresh that re-publishes the bar while the menu opens must not shut it (device: instant adb taps). */
+    @Test
+    public void menuSurvivesABarRepublish() throws Exception {
+        FakeSource src = new FakeSource();
+        Capture c = open(src, "claude_code", "light");
+        BufferedImage closed = shot(c, "repub-0");
+        c.host.down(MORE_X, BAR_Y);
+        c.host.up(MORE_X, BAR_Y);
+        for (int i = 0; i < 30; i++) {
+            RailOverlay.changed();
+            src.changed();
+            c.run(1000.0 / 60);
+        }
+        c.run(900);
+        assertTrue("menu still open after re-publishes", diff(closed, shot(c, "repub-1")) > 2000);
+    }
+
     @Test
     public void everyTabMenuOpensSettings() throws Exception {
         for (GlassModel.Tab t : new FakeSource().tabs()) {
