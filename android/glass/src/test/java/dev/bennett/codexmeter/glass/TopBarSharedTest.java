@@ -20,7 +20,7 @@ public class TopBarSharedTest {
     @After
     public void reset() {
         CodexGlass.shared = false;
-        CodexGlass.SHARED_BAR = false;
+        CodexGlass.SHARED_BAR = true;
     }
 
     /** Light chevron pixels where Back rests at the leading end. */

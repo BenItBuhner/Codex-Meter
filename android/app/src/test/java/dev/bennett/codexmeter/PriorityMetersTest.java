@@ -149,4 +149,12 @@ public final class PriorityMetersTest {
         }
         return null;
     }
+
+    /** Priority's Add meter opens the meter picker, never the Settings root (2.9.0-alpha.52 bug). */
+    @Test
+    public void addMeterOpensTheMeterPickerNotSettings() {
+        assertTrue(GlassApp.isGlassPage(GlassScreens.PRIORITY_METERS));
+        assertTrue(GlassApp.isGlassPage(GlassScreens.PREFIX + "provider:claude_code"));
+        assertFalse(GlassApp.isGlassPage(SettingsActivity.normalizePage(GlassScreens.PRIORITY_METERS)));
+    }
 }

@@ -260,7 +260,19 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
         changed();
     }
 
+    /**
+     * A glass-only page (Add meter, a provider's accounts) opens as itself: normalizePage only knows the preference
+     * pages and sent these to the Settings root (Priority's Add meter opened plain Settings in 2.9.0-alpha.52).
+     */
+    static boolean isGlassPage(String page) {
+        return page != null && page.startsWith(GlassScreens.PREFIX);
+    }
+
     void openSettings(String page, boolean instant) {
+        if (isGlassPage(page)) {
+            openPage(page, null);
+            return;
+        }
         String id = SettingsActivity.normalizePage(page);
         if (CodexGlass.SETTINGS.equals(glasse.getHost().app)) {
             nav = new Nav(false, id);

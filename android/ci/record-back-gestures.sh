@@ -38,30 +38,17 @@ front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivit
 
 # A back swipe from the left edge, held half way for a screenshot of the predictive back preview.
 back_swipe() {
-  local name="$1" y=$((H / 2)) x
-  adb shell input motionevent DOWN 2 "$y"
-  for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)) $((W / 3)); do
-    adb shell input motionevent MOVE "$x" "$y"; sleep 0.05
-  done
+  local name="$1" y=$((H / 2))
+  # One shell for the whole drag: a separate `adb shell input` per event takes ~0.5-1 s on the CI
+  # emulator, so the drag crawled and the system often didn't take it as a back gesture at all.
+  adb shell "input motionevent DOWN 2 $y; for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)) $((W / 3)); do input motionevent MOVE \$x $y; done"
+  sleep 0.4
   adb exec-out screencap -p > "$OUT/$name-mid.png"
-  adb shell input motionevent MOVE $((W / 2)) "$y"; sleep 0.05
-  adb shell input motionevent UP $((W / 2)) "$y"
+  adb shell "input motionevent MOVE $((W / 2)) $y; input motionevent UP $((W / 2)) $y"
 }
 
-# The page in front still draws (the old freeze): a back swipe that is started and then taken back to
-# the edge must move it. Providers is too short to scroll, so the swipe's own preview is the test.
-alive() {
-  local name="$1" y=$((H / 2)) x
-  adb exec-out screencap -p > "$OUT/$name-a.png"
-  adb shell input motionevent DOWN 2 "$y"
-  for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)); do
-    adb shell input motionevent MOVE "$x" "$y"; sleep 0.05
-  done
-  sleep 0.4
-  adb exec-out screencap -p > "$OUT/$name-b.png"
-  for x in $((W / 10)) $((W / 40)) 2; do adb shell input motionevent MOVE "$x" "$y"; sleep 0.05; done
-  adb shell input motionevent UP 2 "$y"; sleep 1.5
-  if python3 - "$OUT/$name-a.png" "$OUT/$name-b.png" <<'PY'
+moved() {
+  python3 - "$1" "$2" <<'PY'
 import sys
 from PIL import Image, ImageChops
 a, b = (Image.open(p).convert('L').resize((108, 240)) for p in sys.argv[1:3])
@@ -70,7 +57,29 @@ share = sum(1 for v in diff.getdata() if v) / (108 * 240)
 print(f"moved share {share:.2f}")
 sys.exit(0 if share > 0.05 else 1)
 PY
-  then check "PASS $name: the page under it still moves"; else check "FAIL $name: the page did not move (frozen?)"; FAIL=1; fi
+}
+
+# The page in front still draws (the old freeze): a back swipe that is started and then taken back to
+# the edge must move it. Providers is too short to scroll, so the swipe's own preview is the test.
+alive() {
+  local name="$1" y=$((H / 2)) try
+  # The CI emulator's gesture recogniser sometimes ignores one edge drag (it happened on every branch,
+  # One UI included, at a different step each run); a real freeze fails both tries.
+  for try in 1 2; do
+    adb exec-out screencap -p > "$OUT/$name-a.png"
+    adb shell "input motionevent DOWN 2 $y; for x in $((W / 20)) $((W / 10)) $((W / 6)) $((W / 4)); do input motionevent MOVE \$x $y; done"
+    # held mid-swipe: the software GPU can take seconds to present the preview's first frame
+    for _ in 1 2 3 4 5 6 7 8; do
+      sleep 0.5
+      adb exec-out screencap -p > "$OUT/$name-b.png"
+      moved "$OUT/$name-a.png" "$OUT/$name-b.png" >/dev/null && break
+    done
+    adb shell "for x in $((W / 10)) $((W / 40)) 2; do input motionevent MOVE \$x $y; done; input motionevent UP 2 $y"; sleep 1.5
+    if moved "$OUT/$name-a.png" "$OUT/$name-b.png"
+    then check "PASS $name: the page under it still moves (try $try)"; return; fi
+    sleep 1
+  done
+  check "FAIL $name: the page did not move on two tries (frozen?)"; FAIL=1
 }
 
 # A mid-swipe frame that is almost all black is the "background turns black" bug. With "info" the

@@ -67,6 +67,36 @@ def top_right_button():
                 best = b
     return ((best[0] + best[2]) // 2, (best[1] + best[3]) // 2) if best else None
 
+def status_bar():
+    """The status bar's height in pixels (the top inset every design's bar sits under)."""
+    m = re.search(r"type=statusBars[^\n]*?frame=\[0,0\]\[\d+,(\d+)\]", sh("dumpsys", "window", "windows"))
+    if not m:
+        m = re.search(r"statusBars[^\n]*?\[0,0\]\[\d+,(\d+)\]", sh("dumpsys", "window"))
+    return int(m.group(1)) if m else dp(24)
+
+def settle(limit=12):
+    """Waits until the screen stops changing (two screenshots 0.5 s apart match): animations run at a few frames a
+    second on the emulator's software GPU, so a fixed pause can catch a menu mid-open or mid-close."""
+    time.sleep(0.5)
+    prev = png()
+    for _ in range(limit * 2):
+        time.sleep(0.5)
+        now = png()
+        if diff(prev, now) < 0.002:
+            return now
+        prev = now
+    return prev
+
+def changed_from(base, limit=30):
+    """Waits for the screen to differ from base. The emulator's software GPU can present only one frame every
+    6-10 s while a menu's first morph warms its shaders (EGL app_time_stats avg=6162 ms in the trace, while the
+    menu model was already open 7 ms after the tap), so settle() alone saw two identical old frames."""
+    for _ in range(limit * 2):
+        if diff(base, png()) > 0.01:
+            break
+        time.sleep(0.5)
+    return settle()
+
 def tap(p):
     sh("input", "tap", str(p[0]), str(p[1]))
 
@@ -92,11 +122,13 @@ for design in DESIGNS:
     rec = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "40", f"/sdcard/{design}.mp4"])
     time.sleep(1)
     base = png(); save(f"{design}-0-dashboard", base)
-    more = find("More", "More options", "···", "Settings", "Open settings") or top_right_button() or (W - dp(38), dp(30 + 32))
-    print(design, "··· at", more, flush=True)
+    # Liquid Glass draws its bar in GL (no accessibility nodes): the ··· button's centre is 38 dp from the right
+    # edge and 32 dp below the status bar (a nav bar is 60 dp tall under the inset).
+    more = find("More", "More options", "···", "Settings", "Open settings") or top_right_button() or (W - dp(38), status_bar() + dp(32))
+    print(design, "··· at", more, "status bar", status_bar(), flush=True)
     try:
-        tap(more); time.sleep(1.5)
-        opened = png(); save(f"{design}-1-menu-open", opened)
+        tap(more)
+        opened = changed_from(base); save(f"{design}-1-menu-open", opened)
         assert diff(base, opened) > 0.01, "the ··· menu did not open"
         if find("Appearance") and find("Settings"):
             # One UI, Expressive and Classic show Settings as its own bar button: it opened Settings directly.
@@ -105,22 +137,29 @@ for design in DESIGNS:
             assert diff(base, back) < 0.05, "back from Settings did not return to the dashboard"
             print(design, "OK (Settings is a bar button here)", flush=True)
             continue
-        tap((W // 2, H * 3 // 4)); time.sleep(1.5)
+        tap((W // 2, H * 3 // 4))
+        # The close animation runs at a few frames a second on the emulator's software GPU: wait for it to
+        # settle (up to 30 s) instead of a fixed pause. A frozen menu never comes back to the dashboard.
+        for _ in range(30):
+            time.sleep(1)
+            shut = png()
+            if diff(base, shut) < diff(base, opened) / 3:
+                break
         shut = png(); save(f"{design}-2-menu-closed", shut)
         assert diff(base, shut) < diff(base, opened) / 3, "the ··· menu stayed on screen (frozen)"
-        tap(more); time.sleep(1.5)
+        tap(more); changed_from(base)
         hit = find("Settings")
         if hit is None:
             # Liquid Glass draws on one surface: Settings is the menu's last row, so probe up from below it.
             y = dp(420)
             while hit is None and y > dp(70):
-                tap((W - dp(140), y)); time.sleep(1.2)
+                tap((W - dp(140), y)); settle()
                 now = png()
                 if diff(base, now) > 0.2 and diff(opened, now) > 0.05:
                     hit = (W - dp(140), y)
                     break
                 if diff(base, now) < 0.01:
-                    tap(more); time.sleep(1.2)
+                    tap(more); changed_from(base)
                 y -= dp(22)
         else:
             tap(hit)

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.0-alpha.53 — 2026-12-16
+
+### Fixed
+
+- **Top bar buttons stay put between Home and Settings again.** The morph from alpha.51 is back: Edit and ··· melt into Back where they are instead of a second bar sliding in, and the ··· menu opens, closes and picks rows normally. Back swipes keep their preview on every Settings page. Android Liquid Glass.
+- **Add meter on Priority opens the meter picker again.** It opened the main Settings page instead, so you couldn't pick or reorder meters. Android Liquid Glass.
+
 ## 2.9.0-alpha.52 — 2026-12-16
 
 ### Fixed
