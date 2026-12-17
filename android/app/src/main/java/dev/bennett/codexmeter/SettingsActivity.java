@@ -692,12 +692,16 @@ public final class SettingsActivity extends AppCompatActivity {
             if (!AppPreferences.isOneUi95Available()) {
                 hideDesign(design, DesignIds.ONE_UI_9_5);
             }
-            design.setValue(AppPreferences.getDesign(requireContext()));
+            design.setValue(designPickerId(requireContext()));
             design.setSummary(designLabel(requireContext()));
             design.setOnPreferenceChangeListener((preference, value) -> {
                 String choice = String.valueOf(value);
-                if (choice.equals(AppPreferences.getDesign(requireContext()))) {
+                if (choice.equals(designPickerId(requireContext()))) {
                     return false;
+                }
+                String glassVersion = DesignIds.glassVersionFor(choice);
+                if (glassVersion != null) {
+                    AppPreferences.setGlassIosVersion(requireContext(), glassVersion);
                 }
                 AppPreferences.setDesign(requireContext(), choice);
                 WidgetRenderer.updateAll(requireContext());
@@ -725,7 +729,12 @@ public final class SettingsActivity extends AppCompatActivity {
         }
 
         static String designLabel(Context context) {
-            return DesignIds.label(AppPreferences.getDesign(context));
+            return DesignIds.pickerLabel(designPickerId(context));
+        }
+
+        static String designPickerId(Context context) {
+            return DesignIds.pickerId(AppPreferences.getDesign(context),
+                    AppPreferences.getGlassIosVersion(context));
         }
 
         private void bindGlassLook() {
@@ -750,18 +759,6 @@ public final class SettingsActivity extends AppCompatActivity {
                     return true;
                 });
             }
-            ListPreference version = findPreference(AppPreferences.KEY_GLASS_IOS_VERSION);
-            if (version != null) {
-                version.setPersistent(false);
-                version.setValue(AppPreferences.getGlassIosVersion(context));
-                version.setSummary(versionSummary(AppPreferences.getGlassIosVersion(context)));
-                version.setOnPreferenceChangeListener((preference, value) -> {
-                    String v = String.valueOf(value);
-                    AppPreferences.setGlassIosVersion(requireContext(), v);
-                    version.setSummary(versionSummary(v));
-                    return true;
-                });
-            }
             ListPreference duo = findPreference(AppPreferences.KEY_GLASS_DUO_MODE);
             if (duo != null) {
                 duo.setPersistent(false);
@@ -774,12 +771,6 @@ public final class SettingsActivity extends AppCompatActivity {
                     return true;
                 });
             }
-        }
-
-        static String versionSummary(String version) {
-            return dev.bennett.codexmeter.glass.GlassLook.IOS_27.equals(version)
-                    ? "iOS 27: frosted glass, hard-edged scroll edges and menus that drop out of their button"
-                    : "iOS 26.4: clear glass, soft scroll edges and liquid menus";
         }
 
         private static String duoSummary(String mode) {
