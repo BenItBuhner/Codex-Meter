@@ -479,10 +479,9 @@ final class FakeSource implements GlassSource {
                 GlassModel.Section design = new GlassModel.Section("Design");
                 GlassModel.Row d = new GlassModel.Row(GlassModel.Row.Kind.CHOICE, "app_design_ui");
                 d.title = "App design";
-                d.entries = new String[] {"One UI 8.5", "One UI 9", "Liquid Glass"};
+                d.entries = new String[] {"One UI 8.5", "One UI 9", "One UI 9.5", "iOS 26.4", "iOS 27", "Material 3 Expressive"};
                 d.selected = this.design;
                 design.rows.add(d);
-                design.footer = "Liquid Glass uses Apple's iOS 26 design, drawn by Glassé.";
                 p.sections.add(design);
                 return p;
             }
