@@ -45,6 +45,33 @@ final class DesignIds {
         return normalize(choice, false, oneUi95Available);
     }
 
+    /** The Design picker's entry: Liquid Glass shows as its own two designs, iOS 26.4 and iOS 27. The saved
+     *  design stays "liquid_glass" with the look in glass_ios_version, so nobody's saved choice changes. */
+    static String pickerId(String design, String glassVersion) {
+        if (!isLiquidGlass(design)) {
+            return design;
+        }
+        return "ios27".equals(glassVersion) ? LIQUID_GLASS_IOS_27 : LIQUID_GLASS_IOS_26;
+    }
+
+    /** The glass look a picker entry asks for ("ios26.4" / "ios27"), or null for a design that isn't glass */
+    static String glassVersionFor(String choice) {
+        if (LIQUID_GLASS_IOS_27.equals(choice)) {
+            return "ios27";
+        }
+        return isLiquidGlass(choice) ? "ios26.4" : null;
+    }
+
+    static String pickerLabel(String pickerId) {
+        if (LIQUID_GLASS_IOS_27.equals(pickerId)) {
+            return "iOS 27";
+        }
+        if (isLiquidGlass(pickerId)) {
+            return "iOS 26.4";
+        }
+        return label(pickerId);
+    }
+
     static boolean isLiquidGlass(String id) {
         return LIQUID_GLASS.equals(id) || LIQUID_GLASS_IOS_26.equals(id)
                 || LIQUID_GLASS_IOS_27.equals(id);

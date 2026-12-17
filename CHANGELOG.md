@@ -12,6 +12,16 @@
 - **Grok Build and Grok are one provider: Grok.** Accounts from both sign-ins share one page and one account menu, and Settings › Providers › Grok lets you pick the Grok Build or Grok logo. Your sign-ins, history and widgets carry over. Android.
 - **OpenCode Go and OpenCode Free are one provider: OpenCode.** The daily free limit's reset sits at the bottom of the page, and you can hide or move it in Edit. Android.
 
+## 2.9.0-alpha.54 — 2026-12-17
+
+### Fixed
+
+- **No more bar at the top in iOS 27.** The iOS 27 look drew its top scroll edge (blur, tint and line) even with the page scrolled all the way up. It now shows only once content scrolls under the bar. Android Liquid Glass.
+
+### Changed
+
+- **iOS 26.4 and iOS 27 are designs of their own.** They sit in the Design picker next to One UI and Material 3 Expressive, and the separate Liquid Glass Version option is gone. Your current look is kept. Android.
+
 ## 2.9.0-alpha.53 — 2026-12-16
 
 ### Fixed
