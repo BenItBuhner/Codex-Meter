@@ -36,6 +36,7 @@ public final class GlassModel {
         public String color;
         public double remaining;
         public boolean fast;
+        public boolean still;
         public String paceLabel;
         public String pace;
         public String button;

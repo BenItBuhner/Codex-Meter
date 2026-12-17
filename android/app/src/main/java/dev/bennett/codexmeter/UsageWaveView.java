@@ -15,8 +15,8 @@ import android.view.animation.LinearInterpolator;
 import androidx.appcompat.content.res.AppCompatResources;
 
 public final class UsageWaveView extends View {
-    private static final long NORMAL_WAVE_DURATION_MS = 2400L;
-    private static final long WARNING_WAVE_DURATION_MS = 950L;
+    private static final long NORMAL_WAVE_DURATION_MS = dev.bennett.codexmeter.glass.WaveEdge.NORMAL_MS;
+    private static final long WARNING_WAVE_DURATION_MS = dev.bennett.codexmeter.glass.WaveEdge.WARNING_MS;
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint titlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -123,16 +123,11 @@ public final class UsageWaveView extends View {
         if (reduceMotion) {
             fillPath.lineTo(edge, getHeight());
         } else {
-            float amplitude = (warning ? 10f : 8f) * density;
-            int steps = warning ? 36 : 28;
+            int steps = dev.bennett.codexmeter.glass.WaveEdge.steps(warning);
             for (int i = 1; i <= steps; i++) {
-                float y = getHeight() * i / (float) steps;
-                float envelope = (float) Math.sin(Math.PI * y / getHeight());
-                float angle = (float) ((warning ? Math.PI * 4 : Math.PI * 2)
-                        * y / getHeight() + phase + phaseOffset);
-                float wave = (float) Math.sin(angle);
-                float x = edge + amplitude * envelope * wave;
-                fillPath.lineTo(x, y);
+                fillPath.lineTo(dev.bennett.codexmeter.glass.WaveEdge.x(edge, i, getHeight(), phase,
+                        phaseOffset, warning, density),
+                        dev.bennett.codexmeter.glass.WaveEdge.y(i, getHeight(), warning));
             }
         }
         fillPath.lineTo(0, getHeight());
