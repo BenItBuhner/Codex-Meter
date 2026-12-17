@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.9.0-alpha.54 — 2026-12-17
+
+### Fixed
+
+- **No more bar at the top in iOS 27.** The iOS 27 look drew its top scroll edge (blur, tint and line) even with the page scrolled all the way up. It now shows only once content scrolls under the bar. Android Liquid Glass.
+
+### Changed
+
+- **iOS 26.4 and iOS 27 are designs of their own.** They sit in the Design picker next to One UI and Material 3 Expressive, and the separate Liquid Glass Version option is gone. Your current look is kept. Android.
+
 ## 2.9.0-alpha.53 — 2026-12-16
 
 ### Fixed
