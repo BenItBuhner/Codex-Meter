@@ -8,5 +8,5 @@ java {
 }
 
 dependencies {
-    api("org.json:json:20260814")
+    api("org.json:json:20261213")
 }

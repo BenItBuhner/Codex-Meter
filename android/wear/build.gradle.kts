@@ -69,7 +69,7 @@ dependencies {
     implementation(project(":shared"))
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
     implementation("androidx.wear:wear:1.4.0")
-    implementation("androidx.wear:wear-ongoing:1.1.0")
+    implementation("androidx.wear:wear-ongoing:1.1.1")
     implementation("androidx.wear.tiles:tiles:1.6.2")
     implementation("androidx.wear.protolayout:protolayout:1.4.2")
     implementation("androidx.wear.protolayout:protolayout-proto:1.4.2")
