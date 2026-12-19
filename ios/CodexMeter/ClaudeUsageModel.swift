@@ -392,6 +392,9 @@ final class ClaudeUsageModel {
         )
     }
 
+    /// UI tests: a weekly limit near its reset with much left (Burn all).
+    nonisolated static var demoBurn: Bool { ProcessInfo.processInfo.arguments.contains("-ui-testing-burn") }
+
     static func demoSnapshot(at now: Date, refreshCount: Int = 0) -> UsageSnapshot {
         UsageSnapshot(
             planType: "Max (Demo)",
@@ -402,11 +405,14 @@ final class ClaudeUsageModel {
                 windowSeconds: ClaudeUsageParser.fiveHourSeconds,
                 resetAt: now.addingTimeInterval(3 * 60 * 60 + 12 * 60)
             ),
-            weekly: UsageWindow(
-                usedPercent: 46,
-                windowSeconds: ClaudeUsageParser.sevenDaySeconds,
-                resetAt: now.addingTimeInterval(4 * 24 * 60 * 60 + 5 * 60 * 60)
-            ),
+            weekly: demoBurn
+                ? UsageWindow(usedPercent: 38, windowSeconds: ClaudeUsageParser.sevenDaySeconds,
+                              resetAt: now.addingTimeInterval(20 * 60 * 60))
+                : UsageWindow(
+                    usedPercent: 46,
+                    windowSeconds: ClaudeUsageParser.sevenDaySeconds,
+                    resetAt: now.addingTimeInterval(4 * 24 * 60 * 60 + 5 * 60 * 60)
+                ),
             additionalLimits: [
                 UsageLimit(
                     id: "claude_weekly_scoped_fable",

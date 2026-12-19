@@ -252,7 +252,8 @@ final class GrokBuildUsageModel {
 
     static func demoSnapshot(at now: Date, refreshCount: Int = 0) -> UsageSnapshot {
         let cycle: Int64 = 7 * 24 * 60 * 60
-        let reset = now.addingTimeInterval(4 * 24 * 60 * 60 + 4 * 60 * 60)
+        let burn = ClaudeUsageModel.demoBurn
+        let reset = now.addingTimeInterval(burn ? 24 * 60 * 60 : 4 * 24 * 60 * 60 + 4 * 60 * 60)
         func window(_ percent: Int) -> UsageWindow {
             UsageWindow(usedPercent: percent, windowSeconds: cycle, resetAt: reset)
         }
@@ -261,7 +262,7 @@ final class GrokBuildUsageModel {
             allowed: true,
             limitReached: false,
             fiveHour: nil,
-            weekly: window(min(100, 58 + refreshCount)),
+            weekly: window(burn ? 40 : min(100, 58 + refreshCount)),
             monthly: nil,
             additionalLimits: [
                 UsageLimit(
