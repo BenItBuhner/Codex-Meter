@@ -15,6 +15,8 @@ struct UsageMeterCard: View {
     private var remaining: Int { window?.remainingPercent ?? 0 }
     private var used: Int { window?.usedPercent ?? 0 }
     private var ringAccent: Color { pace.isAccelerated ? .orange : accent }
+    /// A long limit near its reset with much left over says so instead of its pace (Burn all).
+    private var surplus: Int? { pace.isAccelerated ? nil : BurnAll.surplus(window, fetchedAt: fetchedAt, now: .now) }
 
     var body: some View {
         dynamicTypeSize.rowLayout(spacing: 18) {
@@ -71,7 +73,11 @@ struct UsageMeterCard: View {
                         .foregroundStyle(.secondary)
                 }
 
-                if let estimate = pace.estimateLabel() {
+                if let surplus {
+                    Label(BurnAll.line(surplus), systemImage: "flame.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.green)
+                } else if let estimate = pace.estimateLabel() {
                     Label(
                         estimate,
                         systemImage: pace.isAccelerated ? "exclamationmark.triangle.fill" : "speedometer"
@@ -99,6 +105,8 @@ struct UsageMeterCard: View {
         }
         if pace.isAccelerated {
             value += ", accelerated usage"
+        } else if let surplus {
+            value += ", " + BurnAll.line(surplus)
         }
         return value
     }

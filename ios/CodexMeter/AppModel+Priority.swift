@@ -66,6 +66,12 @@ extension AppModel {
         return PriorityMeters.choices(inputs, saved: settings.priorityMeters)
     }
 
+    func setPriorityPinnedCarousel(_ on: Bool) {
+        var next = settings
+        next.priorityPinnedCarousel = on
+        save(settings: next)
+    }
+
     func setPriorityMeters(_ ids: [String]) {
         var next = settings
         next.priorityMeters = PriorityMeters.sanitized(ids)

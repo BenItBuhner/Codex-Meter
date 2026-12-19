@@ -38,7 +38,7 @@ final class PriorityAndModelsTests: XCTestCase {
         let grokBuild = UsageSnapshot(
             planType: "Pro", allowed: true, limitReached: false,
             fiveHour: nil, weekly: nil,
-            monthly: window(used: 40, seconds: 30 * 86_400, resetsIn: 2 * 86_400),
+            monthly: window(used: 80, seconds: 30 * 86_400, resetsIn: 2 * 86_400),
             fetchedAt: now
         )
         let credit = RateLimitResetCredit(id: "c1", resetType: "rate_limit", status: RateLimitResetCredit.availableStatus,
@@ -62,7 +62,7 @@ final class PriorityAndModelsTests: XCTestCase {
         XCTAssertEqual(report.comingUp.map(\.title), ["ChatGPT · 1 reset credit", "Grok Build · Monthly limit"],
                        "soonest first")
         XCTAssertEqual(report.comingUp[0].detail, "Expires in 1d 0h")
-        XCTAssertEqual(report.comingUp[1].detail, "Renews in 2d 0h · 60% left")
+        XCTAssertEqual(report.comingUp[1].detail, "Renews in 2d 0h · 20% left")
         XCTAssertEqual(report.attentionCount, 2)
         XCTAssertFalse(report.isEmpty)
     }
@@ -103,15 +103,42 @@ final class PriorityAndModelsTests: XCTestCase {
     func testSectionOrderKeepsUnknownSectionsInTheirDefaultPlace() {
         XCTAssertEqual(PrioritySectionKey.order(saved: []), PrioritySectionKey.allCases)
         XCTAssertEqual(PrioritySectionKey.order(saved: ["models", "alerts"]).map(\.rawValue),
-                       ["meters", "models", "news", "watch", "used_up", "ready", "coming_up", "alerts"],
-                       "a missing section goes back at its default index, as on Android")
+                       ["meters", "burn", "models", "alerts", "news", "watch", "used_up", "ready", "coming_up"],
+                       "a missing section goes right after the one before it by default, as on Android")
         XCTAssertEqual(PrioritySectionKey.order(saved: ["watch", "bogus", "watch", "news"]).map(\.rawValue),
-                       ["meters", "alerts", "watch", "news", "used_up", "ready", "coming_up", "models"],
+                       ["meters", "burn", "alerts", "watch", "used_up", "ready", "coming_up", "models", "news"],
                        "unknown keys and repeats are dropped")
         XCTAssertEqual(PrioritySectionKey.allCases.map(\.label), [
-            "Meters", "Outages and slowdowns", "Recent activity", "Limits to watch", "Used up",
+            "Pinned", "Burn all", "Outages and slowdowns", "Recent activity", "Limits to watch", "Used up",
             "Saved resets you can use", "Coming up", "New models",
         ])
+    }
+
+    func testBurnAllNeedsALongWindowNearItsResetWithMuchLeft() {
+        // weekly: half used after six days, one day left: about 8% a day, so ~42% would go unused
+        XCTAssertEqual(BurnAll.surplus(window(used: 50, seconds: 604_800, resetsIn: 86_400), fetchedAt: now, now: now), 41)
+        XCTAssertNil(BurnAll.surplus(window(used: 50, seconds: 604_800, resetsIn: 3 * 86_400), fetchedAt: now, now: now),
+                     "too much of the week left")
+        XCTAssertNil(BurnAll.surplus(window(used: 80, seconds: 604_800, resetsIn: 86_400), fetchedAt: now, now: now),
+                     "not enough left over")
+        XCTAssertNil(BurnAll.surplus(window(used: 0, seconds: 18_000, resetsIn: 600), fetchedAt: now, now: now),
+                     "a 5-hour window never counts")
+        XCTAssertNil(BurnAll.surplus(window(used: 10, seconds: 604_800, resetsIn: -60), fetchedAt: now, now: now))
+        XCTAssertEqual(BurnAll.line(41), "Surplus to burn · ~41% unused")
+    }
+
+    func testLimitsInSurplusGoToBurnAllMostUnusedFirst() {
+        let claude = UsageSnapshot(planType: "Pro", allowed: true, limitReached: false, fiveHour: nil,
+                                   weekly: window(used: 38, seconds: 604_800, resetsIn: 20 * 3_600), fetchedAt: now)
+        let codex = UsageSnapshot(planType: "plus", allowed: true, limitReached: false, fiveHour: nil,
+                                  weekly: window(used: 60, seconds: 604_800, resetsIn: 20 * 3_600), fetchedAt: now)
+        let report = build([PriorityInput(provider: .codex, usage: codex), PriorityInput(provider: .claudeCode, usage: claude)])
+        let burn = report.items(.burn)
+        XCTAssertEqual(burn.map(\.provider), [.claudeCode, .codex])
+        XCTAssertEqual(burn.first?.surplus, 56)
+        XCTAssertTrue(burn[0].detail.hasPrefix("62% left · Surplus to burn · ~56% unused · resets "), burn[0].detail)
+        XCTAssertTrue(report.watch.isEmpty, "a surplus is never a limit to watch")
+        XCTAssertEqual(report.sections.first?.key, .burn)
     }
 
     func testOutagesComeFirstMostSevereFirstThenSlowdowns() {
@@ -271,7 +298,8 @@ final class PriorityAndModelsTests: XCTestCase {
         XCTAssertEqual(hidden.sizes[.meters], 1, "Edit still counts it")
         let moved = PriorityReport.build(mixed, meters: pinned,
                                          order: PrioritySectionKey.order(saved: ["watch", "meters"]), now: now)
-        XCTAssertEqual(Array(moved.sections.map(\.key).prefix(2)), [.watch, .meters])
+        XCTAssertEqual(moved.sections.first?.key, .watch, "the saved order leads")
+        XCTAssertTrue(moved.sections.contains { $0.key == .meters })
     }
 
     func testSignedOutOrUnreportedMetersAreSkippedAndModelLimitsShowBothWindows() {

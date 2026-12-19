@@ -358,6 +358,12 @@ final class AppModel {
             try? await usageHistoryStore.clear()
             apply(history: .empty)
         }
+        if ProcessInfo.processInfo.arguments.contains("-ui-testing-pinned") {
+            var next = settings
+            next.priorityMeters = ["codex:five_hour", "claude_code:five_hour", "codex:weekly", "cursor:weekly"]
+            next.priorityPinnedCarousel = !ProcessInfo.processInfo.arguments.contains("-ui-testing-pinned-list")
+            save(settings: next)
+        }
 
         if ProcessInfo.processInfo.arguments.contains("-ui-testing-signed-out") {
             clearSessionState()

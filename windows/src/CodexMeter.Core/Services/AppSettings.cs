@@ -60,6 +60,9 @@ public sealed record AppSettings
     public bool NotifyNewModels { get; init; } = true;
     public bool ShowPriority { get; init; } = true;
     public List<string> PriorityMeters { get; init; } = [];
+
+    /// <summary>Pinned meters as a sideways shelf (default) or as full cards down the page.</summary>
+    public bool PriorityPinnedCarousel { get; init; } = true;
     public bool ShowServiceStatus { get; init; } = true;
     public bool ShowSlowdowns { get; init; } = true;
     public ClaudeResetRules ClaudeResets { get; init; } = new();

@@ -90,6 +90,8 @@ public sealed class AppState
 
     public void SetPriorityMeters(List<string> ids) => Settings.Update(s => s with { PriorityMeters = ids });
 
+    public void SetPriorityPinnedCarousel(bool on) => Settings.Update(s => s with { PriorityPinnedCarousel = on });
+
     public ProviderStatus? ServiceStatus(UsageProvider provider, DateTimeOffset now) =>
         !Settings.Current.ShowServiceStatus ? null
         : IsDemo ? DemoData.Status(provider, now)

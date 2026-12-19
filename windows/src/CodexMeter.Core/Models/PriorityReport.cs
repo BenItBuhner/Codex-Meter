@@ -9,6 +9,9 @@ public sealed record PriorityItem(UsageProvider Provider, string Title, string D
 
     /// <summary>Set on a pinned meter's row: the id it is saved under.</summary>
     public string? MeterId { get; init; }
+
+    /// <summary>For a limit in Burn all (or a pinned meter in surplus): the percent that would go unused.</summary>
+    public int? Surplus { get; init; }
 }
 
 public sealed record PriorityReport(
@@ -23,6 +26,9 @@ public sealed record PriorityReport(
     public IReadOnlyList<PriorityItem> Service { get; init; } = [];
     public IReadOnlyList<PriorityItem> Slow { get; init; } = [];
 
+    /// <summary>Weekly or longer limits near their reset with much left over, the most that would go unused first.</summary>
+    public IReadOnlyList<PriorityItem> Burn { get; init; } = [];
+
     /// <summary>The meters the user pinned. They sit first on the page and never count as needing attention.</summary>
     public IReadOnlyList<PriorityItem> Meters { get; init; } = [];
 
@@ -33,12 +39,13 @@ public sealed record PriorityReport(
     public const string SlowNote = "Performance figures come from official status pages and public OpenRouter data, not your own requests.";
 
     public bool IsEmpty => Watch.Count == 0 && UsedUp.Count == 0 && ComingUp.Count == 0 && NewModels.Count == 0
-        && Service.Count == 0 && Slow.Count == 0;
+        && Service.Count == 0 && Slow.Count == 0 && Burn.Count == 0;
 
     public string Headline => IsEmpty ? "Nothing needs you right now. Every connected limit is on track."
         : Service.Count > 0 ? $"{Service[0].Title}."
         : Watch.Count > 0 ? $"{Watch.Count} {(Watch.Count == 1 ? "limit needs" : "limits need")} watching."
         : UsedUp.Count > 0 ? $"{UsedUp.Count} {(UsedUp.Count == 1 ? "limit is" : "limits are")} used up."
+        : Burn.Count > 0 ? $"{Burn.Count} {(Burn.Count == 1 ? "limit resets" : "limits reset")} soon with plenty left to use."
         : "Nothing urgent. Here's what's coming up.";
 
     public static PriorityReport Build(IEnumerable<(UsageProvider Provider, UsageSnapshot? Usage, ResetCreditsSnapshot? Credits)> providers,
@@ -47,6 +54,7 @@ public sealed record PriorityReport(
         var watch = new List<PriorityItem>();
         var usedUp = new List<PriorityItem>();
         var coming = new List<PriorityItem>();
+        var burn = new List<PriorityItem>();
         foreach (var (provider, usage, credits) in providers)
         {
             if (usage is null) continue;
@@ -61,11 +69,19 @@ public sealed record PriorityReport(
                     continue;
                 }
                 var pace = UsagePace.Assess(window, usage.FetchedAt, now, sensitivity);
-                if ((pace.IsAvailable && pace.IsAccelerated) || window.RemainingPercent <= LowPercent)
+                var surplus = pace is { IsAvailable: true, IsAccelerated: true } ? null : BurnAll.Surplus(window, usage.FetchedAt, now);
+                if (surplus is { } unused)
+                {
+                    burn.Add(new PriorityItem(provider, $"{provider.DisplayName} {label}",
+                        $"{window.RemainingPercent}% left · {BurnAll.Line(unused)}" + (resetAt is { } at ? " · resets " + When(at, now) : ""),
+                        window.RemainingPercent, resetAt)
+                    { Surplus = unused });
+                }
+                if (surplus is null && (pace.IsAvailable && pace.IsAccelerated) || window.RemainingPercent <= LowPercent)
                 {
                     var detail = pace is { IsAvailable: true, IsAccelerated: true }
                         ? $"{window.RemainingPercent}% left · at this pace, runs out in {UsageFormat.Duration(pace.EstimatedRemaining)}"
-                        : $"{window.RemainingPercent}% left" + (resetAt is { } at ? " · resets " + When(at, now) : "");
+                        : $"{window.RemainingPercent}% left" + (resetAt is { } at2 ? " · resets " + When(at2, now) : "");
                     watch.Add(new PriorityItem(provider, $"{provider.DisplayName} {label}", detail, window.RemainingPercent, pace.EstimatedExhaustionAt));
                 }
                 else if (window == usage.Monthly && resetAt is { } renews && renews - now <= ComingUpWindow)
@@ -89,7 +105,10 @@ public sealed record PriorityReport(
             watch.OrderBy(i => i.RemainingPercent).ToList(),
             usedUp.OrderBy(i => i.At ?? DateTimeOffset.MaxValue).ToList(),
             coming.OrderBy(i => i.At ?? DateTimeOffset.MaxValue).ToList(),
-            newModels.ToList());
+            newModels.ToList())
+        {
+            Burn = burn.OrderByDescending(i => i.Surplus).ToList(),
+        };
     }
 
     public PriorityReport WithService(IEnumerable<(UsageProvider Provider, ProviderStatus? Status, IReadOnlyList<ModelSlowdown> Slowdowns)> providers)
