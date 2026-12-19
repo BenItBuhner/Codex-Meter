@@ -358,7 +358,7 @@ final class ExpressiveCards {
         new com.google.android.material.carousel.CarouselSnapHelper().attachToRecyclerView(list);
         list.setNestedScrollingEnabled(false);
         list.setClipChildren(false);
-        int width = Math.round(this.ctx.getResources().getDisplayMetrics().widthPixels * 0.8f);
+        int width = MeterCarousel.tileWidth(this.ctx, this.ctx.getResources().getDisplayMetrics().widthPixels - Ui.dp(this.ctx, 32));
         int gap = Ui.dp(this.ctx, 8);
         list.setAdapter(new androidx.recyclerview.widget.RecyclerView.Adapter<
                 androidx.recyclerview.widget.RecyclerView.ViewHolder>() {

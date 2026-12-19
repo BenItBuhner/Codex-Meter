@@ -42,14 +42,19 @@ final class MeterCarousel extends HorizontalScrollView {
         if (w <= 0) {
             w = getResources().getDisplayMetrics().widthPixels - Ui.dp(getContext(), 40);
         }
-        return w - Ui.dp(getContext(), PEEK_DP);
+        return tileWidth(getContext(), w);
+    }
+
+    /** The shelf's tile width (as Liquid Glass): about 2.3 tiles a screen, 150 to 200 dp. */
+    static int tileWidth(Context c, int inner) {
+        int fit = Math.round((inner - Ui.dp(c, GAP_DP)) / 2.3f);
+        return Math.max(Ui.dp(c, 150), Math.min(Ui.dp(c, 200), fit));
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         super.onSizeChanged(w, h, oldW, oldH);
-        int width = w - getPaddingLeft() - getPaddingRight()
-                - (row.getChildCount() > 1 ? Ui.dp(getContext(), PEEK_DP) : 0);
+        int width = tileWidth(getContext(), w - getPaddingLeft() - getPaddingRight());
         for (int i = 0; i < row.getChildCount(); i++) {
             View child = row.getChildAt(i);
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) child.getLayoutParams();
