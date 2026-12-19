@@ -36,6 +36,21 @@ final class ExpressiveCards {
     }
 
     View card(GlassModel.Card c, boolean joinsPrev, boolean joinsNext) {
+        if (c.kind == GlassModel.Card.Kind.CAROUSEL) {
+            if (c.items.size() == 1) {
+                return card(c.items.get(0), joinsPrev, joinsNext);
+            }
+            MeterCarousel shelf = new MeterCarousel(this.ctx);
+            for (GlassModel.Card item : c.items) {
+                View one = card(item, false, false);
+                ((ViewGroup.MarginLayoutParams) one.getLayoutParams()).bottomMargin = 0;
+                shelf.addCard(one);
+            }
+            ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(-1, -2);
+            lp.bottomMargin = Ui.dp(this.ctx, 14);
+            shelf.setLayoutParams(lp);
+            return shelf;
+        }
         LayoutInflater inflater = LayoutInflater.from(this.ctx);
         MaterialCardView card = (MaterialCardView) inflater.inflate(R.layout.expressive_card,
                 this.parent, false);
