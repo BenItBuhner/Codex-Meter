@@ -6,13 +6,24 @@ namespace CodexMeter.Core.Services;
 
 public static class DemoData
 {
+    /// <summary>Walk-throughs: a weekly limit near its reset with much left over (Burn all).</summary>
+    public static bool Burn => Environment.GetEnvironmentVariable("CODEXMETER_DEMO_BURN") == "1";
+
+    /// <summary>Walk-throughs: meters pinned to Priority, or null to leave the default.</summary>
+    public static List<string>? PinnedMeters => Environment.GetEnvironmentVariable("CODEXMETER_DEMO_PINNED") == "1"
+        ? ["codex:five_hour", "claude_code:five_hour", "codex:weekly", "cursor:weekly"]
+        : null;
+
+    /// <summary>Walk-throughs: show pinned meters as cards instead of the shelf.</summary>
+    public static bool PinnedList => Environment.GetEnvironmentVariable("CODEXMETER_DEMO_PINNED_LIST") == "1";
+
     public static UsageSnapshot Snapshot(UsageProvider provider, DateTimeOffset now)
     {
         if (provider == UsageProvider.ClaudeCode)
         {
             return new UsageSnapshot("Max", true, false,
                 new UsageWindow(41, 18_000, 0, now.AddHours(3).AddMinutes(12)),
-                new UsageWindow(20, 604_800, 0, now.AddDays(4).AddHours(5)), null, null,
+                Burn ? new UsageWindow(38, 604_800, 0, now.AddHours(20)) : new UsageWindow(20, 604_800, 0, now.AddDays(4).AddHours(5)), null, null,
                 [
                     new UsageLimit("claude_weekly_scoped_fable", "Fable only", primary: new UsageWindow(38, 604_800, 0, now.AddDays(4).AddHours(5))),
                     new UsageLimit("claude_extra_usage", "Extra usage", primary: new UsageWindow(24, 2_592_000, 0, now.AddDays(18))),
@@ -20,7 +31,8 @@ public static class DemoData
         }
         if (provider == UsageProvider.GrokBuild)
         {
-            return new UsageSnapshot("Pro", true, false, null, new UsageWindow(57, 604_800, 0, now.AddDays(2).AddHours(9)), null, null,
+            return new UsageSnapshot("Pro", true, false, null,
+                Burn ? new UsageWindow(40, 604_800, 0, now.AddDays(1)) : new UsageWindow(57, 604_800, 0, now.AddDays(2).AddHours(9)), null, null,
                 [new UsageLimit("cursor_on_demand", "Additional usage ($12.50 of $50)", primary: new UsageWindow(25, 604_800, 0, now.AddDays(2).AddHours(9)))],
                 null, null, now);
         }

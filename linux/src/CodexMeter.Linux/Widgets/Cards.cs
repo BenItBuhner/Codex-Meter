@@ -108,14 +108,14 @@ public static class Cards
         details.Append(Label(UsageFormat.Complement(window, options.Display), "dim-label"));
         var reset = UsageFormat.Reset(window, options.Reset, fetchedAt, now, options.Use24Hour);
         if (reset.Length > 0) details.Append(Label(reset));
-        if (options.ShowPace)
-        {
-            var pace = UsagePace.Describe(window, fetchedAt, now, options.Sensitivity, usageStart);
-            if (pace.Length > 0)
-                details.Append(pace.StartsWith("At this pace", StringComparison.Ordinal)
-                    ? Label(pace, "caption", "error", "pace-warning")
-                    : Label(pace, "caption", "dim-label"));
-        }
+        var pace = options.ShowPace ? UsagePace.Describe(window, fetchedAt, now, options.Sensitivity, usageStart) : "";
+        var accelerated = pace.StartsWith("At this pace", StringComparison.Ordinal);
+        if (!accelerated && BurnAll.Surplus(window, fetchedAt, now) is { } surplus)
+            details.Append(Label(BurnAll.Line(surplus), "caption-heading", "success", "burn-surplus"));
+        else if (pace.Length > 0)
+            details.Append(accelerated
+                ? Label(pace, "caption", "error", "pace-warning")
+                : Label(pace, "caption", "dim-label"));
         if (limitReached || window.RemainingPercent == 0) details.Append(Label("Limit reached", "caption-heading", "error"));
         layout.Append(details);
         var card = Card(layout, name);
