@@ -36,7 +36,9 @@ final class PriorityPrefs {
         for (int i = 0; i < PriorityPage.SECTIONS.length; i++) {
             String key = PriorityPage.SECTIONS[i][0];
             if (!order.contains(key)) {
-                order.add(Math.min(i, order.size()), key);
+                // a section added later goes right after the one before it in SECTIONS, wherever the user put that
+                int after = i == 0 ? -1 : order.indexOf(PriorityPage.SECTIONS[i - 1][0]);
+                order.add(after >= 0 ? after + 1 : Math.min(i, order.size()), key);
             }
         }
         return order;
