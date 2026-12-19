@@ -87,8 +87,12 @@ final class GlassCards {
                     if (!page.meters.isEmpty()) {
                         // one Pinned header; each card names its provider, side by side in a carousel
                         // or down the page
-                        d.cards.add(heading(PriorityMeters.TITLE));
                         Card shelf = new Card(Card.Kind.CAROUSEL);
+                        shelf.title = PriorityMeters.TITLE;
+                        shelf.onPress = a::openPriorityMeters;
+                        if (!PriorityPrefs.pinnedCarousel(a)) {
+                            d.cards.add(heading(PriorityMeters.TITLE));
+                        }
                         for (PriorityPage.Limit l : page.meters) {
                             Card m = meter(a, l.provider, l.title(), l.snapshot, l.window, now);
                             if (PriorityPrefs.pinnedCarousel(a)) {
@@ -357,7 +361,7 @@ final class GlassCards {
         }
     }
 
-    private static Card meter(MainActivity a, UsageProvider provider, String label,
+    static Card meter(MainActivity a, UsageProvider provider, String label,
             UsageSnapshot snapshot, UsageWindow window, long now) {
         Card c = new Card(Card.Kind.METER);
         String reset = UsageFormat.reset(a, window, WidgetOptions.RESET_RELATIVE,

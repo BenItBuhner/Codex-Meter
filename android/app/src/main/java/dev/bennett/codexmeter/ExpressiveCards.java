@@ -37,14 +37,9 @@ final class ExpressiveCards {
 
     View card(GlassModel.Card c, boolean joinsPrev, boolean joinsNext) {
         if (c.kind == GlassModel.Card.Kind.CAROUSEL) {
-            if (c.items.size() == 1) {
-                return card(c.items.get(0), joinsPrev, joinsNext);
-            }
-            MeterCarousel shelf = new MeterCarousel(this.ctx);
+            MeterCarousel shelf = new MeterCarousel(this.ctx, this.dark, cardColor(), c.title, c.onPress, 16);
             for (GlassModel.Card item : c.items) {
-                View one = card(item, false, false);
-                ((ViewGroup.MarginLayoutParams) one.getLayoutParams()).bottomMargin = 0;
-                shelf.addCard(one);
+                shelf.addTile(item);
             }
             ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(-1, -2);
             lp.bottomMargin = Ui.dp(this.ctx, 14);
