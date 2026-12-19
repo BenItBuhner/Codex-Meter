@@ -43,8 +43,8 @@ final class ExpressiveCards {
             }
             ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(-1, -2);
             lp.bottomMargin = Ui.dp(this.ctx, 14);
-            shelf.setLayoutParams(lp);
-            return shelf;
+            shelf.view.setLayoutParams(lp);
+            return shelf.view;
         }
         LayoutInflater inflater = LayoutInflater.from(this.ctx);
         MaterialCardView card = (MaterialCardView) inflater.inflate(R.layout.expressive_card,

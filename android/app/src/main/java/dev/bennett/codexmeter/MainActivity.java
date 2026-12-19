@@ -964,7 +964,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                             for (PriorityPage.Limit l : page.meters) {
                                 shelf.addTile(GlassCards.meter(this, l.provider, l.title(), l.snapshot, l.window, at));
                             }
-                            this.content.addView(shelf, new LinearLayout.LayoutParams(-1, -2));
+                            this.content.addView(shelf.view, new LinearLayout.LayoutParams(-1, -2));
                             Ui.addSpacer(this.content, 20);
                         } else {
                             this.content.addView(sectionLabel(PriorityMeters.TITLE, 10));
