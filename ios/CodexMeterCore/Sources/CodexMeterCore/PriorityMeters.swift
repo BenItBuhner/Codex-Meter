@@ -2,9 +2,11 @@ import Foundation
 
 /// The meters a user pinned to the Priority page, stored as ordered `<providerId>:<meterKey>` ids.
 public enum PriorityMeters {
-    public static let title = "Meters"
+    public static let title = "Pinned"
     public static let addLabel = "Add meter"
-    public static let pickerIntro = "Turn on the meters Priority should show, and drag them into order."
+    public static let pickerIntro = "Pin the meters Priority should always show, and drag them into order."
+    public static let carouselLabel = "Show as carousel"
+    public static let carouselFooter = "Pinned meters sit side by side in one row you swipe through."
     public static let noMetersLine = "No meters yet. Refresh a provider to load its limits."
 
     /// A meter the picker offers: its id, its name, and what it reads right now.
@@ -135,19 +137,24 @@ public enum PriorityMeters {
             }
             var left = max(0, min(100, window.remainingPercent))
             var detail: String
+            var surplus: Int?
             let resetAt = window.effectiveResetDate(relativeTo: usage.fetchedAt)
             if window.showsResetCountdown, let resetAt, resetAt <= now {
                 left = 100
                 detail = "Reset passed · refresh to update"
             } else {
                 detail = "\(left)% left"
+                let pace = UsagePace.assess(window: window, observedAt: usage.fetchedAt, now: now, sensitivity: .balanced)
+                if !(pace.isAvailable && pace.isAccelerated) {
+                    surplus = BurnAll.surplus(window, fetchedAt: usage.fetchedAt, now: now)
+                }
                 if let resetAt {
                     detail += " · " + PriorityReport.resetClock(resetAt, now: now, calendar: calendar, locale: locale,
                                                                uses24HourClock: uses24HourClock)
                 }
             }
             return PriorityItem(provider: provider, title: "\(provider.displayName) · \(label)", detail: detail,
-                                remainingPercent: left, at: resetAt, meterKey: key)
+                                remainingPercent: left, at: resetAt, meterKey: key, surplus: surplus)
         }
     }
 

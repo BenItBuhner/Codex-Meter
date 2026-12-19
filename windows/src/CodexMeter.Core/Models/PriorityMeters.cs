@@ -16,7 +16,9 @@ public sealed record PriorityMeterRun(UsageProvider Provider, IReadOnlyList<stri
 public static class PriorityMeters
 {
     public const string Section = "meters";
-    public const string Title = "Meters";
+    public const string Title = "Pinned";
+    public const string CarouselLabel = "Show as carousel";
+    public const string CarouselFooter = "Pinned meters sit side by side in one row you scroll through.";
     public const string AddLabel = "Add meter";
     public const string NoMetersLine = "No meters yet. Refresh a provider to load its limits.";
 
@@ -143,7 +145,12 @@ public static class PriorityMeters
                 var left = passed ? 100 : window.RemainingPercent;
                 var detail = passed ? "Reset passed · refresh to update"
                     : $"{left}% left" + (resetAt is { } r ? " · " + UsageFormat.ResetText(r, ResetDisplayMode.Relative, now) : "");
-                items.Add(new PriorityItem(entry.Provider, $"{entry.Provider.DisplayName} · {label}", detail, left, resetAt) { MeterId = id });
+                var fast = UsagePace.Assess(window, usage.FetchedAt, now, PaceSensitivity.Balanced) is { IsAvailable: true, IsAccelerated: true };
+                items.Add(new PriorityItem(entry.Provider, $"{entry.Provider.DisplayName} · {label}", detail, left, resetAt)
+                {
+                    MeterId = id,
+                    Surplus = passed || fast ? null : BurnAll.Surplus(window, usage.FetchedAt, now),
+                });
             }
         }
         return items;

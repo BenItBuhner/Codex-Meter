@@ -12,6 +12,20 @@
 - **Grok Build and Grok are one provider: Grok.** Accounts from both sign-ins share one page and one account menu, and Settings › Providers › Grok lets you pick the Grok Build or Grok logo. Your sign-ins, history and widgets carry over. Android.
 - **OpenCode Go and OpenCode Free are one provider: OpenCode.** The daily free limit's reset sits at the bottom of the page, and you can hide or move it in Edit. Android.
 
+## 2.9.0-alpha.55 — 2026-12-19
+
+### Added
+
+- **Burn all on Priority.** A new section lists weekly and monthly limits that reset soon with a lot left over, such as a week with more than half unused and a day to go, so you know what is worth using before it resets. The limit's own card says "Surplus to burn · ~N% unused" in place of its pace. All platforms.
+
+### Changed
+
+- **Meters is now Pinned, shown as a carousel.** Pinned meters sit under one Pinned header as a row of small tiles you swipe through. Each design uses its own style: Liquid Glass and Apple get Apple Music's shelf, One UI its wave tiles, Material 3 Expressive Material's carousel, and Windows and Linux a scrolling row. "Show as carousel" on the Pinned page turns it back into full cards. All platforms.
+
+### Fixed
+
+- **Edit and the check in the top bar follow edit mode again.** The button could stay stuck as the check after leaving edit mode, or never turn into it, until the next touch. Android Liquid Glass.
+
 ## 2.9.0-alpha.54 — 2026-12-17
 
 ### Fixed

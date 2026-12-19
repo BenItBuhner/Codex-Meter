@@ -105,6 +105,7 @@ public sealed class PriorityPage : IPage
         UpdateCard();
         if (!meterMenu.GetVisible()) FillMeterMenu();
         Meters(report);
+        Section(BurnAll.Title, report.Burn, "PriorityBurn");
         Section("Service status", report.Service, "PriorityService");
         Section("Running slow", report.Slow, "PrioritySlow", PriorityReport.SlowNote);
         Section("Limits to watch", report.Watch, "PriorityWatch");
@@ -127,6 +128,16 @@ public sealed class PriorityPage : IPage
         list.SetMarginBottom(6);
         list.SetMarginStart(6);
         list.SetMarginEnd(6);
+        var carousel = Gtk.CheckButton.NewWithLabel(PriorityMeters.CarouselLabel);
+        carousel.SetName("PriorityPinnedCarousel");
+        carousel.SetActive(state.Settings.Current.PriorityPinnedCarousel);
+        carousel.OnToggled += (button, _) =>
+        {
+            state.SetPriorityPinnedCarousel(button.GetActive());
+            Render();
+        };
+        list.Append(carousel);
+        list.Append(Gtk.Separator.New(Gtk.Orientation.Horizontal));
         var choices = state.PriorityMeterChoices();
         if (choices.Count == 0) list.Append(Cards.Label(PriorityMeters.NoMetersLine, "caption", "dim-label"));
         foreach (var choice in choices)
@@ -145,24 +156,29 @@ public sealed class PriorityPage : IPage
     }
 
     /// <summary>
-    /// Pinned meters: each provider's name once, then the usage cards its own page draws for those
-    /// limits. The first card of a meter carries its menu in the corner.
+    /// Pinned meters under one Pinned header: a row of narrow tiles that scrolls sideways (the default), or the
+    /// usage cards each provider's own page draws. The first card of a meter carries its menu in the corner.
     /// </summary>
     private void Meters(PriorityReport report)
     {
-        var runs = PriorityMeters.Runs(report.Meters);
-        var shown = runs.SelectMany(r => r.MeterIds).ToList();
+        if (report.Meters.Count == 0) return;
+        var group = Adw.PreferencesGroup.New();
+        group.SetTitle(PriorityMeters.Title);
+        group.SetName("PriorityMeters");
+        var shown = report.Meters.Select(i => i.MeterId).OfType<string>().Distinct().ToList();
+        if (state.Settings.Current.PriorityPinnedCarousel && report.Meters.Count > 1)
+        {
+            group.Add(Shelf(report.Meters, shown));
+            Add(group);
+            return;
+        }
         var settings = state.Settings.Current;
         var options = new Cards.MeterOptions(settings.DisplayMode, settings.ResetDisplay, settings.Use24HourClock, settings.ShowPace, settings.PaceSensitivity);
-        var count = 0;
-        foreach (var run in runs)
+        var flow = Cards.Flow("PriorityMeterCards");
+        foreach (var run in PriorityMeters.Runs(report.Meters))
         {
             var entry = state[run.Provider];
             if (entry.Usage is not { } usage) continue;
-            var group = Adw.PreferencesGroup.New();
-            group.SetTitle(run.Provider.DisplayName);
-            group.SetName(count++ == 0 ? "PriorityMeters" : "PriorityMeters" + count);
-            var flow = Cards.Flow("PriorityMeterCards");
             foreach (var id in run.MeterIds)
             {
                 var key = PriorityMeters.MeterKey(id);
@@ -182,9 +198,98 @@ public sealed class PriorityPage : IPage
                     Cards.AddToFlow(flow, card, host);
                 }
             }
-            group.Add(flow);
-            Add(group);
         }
+        group.Add(flow);
+        Add(group);
+    }
+
+    /// <summary>The shelf: narrow tiles side by side in a row that scrolls sideways.</summary>
+    private Gtk.ScrolledWindow Shelf(IReadOnlyList<PriorityItem> items, List<string> shown)
+    {
+        var row = Gtk.Box.New(Gtk.Orientation.Horizontal, 12);
+        row.SetMarginBottom(10);
+        foreach (var item in items)
+        {
+            var tile = Tile(item);
+            if (item.MeterId is { } id)
+            {
+                var host = Gtk.Overlay.New();
+                host.SetChild(tile);
+                host.AddOverlay(MeterMenu(id, shown));
+                row.Append(host);
+            }
+            else
+            {
+                row.Append(tile);
+            }
+        }
+        var scroller = Gtk.ScrolledWindow.New();
+        scroller.SetName("PriorityShelf");
+        scroller.SetPolicy(Gtk.PolicyType.Automatic, Gtk.PolicyType.Never);
+        scroller.SetPropagateNaturalHeight(true);
+        scroller.SetChild(row);
+        return scroller;
+    }
+
+    /// <summary>One tile: the provider, the limit, what is left, a bar, and when it resets or that it is in surplus.</summary>
+    private Gtk.Widget Tile(PriorityItem item)
+    {
+        var dot = item.Title.IndexOf(" · ", StringComparison.Ordinal);
+        var provider = dot > 0 ? item.Title[..dot] : item.Title;
+        var meter = dot > 0 ? item.Title[(dot + 3)..] : "";
+        var left = item.RemainingPercent ?? 0;
+        var stack = Gtk.Box.New(Gtk.Orientation.Vertical, 2);
+        stack.SetMarginTop(14);
+        stack.SetMarginBottom(14);
+        stack.SetMarginStart(14);
+        stack.SetMarginEnd(14);
+        var top = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
+        top.Append(ProviderIcons.Create(item.Provider.Id, 20));
+        top.Append(Line(provider, "heading"));
+        stack.Append(top);
+        stack.Append(Line(meter, "caption", "dim-label"));
+        var figure = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
+        figure.SetMarginTop(16);
+        figure.Append(Line($"{left}%", "title-1"));
+        var unit = Line("left", "dim-label");
+        unit.SetValign(Gtk.Align.End);
+        unit.SetMarginBottom(4);
+        figure.Append(unit);
+        stack.Append(figure);
+        var bar = Gtk.ProgressBar.New();
+        bar.SetFraction(left / 100.0);
+        bar.AddCssClass(item.Surplus is null ? Cards.LevelClass(Cards.Level(left)) : "burn-surplus");
+        bar.SetMarginTop(4);
+        bar.SetMarginBottom(6);
+        stack.Append(bar);
+        if (item.Surplus is { } surplus)
+        {
+            stack.Append(Line(BurnAll.Label, "caption-heading", "success"));
+            stack.Append(Line(BurnAll.UnusedText(surplus), "caption", "dim-label"));
+        }
+        else
+        {
+            var at = item.Detail.IndexOf(" · ", StringComparison.Ordinal);
+            stack.Append(Line(at > 0 ? item.Detail[(at + 3)..] : item.Detail, "caption", "dim-label"));
+        }
+        var button = Gtk.Button.New();
+        button.SetChild(stack);
+        button.AddCssClass("card");
+        button.AddCssClass("pinned-tile");
+        button.SetName("PriorityTile_" + (item.MeterId ?? item.Title));
+        button.SetSizeRequest(200, 176);
+        button.SetTooltipText($"{item.Title}: {left}% left");
+        button.OnClicked += (_, _) => window.Navigate(item.Provider.Id);
+        return button;
+    }
+
+    private static Gtk.Label Line(string text, params string[] classes)
+    {
+        var label = Cards.Label(text, classes);
+        label.SetWrap(false);
+        label.SetEllipsize(Pango.EllipsizeMode.End);
+        label.SetMaxWidthChars(16);
+        return label;
     }
 
     private Gtk.MenuButton MeterMenu(string id, List<string> shown)
