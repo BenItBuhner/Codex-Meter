@@ -30,8 +30,21 @@ public sealed class AppSession : IDisposable
     private ConditionFactory Cf => Automation.ConditionFactory;
 
     public AutomationElement Find(string automationId) =>
-        Retry.WhileNull(() => Window.FindFirstDescendant(Cf.ByAutomationId(automationId)), Timeout,
-            throwOnTimeout: true, timeoutMessage: $"No element with automation id '{automationId}'.").Result!;
+        Retry.WhileNull(() => Window.FindFirstDescendant(Cf.ByAutomationId(automationId)), Timeout).Result
+            ?? throw new TimeoutException($"No element with automation id '{automationId}'. On screen: {Ids()}");
+
+    private string Ids()
+    {
+        try
+        {
+            return string.Join(", ", Window.FindAllDescendants().Select(e => e.Properties.AutomationId.ValueOrDefault)
+                .Where(id => !string.IsNullOrEmpty(id) && id.Contains('_')).Distinct());
+        }
+        catch (Exception error)
+        {
+            return error.Message;
+        }
+    }
 
     public AutomationElement FindAnywhere(string automationId) =>
         Retry.WhileNull(() => Window.FindFirstDescendant(Cf.ByAutomationId(automationId))

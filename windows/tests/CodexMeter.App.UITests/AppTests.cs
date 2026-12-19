@@ -162,7 +162,7 @@ public class AppTests
         using var app = new AppSession("--page", "settings");
         Assert.NotNull(app.Find("LiveApp_cursor"));
         Assert.Null(app.TryFind("LiveApp_windsurf", TimeSpan.FromMilliseconds(300)));
-        Assert.Null(app.TryFind("LiveApp_grokbot", TimeSpan.FromMilliseconds(300)));
+        Assert.NotNull(app.Find("LiveApp_grokbot"));
         app.Find("LiveAppAddButton").AsButton().Invoke();
         var name = app.Find("LiveAppNameBox");
         var text = name.ControlType == ControlType.Edit ? name : name.FindFirstDescendant(cf => cf.ByControlType(ControlType.Edit))
