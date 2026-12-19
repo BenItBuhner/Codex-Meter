@@ -39,7 +39,7 @@ final class MeterCarousel extends LinearLayout {
         header.setOrientation(HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView label = Ui.text(context, title, 22, Ui.mainText(dark));
-        label.setTypeface(Typeface.create(Ui.mediumTypeface(context), 700, false));
+        label.setTypeface(Ui.mediumTypeface(context), Typeface.BOLD);
         header.addView(label);
         ImageView chevron = new ImageView(context);
         chevron.setImageResource(R.drawable.ic_m3_chevron_right);
@@ -97,7 +97,7 @@ final class MeterCarousel extends LinearLayout {
         value.setOrientation(HORIZONTAL);
         value.setGravity(Gravity.BOTTOM);
         TextView percent = Ui.text(ctx, c.value, 28, Ui.mainText(dark));
-        percent.setTypeface(Typeface.create(Ui.mediumTypeface(ctx), 700, false));
+        percent.setTypeface(Ui.mediumTypeface(ctx), Typeface.BOLD);
         value.addView(percent);
         TextView left = Ui.text(ctx, "left", 15, Ui.secondaryText(dark));
         LayoutParams lp = new LayoutParams(-2, -2);
