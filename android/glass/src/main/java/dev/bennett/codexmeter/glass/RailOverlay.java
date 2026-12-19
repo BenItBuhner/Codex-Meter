@@ -16,8 +16,18 @@ import org.jetbrains.skia.Canvas;
 import org.jetbrains.skia.Picture;
 
 final class RailOverlay implements Screen {
-    private static volatile boolean dirty = true;
-    private static volatile Host current;
+    /**
+     * Bumped whenever a screen publishes bar or rail buttons. Each overlay keeps the version it last drew,
+     * so a second host (Settings, sign-in, What's new) can no longer swallow the dashboard overlay's
+     * redraw: a single shared dirty flag let one overlay clear it while the other kept showing a stale
+     * Edit or check button.
+     */
+    private static final java.util.concurrent.atomic.AtomicLong VERSION = new java.util.concurrent.atomic.AtomicLong(1);
+    private static final java.util.Set<Host> HOSTS =
+            Collections.synchronizedSet(Collections.newSetFromMap(new java.util.WeakHashMap<>()));
+    private long drawn;
+    /** Frames still to draw after a redraw, so a change ends on screen even when nothing else is moving. */
+    private int settle;
     private static volatile double railW;
     private final Host host;
     private final KitScreen kit;
@@ -29,19 +39,21 @@ final class RailOverlay implements Screen {
         Comp layer = p -> layer(host);
         kit = Kit.makeKitScreen(host.env, layer, CodexGlass.ACCENT);
         kit.transparent = true;
-        current = this.host;
+        HOSTS.add(host);
     }
 
     static void changed() {
-        boolean was = dirty;
-        dirty = true;
-        Host h = current;
-        if (!was && h != null) {
-            com.benitbuhner.glasse.core.Timers.set(0, () -> {
-                h.wake();
-                return kotlin.Unit.INSTANCE;
-            });
+        VERSION.incrementAndGet();
+        Host[] hosts;
+        synchronized (HOSTS) {
+            hosts = HOSTS.toArray(new Host[0]);
         }
+        com.benitbuhner.glasse.core.Timers.set(0, () -> {
+            for (Host h : hosts) {
+                h.wake();
+            }
+            return kotlin.Unit.INSTANCE;
+        });
     }
 
     private static com.benitbuhner.glasse.kit.El layer(Host host) {
@@ -103,13 +115,23 @@ final class RailOverlay implements Screen {
     public boolean step(double dt) {
         double v = host.push.value;
         String top = host.topApp();
-        if (dirty || v != lastV || !Objects.equals(top, lastTop)) {
-            dirty = false;
+        long version = VERSION.get();
+        if (version != drawn || v != lastV || !Objects.equals(top, lastTop)) {
+            drawn = version;
             lastV = v;
             lastTop = top;
             kit.rerender();
+            // Keep the loop going a few frames: the overlay's new tree is only painted on a later frame,
+            // and when nothing else moved (edit mode ending from Back or a tab switch, a tap on the check)
+            // the host went idle first and the old Edit or check stayed on screen until the next touch.
+            settle = 3;
         }
-        return kit.step(dt);
+        boolean busy = kit.step(dt);
+        if (settle > 0) {
+            settle--;
+            return true;
+        }
+        return busy;
     }
 
     @Override
