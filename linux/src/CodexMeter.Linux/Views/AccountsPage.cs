@@ -79,7 +79,11 @@ public sealed class AccountsPage : IPage
     {
         var ticket = ++renderTicket;
         var loaded = new Dictionary<string, IReadOnlyList<ProviderAccount>>();
-        foreach (var entry in state.Entries.Where(e => e.SignedIn)) loaded[entry.Provider.Id] = await state.AccountsAsync(entry.Provider);
+        foreach (var candidate in state.SidebarCandidates)
+        {
+            var roster = await state.AccountsAsync(candidate);
+            if (roster.Count > 0) loaded[ProviderFamily.Id(candidate)] = roster;
+        }
         if (ticket != renderTicket) return;
         var signature = Signature(loaded);
         if (signature == rendered) return;
@@ -107,15 +111,17 @@ public sealed class AccountsPage : IPage
 
         var enabled = state.EnabledProviders;
         var order = state.SidebarCandidates.ToList();
-        var listed = order.Concat(state.Entries.Where(e => e.SigningIn && !order.Contains(e.Provider)).Select(e => e.Provider)).ToList();
+        var listed = order.Concat(state.Entries.Where(e => e.SigningIn && !ProviderFamily.ContainsFamily(order, e.Provider)).Select(e => e.Provider)).ToList();
         for (var index = 0; index < listed.Count; index++)
         {
             var provider = listed[index];
-            var entry = state[provider];
+            var family = ProviderFamily.Id(provider);
+            var signingIn = ProviderFamily.Family(provider).Any(m => state.Supports(m) && state[m].SigningIn);
+            var signedIn = accounts.TryGetValue(family, out var list) && list.Count > 0;
             Adw.PreferencesRow row;
             Adw.ExpanderRow? expander = null;
             Adw.ActionRow? plain = null;
-            if (entry.SignedIn && accounts.TryGetValue(provider.Id, out var list) && list.Count > 0)
+            if (signedIn)
             {
                 expander = Adw.ExpanderRow.New();
                 row = expander;
@@ -126,11 +132,11 @@ public sealed class AccountsPage : IPage
                 row = plain;
             }
             row.SetTitle(provider.DisplayName);
-            row.SetName((entry.SignedIn || entry.SigningIn ? "Account_" : "ProviderRow_") + provider.Id);
+            row.SetName((signedIn || signingIn ? "Account_" : "ProviderRow_") + provider.Id);
             var mark = ProviderIcons.Create(provider.Id, 20);
             mark.SetMarginEnd(4);
             if (expander is not null) expander.AddPrefix(mark); else plain!.AddPrefix(mark);
-            if (entry.SigningIn && !entry.SignedIn)
+            if (signingIn && !signedIn)
             {
                 plain!.SetSubtitle("Signing in…");
                 var spinner = Gtk.Spinner.New();
@@ -141,18 +147,19 @@ public sealed class AccountsPage : IPage
             }
             if (expander is not null)
             {
-                var all = accounts[provider.Id];
-                var shown = all.FirstOrDefault(a => a.Active);
-                expander.SetSubtitle(all.Count == 1 ? shown?.Summary ?? "" : $"{all.Count} accounts · showing {shown?.Label}");
-                expander.SetExpanded(expanded.Contains(provider.Id));
+                var all = accounts[family];
+                var shown = all.FirstOrDefault(a => a.Active) ?? all[0];
+                expander.SetSubtitle(GLib.Markup.EscapeText(all.Count == 1 ? shown.Summary : $"{all.Count} accounts · showing {shown.Label}"));
+                expander.SetExpanded(expanded.Contains(family));
                 expander.OnNotify += (_, args) =>
                 {
                     if (args.Pspec.GetName() != "expanded") return;
-                    if (expander.GetExpanded()) expanded.Add(provider.Id); else expanded.Remove(provider.Id);
+                    if (expander.GetExpanded()) expanded.Add(family); else expanded.Remove(family);
                 };
                 AddAccountRows(expander, provider, all);
+                if (ProviderFamily.ChoosesAccountKind(provider)) expander.AddRow(GrokLogoRow());
             }
-            else if (!entry.SignedIn)
+            else
             {
                 plain!.SetSubtitle("Not signed in");
             }
@@ -199,7 +206,7 @@ public sealed class AccountsPage : IPage
         {
             var empty = Adw.ActionRow.New();
             empty.SetTitle("No accounts yet");
-            empty.SetSubtitle("Use Add Account to connect ChatGPT, Claude, Grok Build or another service.");
+            empty.SetSubtitle("Use Add Account to connect ChatGPT, Claude, Grok or another service.");
             connected.Add(empty);
         }
         preferences.Add(connected);
@@ -211,6 +218,27 @@ public sealed class AccountsPage : IPage
         groups.Add(privacy);
     }
 
+    private Adw.ComboRow GrokLogoRow()
+    {
+        var row = Adw.ComboRow.New();
+        row.SetTitle("Logo");
+        row.SetName("GrokLogoRow");
+        row.SetModel(Gtk.StringList.New([UsageProvider.GrokBuild.BackendName, UsageProvider.Grok.BackendName]));
+        row.SetSelected(ProviderFamily.Logo(state.Settings.Current.GrokLogo) == ProviderFamily.LogoGrok ? 1u : 0u);
+        row.OnNotify += (_, args) =>
+        {
+            if (args.Pspec.GetName() != "selected") return;
+            var logo = row.GetSelected() == 1 ? ProviderFamily.LogoGrok : ProviderFamily.LogoGrokBuild;
+            if (logo == ProviderFamily.Logo(state.Settings.Current.GrokLogo)) return;
+            GLib.Functions.IdleAdd(GLib.Constants.PRIORITY_DEFAULT_IDLE, () =>
+            {
+                state.Settings.Update(s => s with { GrokLogo = logo });
+                return false;
+            });
+        };
+        return row;
+    }
+
     private void AddAccountRows(Adw.ExpanderRow expander, UsageProvider provider, IReadOnlyList<ProviderAccount> list)
     {
         var group = Gtk.CheckButton.New();
@@ -218,9 +246,10 @@ public sealed class AccountsPage : IPage
         {
             var account = list[index];
             var row = Adw.ActionRow.New();
-            row.SetTitle(account.Label);
+            var backend = account.Backend ?? provider;
+            row.SetTitle(GLib.Markup.EscapeText(account.Label));
             row.SetTitleSelectable(false);
-            if (account.Plan.Length > 0) row.SetSubtitle(account.Plan);
+            if (account.Subtitle.Length > 0) row.SetSubtitle(GLib.Markup.EscapeText(account.Subtitle));
             row.SetName($"AccountRow_{provider.Id}_{index}");
             var radio = Gtk.CheckButton.New();
             radio.SetValign(Gtk.Align.Center);
@@ -230,7 +259,7 @@ public sealed class AccountsPage : IPage
             radio.OnToggled += async (_, _) =>
             {
                 if (!radio.GetActive() || account.Active) return;
-                await state.SwitchAccountAsync(provider, account.Key);
+                await state.ShowAccountAsync(account);
                 window.ShowToast($"Showing {account.Label}.");
             };
             row.AddPrefix(radio);
@@ -238,7 +267,7 @@ public sealed class AccountsPage : IPage
             var signOut = Gtk.Button.NewWithLabel("Sign Out");
             signOut.SetValign(Gtk.Align.Center);
             signOut.SetName(account.Active ? "SignOut_" + provider.Id : $"SignOut_{provider.Id}_{index}");
-            signOut.OnClicked += (_, _) => ConfirmSignOut(provider, account);
+            signOut.OnClicked += (_, _) => ConfirmSignOut(backend, account);
             row.AddSuffix(signOut);
             expander.AddRow(row);
         }
@@ -256,7 +285,7 @@ public sealed class AccountsPage : IPage
 
     public Adw.AlertDialog ConfirmSignOut(UsageProvider provider, ProviderAccount? account = null)
     {
-        var others = accounts.TryGetValue(provider.Id, out var list) ? list.Count - 1 : 0;
+        var others = accounts.TryGetValue(ProviderFamily.Id(provider), out var list) ? list.Count - 1 : 0;
         var dialog = Adw.AlertDialog.New(account is null ? $"Sign out of {provider.DisplayName}?" : $"Sign out of {account.Label}?",
             $"Codex Meter forgets this {provider.AccountName} sign-in, its saved usage and its history on this computer. "
             + (others > 0 ? $"Your other {provider.DisplayName} {(others == 1 ? "account stays" : "accounts stay")} connected."
@@ -280,11 +309,12 @@ public sealed class AccountsPage : IPage
     {
         var text = new System.Text.StringBuilder();
         var enabled = state.EnabledProviders;
+        text.Append(state.Settings.Current.GrokLogo).Append('\n');
         foreach (var provider in state.SidebarCandidates.Concat(state.Entries.Where(e => e.SigningIn).Select(e => e.Provider)))
         {
             var entry = state[provider];
             text.Append(provider.Id).Append(entry.SignedIn ? 'S' : '-').Append(entry.SigningIn ? 'I' : '-').Append(enabled.Contains(provider) ? 'E' : '-');
-            if (loaded.TryGetValue(provider.Id, out var list))
+            if (loaded.TryGetValue(ProviderFamily.Id(provider), out var list))
                 foreach (var account in list) text.Append('|').Append(account.Key).Append(account.Active ? '*' : ' ').Append(account.Summary);
             text.Append('\n');
         }

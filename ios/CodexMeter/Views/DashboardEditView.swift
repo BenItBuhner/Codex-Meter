@@ -169,7 +169,8 @@ extension DashboardEditView {
             emptyDefaults: provider.usualDashboardSections,
             includeHistory: false,
             includeValue: provider == .claudeCode || provider == .grokBuild,
-            includeResets: provider == .claudeCode
+            includeResets: provider == .claudeCode,
+            includeFreeLimit: provider.hasFreeLimit
         )
         let limits = usage?.additionalLimits ?? []
         let isGrokBuild = provider == .grokBuild
@@ -200,6 +201,8 @@ extension DashboardEditView {
             case DashboardSections.resetCredits:
                 DashboardEditItem(key: key, title: "Reset credits",
                                   summary: "Saved resets, shown only when Anthropic reports them")
+            case DashboardSections.freeLimit:
+                DashboardEditItem(key: key, title: OpenCodeFree.cardTitle, summary: OpenCodeFree.editSummary)
             default:
                 DashboardEditItem(
                     key: key,

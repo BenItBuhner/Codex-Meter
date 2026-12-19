@@ -133,7 +133,7 @@ public static class AddAccountDialog
     {
         var row = Adw.ActionRow.New();
         row.SetTitle(provider.DisplayName);
-        row.SetSubtitle(provider.VendorName == provider.DisplayName
+        row.SetSubtitle(provider.VendorName == provider.DisplayName || ProviderFamily.IsMerged(provider)
             ? provider.PickerSummary
             : $"{provider.VendorName} · {provider.PickerSummary}");
         row.SetSubtitleLines(2);

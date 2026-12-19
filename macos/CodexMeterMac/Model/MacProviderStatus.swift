@@ -139,6 +139,20 @@ extension AppModel {
         Set(UsageProvider.allCases.filter(macIsConnected))
     }
 
+    var macConnectedFamilies: Set<UsageProvider> {
+        Set(ProviderFamily.expanded(UsageProvider.allCases.filter(macIsConnected)))
+    }
+
+    func macAppChoices(keeping kept: UsageProvider?) -> [UsageProvider] {
+        let connected = macConnectedProviders
+        let usable = UsageProvider.allCases.filter { connected.contains($0) || $0 == kept }
+        return ProviderFamily.shown(usable) { provider in
+            if ProviderFamily.same(provider, kept) { return kept }
+            let shown = shownMember(of: provider)
+            return usable.contains(shown) ? shown : provider
+        }
+    }
+
     func macRefresh(_ provider: UsageProvider) async {
         if provider == .codex {
             await refresh()

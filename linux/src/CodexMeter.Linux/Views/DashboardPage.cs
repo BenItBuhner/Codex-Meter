@@ -40,7 +40,13 @@ public sealed class DashboardPage : IPage
         refreshButton.OnClicked += async (_, _) =>
         {
             transientMessage = null;
-            await state.RefreshAsync(provider, force: true);
+            if (!state.IsAll(provider))
+            {
+                await state.RefreshAsync(provider, force: true);
+                return;
+            }
+            foreach (var backend in state.AccountBackends(provider).Where(b => state[b].SignedIn))
+                await state.RefreshAsync(backend, force: true);
         };
         spinner = Gtk.Spinner.New();
         editButton = Gtk.Button.NewFromIconName("document-edit-symbolic");
@@ -53,8 +59,13 @@ public sealed class DashboardPage : IPage
         scaffold.Header.PackEnd(refreshButton);
         scaffold.Header.PackEnd(spinner);
 
-        onProviderChanged = changed => { if (changed == provider) Render(); };
-        onAccountsChanged = changed => { if (changed == provider) _ = switcher.RefreshAsync(); };
+        onProviderChanged = changed => { if (ProviderFamily.Same(changed, provider)) Render(); };
+        onAccountsChanged = changed =>
+        {
+            if (!ProviderFamily.Same(changed, provider)) return;
+            _ = switcher.RefreshAsync();
+            Render();
+        };
         state.AccountsChanged += onAccountsChanged;
         _ = switcher.RefreshAsync();
         onSettingsChanged = (_, _) => Render();
@@ -101,6 +112,11 @@ public sealed class DashboardPage : IPage
         var now = DateTimeOffset.UtcNow;
         var body = scaffold.Body;
         PageScaffold.Clear(body);
+        if (state.IsAll(provider))
+        {
+            RenderPooled(entry, settings, now);
+            return;
+        }
 
         spinner.SetSpinning(entry.Refreshing);
         spinner.SetVisible(entry.Refreshing);
@@ -147,9 +163,19 @@ public sealed class DashboardPage : IPage
         if (!entry.SignedIn)
         {
             body.Append(SignedOut(entry));
+            if (state.ShowsFreeLimit(provider))
+            {
+                var free = OpenCodeFreeCard(settings.Use24HourClock);
+                free.SetMarginTop(24);
+                body.Append(free);
+            }
             return;
         }
-        if (usage is null) return;
+        if (usage is null)
+        {
+            if (state.ShowsFreeLimit(provider)) body.Append(OpenCodeFreeCard(settings.Use24HourClock));
+            return;
+        }
 
         var options = new Cards.MeterOptions(settings.DisplayMode, settings.ResetDisplay, settings.Use24HourClock, settings.ShowPace, settings.PaceSensitivity);
         Gtk.FlowBox? flow = null;
@@ -209,15 +235,100 @@ public sealed class DashboardPage : IPage
                 case DashboardSections.ValueEstimate when PlanPricing.ForProvider(provider.Id, usage) is { } pricing:
                     Add(ValueCard(pricing, usage));
                     break;
+                case DashboardSections.FreeLimit:
+                    Add(OpenCodeFreeCard(settings.Use24HourClock));
+                    break;
                 default:
                     AddMeters(key);
                     break;
             }
         }
-        if (provider == UsageProvider.OpencodeFree) Add(OpenCodeFreeCard(settings.ResetDisplay, settings.Use24HourClock));
     }
 
-    private static Gtk.Widget OpenCodeFreeCard(ResetDisplayMode mode, bool use24Hour)
+    private void RenderPooled(ProviderEntry entry, AppSettings settings, DateTimeOffset now)
+    {
+        var body = scaffold.Body;
+        var backends = state.AccountBackends(provider);
+        var refreshing = backends.Any(b => state[b].Busy);
+        spinner.SetSpinning(refreshing);
+        spinner.SetVisible(refreshing);
+        refreshButton.SetSensitive(!refreshing);
+        refreshButton.SetVisible(true);
+        editButton.SetVisible(true);
+
+        var pool = state.Pool(provider, now);
+        var hero = Gtk.Box.New(Gtk.Orientation.Horizontal, 14);
+        hero.AddCssClass("provider-hero");
+        hero.Append(ProviderIcons.Create(provider.Id, 36));
+        var titles = Gtk.Box.New(Gtk.Orientation.Vertical, 2);
+        titles.SetValign(Gtk.Align.Center);
+        var title = Gtk.Label.New(provider.DisplayName);
+        title.AddCssClass("title-1");
+        title.SetXalign(0);
+        titles.Append(title);
+        var sub = Cards.Label($"{PooledUsage.Heading}  ·  {UsageFormat.Updated(pool.FetchedAt, now)}", "dim-label");
+        sub.SetName("DashboardSubtitle");
+        titles.Append(sub);
+        hero.Append(titles);
+        body.Append(hero);
+        if (StatusNotice(entry, pooled: true) is { } notice) body.Append(notice);
+        if (ServiceNotice(entry, now) is { } serviceNotice) body.Append(serviceNotice);
+
+        var options = new Cards.MeterOptions(settings.DisplayMode, settings.ResetDisplay, settings.Use24HourClock, false, settings.PaceSensitivity);
+        var roster = state.Roster(provider);
+        var meters = state.VisiblePooledMeters(provider, pool);
+        var index = 0;
+        foreach (var meter in meters)
+        {
+            var group = Gtk.Box.New(Gtk.Orientation.Vertical, 8);
+            group.SetName("Pooled_" + meter.SectionKey);
+            var card = Cards.Meter(meter.Title, Cards.Icon(meter.WindowSeconds), meter.Window(), pool.FetchedAt ?? now, options,
+                meter.LimitReached, $"PooledMeter_{index++}");
+            group.Append(card);
+            group.Append(PooledRows(meter.Lines, roster, now, meter.SectionKey));
+            group.SetMarginStart(3);
+            group.SetMarginEnd(3);
+            body.Append(group);
+        }
+        if (meters.Count == 0)
+        {
+            var empty = Cards.Label(PooledUsage.Empty, "dim-label");
+            empty.SetName("PooledEmpty");
+            body.Append(empty);
+            body.Append(PooledRows(PooledUsage.Idle(pool.Members), roster, now, "idle"));
+        }
+        if (state.ShowsFreeLimit(provider)) body.Append(OpenCodeFreeCard(settings.Use24HourClock));
+    }
+
+    private Gtk.Widget PooledRows(IReadOnlyList<PooledUsage.Line> lines, IReadOnlyList<ProviderAccount> roster, DateTimeOffset now, string key)
+    {
+        var list = Gtk.ListBox.New();
+        list.AddCssClass("boxed-list");
+        list.SetSelectionMode(Gtk.SelectionMode.None);
+        list.SetName("PooledRows_" + key);
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            var row = Adw.ActionRow.New();
+            row.SetTitle(GLib.Markup.EscapeText(line.Member.Title));
+            row.SetSubtitle(GLib.Markup.EscapeText(PooledUsage.LineValue(line, now)));
+            row.SetName($"PooledRow_{key}_{i}");
+            row.AddSuffix(Gtk.Image.NewFromIconName("go-next-symbolic"));
+            if (roster.FirstOrDefault(a => a.MemberId == line.Member.Id) is { } account)
+            {
+                row.SetActivatable(true);
+                row.OnActivated += async (_, _) =>
+                {
+                    await state.ShowAccountAsync(account);
+                    window.ShowToast($"Showing {account.Label}.");
+                };
+            }
+            list.Append(row);
+        }
+        return list;
+    }
+
+    private static Gtk.Widget OpenCodeFreeCard(bool use24Hour)
     {
         var now = DateTimeOffset.UtcNow;
         var panel = Gtk.Box.New(Gtk.Orientation.Vertical, 6);
@@ -225,8 +336,7 @@ public sealed class DashboardPage : IPage
         header.Append(Gtk.Image.NewFromIconName("alarm-symbolic"));
         header.Append(Cards.Label(OpenCodeFree.CardTitle, "heading"));
         panel.Append(header);
-        var reset = Cards.Label(UsageFormat.ResetText(OpenCodeFree.NextReset(now),
-            mode == ResetDisplayMode.Relative ? ResetDisplayMode.Both : mode, now, use24Hour), "title-3");
+        var reset = Cards.Label(UsageFormat.ResetText(OpenCodeFree.NextReset(now), ResetDisplayMode.Absolute, now, use24Hour), "title-3");
         reset.SetWrap(true);
         panel.Append(reset);
         var note = Cards.Label(OpenCodeFree.Explanation, "dim-label");
@@ -277,12 +387,13 @@ public sealed class DashboardPage : IPage
         return PageScaffold.Status(kind, report.Headline(provider.DisplayName), report.Detail, "ServiceNotice");
     }
 
-    private Gtk.Widget? StatusNotice(ProviderEntry entry)
+    private Gtk.Widget? StatusNotice(ProviderEntry entry, bool pooled = false)
     {
         if (transientMessage is not null)
             return PageScaffold.Status(transientKind, transientKind == "error" ? "Something went wrong" : "Done", transientMessage, "StatusNotice");
         if (entry.SigningIn)
             return PageScaffold.Status("info", "Signing in", $"Finish signing in with {provider.AccountName} in your browser.", "StatusNotice");
+        if (pooled) return null;
         var cache = entry.Cache;
         if (entry.SignedIn && cache?.LastError is { } error && (entry.Usage is null || cache.LastErrorAt > entry.Usage.FetchedAt))
             return PageScaffold.Status(entry.Usage is null ? "error" : "warning",
@@ -309,18 +420,19 @@ public sealed class DashboardPage : IPage
         icon.AddCssClass("dim-label");
         icon.SetMarginBottom(12);
         box.Append(icon);
-        var title = Gtk.Label.New($"Connect your {provider.AccountName} account");
+        var chooses = UsageProvider.SignInKinds(provider).Count > 1;
+        var title = Gtk.Label.New($"Connect your {(chooses ? provider.DisplayName : provider.AccountName)} account");
         title.AddCssClass("title-1");
         title.SetWrap(true);
         title.SetJustify(Gtk.Justification.Center);
         box.Append(title);
-        var description = Gtk.Label.New(
-            $"See your {provider.DisplayName} limits here: {provider.Meters.ToLowerInvariant()}. Codex Meter reads the same usage {provider.VendorName} shows you.");
+        var description = Gtk.Label.New(provider.SignInIntro);
+        description.SetName("SignedOutIntro");
         description.SetWrap(true);
         description.SetJustify(Gtk.Justification.Center);
         description.SetMaxWidthChars(52);
         box.Append(description);
-        var button = Gtk.Button.NewWithLabel(entry.SigningIn ? "Signing in…" : provider.SignInLabel);
+        var button = Gtk.Button.NewWithLabel(entry.SigningIn ? "Signing in…" : provider.FamilySignInLabel);
         button.AddCssClass("suggested-action");
         button.AddCssClass("pill");
         button.SetHalign(Gtk.Align.Center);
@@ -333,10 +445,13 @@ public sealed class DashboardPage : IPage
             if (error is not null) ShowMessage(error, "error");
         };
         box.Append(button);
-        var hint = Gtk.Label.New(provider.SignInSummary);
-        hint.AddCssClass("caption");
-        hint.AddCssClass("dim-label");
-        box.Append(hint);
+        if (!chooses)
+        {
+            var hint = Gtk.Label.New(provider.SignInSummary);
+            hint.AddCssClass("caption");
+            hint.AddCssClass("dim-label");
+            box.Append(hint);
+        }
         return box;
     }
 

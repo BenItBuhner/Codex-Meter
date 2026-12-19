@@ -9,13 +9,34 @@ namespace CodexMeter.Core.Services;
 
 public sealed record ProviderAccount(string Key, string Label, string Plan, bool Active)
 {
-    public string Summary => Plan.Length == 0 ? Label : $"{Label} · {Plan}";
+    public UsageProvider? Backend { get; init; }
+    public string Kind { get; init; } = "";
+    public bool Parked { get; init; }
+    public bool NeedsSignIn { get; init; }
+    public UsageSnapshot? Snapshot { get; init; }
+
+    public string Subtitle => NeedsSignIn ? JoinParts(Kind, PooledUsage.SignInAgain) : JoinParts(Kind, Plan);
+
+    public string Summary => Subtitle.Length == 0 ? Label : $"{Label} · {Subtitle}";
+
+    public string MemberId => PooledUsage.MemberId(Backend?.Id ?? "", Key);
+
+    public PooledUsage.Member Member => new(MemberId, Label, Kind, Snapshot, NeedsSignIn);
+
+    private static string JoinParts(params string[] parts) => string.Join(" · ", parts.Where(p => p.Length > 0));
 }
 
 public sealed class AccountSlots(ITokenStore tokens, ProviderCacheStore cache, UsageHistoryStore history, string? directory)
 {
+    public static readonly TimeSpan MinParkedGap = TimeSpan.FromSeconds(60);
+
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly Dictionary<string, List<string>> memory = new();
+
+    public static bool ParkedFetchDue(DateTimeOffset now, DateTimeOffset? attemptAt, int failures, double random01) =>
+        failures <= 0
+            ? attemptAt is not { } last || now - last >= MinParkedGap
+            : StatusPollPolicy.ShouldFetch(now, attemptAt, failures, null, true, random01);
 
     public static string KeyOf(AuthTokens tokens)
     {
@@ -40,6 +61,87 @@ public sealed class AccountSlots(ITokenStore tokens, ProviderCacheStore cache, U
         entry?.Usage is not { } usage ? ""
         : provider == UsageProvider.Codex ? Formatting.UsageFormat.PlanLabel(usage.PlanType)
         : usage.PlanType;
+
+    private static ProviderAccount Describe(UsageProvider provider, string key, AuthTokens account, ProviderCacheEntry? entry, bool active) =>
+        new(key, LabelOf(provider, account), PlanOf(provider, entry), active)
+        {
+            Backend = provider,
+            Parked = !active,
+            NeedsSignIn = !active && entry?.NeedsSignIn == true,
+            Snapshot = entry?.Usage,
+        };
+
+    public async Task<int> RefreshParkedAsync(UsageProvider provider, ProviderService service, DateTimeOffset now,
+        Func<double>? random = null, Action<string, string>? log = null)
+    {
+        List<string> keys;
+        await gate.WaitAsync().ConfigureAwait(false);
+        try { keys = (await OrderLockedAsync(provider.Id).ConfigureAwait(false)).ToList(); }
+        finally { gate.Release(); }
+        var updated = 0;
+        foreach (var key in keys)
+        {
+            if (await RefreshOneAsync(provider, service, key, now, random?.Invoke() ?? Random.Shared.NextDouble(), log).ConfigureAwait(false)) updated++;
+        }
+        return updated;
+    }
+
+    private async Task<bool> RefreshOneAsync(UsageProvider provider, ProviderService service, string key, DateTimeOffset now,
+        double random01, Action<string, string>? log)
+    {
+        var slot = SlotId(provider.Id, key);
+        AuthTokens parked;
+        await gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (await tokens.LoadAsync(slot).ConfigureAwait(false) is not { IsUsable: true } found) return false;
+            var entry = await cache.LoadAsync(slot).ConfigureAwait(false);
+            if (!ParkedFetchDue(now, entry?.ParkedAttemptAt, entry?.ParkedFailures ?? 0, random01)) return false;
+            parked = found;
+            await cache.UpdateAsync(slot, e => e with { ParkedAttemptAt = now }).ConfigureAwait(false);
+        }
+        finally { gate.Release(); }
+
+        ParkedFetch? fetched = null;
+        Exception? failure = null;
+        try { fetched = await service.FetchParkedAsync(slot, parked).ConfigureAwait(false); }
+        catch (Exception error) when (error is not OperationCanceledException) { failure = error; }
+
+        await gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var target = slot;
+            if (await tokens.LoadAsync(slot).ConfigureAwait(false) is not { IsUsable: true })
+            {
+                if (await tokens.LoadAsync(provider.Id).ConfigureAwait(false) is not { IsUsable: true } active || KeyOf(active) != key) return false;
+                target = provider.Id;
+            }
+            if (fetched is not null)
+            {
+                if (fetched.Tokens != parked) await tokens.SaveAsync(target, fetched.Tokens).ConfigureAwait(false);
+                await cache.UpdateAsync(target, e =>
+                {
+                    foreach (var change in fetched.Changes) e = change(e);
+                    return e with
+                    {
+                        Usage = fetched.Snapshot,
+                        LastError = null,
+                        LastErrorAt = null,
+                        UpdatedAt = now,
+                        NeedsSignIn = false,
+                        ParkedFailures = 0,
+                    };
+                }).ConfigureAwait(false);
+                return true;
+            }
+            var rejected = failure is ProviderException { SignedOut: true };
+            log?.Invoke("usage", $"{provider.Id} parked account {(rejected ? "needs sign-in" : "refresh failed")}: {failure!.GetType().Name}");
+            if (target == slot)
+                await cache.UpdateAsync(slot, e => e with { ParkedFailures = e.ParkedFailures + 1, NeedsSignIn = e.NeedsSignIn || rejected }).ConfigureAwait(false);
+            return rejected;
+        }
+        finally { gate.Release(); }
+    }
 
     private string? OrderPath(string providerId) =>
         directory is null ? null : Path.Combine(directory, $"accounts-{providerId}.json");
@@ -80,16 +182,16 @@ public sealed class AccountSlots(ITokenStore tokens, ProviderCacheStore cache, U
             {
                 if (key == activeKey)
                 {
-                    result.Add(new ProviderAccount(key, LabelOf(provider, active!), PlanOf(provider, await cache.LoadAsync(provider.Id).ConfigureAwait(false)), true));
+                    result.Add(Describe(provider, key, active!, await cache.LoadAsync(provider.Id).ConfigureAwait(false), true));
                     listedActive = true;
                     continue;
                 }
                 var slot = SlotId(provider.Id, key);
                 if (await tokens.LoadAsync(slot).ConfigureAwait(false) is not { IsUsable: true } parked) continue;
-                result.Add(new ProviderAccount(key, LabelOf(provider, parked), PlanOf(provider, await cache.LoadAsync(slot).ConfigureAwait(false)), false));
+                result.Add(Describe(provider, key, parked, await cache.LoadAsync(slot).ConfigureAwait(false), false));
             }
             if (activeKey is not null && !listedActive)
-                result.Insert(0, new ProviderAccount(activeKey, LabelOf(provider, active!), PlanOf(provider, await cache.LoadAsync(provider.Id).ConfigureAwait(false)), true));
+                result.Insert(0, Describe(provider, activeKey, active!, await cache.LoadAsync(provider.Id).ConfigureAwait(false), true));
             return result;
         }
         finally { gate.Release(); }

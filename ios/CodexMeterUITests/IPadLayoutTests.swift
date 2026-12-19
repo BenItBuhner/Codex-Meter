@@ -53,7 +53,7 @@ final class IPadLayoutTests: XCTestCase {
             UITestSupport.settle(0.8)
         }
 
-        XCTAssertTrue(UITestSupport.press("3", in: app, until: app.navigationBars["Grok Build"]), "⌘3 opens Grok Build")
+        XCTAssertTrue(UITestSupport.press("3", in: app, until: app.navigationBars["Grok"]), "⌘3 opens Grok")
         XCTAssertTrue(app.staticTexts["Weekly"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
         capture("04-landscape-cursor")
@@ -88,8 +88,8 @@ final class IPadLayoutTests: XCTestCase {
         capture("10-portrait-codex")
         assertSideBySide(app.staticTexts["5-hour"], app.staticTexts["Weekly"], "Portrait iPad shows two columns")
 
-        selectTab("Grok Build", shortcut: "3", in: app)
-        XCTAssertTrue(app.navigationBars["Grok Build"].waitForExistence(timeout: 5))
+        selectTab("Grok", shortcut: "3", in: app)
+        XCTAssertTrue(app.navigationBars["Grok"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
         capture("11-portrait-cursor")
 

@@ -27,12 +27,20 @@ struct AddedProviderDashboardView: View {
         .navigationTitle(provider.displayName)
     }
 
+    private var showsFreeLimit: Bool {
+        provider.hasFreeLimit && model.settings.isDashboardSectionVisible(DashboardSections.freeLimit, for: provider)
+    }
+
     private func content(_ state: ProviderUsageModel) -> some View {
         ScrollView {
             LazyVStack(spacing: AppChrome.sectionSpacing) {
                 if state.phase == .signedOut {
                     AddedProviderSignedOutView(provider: provider) { isShowingSignIn = true }
                         .frame(maxWidth: AppChrome.signedOutMaxWidth)
+                    if showsFreeLimit {
+                        OpenCodeFreeResetCard()
+                            .frame(maxWidth: AppChrome.signedOutMaxWidth)
+                    }
                 } else {
                     if state.phase == .demo {
                         StatusBanner(
@@ -44,7 +52,9 @@ struct AddedProviderDashboardView: View {
                     if let error = state.visibleError {
                         StatusBanner(message: error, systemImage: "exclamationmark.triangle.fill", tint: .orange)
                     }
-                    if let usage = state.usage {
+                    if model.showsAllAccounts(provider) {
+                        PooledAccountsSection(provider: provider)
+                    } else if let usage = state.usage {
                         AddedProviderStatusStrip(provider: provider, usage: usage, isCached: state.isUsingCachedData)
                         ProviderDashboardCards(provider: provider, usage: usage)
                         if let credits = usage.usageCredits, credits.shouldDisplay {
@@ -55,6 +65,9 @@ struct AddedProviderDashboardView: View {
                         }
                     } else {
                         AddedProviderEmptyCard(state: state)
+                        if showsFreeLimit {
+                            OpenCodeFreeResetCard()
+                        }
                     }
                     AddedProviderFootnote(provider: provider, inferred: state.entry.inferred)
                 }
@@ -107,7 +120,7 @@ struct AddedProviderDashboardView: View {
             if state.phase == .signedOut { state.cancelSignIn() }
         }, content: {
             NavigationStack {
-                AddedProviderSignInView(provider: provider)
+                ProviderSignInContent(provider: provider)
             }
         })
         .onChange(of: state.phase) { _, phase in
@@ -192,8 +205,7 @@ struct OpenCodeFreeResetCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(OpenCodeFree.cardTitle)
                         .font(.headline.bold())
-                    Text(verbatim: "Resets \(reset.formatted(date: .omitted, time: .shortened)) "
-                        + "(\(reset.formatted(.relative(presentation: .named, unitsStyle: .wide))))")
+                    Text(verbatim: "Resets \(UsageFormat.absolute(reset, relativeTo: context.date))")
                         .font(.title3.bold())
                     Text(OpenCodeFree.explanation)
                         .font(.subheadline)
@@ -245,7 +257,6 @@ private struct AddedProviderSignedOutView: View {
     let signIn: () -> Void
 
     var body: some View {
-        let entry = ProviderCatalog.platformEntry(for: provider)
         VStack(spacing: 22) {
             ProviderMark(provider: provider)
                 .frame(width: 54, height: 54)
@@ -255,12 +266,13 @@ private struct AddedProviderSignedOutView: View {
                 Text("Your \(provider.displayName) usage at a glance")
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
-                Text("Connect your \(provider.accountName) account to see \(entry.meters.lowercased()) and when they reset.")
+                Text(ProviderCatalog.signInIntro(provider))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("provider-sign-in-intro")
             }
 
-            Button(provider.signInLabel, action: signIn)
+            Button(ProviderCatalog.signInLabel(provider), action: signIn)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .frame(maxWidth: 420)
@@ -635,7 +647,7 @@ struct ProviderPickerRow: View {
                             .background(Color.orange.opacity(0.14), in: Capsule())
                     }
                 }
-                Text(entry.pickerSummary)
+                Text(ProviderCatalog.pickerSummary(provider))
                     .font(.footnote)
                     .foregroundStyle(Color.secondary)
                     .lineLimit(2)

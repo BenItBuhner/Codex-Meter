@@ -121,7 +121,7 @@ public static class AddAccountDialog
         var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
         var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         title.Children.Add(name);
-        title.Children.Add(new TextBlock { Text = provider.VendorName == provider.DisplayName ? "" : provider.VendorName, Style = Cards.Style("CaptionSecondaryTextStyle"), VerticalAlignment = VerticalAlignment.Center });
+        title.Children.Add(new TextBlock { Text = provider.VendorName == provider.DisplayName || ProviderFamily.IsMerged(provider) ? "" : provider.VendorName, Style = Cards.Style("CaptionSecondaryTextStyle"), VerticalAlignment = VerticalAlignment.Center });
         text.Children.Add(title);
         text.Children.Add(new TextBlock
         {

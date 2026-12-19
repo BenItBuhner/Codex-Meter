@@ -85,7 +85,7 @@ public sealed class TrayIcon : IDisposable
         var settings = state.Settings.Current;
         var candidates = state.EnabledProviders.Where(p => state[p].SignedIn && state[p].Usage is not null).ToList();
         if (LiveUsage.ChooseProvider(settings.LiveProvider, frontApp, candidates) is not { } provider) return null;
-        return LiveUsage.Read(provider, state[provider].Usage, settings.LiveWindow);
+        return LiveUsage.Read(provider, state.LiveUsageFor(provider), settings.LiveWindow);
     }
 
     public static string Summary(AppState state, LiveReading? live, DateTimeOffset now)

@@ -115,10 +115,10 @@ public abstract class ProviderClient(UsageProvider provider)
     public virtual bool HasDeviceFlow => false;
 
     public virtual Task<DeviceCode> StartDeviceAsync(SignInAttempt attempt, ProviderContext context, CancellationToken cancellationToken) =>
-        throw new ProviderException($"No device sign-in for {Provider.DisplayName}.");
+        throw new ProviderException($"No device sign-in for {Provider.BackendName}.");
 
     public virtual Task<DevicePoll> PollDeviceAsync(SignInAttempt attempt, ProviderContext context, CancellationToken cancellationToken) =>
-        throw new ProviderException($"No device sign-in for {Provider.DisplayName}.");
+        throw new ProviderException($"No device sign-in for {Provider.BackendName}.");
 
     public virtual Task<AuthTokens> FinishDeviceAsync(SignInAttempt attempt, DeviceTokens tokens, ProviderContext context,
         CancellationToken cancellationToken) => Task.FromResult(tokens.Stored(context.Now()));
@@ -129,13 +129,13 @@ public abstract class ProviderClient(UsageProvider provider)
 
     public virtual Task<AuthTokens> FinishPasteAsync(SignInAttempt attempt, string pasted, ProviderContext context,
         CancellationToken cancellationToken) =>
-        throw new ProviderException($"No paste sign-in for {Provider.DisplayName}.");
+        throw new ProviderException($"No paste sign-in for {Provider.BackendName}.");
 
     public virtual string? LoopbackAuthUrl(string redirectUri, SignInAttempt attempt) => null;
 
     public virtual Task<AuthTokens> FinishLoopbackAsync(SignInAttempt attempt, string code, ProviderContext context,
         CancellationToken cancellationToken) =>
-        throw new ProviderException($"No browser sign-in for {Provider.DisplayName}.");
+        throw new ProviderException($"No browser sign-in for {Provider.BackendName}.");
 
     public virtual async Task<AuthTokens> FromApiKeyAsync(string key, ProviderContext context, CancellationToken cancellationToken)
     {
@@ -155,22 +155,22 @@ public abstract class ProviderClient(UsageProvider provider)
 
     protected HttpPayload Check(HttpPayload response, string what)
     {
-        if (response.Status == 401) throw new ProviderUnauthorizedException($"{Provider.DisplayName} rejected the saved sign-in.");
+        if (response.Status == 401) throw new ProviderUnauthorizedException($"{Provider.BackendName} rejected the saved sign-in.");
         if (response.Ok) return response;
         throw response.Status switch
         {
-            403 => new ProviderUnauthorizedException($"{Provider.DisplayName} denied {what} for this account."),
-            404 => new ProviderException($"The {Provider.DisplayName} {what} endpoint is unavailable or has changed."),
-            429 => new ProviderException($"{Provider.DisplayName} is rate-limiting checks. Try again in a few minutes."),
+            403 => new ProviderUnauthorizedException($"{Provider.BackendName} denied {what} for this account."),
+            404 => new ProviderException($"The {Provider.BackendName} {what} endpoint is unavailable or has changed."),
+            429 => new ProviderException($"{Provider.BackendName} is rate-limiting checks. Try again in a few minutes."),
             _ => new ProviderException(ProviderHttp.ServerMessage(response.Body,
-                $"{Provider.DisplayName} {what} failed (HTTP {response.Status}).")),
+                $"{Provider.BackendName} {what} failed (HTTP {response.Status}).")),
         };
     }
 
     protected ProviderFetch NonEmpty(UsageSnapshot snapshot, string email = "")
     {
         if (!snapshot.HasDisplayableData)
-            throw new ProviderException($"{Provider.DisplayName} returned no recognizable usage data.");
+            throw new ProviderException($"{Provider.BackendName} returned no recognizable usage data.");
         return new ProviderFetch(snapshot, email);
     }
 
@@ -246,7 +246,7 @@ public abstract class StandardDeviceClient(UsageProvider provider) : ProviderCli
         var code = DeviceAuth.ParseDeviceCode(response.Body);
         if (!response.Ok || !code.IsValid)
             throw new ProviderException(ProviderHttp.ServerMessage(response.Body,
-                $"{Provider.DisplayName} could not start sign-in (HTTP {response.Status})."));
+                $"{Provider.BackendName} could not start sign-in (HTTP {response.Status})."));
         attempt.Device = code;
         return code;
     }
@@ -276,10 +276,10 @@ public abstract class StandardDeviceClient(UsageProvider provider) : ProviderCli
     {
         var parsed = DeviceAuth.ParseTokens(response.Body, context.Now());
         if (response.Status is 400 or 401)
-            throw new ProviderUnauthorizedException($"Your {Provider.DisplayName} sign-in expired. Sign in again from Accounts.");
+            throw new ProviderUnauthorizedException($"Your {Provider.BackendName} sign-in expired. Sign in again from Accounts.");
         if (!response.Ok || parsed.AccessToken.Length == 0)
             throw new ProviderException(ProviderHttp.ServerMessage(response.Body,
-                $"{Provider.DisplayName} sign-in refresh failed (HTTP {response.Status})."));
+                $"{Provider.BackendName} sign-in refresh failed (HTTP {response.Status})."));
         return tokens.MergingRefresh(parsed.Stored(context.Now()).WithJwtExpiry());
     }
 }
@@ -477,7 +477,7 @@ public sealed class CodeiumClient(UsageProvider provider, string ideName) : Prov
         ("redirect_parameters_type", "query"));
 
     public override string PasteHint =>
-        $"Sign in with your {Provider.DisplayName} account, then copy the token the page shows and paste it here.";
+        $"Sign in with your {Provider.BackendName} account, then copy the token the page shows and paste it here.";
 
     public override async Task<AuthTokens> FinishPasteAsync(SignInAttempt attempt, string pasted, ProviderContext context,
         CancellationToken cancellationToken)

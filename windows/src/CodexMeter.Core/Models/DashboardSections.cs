@@ -10,6 +10,7 @@ public static class DashboardSections
     public const string UsageHistory = "usage_history";
     public const string ResetCredits = "reset_credits";
     public const string ValueEstimate = "value_estimate";
+    public const string FreeLimit = "free_limit";
 
     private const string LimitPrefix = "limit:";
 
@@ -40,6 +41,7 @@ public static class DashboardSections
         if (includeHistory) result.Add(UsageHistory);
         if (PlanPricing.ForProvider(providerId, snapshot) is not null) result.Add(ValueEstimate);
         if (hasResetCredits) result.Add(ResetCredits);
+        if (Providers.UsageProvider.Find(providerId) is { HasFreeLimit: true }) result.Add(FreeLimit);
         return result;
     }
 
@@ -90,6 +92,7 @@ public static class DashboardSections
             UsageHistory => "Usage history",
             ResetCredits => "Reset credits",
             ValueEstimate => "Estimated value",
+            FreeLimit => Providers.OpenCodeFree.CardTitle,
             _ => key,
         };
     }

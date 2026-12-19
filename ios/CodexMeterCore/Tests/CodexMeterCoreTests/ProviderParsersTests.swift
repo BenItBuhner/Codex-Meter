@@ -50,7 +50,9 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertFalse(picker.contains(.codex))
         XCTAssertEqual(picker.first, .claudeCode)
         XCTAssertFalse(picker.contains(.antigravity))
-        XCTAssertEqual(picker.count, UsageProvider.allCases.count - 3)
+        XCTAssertEqual(picker.count, UsageProvider.allCases.count - 4)
+        XCTAssertTrue(picker.contains(.grokBuild))
+        XCTAssertFalse(picker.contains(.grok) || picker.contains(.opencodeFree))
         XCTAssertEqual(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "github"), [.copilot])
         XCTAssertEqual(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "  KIMI "), [.kimi])
         let cognition = ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "cognition")
@@ -65,7 +67,7 @@ final class ProviderParsersTests: XCTestCase {
         XCTAssertEqual(groups.untested.first, .copilot)
         XCTAssertEqual(groups.tested.count + groups.untested.count, UsageProvider.allCases.count)
         XCTAssertEqual(ProviderCatalog.splitByTesting(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "github")).untested, [.copilot])
-        XCTAssertEqual(ProviderCatalog.splitByTesting(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "supergrok")).tested, [.grok])
+        XCTAssertEqual(ProviderCatalog.splitByTesting(ProviderCatalog.pickerProviders(connected: [UsageProvider](), query: "supergrok")).tested, [.grokBuild])
         XCTAssertEqual(ProviderCatalog.untestedHeader, "Untested")
     }
 

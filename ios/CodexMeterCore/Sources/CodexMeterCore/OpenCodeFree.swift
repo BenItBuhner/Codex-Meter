@@ -5,8 +5,10 @@ public enum OpenCodeFree {
 
     public static let cardTitle = "Daily free limit"
 
-    public static let explanation = "OpenCode counts free-model requests from your network each day and "
-        + "resets them at midnight UTC. It doesn't share how many are left."
+    public static let explanation = "For free models, counted per network. "
+        + "OpenCode doesn't share how much is left."
+
+    public static let editSummary = "When OpenCode's free models reset each day"
 
     public static let howItWorks = "No sign-in needed. OpenCode's free models have a daily limit for "
         + "each network, and Codex Meter shows when it resets. OpenCode doesn't share how much of it "

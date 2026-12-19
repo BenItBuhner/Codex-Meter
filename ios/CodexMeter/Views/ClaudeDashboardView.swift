@@ -30,7 +30,9 @@ struct ClaudeDashboardView: View {
                         )
                     }
 
-                    if let usage = claude.usage {
+                    if model.showsAllAccounts(.claudeCode) {
+                        PooledAccountsSection(provider: .claudeCode)
+                    } else if let usage = claude.usage {
                         ClaudeStatusStrip(usage: usage, isCached: claude.isUsingCachedData)
                         ProviderDashboardCards(provider: .claudeCode, usage: usage)
                     } else {

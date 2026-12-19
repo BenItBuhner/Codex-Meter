@@ -98,7 +98,7 @@ public sealed class CodexService(ProviderContext context) : ProviderService(Usag
 
     private async Task<HttpPayload> AuthenticatedAsync(HttpMethod method, string url, object? body = null)
     {
-        var tokens = await Context.Tokens.LoadAsync(Provider.Id).ConfigureAwait(false)
+        var tokens = await LoadTokensAsync().ConfigureAwait(false)
                      ?? throw new ProviderException("Sign in with ChatGPT first.", signedOut: true);
         if (tokens.ShouldRefresh(Now)) tokens = await RefreshTokensAsync(tokens).ConfigureAwait(false);
         var payload = await SendAsync(BackendRequest(method, url, body, tokens)).ConfigureAwait(false);
@@ -144,12 +144,12 @@ public sealed class CodexService(ProviderContext context) : ProviderService(Usag
         try
         {
             var credits = await FetchCreditsAsync().ConfigureAwait(false);
-            await Context.Cache.UpdateAsync(Provider.Id, e => e with { Credits = credits, CreditsError = null }).ConfigureAwait(false);
+            await UpdateCacheAsync(e => e with { Credits = credits, CreditsError = null }).ConfigureAwait(false);
             usage = usage.WithResetCredits(credits.AvailableCount);
         }
         catch (ProviderException error)
         {
-            await Context.Cache.UpdateAsync(Provider.Id, e => e with { CreditsError = error.Message }).ConfigureAwait(false);
+            await UpdateCacheAsync(e => e with { CreditsError = error.Message }).ConfigureAwait(false);
         }
         return usage;
     }

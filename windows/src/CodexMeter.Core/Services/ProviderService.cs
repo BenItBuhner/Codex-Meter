@@ -23,8 +23,18 @@ public sealed class SignInPrompt(Func<Uri, Task> openBrowser)
     public Func<Uri?, string, CancellationToken, Task<string?>>? RequestPaste { get; init; }
 }
 
+public sealed record ParkedFetch(UsageSnapshot Snapshot, AuthTokens Tokens, IReadOnlyList<Func<ProviderCacheEntry, ProviderCacheEntry>> Changes);
+
 public abstract class ProviderService(UsageProvider provider, ProviderContext context)
 {
+    private sealed class ParkedSession(string slotId, AuthTokens tokens)
+    {
+        public string SlotId { get; } = slotId;
+        public AuthTokens Tokens { get; set; } = tokens;
+        public List<Func<ProviderCacheEntry, ProviderCacheEntry>> Changes { get; } = [];
+    }
+
+    private static readonly AsyncLocal<ParkedSession?> Parked = new();
     private readonly SemaphoreSlim refreshGate = new(1, 1);
     private Task<UsageSnapshot>? activeRefresh;
 
@@ -40,7 +50,29 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
 
     public Task<AuthTokens?> AccountAsync() => Context.Tokens.LoadAsync(Provider.Id);
 
-    public Task<ProviderCacheEntry?> CachedAsync() => Context.Cache.LoadAsync(Provider.Id);
+    public Task<ProviderCacheEntry?> CachedAsync() => Context.Cache.LoadAsync(Parked.Value?.SlotId ?? Provider.Id);
+
+    public async Task<ParkedFetch> FetchParkedAsync(string slotId, AuthTokens tokens)
+    {
+        var session = new ParkedSession(slotId, tokens);
+        Parked.Value = session;
+        try
+        {
+            var snapshot = (await FetchAsync(tokens).ConfigureAwait(false)).Resolved();
+            return new ParkedFetch(snapshot, session.Tokens, session.Changes);
+        }
+        finally { Parked.Value = null; }
+    }
+
+    protected Task<AuthTokens?> LoadTokensAsync() =>
+        Parked.Value is { } session ? Task.FromResult<AuthTokens?>(session.Tokens) : Context.Tokens.LoadAsync(Provider.Id);
+
+    protected Task UpdateCacheAsync(Func<ProviderCacheEntry, ProviderCacheEntry> change)
+    {
+        if (Parked.Value is not { } session) return Context.Cache.UpdateAsync(Provider.Id, change);
+        session.Changes.Add(change);
+        return Task.CompletedTask;
+    }
 
     public Task<AuthTokens> SignInAsync(Func<Uri, Task> openBrowser, CancellationToken cancellationToken) =>
         SignInAsync(new SignInPrompt(openBrowser), cancellationToken);
@@ -64,7 +96,7 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
 
     private async Task StoreSignInAsync(AuthTokens tokens)
     {
-        if (!tokens.IsUsable) throw new ProviderException($"{Provider.DisplayName} didn't return a usable sign-in.");
+        if (!tokens.IsUsable) throw new ProviderException($"{Provider.BackendName} didn't return a usable sign-in.");
         if (Context.Accounts is { } accounts)
         {
             await accounts.ReceiveSignInAsync(Provider, tokens).ConfigureAwait(false);
@@ -78,10 +110,10 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
         RunSignInAsync(prompt.OpenBrowser, cancellationToken);
 
     protected virtual Task<AuthTokens> RunSignInAsync(Func<Uri, Task> openBrowser, CancellationToken cancellationToken) =>
-        throw new ProviderException($"{Provider.DisplayName} has no browser sign-in.");
+        throw new ProviderException($"{Provider.BackendName} has no browser sign-in.");
 
     protected virtual Task<AuthTokens> RunApiKeySignInAsync(string key, CancellationToken cancellationToken) =>
-        throw new ProviderException($"{Provider.DisplayName} doesn't take an API key.");
+        throw new ProviderException($"{Provider.BackendName} doesn't take an API key.");
 
     public async Task<UsageSnapshot> RefreshAsync(CancellationToken cancellationToken = default)
     {
@@ -122,6 +154,8 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
                 LastError = null,
                 LastErrorAt = null,
                 UpdatedAt = Now,
+                NeedsSignIn = false,
+                ParkedFailures = 0,
             }).ConfigureAwait(false);
             Context.Log?.Invoke("usage", $"{Provider.Id} refreshed");
             return snapshot;
@@ -159,7 +193,12 @@ public abstract class ProviderService(UsageProvider provider, ProviderContext co
         catch (Exception) { }
     }
 
-    protected Task SaveTokensAsync(AuthTokens tokens) => Context.Tokens.SaveAsync(Provider.Id, tokens);
+    protected Task SaveTokensAsync(AuthTokens tokens)
+    {
+        if (Parked.Value is not { } session) return Context.Tokens.SaveAsync(Provider.Id, tokens);
+        session.Tokens = tokens;
+        return Task.CompletedTask;
+    }
 
     protected Task<HttpPayload> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default) =>
         ProviderHttp.SendAsync(Context.Http, request, cancellationToken);

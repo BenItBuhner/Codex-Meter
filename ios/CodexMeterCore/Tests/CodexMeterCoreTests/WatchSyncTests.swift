@@ -85,6 +85,8 @@ final class WatchSyncTests: XCTestCase {
         XCTAssertEqual(decoded, payload)
         XCTAssertEqual(payload.resolve(watchChoice: "cursor")?.id, "cursor")
         XCTAssertEqual(payload.resolve(watchChoice: "gone")?.id, "copilot")
+        XCTAssertEqual(payload.resolve(watchChoice: "grok")?.id, "cursor", "a pick of the other Grok backend follows the family")
+        XCTAssertEqual(payload.resolve(watchChoice: "opencode_free")?.id, "copilot")
         let noPick = WatchSyncPayload(providers: payload.providers, phoneSelectedID: "",
                                       sentAt: now)
         XCTAssertEqual(noPick.resolve(watchChoice: nil)?.id, "cursor")

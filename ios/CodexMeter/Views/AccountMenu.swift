@@ -2,20 +2,26 @@ import CodexMeterCore
 import SwiftUI
 
 struct AccountMenu: View {
+    static let allTag = "all"
+
     let provider: UsageProvider
     @Environment(AppModel.self) private var model
-    @State private var accounts: [ProviderAccountInfo] = []
 
     var body: some View {
+        let accounts = model.cachedFamilyAccounts(provider)
         Menu {
             Section(provider.displayName) {
-                Picker("Shown account", selection: selection) {
+                Picker("Shown account", selection: selection(accounts)) {
+                    if accounts.count >= 2 {
+                        Text(AppModel.allAccountsTitle)
+                            .tag(Self.allTag)
+                    }
                     ForEach(accounts) { account in
                         VStack {
                             Text(account.label)
-                            if !account.plan.isEmpty { Text(account.plan) }
+                            if !account.detail.isEmpty { Text(account.detail) }
                         }
-                        .tag(account.key)
+                        .tag(account.id)
                     }
                 }
                 .pickerStyle(.inline)
@@ -24,17 +30,24 @@ struct AccountMenu: View {
             Label("Accounts", systemImage: "person.crop.circle")
         }
         .accessibilityIdentifier("account-menu")
-        .task(id: model.accountsRevision) {
-            accounts = await model.accounts(for: provider)
+        .task(id: model.accountsRevision &+ model.accountUsageRevision) {
+            await model.reloadFamilyAccounts(provider)
         }
     }
 
-    private var selection: Binding<String> {
+    private func selection(_ accounts: [ProviderAccountInfo]) -> Binding<String> {
         Binding(
-            get: { accounts.first(where: \.active)?.key ?? "" },
-            set: { key in
-                guard key != accounts.first(where: \.active)?.key else { return }
-                Task { await model.switchAccount(provider, to: key) }
+            get: {
+                model.showsAllAccounts(provider) ? Self.allTag : accounts.first(where: \.active)?.id ?? ""
+            },
+            set: { tag in
+                if tag == Self.allTag {
+                    model.setAllAccounts(provider, all: true)
+                    return
+                }
+                guard let account = accounts.first(where: { $0.id == tag }),
+                      !account.active || model.showsAllAccounts(provider) else { return }
+                Task { await model.showAccount(account, in: provider) }
             }
         )
     }
@@ -59,7 +72,7 @@ private struct AccountSheets: ViewModifier {
                     #endif
             }
             .onChange(of: model.accountsRevision) { _, _ in
-                if let provider = model.addingAccountFor, model.isSignedIn(provider) {
+                if let provider = model.addingAccountFor, model.isFamilySignedIn(provider) {
                     model.addingAccountFor = nil
                 }
             }

@@ -87,7 +87,7 @@ public class ProviderParserTests
         Assert.DoesNotContain(UsageProvider.Codex, picker);
         Assert.Equal(UsageProvider.ClaudeCode, picker[0]);
         Assert.Equal(Core.Services.AntigravityOAuth.Configured, picker.Contains(UsageProvider.Antigravity));
-        Assert.Equal(UsageProvider.All.Count - (Core.Services.AntigravityOAuth.Configured ? 2 : 3), picker.Count);
+        Assert.Equal(UsageProvider.All.Count - (Core.Services.AntigravityOAuth.Configured ? 3 : 4), picker.Count);
         Assert.Equal([UsageProvider.Copilot], UsageProvider.PickerProviders([], "github"));
         Assert.Equal([UsageProvider.Kimi], UsageProvider.PickerProviders([], "  KIMI "));
         var cognition = UsageProvider.PickerProviders([], "cognition");

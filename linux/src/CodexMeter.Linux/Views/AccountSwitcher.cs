@@ -1,3 +1,4 @@
+using CodexMeter.Core.Models;
 using CodexMeter.Core.Providers;
 using CodexMeter.Core.Services;
 using CodexMeter.Linux.Services;
@@ -28,10 +29,19 @@ public sealed class AccountSwitcher
         choose = Gio.SimpleAction.NewStateful("choose", GLib.VariantType.New("s"), GLib.Variant.NewString(""));
         choose.OnChangeState += async (_, args) =>
         {
-            var key = args.Value?.GetString(out nuint _length) ?? "";
-            if (accounts.FirstOrDefault(a => a.Key == key) is not { Active: false } target) return;
+            var id = args.Value?.GetString(out nuint _length) ?? "";
+            if (id == PooledUsage.AllChoice)
+            {
+                if (!state.OffersAll(provider) || state.IsAll(provider)) return;
+                choose.SetState(args.Value!);
+                state.SetAll(provider, true);
+                window.ShowToast("Showing all accounts.");
+                return;
+            }
+            if (accounts.FirstOrDefault(a => a.MemberId == id) is not { } target) return;
+            if (target.Active && !state.IsAll(provider)) return;
             choose.SetState(args.Value!);
-            await state.SwitchAccountAsync(provider, target.Key);
+            await state.ShowAccountAsync(target);
             window.ShowToast($"Showing {target.Label}.");
         };
         actions.AddAction(choose);
@@ -57,17 +67,23 @@ public sealed class AccountSwitcher
         var list = await state.AccountsAsync(provider);
         if (ticket != version) return;
         accounts = list;
-        Button.SetVisible(state[provider].SignedIn);
+        Button.SetVisible(state[provider].SignedIn || list.Count > 0);
         var active = list.FirstOrDefault(a => a.Active);
         Button.SetTooltipText("Accounts");
-        choose.SetState(GLib.Variant.NewString(active?.Key ?? ""));
+        choose.SetState(GLib.Variant.NewString(state.IsAll(provider) ? PooledUsage.AllChoice : active?.MemberId ?? ""));
 
         var menu = Gio.Menu.New();
         var people = Gio.Menu.New();
+        if (list.Count >= 2)
+        {
+            var all = Gio.MenuItem.New(PooledUsage.All, null);
+            all.SetActionAndTargetValue("acct.choose", GLib.Variant.NewString(PooledUsage.AllChoice));
+            people.AppendItem(all);
+        }
         foreach (var account in list)
         {
             var item = Gio.MenuItem.New(account.Summary, null);
-            item.SetActionAndTargetValue("acct.choose", GLib.Variant.NewString(account.Key));
+            item.SetActionAndTargetValue("acct.choose", GLib.Variant.NewString(account.MemberId));
             people.AppendItem(item);
         }
         menu.AppendSection(provider.DisplayName, people);

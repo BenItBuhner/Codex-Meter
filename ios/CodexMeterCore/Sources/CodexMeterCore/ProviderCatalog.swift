@@ -144,19 +144,82 @@ public enum ProviderCatalog {
 
     public static func pickerProviders(connected: some Collection<UsageProvider>, query: String) -> [UsageProvider] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return recommendedOrder.filter { provider in
-            isAvailableHere(provider)
-                && !connected.contains(provider)
+        return ProviderFamily.shown(recommendedOrder, member: ProviderFamily.primary).filter { provider in
+            !connectable(provider, connected: connected).isEmpty
                 && (needle.isEmpty || matches(provider, needle))
         }
     }
 
+    public static func connectable(
+        _ provider: UsageProvider,
+        connected: some Collection<UsageProvider> = [UsageProvider]()
+    ) -> [UsageProvider] {
+        ProviderFamily.family(provider).filter { member in
+            entry(for: member).signIn != .noAccount && isAvailableHere(member) && !connected.contains(member)
+        }
+    }
+
+    public static func signInKinds(_ provider: UsageProvider) -> [UsageProvider] {
+        ProviderFamily.choosesAccountKind(provider) ? connectable(provider) : []
+    }
+
+    public static func signInMember(_ provider: UsageProvider) -> UsageProvider {
+        let members = connectable(provider)
+        return members.contains(provider) ? provider : members.first ?? provider
+    }
+
+    public static func kindSummary(_ member: UsageProvider) -> String {
+        member == .grokBuild ? "Formerly Cursor" : platformEntry(for: member).signInSummary
+    }
+
+    public static func kindLabel(_ member: UsageProvider) -> String {
+        "\(member.backendName) · \(kindSummary(member))"
+    }
+
+    public static func signInLabel(_ provider: UsageProvider) -> String {
+        signInKinds(provider).count > 1 ? "Sign in to \(provider.displayName)" : provider.signInLabel
+    }
+
+    public static func signInAccount(_ provider: UsageProvider) -> String {
+        let kinds = signInKinds(provider)
+        guard kinds.count > 1 else { return provider.signInAccount }
+        return "your \(kinds.map(\.accountName).joined(separator: " or ")) account"
+    }
+
+    public static func signInIntro(_ provider: UsageProvider) -> String {
+        let limits: String
+        switch provider {
+        case .grokBuild:
+            limits = "\(provider.displayName) usage and when it refreshes, plus any extra spend on top of your plan"
+        case .claudeCode:
+            limits = "\(provider.displayName) 5-hour and weekly limits, plus any model-only allocation your plan has"
+        default:
+            limits = "\(provider.backendName) \(midSentence(entry(for: provider).meters))"
+        }
+        return "See your \(limits). Sign in with \(signInAccount(provider)). Your tokens stay encrypted on this device."
+    }
+
+    static func midSentence(_ phrase: String) -> String {
+        guard phrase.count >= 2, !phrase.hasPrefix("Gemini"), !phrase.hasPrefix("SuperGrok") else { return phrase }
+        return phrase.prefix(1).lowercased() + phrase.dropFirst()
+    }
+
+    public static func pickerSummary(_ provider: UsageProvider) -> String {
+        switch ProviderFamily.primary(provider) {
+        case .grokBuild: "Weekly limit or SuperGrok credits · Grok Build or xAI sign-in"
+        case .opencodeGo: "5-hour, weekly and monthly limits, daily free reset · OpenCode sign-in"
+        default: platformEntry(for: provider).pickerSummary
+        }
+    }
+
     static func matches(_ provider: UsageProvider, _ needle: String) -> Bool {
-        let entry = platformEntry(for: provider)
-        let haystack = [provider.displayName, provider.accountName, provider.vendorName, entry.meters, entry.signInSummary]
-            .joined(separator: " ")
-            .lowercased()
-        return haystack.contains(needle)
+        var haystack = [pickerSummary(provider)]
+        for member in ProviderFamily.family(provider) {
+            let entry = platformEntry(for: member)
+            haystack += [member.displayName, member.backendName, member.accountName, member.vendorName,
+                         entry.meters, entry.signInSummary]
+        }
+        return haystack.joined(separator: " ").lowercased().contains(needle)
     }
 }
 

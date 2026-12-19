@@ -28,7 +28,14 @@ final class MacLiveUsageTests: XCTestCase {
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grokBuild, frontApp: nil, candidates: candidates), .grokBuild)
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: nil, frontApp: nil, candidates: candidates), .codex)
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grokBuild, frontApp: .grok, candidates: candidates), .grokBuild)
-        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grok, frontApp: nil, candidates: candidates), .codex)
+        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grok, frontApp: nil, candidates: candidates), .grokBuild)
+        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: nil, frontApp: .grok, candidates: candidates), .grokBuild)
+        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .opencodeFree, frontApp: nil, candidates: [.codex, .opencodeGo]), .opencodeGo)
+        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .kimi, frontApp: nil, candidates: candidates), .codex)
+        XCTAssertEqual(MacLiveUsage.shownChoice("grok", in: candidates), "cursor")
+        XCTAssertEqual(MacLiveUsage.shownChoice("cursor", in: candidates), "cursor")
+        XCTAssertEqual(MacLiveUsage.shownChoice("", in: candidates), "")
+        XCTAssertEqual(MacLiveUsage.shownChoice("kimi", in: candidates), "kimi")
         XCTAssertNil(MacLiveUsage.chooseProvider(chosen: .codex, frontApp: .codex, candidates: []))
     }
 
