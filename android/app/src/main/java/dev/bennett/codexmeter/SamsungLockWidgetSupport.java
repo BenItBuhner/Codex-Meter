@@ -226,7 +226,7 @@ final class SamsungLockWidgetSupport {
         boolean multi = metric == Metric.BOTH && providers != null && providers.size() > 1;
         boolean signedIn = SecureTokenStore.isSignedIn(context, provider);
         UsageSnapshot snapshot = signedIn
-                ? ProviderPreferences.loadSnapshot(context, provider) : null;
+                ? PooledAccounts.widgetSnapshot(context, provider, options.accounts) : null;
         boolean withResets = ResetAlertPreferences.hasResets(provider) && !multi;
         ResetCreditsSnapshot resetCredits = withResets
                 ? ProviderPreferences.loadResetCredits(context, provider,
@@ -234,7 +234,7 @@ final class SamsungLockWidgetSupport {
         if (!withResets) {
             LockWidgetOptions o = options;
             options = new LockWidgetOptions(o.metricMode, false,
-                    false, o.showCountdown, o.visibleMeters);
+                    false, o.showCountdown, o.visibleMeters).withAccounts(o.accounts);
         }
         int credits = resetCredits == null ? 0 : resetCredits.availableCount;
         LockMeterBinding binding;
@@ -305,7 +305,7 @@ final class SamsungLockWidgetSupport {
             List<UsageProvider> providers, LockWidgetOptions options) {
         UsageProvider provider = providers == null || providers.isEmpty()
                 ? UsageProvider.CODEX : providers.get(0);
-        UsageSnapshot snapshot = ProviderPreferences.loadSnapshot(context, provider);
+        UsageSnapshot snapshot = PooledAccounts.widgetSnapshot(context, provider, options.accounts);
         if (slots <= 1) {
             List<String> keys = dialKeys(WidgetMeters.parse(options.effectiveVisibleMeters()),
                     snapshot);
@@ -382,7 +382,7 @@ final class SamsungLockWidgetSupport {
             boolean signedIn = SecureTokenStore.isSignedIn(context, provider);
             anySignedIn |= signedIn;
             UsageSnapshot snapshot = signedIn
-                    ? ProviderPreferences.loadSnapshot(context, provider) : null;
+                    ? PooledAccounts.widgetSnapshot(context, provider, options == null ? "" : options.accounts) : null;
             List<String> keys = dialKeys(visible, snapshot);
             String key = keys.get(0);
             UsageWindow window = WidgetMeters.meterWindow(key, snapshot);

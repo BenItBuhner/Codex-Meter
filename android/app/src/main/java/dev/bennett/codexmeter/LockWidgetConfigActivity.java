@@ -159,6 +159,11 @@ public final class LockWidgetConfigActivity extends AppCompatActivity
                     checked));
         }
         linearLayout.addView(providersCard);
+        this.accounts = saved.accounts;
+        this.accountRows = new LinearLayout(this);
+        this.accountRows.setOrientation(LinearLayout.VERTICAL);
+        linearLayout.addView(this.accountRows, new LinearLayout.LayoutParams(-1, -2));
+        renderAccountRows();
 
         linearLayout.addView(Ui.separator(this, "Meters"));
         RoundedLinearLayout metersCard = Ui.seslCard(this, this.dark);
@@ -241,6 +246,18 @@ public final class LockWidgetConfigActivity extends AppCompatActivity
         updatePreview();
     }
 
+    private String accounts = "";
+    private LinearLayout accountRows;
+
+    private void renderAccountRows() {
+        if (this.accountRows == null) return;
+        WidgetAccountRows.render(this, this.dark, this.accountRows, this.providers,
+                () -> this.accounts, value -> {
+                    this.accounts = value;
+                    updatePreview();
+                });
+    }
+
     private LinearLayout buildSwitchRow(String title, SwitchCompat toggle, boolean topDivider) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
@@ -287,7 +304,8 @@ public final class LockWidgetConfigActivity extends AppCompatActivity
             metricMode = WidgetOptions.METRIC_WEEKLY;
         }
         return new LockWidgetOptions(metricMode, this.showResetCredits.isChecked(),
-                this.showResetAction.isChecked(), this.showCountdown.isChecked(), visible);
+                this.showResetAction.isChecked(), this.showCountdown.isChecked(), visible)
+                .withAccounts(this.accounts);
     }
 
     private int maxProviders() {
@@ -317,6 +335,7 @@ public final class LockWidgetConfigActivity extends AppCompatActivity
                 entry.getValue().setChecked(on);
             }
         }
+        renderAccountRows();
         updateMetersHint();
         updatePreview();
     }

@@ -91,7 +91,7 @@ public final class ProviderClients {
                             "client_id", clientId, "scope", scope)), session));
             DeviceAuth.DeviceCode code = DeviceAuth.parseDeviceCode(response.body);
             if (!response.ok() || !code.isValid()) {
-                throw new Exception(OAuthClient.readError(response.body, provider.displayName
+                throw new Exception(OAuthClient.readError(response.body, provider.backendName
                         + " could not start sign-in (HTTP " + response.status + ")."));
             }
             session.device = code;
@@ -128,11 +128,11 @@ public final class ProviderClients {
                 throws Exception {
             DeviceAuth.Tokens parsed = DeviceAuth.parseTokens(response.body);
             if (response.status == 400 || response.status == 401) {
-                throw new ProviderClient.Unauthorized("Your " + provider.displayName
+                throw new ProviderClient.Unauthorized("Your " + provider.backendName
                         + " sign-in expired. Sign in again from Settings → Providers.");
             }
             if (!response.ok() || parsed.accessToken.isEmpty()) {
-                throw new Exception(OAuthClient.readError(response.body, provider.displayName
+                throw new Exception(OAuthClient.readError(response.body, provider.backendName
                         + " sign-in refresh failed (HTTP " + response.status + ")."));
             }
             return tokens.mergeRefresh(withJwtExpiry(parsed.toAuthTokens(now(), "")));
@@ -552,7 +552,7 @@ public final class ProviderClients {
 
         @Override
         public String pasteHint() {
-            return "Sign in with your " + provider.displayName
+            return "Sign in with your " + provider.backendName
                     + " account, then copy the token the page shows and paste it here.";
         }
 

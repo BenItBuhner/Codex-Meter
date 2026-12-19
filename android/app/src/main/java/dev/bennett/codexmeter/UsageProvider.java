@@ -6,48 +6,55 @@ import java.util.List;
 import java.util.Locale;
 
 public enum UsageProvider {
-    CODEX("codex", "ChatGPT", "ChatGPT", "OpenAI"),
-    CLAUDE_CODE("claude_code", "Claude", "Claude", "Anthropic"),
-    GROK_BUILD("cursor", "Grok Build", "Grok Build", "Grok Build"),
-    COPILOT("copilot", "Copilot", "GitHub", "GitHub"),
-    KIMI("kimi", "Kimi Code", "Kimi", "Moonshot AI"),
-    FACTORY("factory", "Factory", "Factory", "Factory"),
-    GROK("grok", "Grok", "xAI", "xAI"),
-    ANTIGRAVITY("antigravity", "Antigravity", "Google", "Google"),
-    DEVIN("devin", "Devin", "Devin", "Cognition"),
-    WINDSURF("windsurf", "Windsurf", "Windsurf", "Cognition"),
-    AUGMENT("augment", "Augment", "Augment", "Augment Code"),
-    CLINE("cline", "Cline", "Cline", "Cline"),
-    OPENCODE_GO("opencode_go", "OpenCode Go", "OpenCode", "OpenCode"),
-    OPENCODE_FREE("opencode_free", "OpenCode Free", "OpenCode", "OpenCode"),
-    MINIMAX("minimax", "MiniMax", "MiniMax", "MiniMax"),
-    ZAI("zai", "Z.ai", "Z.ai", "Z.ai"),
-    KIRO("kiro", "Kiro", "AWS Builder ID", "AWS"),
-    AMP("amp", "Amp", "Amp", "Amp"),
-    OPENROUTER("openrouter", "OpenRouter", "OpenRouter", "OpenRouter"),
-    KILO("kilo", "Kilo Code", "Kilo", "Kilo"),
-    CODEBUFF("codebuff", "Codebuff", "Codebuff", "Codebuff"),
-    SYNTHETIC("synthetic", "Synthetic", "Synthetic", "Synthetic"),
-    CHUTES("chutes", "Chutes", "Chutes", "Chutes"),
-    V0("v0", "v0", "v0", "Vercel"),
-    WARP("warp", "Warp", "Warp", "Warp");
+    CODEX("codex", "ChatGPT", "ChatGPT", "ChatGPT", "OpenAI"),
+    CLAUDE_CODE("claude_code", "Claude", "Claude", "Claude", "Anthropic"),
+    GROK_BUILD("cursor", "Grok", "Grok Build", "Grok Build", "Grok Build"),
+    COPILOT("copilot", "Copilot", "Copilot", "GitHub", "GitHub"),
+    KIMI("kimi", "Kimi Code", "Kimi Code", "Kimi", "Moonshot AI"),
+    FACTORY("factory", "Factory", "Factory", "Factory", "Factory"),
+    GROK("grok", "Grok", "Grok", "xAI", "xAI"),
+    ANTIGRAVITY("antigravity", "Antigravity", "Antigravity", "Google", "Google"),
+    DEVIN("devin", "Devin", "Devin", "Devin", "Cognition"),
+    WINDSURF("windsurf", "Windsurf", "Windsurf", "Windsurf", "Cognition"),
+    AUGMENT("augment", "Augment", "Augment", "Augment", "Augment Code"),
+    CLINE("cline", "Cline", "Cline", "Cline", "Cline"),
+    OPENCODE_GO("opencode_go", "OpenCode", "OpenCode Go", "OpenCode", "OpenCode"),
+    OPENCODE_FREE("opencode_free", "OpenCode", "OpenCode Free", "OpenCode", "OpenCode"),
+    MINIMAX("minimax", "MiniMax", "MiniMax", "MiniMax", "MiniMax"),
+    ZAI("zai", "Z.ai", "Z.ai", "Z.ai", "Z.ai"),
+    KIRO("kiro", "Kiro", "Kiro", "AWS Builder ID", "AWS"),
+    AMP("amp", "Amp", "Amp", "Amp", "Amp"),
+    OPENROUTER("openrouter", "OpenRouter", "OpenRouter", "OpenRouter", "OpenRouter"),
+    KILO("kilo", "Kilo Code", "Kilo Code", "Kilo", "Kilo"),
+    CODEBUFF("codebuff", "Codebuff", "Codebuff", "Codebuff", "Codebuff"),
+    SYNTHETIC("synthetic", "Synthetic", "Synthetic", "Synthetic", "Synthetic"),
+    CHUTES("chutes", "Chutes", "Chutes", "Chutes", "Chutes"),
+    V0("v0", "v0", "v0", "v0", "Vercel"),
+    WARP("warp", "Warp", "Warp", "Warp", "Warp");
 
     public static final UsageProvider DEFAULT = CODEX;
 
     public final String id;
     public final String displayName;
+    public final String backendName;
     public final String accountName;
     public final String vendorName;
 
-    UsageProvider(String id, String displayName, String accountName, String vendorName) {
+    UsageProvider(String id, String displayName, String backendName, String accountName,
+            String vendorName) {
         this.id = id;
         this.displayName = displayName;
+        this.backendName = backendName;
         this.accountName = accountName;
         this.vendorName = vendorName;
     }
 
     public boolean hasMeters() {
         return this != OPENCODE_FREE;
+    }
+
+    public boolean hasFreeLimit() {
+        return this == OPENCODE_GO;
     }
 
     public List<String> usualDashboardSections() {
@@ -144,12 +151,13 @@ public enum UsageProvider {
         if (enabled == null || enabled.isEmpty() || enabled.contains(selected)) {
             return selected;
         }
-        return enabled.get(0);
+        UsageProvider member = ProviderFamily.memberIn(enabled, selected);
+        return member != null ? member : enabled.get(0);
     }
 
     public String signInAccount() {
-        return accountName.equals(displayName) ? "your " + accountName + " account"
-                : "the " + accountName + " account you use in " + displayName;
+        return backendName.startsWith(accountName) ? "your " + accountName + " account"
+                : "the " + accountName + " account you use in " + backendName;
     }
 
     public String signInLabel() {

@@ -795,10 +795,16 @@ public final class CodexGlass {
                         "dismiss", dismiss, "dismissAll", c.dismissAll, "count", c.statDismiss.size(),
                         "section", c.title != null ? c.title : c.detail));
             } else {
-                double h = title.length() + value.length() > 36 ? 66 : 52;
-                row = ListRow(P.of("key", "s" + i, "h", h,
-                                "label", Text(P.of("size", 17, "ls", -0.34, "lines", 2, "color", t.pal.label), title)),
-                        Text(P.of("size", 17, "ls", -0.34, "lines", 1, "color", t.pal.label2), value));
+                Runnable press = i < c.statPress.size() ? c.statPress.get(i) : null;
+                if (press != null) {
+                    row = ListRow(P.of("key", "s" + i, "h", 60, "chevron", true, "onPress", press,
+                            "label", twoLine(title, value, t)));
+                } else {
+                    double h = title.length() + value.length() > 36 ? 66 : 52;
+                    row = ListRow(P.of("key", "s" + i, "h", h,
+                                    "label", Text(P.of("size", 17, "ls", -0.34, "lines", 2, "color", t.pal.label), title)),
+                            Text(P.of("size", 17, "ls", -0.34, "lines", 1, "color", t.pal.label2), value));
+                }
             }
             rows.add(withHairline(row, i > 0, t, id != null ? "r:" + id : "r" + i + ":" + title));
         }

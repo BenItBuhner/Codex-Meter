@@ -471,7 +471,7 @@ public final class SettingsActivity extends AppCompatActivity {
 
         static String providersSummary(Context context) {
             int connected = 0;
-            for (UsageProvider provider : UsageProvider.values()) {
+            for (UsageProvider provider : ProviderPreferences.getOrder(context)) {
                 if (ProviderAccounts.isSignedIn(context, provider)) connected++;
             }
             int on = ProviderPreferences.getEnabled(context).size();
@@ -601,7 +601,7 @@ public final class SettingsActivity extends AppCompatActivity {
             add.setKey("account_add");
             add.setTitle("Add account");
             if (accounts.getPreferenceCount() == 0) {
-                add.setSummary("ChatGPT, Claude, Grok Build, Copilot and more");
+                add.setSummary("ChatGPT, Claude, Grok, Copilot and more");
             }
             add.setIcon(tinted(context, R.drawable.ic_oui_add, dark));
             add.setOnPreferenceClickListener(preference -> {
@@ -2003,18 +2003,26 @@ public final class SettingsActivity extends AppCompatActivity {
         static List<String> appsFor(Context context, UsageProvider provider) {
             List<String> packages = new ArrayList<>();
             java.util.Map<String, String> added = AppSessionPreferences.getAdded(context);
-            for (AppSessionRules.KnownApp app : AppSessionRules.knownApps(provider)) {
-                String addedTo = added.get(app.packageName);
-                if (addedTo == null || provider.id.equals(addedTo)) {
-                    packages.add(app.packageName);
+            for (UsageProvider member : ProviderFamily.family(provider)) {
+                for (AppSessionRules.KnownApp app : AppSessionRules.knownApps(member)) {
+                    String addedTo = added.get(app.packageName);
+                    if (addedTo == null || member.id.equals(addedTo)) {
+                        packages.add(app.packageName);
+                    }
                 }
             }
             for (java.util.Map.Entry<String, String> entry : added.entrySet()) {
-                if (provider.id.equals(entry.getValue()) && !packages.contains(entry.getKey())) {
+                if (ProviderFamily.same(provider, UsageProvider.fromId(entry.getValue()))
+                        && isProviderId(entry.getValue())
+                        && !packages.contains(entry.getKey())) {
                     packages.add(entry.getKey());
                 }
             }
             return packages;
+        }
+
+        private static boolean isProviderId(String id) {
+            return id != null && UsageProvider.fromId(id).id.equals(id);
         }
 
         private static boolean isInstalled(Context context, String packageName) {

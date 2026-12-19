@@ -6,6 +6,14 @@ public final class LockWidgetOptions {
     public final boolean showResetAction;
     public final boolean showResetCredits;
     public final String visibleMeters;
+    public String accounts = "";
+
+    public LockWidgetOptions withAccounts(String choices) {
+        LockWidgetOptions copy = new LockWidgetOptions(this.metricMode, this.showResetCredits,
+                this.showResetAction, this.showCountdown, this.visibleMeters);
+        copy.accounts = choices == null ? "" : choices;
+        return copy;
+    }
 
     public LockWidgetOptions(String metricMode, boolean showResetCredits, boolean showResetAction, boolean showCountdown) {
         this(metricMode, showResetCredits, showResetAction, showCountdown, "");
@@ -29,7 +37,7 @@ public final class LockWidgetOptions {
 
     public LockWidgetOptions withVisibleMeters(String metersCsv) {
         return new LockWidgetOptions(this.metricMode, this.showResetCredits, this.showResetAction,
-                this.showCountdown, metersCsv);
+                this.showCountdown, metersCsv).withAccounts(this.accounts);
     }
 
     public String effectiveVisibleMeters() {

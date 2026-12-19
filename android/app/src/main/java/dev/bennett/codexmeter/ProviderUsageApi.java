@@ -45,6 +45,46 @@ public final class ProviderUsageApi {
     public static UsageSnapshot refreshAndCache(Context context, UsageProvider provider)
             throws Exception {
         if (DemoMode.isOn(context, provider)) return DemoMode.refresh(context, provider);
+        try {
+            return refreshActive(context, provider);
+        } finally {
+            ParkedAccountRefresh.request(context, provider);
+        }
+    }
+
+    static ProviderAccountSlots.Fetched fetchFor(Context context, UsageProvider provider,
+            AuthTokens tokens, UsageSnapshot previous) throws Exception {
+        ProviderClient client = ProviderClients.get(provider);
+        if (client == null) throw new IllegalArgumentException(provider.id);
+        String activeEmail = ProviderPreferences.getEmail(context, provider);
+        AuthTokens current = tokens;
+        UsageSnapshot snapshot;
+        String email;
+        try {
+            if (client.canRefresh(current) && current.expiresAtMillis > 0L
+                    && current.expiresAtMillis <= System.currentTimeMillis()) {
+                current = client.refresh(context, current);
+            }
+            try {
+                snapshot = client.fetch(context, current);
+            } catch (ProviderClient.Unauthorized rejected) {
+                if (!client.canRefresh(current)) throw rejected;
+                current = client.refresh(context, current);
+                snapshot = client.fetch(context, current);
+            }
+        } finally {
+            email = ProviderPreferences.getEmail(context, provider);
+            ProviderPreferences.restoreEmail(context, provider, activeEmail);
+        }
+        if (email.equals(activeEmail)) email = current.email;
+        if (snapshot.planType.isEmpty() && previous != null && !previous.planType.isEmpty()) {
+            snapshot = withPlan(snapshot, previous.planType);
+        }
+        return new ProviderAccountSlots.Fetched(current, snapshot, email);
+    }
+
+    private static UsageSnapshot refreshActive(Context context, UsageProvider provider)
+            throws Exception {
         ProviderClient client = ProviderClients.get(provider);
         if (client == null) throw new IllegalArgumentException(provider.id);
         long started = SystemClock.elapsedRealtime();
@@ -110,7 +150,7 @@ public final class ProviderUsageApi {
         DemoMode.requireRealAccount(context, client.provider);
         AuthTokens tokens = SecureTokenStore.load(context, client.provider);
         if (tokens == null) {
-            throw new Exception("Connect " + client.provider.displayName
+            throw new Exception("Connect " + client.provider.backendName
                     + " from Settings → Providers first.");
         }
         if (client.canRefresh(tokens) && tokens.expiresAtMillis > 0L

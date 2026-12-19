@@ -48,6 +48,7 @@ javac -encoding UTF-8 -Xlint:all -Werror -cp "$JSON_JAR" -d "$OUT" \
   "$ROOT/shared/src/main/java/dev/bennett/codexmeter/HistorySections.java" \
   "$ROOT/shared/src/main/java/dev/bennett/codexmeter/WidgetMeters.java" \
   "$ROOT/shared/src/main/java/dev/bennett/codexmeter/UsageSnapshot.java" \
+  "$ROOT/shared/src/main/java/dev/bennett/codexmeter/PooledUsage.java" \
   "$ROOT/shared/src/main/java/dev/bennett/codexmeter/UsageSample.java" \
   "$ROOT/shared/src/main/java/dev/bennett/codexmeter/UsageHistory.java" \
   "$ROOT/shared/src/main/java/dev/bennett/codexmeter/UsagePace.java" \
@@ -92,6 +93,7 @@ javac -encoding UTF-8 -Xlint:all -Werror -cp "$JSON_JAR" -d "$OUT" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/DiagnosticSanitizer.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/SettingsTransfer.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/UsageProvider.java" \
+  "$ROOT/app/src/main/java/dev/bennett/codexmeter/ProviderFamily.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/MonitorProviderPicker.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/WidgetProviders.java" \
   "$ROOT/app/src/main/java/dev/bennett/codexmeter/ClaudeCodeApi.java" \
@@ -134,12 +136,17 @@ javac -encoding UTF-8 -Xlint:all -Werror -cp "$JSON_JAR" -d "$OUT" \
   "$ROOT/tests/ParserSelfTest.java" \
   "$ROOT/tests/ProviderParsersSelfTest.java" \
   "$ROOT/tests/WatchProvidersSelfTest.java" \
+  "$ROOT/tests/ProviderFamilySelfTest.java" \
+  "$ROOT/app/src/main/java/dev/bennett/codexmeter/WidgetAccounts.java" \
+  "$ROOT/tests/PooledUsageSelfTest.java" \
   "$ROOT/tests/PayloadBudgetSelfTest.java"
 
 java -ea -Dcodex.fixtures="$ROOT/tests/fixtures" -cp "$OUT:$JSON_JAR" \
   dev.bennett.codexmeter.ParserSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.ProviderParsersSelfTest
 java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.WatchProvidersSelfTest
+java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.ProviderFamilySelfTest
+java -ea -cp "$OUT:$JSON_JAR" dev.bennett.codexmeter.PooledUsageSelfTest
 java -ea -Dcodex.fixtures="$ROOT/tests/fixtures" -cp "$OUT:$JSON_JAR" \
   dev.bennett.codexmeter.PayloadBudgetSelfTest
 java -ea -Dcodex.fixtures="$ROOT/tests/fixtures" -cp "$OUT:$JSON_JAR" \

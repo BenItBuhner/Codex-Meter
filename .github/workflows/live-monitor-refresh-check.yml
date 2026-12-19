@@ -118,17 +118,18 @@ jobs:
           # Opens the shade and taps the monitor's Refresh button, expanding the notification
           # first when its buttons are folded away.
           tap_refresh() {
-            adb shell cmd statusbar expand-notifications; sleep 2
             local xy
-            for attempt in 1 2 3; do
+            for attempt in 1 2 3 4 5 6; do
+              # Right after boot the shade can ignore the first request, so it is asked for on every try.
+              adb shell cmd statusbar expand-notifications; sleep 2
               dump
               if xy=$(python3 "$RUNNER_TEMP/find.py" "$RUNNER_TEMP/ui.xml" "Refresh"); then
                 shot "$1-shade" 0
                 adb shell input tap $xy
                 return 0
               fi
-              # Fold the monitor open: drag down on its provider line.
-              if xy=$(python3 "$RUNNER_TEMP/find.py" "$RUNNER_TEMP/ui.xml" "$2"); then
+              # Give the shade one beat to settle, then fold the monitor open: drag down on its provider line.
+              if [[ $attempt -gt 1 ]] && xy=$(python3 "$RUNNER_TEMP/find.py" "$RUNNER_TEMP/ui.xml" "$2"); then
                 read -r x y <<< "$xy"
                 adb shell input swipe "$x" "$y" "$x" $((y + 500)) 400; sleep 1.5
               else
@@ -205,7 +206,7 @@ jobs:
 
           run claude-background claude_code "Claude" claude_usage_refresh_started background
           run codex-background codex "ChatGPT" usage_refresh_started background
-          run cursor-background cursor "Grok Build" cursor_usage_refresh_started background
+          run cursor-background cursor "Grok" cursor_usage_refresh_started background
           run claude-killed claude_code "Claude" claude_usage_refresh_started killed
           run claude-restricted claude_code "Claude" claude_usage_refresh_started restricted
           adb shell am set-standby-bucket $PKG active || true

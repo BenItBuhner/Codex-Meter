@@ -42,6 +42,66 @@ public final class GrokBuildUsageApi {
 
     public static UsageSnapshot refreshAndCache(Context context) throws Exception {
         if (DemoMode.isOn(context, PROVIDER)) return DemoMode.refresh(context, PROVIDER);
+        try {
+            return refreshActive(context);
+        } finally {
+            ParkedAccountRefresh.request(context, PROVIDER);
+        }
+    }
+
+    static ProviderAccountSlots.Fetched fetchFor(Context context, AuthTokens tokens,
+            UsageSnapshot previous) throws Exception {
+        AuthTokens current = tokens;
+        Response usage = request(context, "cursor_usage", GrokBuildApi.USAGE_URL, "{}",
+                current.accessToken);
+        if (GrokBuildApi.isUnauthenticated(usage.status, usage.body)) {
+            Response refreshed = request(context, "cursor_token_refresh", GrokBuildApi.TOKEN_URL,
+                    GrokBuildApi.refreshBody(current.refreshToken), null);
+            GrokBuildApi.Tokens parsed = GrokBuildApi.parseTokens(refreshed.body);
+            if (parsed.shouldLogout || refreshed.status == 401) {
+                throw new ProviderClient.Unauthorized(
+                        "Your Grok Build sign-in expired. Sign in with Grok Build again.");
+            }
+            if (refreshed.status < 200 || refreshed.status >= 300
+                    || parsed.accessToken.isEmpty()) {
+                throw new Exception(OAuthClient.readError(refreshed.body,
+                        "Grok Build sign-in refresh failed (HTTP " + refreshed.status + ")."));
+            }
+            current = current.mergeRefresh(toAuthTokens(parsed));
+            usage = request(context, "cursor_usage", GrokBuildApi.USAGE_URL, "{}",
+                    current.accessToken);
+        }
+        if (GrokBuildApi.isUnauthenticated(usage.status, usage.body)) {
+            throw new ProviderClient.Unauthorized("Grok Build rejected the saved sign-in.");
+        }
+        if (usage.status < 200 || usage.status >= 300) {
+            throw new Exception(usageError(usage));
+        }
+        String plan = "";
+        String email = current.email;
+        try {
+            Response profile = request(context, "cursor_profile", GrokBuildApi.PROFILE_URL,
+                    null, current.accessToken);
+            if (profile.status >= 200 && profile.status < 300) {
+                plan = GrokBuildUsageParser.planLabel(profile.body);
+                String profileEmail = GrokBuildUsageParser.email(profile.body);
+                if (!profileEmail.isEmpty()) email = profileEmail;
+            }
+        } catch (Exception profileError) {
+            DiagnosticLog.warn(context, "refresh", "cursor_profile_failed",
+                    "error", profileError.getClass().getSimpleName());
+        }
+        if (plan.isEmpty() && previous != null) plan = previous.planType;
+        UsageSnapshot snapshot = GrokBuildUsageParser.parse(usage.body, plan,
+                System.currentTimeMillis());
+        if (snapshot.weekly == null && snapshot.monthly == null
+                && snapshot.additionalLimits.isEmpty()) {
+            throw new Exception("Grok Build returned no recognizable usage data.");
+        }
+        return new ProviderAccountSlots.Fetched(current, snapshot, email);
+    }
+
+    private static UsageSnapshot refreshActive(Context context) throws Exception {
         long started = SystemClock.elapsedRealtime();
         DiagnosticLog.info(context, "refresh", "cursor_usage_refresh_started");
         try {

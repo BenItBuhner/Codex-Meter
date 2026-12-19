@@ -79,8 +79,9 @@ public final class ProviderParsersSelfTest {
         List<UsageProvider> picker = ProviderCatalog.pickerProviders(
                 Arrays.asList(UsageProvider.CODEX, UsageProvider.GROK_BUILD), "");
         check(!picker.contains(UsageProvider.CODEX) && picker.get(0) == UsageProvider.CLAUDE_CODE
-                        && picker.size() == UsageProvider.values().length - 2,
-                "Add account hides connected providers");
+                        && picker.contains(UsageProvider.GROK_BUILD)
+                        && picker.size() == UsageProvider.values().length - 3,
+                "Add account hides connected providers and lists each family once");
         check(ProviderCatalog.pickerProviders(null, "github").equals(
                 Collections.singletonList(UsageProvider.COPILOT)), "search matches the account");
         check(ProviderCatalog.pickerProviders(null, "  KIMI ").equals(
@@ -99,16 +100,16 @@ public final class ProviderParsersSelfTest {
                 "tested providers match iOS ProviderCatalog.tested and Windows UsageProvider.Tested");
         List<UsageProvider> all = ProviderCatalog.pickerProviders(null, "");
         check(ProviderCatalog.tested(all).equals(Arrays.asList(UsageProvider.CODEX,
-                        UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD, UsageProvider.GROK,
-                        UsageProvider.ANTIGRAVITY, UsageProvider.OPENCODE_FREE)),
+                        UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD,
+                        UsageProvider.ANTIGRAVITY)),
                 "Add account lists tested providers first, in recommended order");
-        check(ProviderCatalog.untested(all).size() == all.size() - 6
+        check(ProviderCatalog.untested(all).size() == all.size() - 4
                         && ProviderCatalog.untested(all).get(0) == UsageProvider.COPILOT,
                 "every other provider goes under Untested");
         check(ProviderCatalog.untested(ProviderCatalog.pickerProviders(null, "github")).equals(
                         Collections.singletonList(UsageProvider.COPILOT))
                         && ProviderCatalog.tested(ProviderCatalog.pickerProviders(null, "supergrok"))
-                                .equals(Collections.singletonList(UsageProvider.GROK)),
+                                .equals(Collections.singletonList(UsageProvider.GROK_BUILD)),
                 "search reaches both groups");
     }
 

@@ -29,11 +29,11 @@ public abstract class ProviderClient {
     }
 
     public DeviceAuth.DeviceCode startDevice(Context context, Session session) throws Exception {
-        throw new UnsupportedOperationException("No device sign-in for " + provider.displayName);
+        throw new UnsupportedOperationException("No device sign-in for " + provider.backendName);
     }
 
     public DeviceAuth.Poll pollDevice(Context context, Session session) throws Exception {
-        throw new UnsupportedOperationException("No device sign-in for " + provider.displayName);
+        throw new UnsupportedOperationException("No device sign-in for " + provider.backendName);
     }
 
     public AuthTokens finishDevice(Context context, Session session, DeviceAuth.Tokens tokens)
@@ -50,16 +50,16 @@ public abstract class ProviderClient {
     }
 
     public String loopbackAuthUrl(String redirectUri, Session session) throws Exception {
-        throw new UnsupportedOperationException("No browser sign-in for " + provider.displayName);
+        throw new UnsupportedOperationException("No browser sign-in for " + provider.backendName);
     }
 
     public AuthTokens finishLoopback(Context context, Session session,
             Map<String, String> parameters, String redirectUri) throws Exception {
-        throw new UnsupportedOperationException("No browser sign-in for " + provider.displayName);
+        throw new UnsupportedOperationException("No browser sign-in for " + provider.backendName);
     }
 
     public String pasteUrl(Session session) {
-        throw new UnsupportedOperationException("No paste sign-in for " + provider.displayName);
+        throw new UnsupportedOperationException("No paste sign-in for " + provider.backendName);
     }
 
     public String pasteHint() {
@@ -68,7 +68,7 @@ public abstract class ProviderClient {
 
     public AuthTokens finishPaste(Context context, Session session, String pasted)
             throws Exception {
-        throw new UnsupportedOperationException("No paste sign-in for " + provider.displayName);
+        throw new UnsupportedOperationException("No paste sign-in for " + provider.backendName);
     }
 
     public AuthTokens fromApiKey(Context context, String key) throws Exception {
@@ -80,7 +80,7 @@ public abstract class ProviderClient {
     }
 
     public AuthTokens connectWithoutAccount(Context context) throws Exception {
-        throw new UnsupportedOperationException(provider.displayName + " needs a sign-in.");
+        throw new UnsupportedOperationException(provider.backendName + " needs a sign-in.");
     }
 
     public boolean canRefresh(AuthTokens tokens) {
@@ -100,21 +100,21 @@ public abstract class ProviderClient {
     protected ProviderHttp.Response check(ProviderHttp.Response response, String what)
             throws Exception {
         if (response.status == 401) {
-            throw new Unauthorized(provider.displayName + " rejected the saved sign-in.");
+            throw new Unauthorized(provider.backendName + " rejected the saved sign-in.");
         }
         if (response.ok()) return response;
         switch (response.status) {
             case 403:
-                throw new Unauthorized(provider.displayName + " denied " + what
+                throw new Unauthorized(provider.backendName + " denied " + what
                         + " for this account.");
             case 404:
-                throw new Exception("The " + provider.displayName + " " + what
+                throw new Exception("The " + provider.backendName + " " + what
                         + " endpoint is unavailable or has changed.");
             case 429:
-                throw new Exception(provider.displayName
+                throw new Exception(provider.backendName
                         + " is rate-limiting checks. Try again in a few minutes.");
             default:
-                throw new Exception(OAuthClient.readError(response.body, provider.displayName
+                throw new Exception(OAuthClient.readError(response.body, provider.backendName
                         + " " + what + " failed (HTTP " + response.status + ")."));
         }
     }
@@ -125,7 +125,7 @@ public abstract class ProviderClient {
 
     protected UsageSnapshot nonEmpty(UsageSnapshot snapshot) throws Exception {
         if (!snapshot.hasDisplayableData()) {
-            throw new Exception(provider.displayName + " returned no recognizable usage data.");
+            throw new Exception(provider.backendName + " returned no recognizable usage data.");
         }
         return snapshot;
     }

@@ -69,8 +69,8 @@ public class NavTitleClipTest {
         java.awt.image.BufferedImage img = pushedPage(w, false, "nav-title-360");
         Assert.assertTrue("the title is drawn", bright(img, 76, buttonsLeft(w) - 6) > 40);
         Assert.assertEquals("and ends before the buttons", 0, bright(img, buttonsLeft(w) - 6, buttonsLeft(w) - 1));
-        Assert.assertTrue(CodexGlass.navTitleShows("OpenCode Free", 52, true, w));
-        Assert.assertTrue(CodexGlass.navTitleSize("OpenCode Free", 52, true, w) >= CodexGlass.TITLE_MIN_SIZE);
+        Assert.assertTrue(CodexGlass.navTitleShows("Antigravity", 52, true, w));
+        Assert.assertTrue(CodexGlass.navTitleSize("Antigravity", 52, true, w) >= CodexGlass.TITLE_MIN_SIZE);
         Assert.assertTrue(CodexGlass.navTitleSize("Claude Code", 52, true, w) >= 17);
     }
 

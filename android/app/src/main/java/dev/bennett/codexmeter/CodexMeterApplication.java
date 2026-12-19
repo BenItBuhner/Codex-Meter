@@ -17,6 +17,7 @@ public final class CodexMeterApplication extends Application
     public void onCreate() {
         super.onCreate();
         DiagnosticLog.install(this);
+        ProviderPreferences.getGrokLogo(this);
         registerActivityLifecycleCallbacks(this);
         DiagnosticLog.info(this, "process", "application_started");
     }

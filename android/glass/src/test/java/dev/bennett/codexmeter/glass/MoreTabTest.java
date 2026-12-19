@@ -48,7 +48,7 @@ public class MoreTabTest {
     private void assertListShows(String why) {
         String before = src.selectedTab();
         pick(2);
-        Assert.assertEquals(why, "grok", src.selectedTab());
+        Assert.assertEquals(why, "kimi", src.selectedTab());
         c.host.back();
         c.run(900);
         src.selectTab(before);
@@ -90,7 +90,7 @@ public class MoreTabTest {
             }
         }
         pick(2);
-        Assert.assertEquals("after three Backs the list still picks", "grok", src.selectedTab());
+        Assert.assertEquals("after three Backs the list still picks", "kimi", src.selectedTab());
     }
 
     @Test
@@ -102,7 +102,7 @@ public class MoreTabTest {
         Assert.assertTrue("a provider More pushed takes Android's back", c.host.back());
         c.run(900);
         pick(2);
-        Assert.assertEquals("Android's back went to More's list", "grok", src.selectedTab());
+        Assert.assertEquals("Android's back went to More's list", "kimi", src.selectedTab());
     }
 
     @Test
@@ -119,7 +119,7 @@ public class MoreTabTest {
         c.host.backCommit(true, 0.8);
         c.run(900);
         pick(2);
-        Assert.assertEquals("the swipe went back to More's list", "grok", src.selectedTab());
+        Assert.assertEquals("the swipe went back to More's list", "kimi", src.selectedTab());
     }
 
     @Test
@@ -130,7 +130,7 @@ public class MoreTabTest {
         tapMore();
         shot("5-again");
         pick(2);
-        Assert.assertEquals("More again showed its list, and the list picked Grok", "grok", src.selectedTab());
+        Assert.assertEquals("More again showed its list, and the list picked Kimi Code", "kimi", src.selectedTab());
         tapMore();
         pick(0);
         Assert.assertEquals("and again", "copilot", src.selectedTab());
@@ -181,7 +181,7 @@ public class MoreTabTest {
             shot("9-duo-back");
             c.tap(W / 2 - 40, 230, 80);
             c.run(900);
-            Assert.assertEquals("the column's Back went to More's list", "grok", src.selectedTab());
+            Assert.assertEquals("the column's Back went to More's list", "kimi", src.selectedTab());
         } finally {
             CodexGlass.setDuoMode(CodexGlass.DUO_WIDE);
         }
@@ -228,6 +228,6 @@ public class MoreTabTest {
         c.host.up(120 + 16 * 16, 400);
         c.run(900);
         pick(2);
-        Assert.assertEquals("the swipe went back to More's list", "grok", src.selectedTab());
+        Assert.assertEquals("the swipe went back to More's list", "kimi", src.selectedTab());
     }
 }

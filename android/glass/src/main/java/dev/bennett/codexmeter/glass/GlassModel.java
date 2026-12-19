@@ -52,6 +52,8 @@ public final class GlassModel {
         public final List<String[]> stats = new ArrayList<>();
         public final List<Runnable> statDismiss = new ArrayList<>();
         public final List<String> statIds = new ArrayList<>();
+        public final List<Runnable> statPress = new ArrayList<>();
+        public boolean attached;
         public Runnable dismissAll;
 
         public Card(Kind kind) {

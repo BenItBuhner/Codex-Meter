@@ -25,7 +25,7 @@ final class WhatsNew {
 
     static final List<Feature> FEATURES = Collections.unmodifiableList(Arrays.asList(
             new Feature("providers", "Every AI service in one place",
-                    "Claude, Grok Build, Copilot, Grok, OpenRouter and more join ChatGPT, each with "
+                    "Claude, Grok, Copilot, OpenRouter and more join ChatGPT, each with "
                             + "its own tab."),
             new Feature("priority", "Priority",
                     "One tab for what needs you now: limits to watch, used up, coming up, outages "

@@ -65,6 +65,7 @@ public final class SecureTokenStore {
         AuthTokens previous = DemoMode.isOn(context, provider) ? null : load(context, provider);
         save(context, provider, authTokens);
         forgetPreviousAccount(context, provider, previous, authTokens);
+        ProviderPreferences.setShown(context, provider);
     }
 
     static SignInAccount.Change forgetPreviousAccount(Context context, UsageProvider provider,

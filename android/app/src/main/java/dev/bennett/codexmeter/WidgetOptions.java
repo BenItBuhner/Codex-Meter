@@ -130,7 +130,18 @@ public final class WidgetOptions {
                 this.graphicScale, this.theme, this.accent, this.opacity, this.resetMode,
                 this.displayMode, this.metricMode, this.showTitle, this.showPlan,
                 this.showUpdated, this.showRefresh, this.showResetCredits,
-                this.showResetAction, show, this.visibleMeters).keepTwoTone(this.twoToneBars);
+                this.showResetAction, show, this.visibleMeters).keepTwoTone(this.twoToneBars).keepAccounts(this.accounts);
+    }
+
+    public String accounts = "";
+
+    public WidgetOptions withAccounts(String choices) {
+        return withVisibleMeters(this.visibleMeters).keepAccounts(choices);
+    }
+
+    private WidgetOptions keepAccounts(String choices) {
+        this.accounts = choices == null ? "" : choices;
+        return this;
     }
 
     public WidgetOptions withTwoToneBars(boolean on) {
@@ -148,7 +159,7 @@ public final class WidgetOptions {
                 this.displayMode, this.metricMode, this.showTitle, this.showPlan,
                 this.showUpdated, this.showRefresh, this.showResetCredits,
                 this.showResetAction, this.showPercentSymbol,
-                metersCsv == null ? "" : metersCsv).keepTwoTone(this.twoToneBars);
+                metersCsv == null ? "" : metersCsv).keepTwoTone(this.twoToneBars).keepAccounts(this.accounts);
     }
 
     public static WidgetOptions defaults() {

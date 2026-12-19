@@ -710,7 +710,7 @@ public final class WidgetRenderer {
     private static List<MeterSlot> resolveSlots(Context context, WidgetOptions options,
             WidgetState state, String visualStyle, Bundle bundle, UsageProvider provider) {
         UsageSnapshot snapshot = SecureTokenStore.isSignedIn(context, provider)
-                ? ProviderPreferences.loadSnapshot(context, provider) : null;
+                ? PooledAccounts.widgetSnapshot(context, provider, options.accounts) : null;
         int height = currentHeight(context, bundle);
         int capacity = WidgetMeters.slotCapacity(visualStyle, height);
         List<String> available = new ArrayList<>(WidgetMeters.availableKeys(snapshot));
@@ -800,7 +800,7 @@ public final class WidgetRenderer {
         ArrayList<MeterSlot> slots = new ArrayList<>();
         for (UsageProvider provider : shown) {
             UsageSnapshot snapshot = SecureTokenStore.isSignedIn(context, provider)
-                    ? ProviderPreferences.loadSnapshot(context, provider) : null;
+                    ? PooledAccounts.widgetSnapshot(context, provider, options.accounts) : null;
             WidgetState state = WidgetState.from(context, options, provider);
             List<String> keys = WidgetProviders.homeMetersFor(visible,
                     snapshot != null && snapshot.fiveHour != null,
@@ -1167,7 +1167,7 @@ public final class WidgetRenderer {
             String combinedReset;
             boolean signedIn = SecureTokenStore.isSignedIn(context, provider);
             UsageSnapshot snapshot =
-                    ProviderPreferences.loadSnapshot(context, provider);
+                    PooledAccounts.widgetSnapshot(context, provider, widgetOptions.accounts);
             long now = System.currentTimeMillis();
             if (!signedIn) {
                 String connect = "Open the app to connect " + provider.accountName;

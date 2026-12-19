@@ -15,6 +15,10 @@ public final class ProviderPreferences {
     private static final String KEY_SELECTED = "selected_provider";
     private static final String KEY_ENABLED = "enabled_providers";
     private static final String KEY_ORDER = "provider_order";
+    private static final String KEY_FAMILY_SHOWN = "family_shown_";
+    private static final String KEY_FAMILY_VIEW = "family_view_";
+    private static final String KEY_GROK_LOGO = "grok_logo";
+    private static volatile String grokLogo;
     private static final String KEY_PENDING_SIGN_IN = "pending_sign_in_provider";
     private static final String SUFFIX_SNAPSHOT = "_snapshot";
     private static final String SUFFIX_ERROR = "_error";
@@ -40,15 +44,90 @@ public final class ProviderPreferences {
 
     public static UsageProvider getSelected(Context context) {
         return UsageProvider.visibleSelection(
-                UsageProvider.fromId(prefs(context).getString(KEY_SELECTED, null)),
+                shown(context, UsageProvider.fromId(prefs(context).getString(KEY_SELECTED, null))),
                 getEnabled(context));
     }
 
     public static boolean isEnabled(Context context, UsageProvider provider) {
-        return provider != null && getEnabled(context).contains(provider);
+        return ProviderFamily.containsFamily(storedEnabled(context), provider);
     }
 
     public static List<UsageProvider> getEnabled(Context context) {
+        return ProviderFamily.shown(storedEnabled(context), member -> shown(context, member));
+    }
+
+    public static UsageProvider shown(Context context, UsageProvider provider) {
+        if (provider == null || !ProviderFamily.isMerged(provider)) return provider;
+        if (!ProviderFamily.choosesAccountKind(provider)) return ProviderFamily.primary(provider);
+        List<UsageProvider> signedIn = new ArrayList<>();
+        for (UsageProvider member : ProviderFamily.family(provider)) {
+            if (SecureTokenStore.isSignedIn(context, member)) signedIn.add(member);
+        }
+        return ProviderFamily.shownMember(provider,
+                prefs(context).getString(KEY_FAMILY_SHOWN + ProviderFamily.id(provider), null),
+                signedIn, storedOrder(context));
+    }
+
+    public static void setShown(Context context, UsageProvider member) {
+        if (member == null || !ProviderFamily.isMerged(member)) return;
+        boolean selected = ProviderFamily.same(member,
+                UsageProvider.fromId(prefs(context).getString(KEY_SELECTED, null)));
+        SharedPreferences.Editor editor = prefs(context).edit()
+                .putString(KEY_FAMILY_SHOWN + ProviderFamily.id(member), member.id);
+        if (selected) editor.putString(KEY_SELECTED, member.id);
+        editor.commit();
+        SecureTokenStore.CHANGES.incrementAndGet();
+        PhoneWearSync.pushProviders(context);
+    }
+
+    public static boolean isFamilyViewAll(Context context, UsageProvider provider) {
+        return provider != null && "all".equals(prefs(context).getString(
+                KEY_FAMILY_VIEW + ProviderFamily.id(provider), null));
+    }
+
+    public static void setFamilyViewAll(Context context, UsageProvider provider, boolean all) {
+        SharedPreferences.Editor editor = prefs(context).edit();
+        if (all) {
+            editor.putString(KEY_FAMILY_VIEW + ProviderFamily.id(provider), "all");
+        } else {
+            editor.remove(KEY_FAMILY_VIEW + ProviderFamily.id(provider));
+        }
+        editor.commit();
+    }
+
+    public static UsageProvider usable(Context context, UsageProvider provider) {
+        if (provider == null || SecureTokenStore.isSignedIn(context, provider)) return provider;
+        for (UsageProvider member : ProviderFamily.family(provider)) {
+            if (SecureTokenStore.isSignedIn(context, member)) return member;
+        }
+        return provider;
+    }
+
+    public static boolean isAvailable(Context context, UsageProvider provider) {
+        if (provider == null) return false;
+        for (UsageProvider member : ProviderFamily.family(provider)) {
+            if (SecureTokenStore.isSignedIn(context, member)) return true;
+        }
+        return false;
+    }
+
+    public static String getGrokLogo(Context context) {
+        String logo = ProviderFamily.logo(prefs(context).getString(KEY_GROK_LOGO, null));
+        grokLogo = logo;
+        return logo;
+    }
+
+    public static void setGrokLogo(Context context, String logo) {
+        String value = ProviderFamily.logo(logo);
+        grokLogo = value;
+        prefs(context).edit().putString(KEY_GROK_LOGO, value).commit();
+    }
+
+    static String cachedGrokLogo() {
+        return ProviderFamily.logo(grokLogo);
+    }
+
+    private static List<UsageProvider> storedEnabled(Context context) {
         String saved = prefs(context).getString(KEY_ENABLED, null);
         if (saved == null || saved.trim().isEmpty()) {
             List<UsageProvider> signedIn = new ArrayList<>();
@@ -57,11 +136,11 @@ public final class ProviderPreferences {
             }
             List<UsageProvider> initial = UsageProvider.migrationDefault(signedIn);
             prefs(context).edit().putString(KEY_ENABLED, ids(initial)).apply();
-            return UsageProvider.inOrder(initial, getOrder(context));
+            return UsageProvider.inOrder(initial, storedOrder(context));
         }
         return UsageProvider.inOrder(UsageProvider.enabledFromIds(
                 new ArrayList<>(Arrays.asList(saved.split(","))),
-                UsageProvider.migrationDefault(null)), getOrder(context));
+                UsageProvider.migrationDefault(null)), storedOrder(context));
     }
 
     public static void setEnabledProviders(Context context, List<UsageProvider> providers) {
@@ -71,13 +150,17 @@ public final class ProviderPreferences {
     }
 
     public static List<UsageProvider> getOrder(Context context) {
+        return ProviderFamily.shown(storedOrder(context), member -> shown(context, member));
+    }
+
+    private static List<UsageProvider> storedOrder(Context context) {
         String saved = prefs(context).getString(KEY_ORDER, null);
         return UsageProvider.orderFromIds(saved == null ? null
                 : new ArrayList<>(Arrays.asList(saved.split(","))));
     }
 
     public static void setOrder(Context context, List<UsageProvider> order) {
-        prefs(context).edit().putString(KEY_ORDER, ids(order)).apply();
+        prefs(context).edit().putString(KEY_ORDER, ids(ProviderFamily.expanded(order))).apply();
         PhoneWearSync.pushProviders(context);
     }
 
@@ -91,9 +174,9 @@ public final class ProviderPreferences {
     }
 
     public static boolean setEnabled(Context context, UsageProvider provider, boolean on) {
-        List<UsageProvider> current = getEnabled(context);
-        List<UsageProvider> updated = UsageProvider.withEnabled(current, provider, on);
-        if (updated.contains(provider) != on) {
+        List<UsageProvider> updated = ProviderFamily.withEnabled(storedEnabled(context),
+                provider, on);
+        if (updated.isEmpty() || ProviderFamily.containsFamily(updated, provider) != on) {
             return false;
         }
         prefs(context).edit().putString(KEY_ENABLED, ids(updated)).apply();
@@ -255,6 +338,17 @@ public final class ProviderPreferences {
     public static void setEmail(Context context, UsageProvider provider, String email) {
         if (email == null || email.isEmpty()) return;
         prefs(context).edit().putString(provider.id + SUFFIX_EMAIL, email).apply();
+    }
+
+    @SuppressLint("ApplySharedPref")
+    static void restoreEmail(Context context, UsageProvider provider, String email) {
+        SharedPreferences.Editor editor = prefs(context).edit();
+        if (email == null || email.isEmpty()) {
+            editor.remove(provider.id + SUFFIX_EMAIL);
+        } else {
+            editor.putString(provider.id + SUFFIX_EMAIL, email);
+        }
+        editor.commit();
     }
 
     public static ResetCreditsSnapshot loadResetCredits(Context context, UsageProvider provider,
@@ -485,6 +579,52 @@ public final class ProviderPreferences {
             keys.add(provider.id + suffix);
         }
         return keys;
+    }
+
+    private static org.json.JSONObject snapshotHolder(org.json.JSONObject state,
+            UsageProvider provider, boolean create) throws org.json.JSONException {
+        String group = provider == UsageProvider.CODEX ? "codex" : "provider";
+        org.json.JSONObject holder = state == null ? null : state.optJSONObject(group);
+        if (holder == null && create && state != null) {
+            holder = new org.json.JSONObject();
+            state.put(group, holder);
+        }
+        return holder;
+    }
+
+    private static String snapshotKey(UsageProvider provider) {
+        return provider == UsageProvider.CODEX ? AppPreferences.KEY_SNAPSHOT
+                : provider.id + SUFFIX_SNAPSHOT;
+    }
+
+    static UsageSnapshot accountSnapshot(org.json.JSONObject state, UsageProvider provider) {
+        try {
+            org.json.JSONObject holder = snapshotHolder(state, provider, false);
+            org.json.JSONObject value = holder == null ? null
+                    : holder.optJSONObject(snapshotKey(provider));
+            String raw = value == null ? "" : value.optString("s", "");
+            return raw.isEmpty() ? null : UsageSnapshot.fromJson(new org.json.JSONObject(raw));
+        } catch (org.json.JSONException broken) {
+            return null;
+        }
+    }
+
+    static void putAccountSnapshot(org.json.JSONObject state, UsageProvider provider,
+            UsageSnapshot snapshot) throws org.json.JSONException {
+        org.json.JSONObject holder = snapshotHolder(state, provider, true);
+        holder.put(snapshotKey(provider),
+                new org.json.JSONObject().put("s", snapshot.toJson().toString()));
+        if (provider != UsageProvider.CODEX) {
+            holder.remove(provider.id + SUFFIX_ERROR);
+            holder.remove(provider.id + SUFFIX_ERROR_AT);
+        }
+    }
+
+    static void putAccountEmail(org.json.JSONObject state, UsageProvider provider, String email)
+            throws org.json.JSONException {
+        if (provider == UsageProvider.CODEX || email == null || email.isEmpty()) return;
+        org.json.JSONObject holder = snapshotHolder(state, provider, true);
+        holder.put(provider.id + SUFFIX_EMAIL, new org.json.JSONObject().put("s", email));
     }
 
     static org.json.JSONObject exportAccount(Context context, UsageProvider provider) {

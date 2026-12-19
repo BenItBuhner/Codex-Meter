@@ -72,6 +72,11 @@ final class ExpressiveCards {
                     if (dismiss != null) {
                         statRow = twoLineRow(row[0], row.length > 1 ? row[1] : "");
                         SwipeDismiss.attach(statRow, dismiss, c.dismissAll);
+                    } else if (i < c.statPress.size() && c.statPress.get(i) != null) {
+                        Runnable press = c.statPress.get(i);
+                        statRow = twoLineRow(row[0], row.length > 1 ? row[1] : "");
+                        statRow.setOnClickListener(v -> press.run());
+                        ExpressiveMotion.pressable(statRow);
                     } else {
                         statRow = statRow(row[0], row.length > 1 ? row[1] : "");
                     }
@@ -119,7 +124,12 @@ final class ExpressiveCards {
                 break;
             case LINK:
             case BALANCE:
-                header(body, c.title, c.value);
+                if (c.value != null && c.value.length() > 16) {
+                    header(body, c.title, null);
+                    line(body, c.value, R.attr.textAppearanceLabelLarge, R.attr.colorPrimary, 4);
+                } else {
+                    header(body, c.title, c.value);
+                }
                 line(body, c.summary, R.attr.textAppearanceBodyMedium,
                         R.attr.colorOnSurfaceVariant, 6);
                 line(body, c.detail, R.attr.textAppearanceBodySmall,

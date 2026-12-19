@@ -92,7 +92,8 @@ public final class OnboardingActivity extends AppCompatActivity {
         this.dark = Ui.isDark(this);
         boolean oauthReturn = getIntent().getBooleanExtra(EXTRA_AUTH_RETURN, false);
         this.oauthRequested = AppPreferences.isOAuthPending(this);
-        this.chosen.addAll(AppPreferences.getOnboardingProviders(this));
+        this.chosen.addAll(ProviderFamily.shown(AppPreferences.getOnboardingProviders(this),
+                ProviderFamily::primary));
         this.picked.addAll(this.chosen);
         this.step = OnboardingFlow.initialStep(AppPreferences.getOnboardingStep(this),
                 this.chosen.size());
@@ -231,7 +232,7 @@ public final class OnboardingActivity extends AppCompatActivity {
 
     private void buildWelcome() {
         addIntro("Meet Codex Meter",
-                "Your ChatGPT, Claude, Grok Build, Copilot and other AI limits, reset "
+                "Your ChatGPT, Claude, Grok, Copilot and other AI limits, reset "
                         + "timing, and credits in one quick One UI view. Next, pick the ones you "
                         + "use.",
                 R.drawable.ic_oui_battery);
@@ -319,7 +320,7 @@ public final class OnboardingActivity extends AppCompatActivity {
         addIntro("Connect " + provider.displayName,
                 signedIn
                         ? "Your " + provider.accountName + " account is connected."
-                        : "Sign in with " + provider.signInAccount()
+                        : "Sign in with " + ProviderCatalog.signInAccount(provider)
                                 + ". The browser handles your password; "
                                 + "Codex Meter never sees it.",
                 ProvidersActivity.iconRes(provider));
@@ -356,7 +357,7 @@ public final class OnboardingActivity extends AppCompatActivity {
 
         addPrimaryAction(ProviderPreferences.isSignInPending(this, provider)
                 ? "Continue sign-in with " + provider.accountName
-                : provider.signInLabel(), () -> startSignIn(provider));
+                : ProviderCatalog.signInLabel(provider), () -> startSignIn(provider));
         Button later = Ui.button(this, "Skip for now", false, this.dark);
         later.setOnClickListener(view -> {
             cancelPendingSignIn();
@@ -370,7 +371,7 @@ public final class OnboardingActivity extends AppCompatActivity {
     private void buildComplete() {
         boolean any = false;
         for (UsageProvider provider : this.chosen) {
-            any |= SecureTokenStore.isSignedIn(this, provider);
+            any |= SecureTokenStore.isSignedIn(this, member(provider));
         }
         addIntro(any ? "You’re all set" : "Setup complete",
                 any ? "Codex Meter will load your latest usage as the app opens."
@@ -380,7 +381,7 @@ public final class OnboardingActivity extends AppCompatActivity {
         this.content.addView(Ui.separator(this, "Accounts"));
         RoundedLinearLayout accounts = Ui.seslRowCard(this, this.dark);
         for (int i = 0; i < this.chosen.size(); i++) {
-            UsageProvider provider = this.chosen.get(i);
+            UsageProvider provider = member(this.chosen.get(i));
             CardItemView row = Ui.actionRow(this, provider.displayName,
                     SecureTokenStore.isSignedIn(this, provider)
                             ? ProviderAccounts.summary(this, provider)
@@ -450,14 +451,28 @@ public final class OnboardingActivity extends AppCompatActivity {
 
     private UsageProvider currentSignInProvider() {
         int index = OnboardingFlow.signInIndex(this.step, this.chosen.size());
-        return index < 0 ? null : this.chosen.get(index);
+        return index < 0 ? null : member(this.chosen.get(index));
     }
 
-    private void startSignIn(UsageProvider provider) {
-        if (SecureTokenStore.isSignedIn(this, provider)) {
+    private UsageProvider member(UsageProvider provider) {
+        return ProviderPreferences.shown(this, provider);
+    }
+
+    private void startSignIn(UsageProvider tab) {
+        if (SecureTokenStore.isSignedIn(this, tab)) {
             render();
             return;
         }
+        for (UsageProvider kind : ProviderFamily.family(tab)) {
+            if (ProviderPreferences.isSignInPending(this, kind)) {
+                startSignInWith(kind);
+                return;
+            }
+        }
+        SignInKind.choose(this, tab, this::startSignInWith);
+    }
+
+    private void startSignInWith(UsageProvider provider) {
         if (ProviderCatalog.get(provider).usesSignInScreen()) {
             startActivity(SignInActivity.intent(this, provider));
             return;
@@ -541,7 +556,7 @@ public final class OnboardingActivity extends AppCompatActivity {
 
     private GlassModel.Page expressiveWelcome() {
         GlassModel.Page page = expressiveSkeleton("Meet Codex Meter",
-                "Your ChatGPT, Claude, Grok Build, Copilot and other AI limits, reset timing, "
+                "Your ChatGPT, Claude, Grok, Copilot and other AI limits, reset timing, "
                         + "and credits in one place. Next, pick the ones you use.");
         GlassModel.Section cards = GlassScreens.cards(GlassScreens.note(
                 "Made with Material 3 Expressive",
@@ -621,7 +636,8 @@ public final class OnboardingActivity extends AppCompatActivity {
             ProviderCatalog.Entry entry = ProviderCatalog.get(provider);
             GlassModel.Row row = GlassScreens.row(GlassModel.Row.Kind.SWITCH, provider.id,
                     provider.displayName, entry.inferred
-                            ? "Experimental · " + entry.pickerSummary() : entry.pickerSummary());
+                            ? "Experimental · " + ProviderCatalog.pickerSummary(provider)
+                            : ProviderCatalog.pickerSummary(provider));
             row.icon = "provider_" + provider.id;
             row.plainIcon = true;
             row.tag = entry.inferred ? "Experimental" : null;
@@ -641,7 +657,7 @@ public final class OnboardingActivity extends AppCompatActivity {
         GlassModel.Page page = expressiveSkeleton("Connect " + provider.displayName,
                 signedIn
                         ? "Your " + provider.accountName + " account is connected."
-                        : "Sign in with " + provider.signInAccount()
+                        : "Sign in with " + ProviderCatalog.signInAccount(provider)
                                 + ". The browser handles your password; "
                                 + "Codex Meter never sees it.");
         if (signedIn) {
@@ -669,7 +685,7 @@ public final class OnboardingActivity extends AppCompatActivity {
         GlassModel.Section actions = GlassScreens.section(null);
         actions.rows.add(expressiveButton("signin", ProviderPreferences.isSignInPending(this, provider)
                 ? "Continue sign-in with " + provider.accountName
-                : provider.signInLabel(), () -> startSignIn(provider)));
+                : ProviderCatalog.signInLabel(provider), () -> startSignIn(provider)));
         GlassModel.Row later = GlassScreens.row(GlassModel.Row.Kind.ACTION, "skip",
                 "Skip for now", "Sign in any time from Settings, Providers");
         later.onPress = () -> {
@@ -684,13 +700,14 @@ public final class OnboardingActivity extends AppCompatActivity {
     private GlassModel.Page expressiveComplete() {
         boolean any = false;
         for (UsageProvider provider : this.chosen) {
-            any |= SecureTokenStore.isSignedIn(this, provider);
+            any |= SecureTokenStore.isSignedIn(this, member(provider));
         }
         GlassModel.Page page = expressiveSkeleton(any ? "You’re all set" : "Setup complete",
                 any ? "Codex Meter will load your latest usage as the app opens."
                         : "You can sign in any time from Settings, Providers.");
         GlassModel.Section accounts = GlassScreens.section("Accounts");
-        for (UsageProvider provider : this.chosen) {
+        for (UsageProvider chosenProvider : this.chosen) {
+            UsageProvider provider = member(chosenProvider);
             GlassModel.Row row = GlassScreens.row(GlassModel.Row.Kind.INFO, provider.id,
                     provider.displayName, SecureTokenStore.isSignedIn(this, provider)
                             ? ProviderAccounts.summary(this, provider)
