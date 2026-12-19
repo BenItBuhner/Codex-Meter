@@ -74,7 +74,8 @@ public sealed record PriorityReport(
                 {
                     burn.Add(new PriorityItem(provider, $"{provider.DisplayName} {label}",
                         $"{window.RemainingPercent}% left · {BurnAll.Line(unused)}" + (resetAt is { } at ? " · resets " + When(at, now) : ""),
-                        window.RemainingPercent, resetAt) { Surplus = unused });
+                        window.RemainingPercent, resetAt)
+                    { Surplus = unused });
                 }
                 if (surplus is null && (pace.IsAvailable && pace.IsAccelerated) || window.RemainingPercent <= LowPercent)
                 {

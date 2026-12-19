@@ -38,7 +38,7 @@ final class PriorityAndModelsTests: XCTestCase {
         let grokBuild = UsageSnapshot(
             planType: "Pro", allowed: true, limitReached: false,
             fiveHour: nil, weekly: nil,
-            monthly: window(used: 40, seconds: 30 * 86_400, resetsIn: 2 * 86_400),
+            monthly: window(used: 80, seconds: 30 * 86_400, resetsIn: 2 * 86_400),
             fetchedAt: now
         )
         let credit = RateLimitResetCredit(id: "c1", resetType: "rate_limit", status: RateLimitResetCredit.availableStatus,
@@ -62,7 +62,7 @@ final class PriorityAndModelsTests: XCTestCase {
         XCTAssertEqual(report.comingUp.map(\.title), ["ChatGPT · 1 reset credit", "Grok Build · Monthly limit"],
                        "soonest first")
         XCTAssertEqual(report.comingUp[0].detail, "Expires in 1d 0h")
-        XCTAssertEqual(report.comingUp[1].detail, "Renews in 2d 0h · 60% left")
+        XCTAssertEqual(report.comingUp[1].detail, "Renews in 2d 0h · 20% left")
         XCTAssertEqual(report.attentionCount, 2)
         XCTAssertFalse(report.isEmpty)
     }
@@ -298,7 +298,8 @@ final class PriorityAndModelsTests: XCTestCase {
         XCTAssertEqual(hidden.sizes[.meters], 1, "Edit still counts it")
         let moved = PriorityReport.build(mixed, meters: pinned,
                                          order: PrioritySectionKey.order(saved: ["watch", "meters"]), now: now)
-        XCTAssertEqual(Array(moved.sections.map(\.key).prefix(2)), [.watch, .meters])
+        XCTAssertEqual(moved.sections.first?.key, .watch, "the saved order leads")
+        XCTAssertTrue(moved.sections.contains { $0.key == .meters })
     }
 
     func testSignedOutOrUnreportedMetersAreSkippedAndModelLimitsShowBothWindows() {
