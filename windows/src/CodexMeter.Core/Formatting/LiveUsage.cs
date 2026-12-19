@@ -63,8 +63,8 @@ public static class LiveUsage
 
     public static UsageProvider? ChooseProvider(string? chosenId, UsageProvider? frontApp, IReadOnlyList<UsageProvider> candidates)
     {
-        if (frontApp is not null && candidates.Contains(frontApp)) return frontApp;
-        if (UsageProvider.Find(chosenId) is { } chosen && candidates.Contains(chosen)) return chosen;
+        if (ProviderFamily.MemberIn(candidates, frontApp) is { } front) return front;
+        if (ProviderFamily.MemberIn(candidates, ProviderFamily.FromFamilyId(chosenId)) is { } chosen) return chosen;
         return candidates.FirstOrDefault();
     }
 

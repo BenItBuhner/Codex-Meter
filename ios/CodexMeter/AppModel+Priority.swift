@@ -123,7 +123,7 @@ extension AppModel {
 
     static func demoEvents(now: Date) -> [ProviderEvents.Event] {
         [ProviderEvents.Event(kind: ProviderEvents.surpriseRefillKind, provider: UsageProvider.grokBuild.rawValue, line: "Monthly refilled early",
-                              title: "Grok Build: Monthly refilled early",
+                              title: "Grok: Monthly refilled early",
                               detail: "Your monthly limit is full again before its reset.",
                               at: now.addingTimeInterval(-32 * 60)),
          ProviderEvents.Event(kind: ProviderEvents.newResetsKind, provider: UsageProvider.claudeCode.rawValue,

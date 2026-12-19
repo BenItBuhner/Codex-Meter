@@ -6,7 +6,9 @@ namespace CodexMeter.App.Assets;
 
 internal static partial class ProviderIcons
 {
-    private static string MarkId(string providerId) => providerId == "opencode_free" ? "opencode_go" : providerId;
+    public static string GrokLogo { get; set; } = CodexMeter.Core.Providers.ProviderFamily.LogoGrokBuild;
+
+    private static string MarkId(string providerId) => CodexMeter.Core.Providers.ProviderFamily.LogoId(providerId, GrokLogo);
 
     public static IconElement Create(string providerId, double size = 16)
     {

@@ -151,6 +151,7 @@ public sealed class MainWindow
         var tag = CurrentTag;
         if (tag == "welcome" && state.SignedIn.Count == 0) return;
         if (tag is "accounts" or "settings" || (tag == "priority" && ShowsPriority) || state.EnabledProviders.Any(p => p.Id == tag)) Select(tag);
+        else if (state.ShownFor(tag) is { } sibling && state.EnabledProviders.Contains(sibling)) Navigate(sibling.Id);
         else Navigate(state.EnabledProviders.FirstOrDefault()?.Id ?? "accounts");
     }
 
@@ -212,7 +213,7 @@ public sealed class MainWindow
 
     private bool ShowsPriority => state.Settings.Current.ShowPriority && state.SignedIn.Count > 0;
 
-    private string ProviderSignature() => (ShowsPriority ? "priority," : "")
+    private string ProviderSignature() => (ShowsPriority ? "priority," : "") + state.Settings.Current.GrokLogo + ","
         + string.Join(",", state.EnabledProviders.Select(p => p.Id).Concat(state.SignedIn.Select(p => "+" + p.Id)));
 
     private void UpdateRowValue(UsageProvider provider)
@@ -265,15 +266,13 @@ public sealed class MainWindow
     {
         var provider = await AddAccountDialog.PickAsync(state, Window, opened);
         if (provider is null) return null;
-        var error = await SignInDialog.RunAsync(state, provider, Window);
-        if (error is null && state[provider].SignedIn) Navigate(provider.Id);
-        return error;
+        return await AddAccountAsync(provider);
     }
 
     public async Task<string?> AddAccountAsync(UsageProvider provider)
     {
         var error = await SignInDialog.RunAsync(state, provider, Window);
-        if (error is null && state[provider].SignedIn) Navigate(provider.Id);
+        if (error is null && state[state.Shown(provider)].SignedIn) Navigate(provider.Id);
         return error;
     }
 
@@ -282,9 +281,10 @@ public sealed class MainWindow
 
     public void Navigate(string tag)
     {
-        if (tag is not ("accounts" or "settings" or "welcome" or "priority") && state.EnabledProviders.All(p => p.Id != tag))
+        if (tag is not ("accounts" or "settings" or "welcome" or "priority"))
         {
-            if (UsageProvider.Find(tag) is null) return;
+            if (state.ShownFor(tag) is not { } shown) return;
+            tag = shown.Id;
         }
         Select(tag);
         if (tag == CurrentTag && current is not null) return;
@@ -349,12 +349,12 @@ public sealed class MainWindow
             Navigate(target);
             return;
         }
-        if (requested is not null && UsageProvider.Find(requested) is not null)
+        if (requested is not null && state.ShownFor(requested) is not null)
         {
             Navigate(requested);
             return;
         }
-        Navigate(UsageProvider.VisibleSelection(UsageProvider.Resolve(target), state.EnabledProviders).Id);
+        Navigate(UsageProvider.VisibleSelection(state.ShownFor(target) ?? UsageProvider.Resolve(target), state.EnabledProviders).Id);
     }
 
     public void ShowContent(bool content) => split.SetShowContent(content);

@@ -30,7 +30,9 @@ struct GrokBuildDashboardView: View {
                         )
                     }
 
-                    if let usage = grokBuild.usage {
+                    if model.showsAllAccounts(.grokBuild) {
+                        PooledAccountsSection(provider: .grokBuild)
+                    } else if let usage = grokBuild.usage {
                         GrokBuildStatusStrip(usage: usage, isCached: grokBuild.isUsingCachedData)
                         ProviderDashboardCards(provider: .grokBuild, usage: usage)
                     } else {
@@ -46,7 +48,7 @@ struct GrokBuildDashboardView: View {
             .padding(.vertical, 18)
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle("Grok Build")
+        .navigationTitle(UsageProvider.grokBuild.displayName)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if grokBuild.phase != .signedOut {
@@ -85,13 +87,16 @@ struct GrokBuildDashboardView: View {
         .task {
             await model.grokBuild.tabOpened()
         }
+        .onDisappear {
+            model.grokBuild.isShowingSignIn = false
+        }
         .sheet(isPresented: $grokBuild.isShowingSignIn, onDismiss: {
             if model.grokBuild.phase == .signedOut {
                 model.grokBuild.cancelSignIn()
             }
         }, content: {
             NavigationStack {
-                GrokBuildSignInView()
+                ProviderSignInContent(provider: .grokBuild)
             }
         })
     }
@@ -178,16 +183,16 @@ private struct GrokBuildSignedOutView: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 8) {
-                Text("Your Grok Build usage at a glance")
+                Text("Your \(UsageProvider.grokBuild.displayName) usage at a glance")
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
-                Text("Connect your Grok Build account to see how much included usage is left and when it refreshes, plus any extra spend on top of your plan.")
+                Text(ProviderCatalog.signInIntro(.grokBuild))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
 
             VStack(spacing: 12) {
-                Button(UsageProvider.grokBuild.signInLabel) {
+                Button(ProviderCatalog.signInLabel(.grokBuild)) {
                     model.grokBuild.isShowingSignIn = true
                 }
                 .buttonStyle(.borderedProminent)
@@ -205,7 +210,7 @@ private struct GrokBuildSignedOutView: View {
             }
             .frame(maxWidth: 420)
 
-            Label("Signing in to Grok Build does not affect your other accounts.", systemImage: "person.2")
+            Label("Signing in to Grok does not affect your other accounts.", systemImage: "person.2")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

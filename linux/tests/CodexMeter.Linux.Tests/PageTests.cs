@@ -153,7 +153,7 @@ public sealed class PageTests(UiHost host)
             Assert.Null(Tree.Named(page.Page, "ResetsRow_codex"));
             Assert.Null(Tree.Named(page.Page, "ResetsRow_claude_code"));
             Assert.Null(Tree.Named(page.Page, "AutoUseExpiringSwitch"));
-            Assert.Equal(["Automatic", "Grok Build"], Items(Tree.Require(page.Page, "LiveProviderBox")));
+            Assert.Equal(["Automatic", "Grok"], Items(Tree.Require(page.Page, "LiveProviderBox")));
         }
         finally { window.Window.Destroy(); }
     });

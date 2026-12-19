@@ -190,7 +190,7 @@ public sealed class MainWindow : Window
     {
         var enabled = state.EnabledProviders;
         var showPriority = state.Settings.Current.ShowPriority && state.SignedIn.Count > 0;
-        var signature = (showPriority ? "priority," : "") + string.Join(",", enabled.Select(p => p.Id));
+        var signature = (showPriority ? "priority," : "") + state.Settings.Current.GrokLogo + "," + string.Join(",", enabled.Select(p => p.Id));
         if (!initial && signature == navSignature) return;
         navSignature = signature;
 
@@ -232,7 +232,7 @@ public sealed class MainWindow : Window
             return;
         }
         if (target == "welcome" && state.SignedIn.Count == 0) return;
-        Navigate(UsageProvider.VisibleSelection(UsageProvider.Resolve(target), enabled).Id);
+        Navigate(UsageProvider.VisibleSelection(state.ShownFor(target) ?? UsageProvider.Resolve(target), enabled).Id);
     }
 
     private void UpdateBadge(UsageProvider provider)
@@ -252,6 +252,7 @@ public sealed class MainWindow : Window
 
     public void Navigate(string tag)
     {
+        if (tag is not ("settings" or "accounts" or "priority" or "welcome") && state.ShownFor(tag) is { } shown) tag = shown.Id;
         object? item = tag switch
         {
             "settings" => nav.SettingsItem,
@@ -325,16 +326,14 @@ public sealed class MainWindow : Window
         if (xamlRoot is null) return null;
         var provider = await AddAccountDialog.PickAsync(xamlRoot, opened);
         if (provider is null) return null;
-        var error = await SignInFlow.RunAsync(provider, xamlRoot);
-        if (error is null && state[provider].SignedIn) Navigate(provider.Id);
-        return error;
+        return await AddAccountAsync(provider);
     }
 
     public async Task<string?> AddAccountAsync(UsageProvider provider)
     {
         if (root.XamlRoot is not { } xamlRoot) return null;
         var error = await SignInFlow.RunAsync(provider, xamlRoot);
-        if (error is null && state[provider].SignedIn) Navigate(provider.Id);
+        if (error is null && state[state.Shown(provider)].SignedIn) Navigate(provider.Id);
         return error;
     }
 

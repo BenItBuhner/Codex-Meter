@@ -93,11 +93,11 @@ struct OnboardingView: View {
                 .disabled(selection.isEmpty)
                 .accessibilityIdentifier("onboarding-continue")
             case let .connect(provider):
-                if model.isSignedIn(provider) {
+                if model.isFamilySignedIn(provider) {
                     primaryButton("Continue") { advance() }
                         .accessibilityIdentifier("onboarding-continue")
                 } else {
-                    primaryButton(provider.signInLabel) { signingIn = provider }
+                    primaryButton(ProviderCatalog.signInLabel(provider)) { signingIn = provider }
                     Button("Skip for now") { advance() }
                         .controlSize(.large)
                         .frame(maxWidth: .infinity)
@@ -112,7 +112,7 @@ struct OnboardingView: View {
         OnboardingHeader(
             systemImage: "gauge.with.dots.needle.67percent",
             title: "Meet Codex Meter",
-            message: "Your ChatGPT, Claude, Grok Build, Copilot and other AI coding limits, reset timing, and credits in one place. Next, pick the ones you use."
+            message: "Your ChatGPT, Claude, Grok, Copilot and other AI coding limits, reset timing, and credits in one place. Next, pick the ones you use."
         )
         .accessibilityIdentifier("onboarding-welcome")
     }
@@ -210,7 +210,7 @@ struct OnboardingView: View {
             }
             .padding(.top, 8)
 
-            if model.isSignedIn(provider) {
+            if model.isFamilySignedIn(provider) {
                 HStack(spacing: 12) {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(.green)
@@ -261,8 +261,8 @@ struct OnboardingView: View {
     }
 
     private func doneSubtitle(_ provider: UsageProvider) -> String {
-        guard model.isSignedIn(provider) else { return "Not signed in, sign in from Settings" }
-        let email = model.accountEmail(for: provider)
+        guard model.isFamilySignedIn(provider) else { return "Not signed in, sign in from Settings" }
+        let email = model.accountEmail(for: model.shownMember(of: provider))
         return email.isEmpty ? "Signed in" : email
     }
 
@@ -286,9 +286,9 @@ struct OnboardingView: View {
         case .claudeCode:
             "Sign in with your Claude account to see your 5-hour and weekly limits, plus any model-only allocation."
         case .grokBuild:
-            "Sign in with Grok Build to see your included usage and when it refreshes, plus any extra spend on top of your plan."
+            "Sign in with your Grok Build or xAI account to see your Grok usage and when it refreshes, plus any extra spend on top of your plan."
         default:
-            "Sign in with the \(provider.accountName) account you use in \(provider.displayName) to see \(ProviderCatalog.platformEntry(for: provider).meters.lowercased()). Your password is only entered on \(provider.vendorName)'s own page."
+            "Sign in with \(ProviderCatalog.signInAccount(provider)) to see \(ProviderCatalog.platformEntry(for: provider).meters.lowercased()). Your password is only entered on \(provider.vendorName)'s own page."
         }
     }
 }

@@ -58,9 +58,14 @@ struct MacMenuBarSettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("settings-menu-bar-style")
-                Picker("Provider", selection: $providerID) {
+                Picker("Provider", selection: Binding(
+                    get: { MacLiveUsage.shownChoice(providerID, in: model.enabledProviders) },
+                    set: { providerID = $0 }
+                )) {
                     Text("Automatic").tag("")
-                    ForEach(model.enabledProviders.filter { model.macIsConnected($0) || $0.rawValue == providerID }) { provider in
+                    ForEach(model.enabledProviders.filter {
+                        model.macIsConnected($0) || ProviderFamily.same($0, UsageProvider(rawValue: providerID))
+                    }) { provider in
                         Text(provider.displayName).tag(provider.rawValue)
                     }
                 }
@@ -113,7 +118,7 @@ struct MacMenuBarSettingsView: View {
                     Text(model.settings.refreshMode == .automatic ? "Automatic" : "Every \(model.settings.refreshMinutes) min or at the next reset")
                 }
             } footer: {
-                Text("On the Mac, Codex Meter refreshes on its own while it runs, at the interval in General → Refresh or when a limit resets, whichever is sooner. Claude and Grok Build refresh when you open their dashboard or the menu bar panel.")
+                Text("On the Mac, Codex Meter refreshes on its own while it runs, at the interval in General → Refresh or when a limit resets, whichever is sooner. Claude and Grok refresh when you open their dashboard or the menu bar panel.")
             }
         }
     }
@@ -128,7 +133,7 @@ struct MacAIAppsSection: View {
 
     var body: some View {
         Section {
-            ForEach(list.shownRules(signedIn: model.macConnectedProviders)) { rule in
+            ForEach(list.shownRules(signedIn: model.macConnectedFamilies)) { rule in
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(rule.app)
@@ -171,21 +176,18 @@ struct MacAIAppsSection: View {
                 .accessibilityIdentifier("settings-apps-restore")
                 Spacer()
                 Button("Add App…") {
-                    let connected = model.macConnectedProviders
                     editing = MacAppEdit(original: nil, name: "",
-                                         provider: UsageProvider.allCases.first(where: connected.contains) ?? .grokBuild)
+                                         provider: model.macAppChoices(keeping: nil).first ?? .grokBuild)
                 }
                 .accessibilityIdentifier("settings-apps-add")
             }
         } header: {
             Text("AI apps")
         } footer: {
-            Text("While one of these apps is active, the menu bar shows its provider. Apps are matched by name, like Grok Bot for Grok Build.")
+            Text("While one of these apps is active, the menu bar shows its provider. Apps are matched by name, like Grok Bot for Grok.")
         }
         .sheet(item: $editing) { edit in
-            MacAppEditSheet(edit: edit, choices: UsageProvider.allCases.filter {
-                model.macConnectedProviders.contains($0) || $0 == edit.provider
-            }) { name, provider in
+            MacAppEditSheet(edit: edit, choices: model.macAppChoices(keeping: edit.provider)) { name, provider in
                 change { $0.set(name, to: provider, replacing: edit.original) }
             }
         }

@@ -28,6 +28,8 @@ extension AppModel {
 
     func providerUsageSaved(_ provider: UsageProvider, previous: UsageSnapshot?, current: UsageSnapshot) {
         guard !isUITestingOrPreview else { return }
+        requestParkedRefresh(provider)
+        reloadFamilyAccountsSoon(provider.rawValue)
         let store = ProviderActivityStore.shared
         let event = store.usageSaved(provider, previous: previous, current: current)
         let back = store.usageBack(provider, snapshot: current)
@@ -64,7 +66,7 @@ extension AppModel {
     }
 
     func runsInBackground(_ provider: UsageProvider) -> Bool {
-        UsageProvider.runsInBackground(provider, enabled: enabledProviders)
+        isEnabled(provider)
     }
 
     func stopBackgroundWork(for provider: UsageProvider) {

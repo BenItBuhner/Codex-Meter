@@ -185,7 +185,7 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
     }
 
     private Task StoreSavedResetsAsync(ClaudeSavedResets? saved) =>
-        Context.Cache.UpdateAsync(Provider.Id, entry => entry with
+        UpdateCacheAsync(entry => entry with
         {
             SavedResets = saved,
             Credits = saved is { } s && s.AvailableCount(Now) > 0 ? s.ToResetCredits(Now) : null,

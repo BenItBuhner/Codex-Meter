@@ -21,6 +21,11 @@ public sealed class SettingsPage : PageBase
     private const string SlowdownNote = "On the Priority page only when a ChatGPT, Claude or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed.";
     private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for ChatGPT, Anthropic for Claude, ...). Tools that offer many makers' models, like Grok Build or Copilot, add none.";
     private readonly UpdatesSection? updates;
+    private readonly ComboBox liveAccountBox = new() { MinWidth = 180 };
+    private SettingsCard? liveAccountCard;
+    private List<string> liveAccountValues = [];
+    private UsageProvider? liveAccountProvider;
+    private bool liveAccountLoading;
     private readonly StackPanel liveApps = new() { Spacing = 4, Margin = new Thickness(32, 0, 0, 0) };
 
     public SettingsPage() : base(1000)
@@ -54,7 +59,7 @@ public sealed class SettingsPage : PageBase
         Body.Children.Add(Card("Fast-usage warnings", "How readily a card warns that a window would run out before it resets.", "",
             Combo("PaceSensitivityBox", UsagePace.Choices.Select(UsagePace.Label).ToArray(), Math.Max(0, Array.IndexOf(UsagePace.Choices, s.PaceSensitivity)),
                 i => Update(x => x with { PaceSensitivity = UsagePace.Choices[i] }))));
-        Body.Children.Add(Card("Service status", "Official outages and maintenance for ChatGPT, Claude, Grok Build and Grok, from each status page.", "",
+        Body.Children.Add(Card("Service status", "Official outages and maintenance for ChatGPT, Claude and Grok, from each status page.", "",
             Toggle("ServiceStatusSwitch", s.ShowServiceStatus, on => Update(x => x with { ShowServiceStatus = on }))));
         Body.Children.Add(Card("Model slowdown warnings", SlowdownNote, "",
             Toggle("SlowdownSwitch", s.ShowSlowdowns, on => Update(x => x with { ShowSlowdowns = on }))));
@@ -204,11 +209,28 @@ public sealed class SettingsPage : PageBase
             }));
         AutomationProperties.SetAutomationId(live, "LiveUsageCard");
         Body.Children.Add(live);
-        var liveProviders = State.EnabledProviders.Where(p => State[p].SignedIn || p.Id == s.LiveProvider).ToList();
+        var livePick = ProviderFamily.FromFamilyId(s.LiveProvider);
+        var liveProviders = State.EnabledProviders.Where(p => State[p].SignedIn || ProviderFamily.Same(p, livePick)).ToList();
         Body.Children.Add(Card("Service", "Automatic shows the first connected service in your sidebar.", "",
             Combo("LiveProviderBox", ["Automatic", .. liveProviders.Select(p => p.DisplayName)],
-                liveProviders.FindIndex(p => p.Id == s.LiveProvider) + 1,
-                i => Update(x => x with { LiveProvider = i == 0 ? LiveUsage.AutomaticProvider : liveProviders[i - 1].Id }))));
+                liveProviders.FindIndex(p => ProviderFamily.Same(p, livePick)) + 1,
+                i =>
+                {
+                    Update(x => x with { LiveProvider = i == 0 ? LiveUsage.AutomaticProvider : liveProviders[i - 1].Id });
+                    UpdateLiveAccountCard();
+                })));
+        AutomationProperties.SetAutomationId(liveAccountBox, "LiveAccountBox");
+        liveAccountBox.SelectionChanged += (_, _) =>
+        {
+            if (liveAccountLoading || liveAccountProvider is not { } target) return;
+            if (liveAccountBox.SelectedIndex < 0 || liveAccountBox.SelectedIndex >= liveAccountValues.Count) return;
+            var value = liveAccountValues[liveAccountBox.SelectedIndex];
+            Update(x => x.WithLiveAccount(target, value));
+        };
+        liveAccountCard = Card("Account", null, "", liveAccountBox);
+        AutomationProperties.SetAutomationId(liveAccountCard, "LiveAccountCard");
+        Body.Children.Add(liveAccountCard);
+        UpdateLiveAccountCard();
         var followApps = Card("While using AI apps",
             "Show a service's usage while its app is in front. Add any app, or change which service an app shows.", "",
             Toggle("LiveFollowAppsSwitch", s.LiveFollowApps, on =>
@@ -321,10 +343,36 @@ public sealed class SettingsPage : PageBase
         AutomationProperties.SetAutomationId(add, "LiveAppAddButton");
         add.Click += (_, _) => _ = EditLiveAppAsync(null);
         buttons.Children.Add(add);
-        var addCard = Card("Add an app", "Any app or process by name, like Grok Bot showing Grok Build.", "", buttons);
+        var addCard = Card("Add an app", "Any app or process by name, like Grok Bot showing Grok.", "", buttons);
         AutomationProperties.SetAutomationId(addCard, "LiveAppsAddCard");
         liveApps.Children.Add(addCard);
         foreach (var child in liveApps.Children.OfType<Control>()) child.IsEnabled = settings.LiveFollowApps;
+    }
+
+    private void UpdateLiveAccountCard()
+    {
+        if (liveAccountCard is not { } card) return;
+        liveAccountLoading = true;
+        try
+        {
+            var settings = State.Settings.Current;
+            var provider = ProviderFamily.MemberIn(State.EnabledProviders, ProviderFamily.FromFamilyId(settings.LiveProvider));
+            var roster = provider is null ? [] : State.Roster(provider);
+            liveAccountProvider = provider;
+            card.Visibility = provider is not null && roster.Count >= 2 ? Visibility.Visible : Visibility.Collapsed;
+            liveAccountBox.Items.Clear();
+            if (provider is null || roster.Count < 2) return;
+            liveAccountValues = [PooledUsage.SameAsApp, PooledUsage.AllChoice, .. roster.Select(a => a.MemberId)];
+            liveAccountBox.Items.Add(new ComboBoxItem { Content = "Same as app" });
+            liveAccountBox.Items.Add(new ComboBoxItem { Content = PooledUsage.All });
+            foreach (var account in roster)
+                liveAccountBox.Items.Add(new ComboBoxItem { Content = account.Kind.Length == 0 ? account.Label : $"{account.Label} · {account.Kind}" });
+            liveAccountBox.SelectedIndex = Math.Max(0, liveAccountValues.IndexOf(settings.LiveAccountFor(provider)));
+        }
+        finally
+        {
+            liveAccountLoading = false;
+        }
     }
 
     private static string LiveAppDescription(AppRule rule)
@@ -341,7 +389,10 @@ public sealed class SettingsPage : PageBase
     {
         if (XamlRoot is not { } root) return;
         var signedIn = State.SignedIn;
-        var providers = UsageProvider.All.Where(p => (p.IsAvailable && signedIn.Contains(p)) || p == rule?.Provider).ToList();
+        var current = rule?.Provider;
+        var providers = ProviderFamily.Shown(UsageProvider.All
+                .Where(p => (p.IsAvailable && ProviderFamily.ContainsFamily(signedIn, p)) || ProviderFamily.Same(p, current)),
+            p => ProviderFamily.Same(p, current) ? current! : ProviderFamily.Usable(p, signedIn)).ToList();
         var name = new AutoSuggestBox
         {
             Header = "App or process name",
@@ -359,7 +410,7 @@ public sealed class SettingsPage : PageBase
         };
         var service = new ComboBox { Header = "Shows usage for", HorizontalAlignment = HorizontalAlignment.Stretch };
         foreach (var provider in providers) service.Items.Add(new ComboBoxItem { Content = provider.DisplayName });
-        var selected = rule is null ? -1 : providers.IndexOf(rule.Provider);
+        var selected = current is null ? -1 : providers.FindIndex(p => ProviderFamily.Same(p, current));
         service.SelectedIndex = providers.Count == 0 ? -1 : selected >= 0 ? selected : 0;
         AutomationProperties.SetAutomationId(service, "LiveAppServiceBox");
         var body = new StackPanel { Spacing = 12, Width = 380 };

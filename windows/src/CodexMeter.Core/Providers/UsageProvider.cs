@@ -21,12 +21,15 @@ public sealed record UsageProvider(string Id, string DisplayName, string Account
 
     public bool IsAvailable { get; init; } = true;
 
+    public string BackendName { get; init; } = DisplayName;
+
     public static readonly UsageProvider Codex = new("codex", "ChatGPT", "ChatGPT", "OpenAI", SignInStyle.Loopback,
         "5-hour and weekly limits, reset credits", "ChatGPT sign-in");
     public static readonly UsageProvider ClaudeCode = new("claude_code", "Claude", "Claude", "Anthropic",
         SignInStyle.Loopback, "5-hour and weekly limits", "Claude sign-in");
-    public static readonly UsageProvider GrokBuild = new("cursor", "Grok Build", "Grok Build", "Grok Build", SignInStyle.BrowserPoll,
-        "Weekly limit and extra spend", "Grok Build sign-in (formerly Cursor)");
+    public static readonly UsageProvider GrokBuild = new("cursor", "Grok", "Grok Build", "Grok Build", SignInStyle.BrowserPoll,
+        "Weekly limit and extra spend", "Grok Build sign-in (formerly Cursor)")
+    { BackendName = "Grok Build" };
 
     public static readonly UsageProvider Copilot = new("copilot", "Copilot", "GitHub", "GitHub", SignInStyle.DeviceCode,
         "Monthly premium requests and chat", "GitHub sign-in");
@@ -48,11 +51,12 @@ public sealed record UsageProvider(string Id, string DisplayName, string Account
         "Monthly credits", "Augment sign-in");
     public static readonly UsageProvider Cline = new("cline", "Cline", "Cline", "Cline", SignInStyle.DeviceCode,
         "5-hour, weekly and monthly limits", "Cline sign-in");
-    public static readonly UsageProvider OpencodeGo = new("opencode_go", "OpenCode Go", "OpenCode", "OpenCode", SignInStyle.DeviceCode,
+    public static readonly UsageProvider OpencodeGo = new("opencode_go", "OpenCode", "OpenCode", "OpenCode", SignInStyle.DeviceCode,
         "5-hour, weekly and monthly limits", "OpenCode sign-in")
-    { KeyUrl = "https://opencode.ai/auth", AcceptsApiKey = true };
-    public static readonly UsageProvider OpencodeFree = new("opencode_free", "OpenCode Free", "OpenCode", "OpenCode",
-        SignInStyle.NoAccount, "Daily free limit reset", "No sign-in");
+    { KeyUrl = "https://opencode.ai/auth", AcceptsApiKey = true, BackendName = "OpenCode Go" };
+    public static readonly UsageProvider OpencodeFree = new("opencode_free", "OpenCode", "OpenCode", "OpenCode",
+        SignInStyle.NoAccount, "Daily free limit reset", "No sign-in")
+    { BackendName = "OpenCode Free" };
     public static readonly UsageProvider MiniMax = new("minimax", "MiniMax", "MiniMax", "MiniMax", SignInStyle.DeviceCode,
         "Coding plan prompts per window", "MiniMax sign-in")
     {
@@ -103,13 +107,72 @@ public sealed record UsageProvider(string Id, string DisplayName, string Account
     public string SignInLabel => SignIn switch
     {
         SignInStyle.ApiKey => "Add API key",
-        SignInStyle.NoAccount => "Turn on " + DisplayName,
+        SignInStyle.NoAccount => "Turn on " + BackendName,
         _ => "Sign in with " + AccountName,
     };
 
+    public string FamilySignInLabel => SignInKinds(this).Count > 1 ? "Sign in to " + DisplayName : SignInMember(this).SignInLabel;
+
     public bool HasMeters => Id != "opencode_free";
 
-    public string PickerSummary => $"{Meters} · {SignInSummary}";
+    public bool HasFreeLimit => Id == "opencode_go";
+
+    public string PickerSummary => ProviderFamily.Primary(this) == GrokBuild
+        ? "Weekly limit or SuperGrok credits · Grok Build or xAI sign-in"
+        : ProviderFamily.Primary(this) == OpencodeGo
+            ? "5-hour, weekly and monthly limits, daily free reset · OpenCode sign-in"
+            : $"{Meters} · {SignInSummary}";
+
+    public string FamilyMeters => ProviderFamily.IsMerged(this) ? PickerSummary.Split(" · ")[0] : Meters;
+
+    public string KindSummary => this == GrokBuild ? "Formerly Cursor" : SignInSummary;
+
+    public string KindLabel => $"{BackendName} · {KindSummary}";
+
+    public string SignInAccount => BackendName.StartsWith(AccountName, StringComparison.Ordinal)
+        ? $"your {AccountName} account"
+        : $"the {AccountName} account you use in {BackendName}";
+
+    public string FamilySignInAccount
+    {
+        get
+        {
+            var kinds = SignInKinds(this);
+            return kinds.Count < 2 ? SignInMember(this).SignInAccount : $"your {string.Join(" or ", kinds.Select(k => k.AccountName))} account";
+        }
+    }
+
+    public string SignInIntro
+    {
+        get
+        {
+            var member = SignInKinds(this).Count > 1 ? ProviderFamily.Primary(this) : SignInMember(this);
+            var limits = member == GrokBuild ? DisplayName + " usage and when it refreshes, plus any extra spend on top of your plan"
+                : member == ClaudeCode ? DisplayName + " 5-hour and weekly limits, plus any model-only allocation your plan has"
+                : member.BackendName + " " + MidSentence(member.Meters);
+            return $"See your {limits}. Sign in with {FamilySignInAccount}. Your tokens stay encrypted on this device.";
+        }
+    }
+
+    private static string MidSentence(string phrase) =>
+        phrase.Length < 2 || phrase.StartsWith("Gemini", StringComparison.Ordinal) || phrase.StartsWith("SuperGrok", StringComparison.Ordinal)
+            ? phrase
+            : char.ToLowerInvariant(phrase[0]) + phrase[1..];
+
+    public static List<UsageProvider> Connectable(UsageProvider provider, IEnumerable<UsageProvider>? connected)
+    {
+        var skip = (connected ?? []).ToHashSet();
+        return ProviderFamily.Family(provider).Where(m => m.SignIn != SignInStyle.NoAccount && !skip.Contains(m)).ToList();
+    }
+
+    public static List<UsageProvider> SignInKinds(UsageProvider provider) =>
+        ProviderFamily.ChoosesAccountKind(provider) ? Connectable(provider, null).Where(p => p.IsAvailable).ToList() : [];
+
+    public static UsageProvider SignInMember(UsageProvider provider)
+    {
+        var members = Connectable(provider, null);
+        return members.Count == 0 || members.Contains(provider) ? provider : members[0];
+    }
 
     public override string ToString() => DisplayName;
 
@@ -140,11 +203,16 @@ public sealed record UsageProvider(string Id, string DisplayName, string Account
     {
         var skip = connected.ToHashSet();
         var needle = (query ?? "").Trim().ToLowerInvariant();
-        return All.Where(p => p.IsAvailable && !skip.Contains(p) && (needle.Length == 0 || p.Matches(needle))).ToList();
+        return ProviderFamily.Shown(All, ProviderFamily.Primary)
+            .Where(p => Connectable(p, skip).Any(m => m.IsAvailable) && (needle.Length == 0 || p.Matches(needle)))
+            .ToList();
     }
 
     private bool Matches(string needle) =>
-        string.Join(' ', DisplayName, AccountName, VendorName, Meters, SignInSummary).ToLowerInvariant().Contains(needle);
+        string.Join(' ', ProviderFamily.Family(this)
+                .SelectMany(m => new[] { m.DisplayName, m.BackendName, m.AccountName, m.VendorName, m.Meters, m.SignInSummary })
+                .Prepend(PickerSummary))
+            .ToLowerInvariant().Contains(needle);
 
     public static List<UsageProvider> OrderFromIds(IEnumerable<string>? ids)
     {
@@ -173,5 +241,5 @@ public sealed record UsageProvider(string Id, string DisplayName, string Account
     }
 
     public static UsageProvider VisibleSelection(UsageProvider selected, IReadOnlyList<UsageProvider> enabled) =>
-        enabled.Count == 0 || enabled.Contains(selected) ? selected : enabled[0];
+        enabled.Count == 0 || enabled.Contains(selected) ? selected : ProviderFamily.MemberIn(enabled, selected) ?? enabled[0];
 }

@@ -59,7 +59,7 @@ final class PriorityAndModelsTests: XCTestCase {
         XCTAssertEqual(report.watch[0].remainingPercent, 10)
         XCTAssertEqual(report.usedUp.map(\.title), ["Claude · 5-hour"])
         XCTAssertEqual(report.usedUp[0].detail, "Resets 5:33 AM")
-        XCTAssertEqual(report.comingUp.map(\.title), ["ChatGPT · 1 reset credit", "Grok Build · Monthly limit"],
+        XCTAssertEqual(report.comingUp.map(\.title), ["ChatGPT · 1 reset credit", "Grok · Monthly limit"],
                        "soonest first")
         XCTAssertEqual(report.comingUp[0].detail, "Expires in 1d 0h")
         XCTAssertEqual(report.comingUp[1].detail, "Renews in 2d 0h · 20% left")
@@ -212,7 +212,7 @@ final class PriorityAndModelsTests: XCTestCase {
             PriorityInput(provider: .codex, usage: later),
             PriorityInput(provider: .claudeCode, usage: soon),
         ])
-        XCTAssertEqual(report.usedUp.map(\.title), ["Claude · 5-hour", "ChatGPT · Weekly", "Grok Build · Weekly"])
+        XCTAssertEqual(report.usedUp.map(\.title), ["Claude · 5-hour", "ChatGPT · Weekly", "Grok · Weekly"])
         XCTAssertEqual(report.usedUp.last?.detail, "Reset time unknown")
         let posix = Locale(identifier: "en_US_POSIX")
         XCTAssertEqual(PriorityReport.resetClock(now.addingTimeInterval(86_400), now: now, calendar: utc, locale: posix),

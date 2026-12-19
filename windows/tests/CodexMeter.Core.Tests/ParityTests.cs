@@ -140,7 +140,7 @@ public class PriorityAndModelsTests
         var report = PriorityReport.Build([(UsageProvider.Codex, codex, credits), (UsageProvider.GrokBuild, cursor, null)], [], Now);
         Assert.Equal("ChatGPT 5-hour", Assert.Single(report.Watch).Title);
         Assert.Equal("ChatGPT weekly", Assert.Single(report.UsedUp).Title);
-        Assert.Equal(["Grok Build monthly renews", "ChatGPT reset credit expires"], report.ComingUp.Select(i => i.Title).OrderBy(t => t.StartsWith("ChatGPT")));
+        Assert.Equal(["Grok monthly renews", "ChatGPT reset credit expires"], report.ComingUp.Select(i => i.Title).OrderBy(t => t.StartsWith("ChatGPT")));
         Assert.Equal("1 limit needs watching.", report.Headline);
         Assert.True(PriorityReport.Build([], [], Now).IsEmpty);
     }

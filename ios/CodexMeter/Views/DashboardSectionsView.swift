@@ -516,7 +516,8 @@ struct ProviderDashboardCards: View {
             savedOrder: model.settings.savedDashboardOrder(for: provider),
             hidden: model.settings.hiddenDashboardSections(for: provider),
             includeValue: pricing != nil,
-            includeResets: provider == .claudeCode && model.claude.savedResets?.eligible == true
+            includeResets: provider == .claudeCode && model.claude.savedResets?.eligible == true,
+            includeFreeLimit: provider.hasFreeLimit
         )
     }
 
@@ -568,6 +569,8 @@ struct ProviderDashboardCards: View {
             }
         case DashboardSections.resetCredits:
             ClaudeSavedResetsCard()
+        case DashboardSections.freeLimit:
+            OpenCodeFreeResetCard()
         default:
             ProviderMeterCard(provider: provider, usage: usage, key: key)
         }

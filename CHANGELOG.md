@@ -4,13 +4,13 @@
 
 ### Added
 
-- **All accounts, pooled.** With two or more accounts on a provider, the account menu has an All choice that averages each limit across them and lists every account underneath. Tap one to go back to it. Every account now stays up to date in the background. Android.
-- **Pick the account a widget shows.** Home and lock screen widgets can follow the app, show All, or stick to one account. Android.
+- **All accounts, pooled.** With two or more accounts on a provider, the account menu has an All choice that averages each limit across them and lists every account underneath. Tap one to go back to it. Every account now stays up to date in the background. All platforms.
+- **Pick the account a widget shows.** Home and lock screen widgets can follow the app, show All, or stick to one account. On Windows and Linux, the tray's live reading has the same choice in Settings › Live usage. All platforms.
 
 ### Changed
 
-- **Grok Build and Grok are one provider: Grok.** Accounts from both sign-ins share one page and one account menu, and Settings › Providers › Grok lets you pick the Grok Build or Grok logo. Your sign-ins, history and widgets carry over. Android.
-- **OpenCode Go and OpenCode Free are one provider: OpenCode.** The daily free limit's reset sits at the bottom of the page, and you can hide or move it in Edit. Android.
+- **Grok Build and Grok are one provider: Grok.** Accounts from both sign-ins share one page and one account menu, and Settings › Providers › Grok lets you pick the Grok Build or Grok logo. Your sign-ins, history and widgets carry over. All platforms.
+- **OpenCode Go and OpenCode Free are one provider: OpenCode.** The daily free limit's reset sits at the bottom of the page, and you can hide or move it in Edit. All platforms.
 
 ## 2.9.0-alpha.55 — 2026-12-19
 

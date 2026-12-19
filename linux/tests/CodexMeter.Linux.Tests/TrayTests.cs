@@ -42,7 +42,7 @@ public class TrayTests
         var state = await DemoStateAsync();
         state.Settings.Update(s => s with { EnabledProviders = ["codex", "claude_code", "cursor"], LiveProvider = "cursor" });
         Assert.Equal(UsageProvider.GrokBuild, TrayIcon.Current(state)?.Provider);
-        Assert.StartsWith("Grok Build · ", TrayIcon.SummaryLines(state)[0]);
+        Assert.StartsWith("Grok · ", TrayIcon.SummaryLines(state)[0]);
         state.Settings.Update(s => s with { LiveProvider = "" });
         Assert.Equal(UsageProvider.Codex, TrayIcon.Current(state)?.Provider);
     }
@@ -56,13 +56,13 @@ public class TrayTests
         var zed = new FrontWindow(4343, "zed-editor", "zed-editor", "dev.zed.Zed", "zed");
         UsageProvider? Shows(FrontWindow front) => TrayIcon.Current(state, TrayIcon.FrontApp(state, front))?.Provider;
 
-        Assert.Equal(UsageProvider.Codex, Shows(grokBot));
+        Assert.Equal(UsageProvider.GrokBuild, Shows(grokBot));
         Assert.Equal(UsageProvider.Codex, Shows(zed));
 
         state.Settings.Update(s => AppMappings.Set(s, "Grok Bot", UsageProvider.GrokBuild));
         state.Settings.Update(s => AppMappings.Set(s, "zed", UsageProvider.ClaudeCode));
         Assert.Equal(UsageProvider.GrokBuild, Shows(grokBot));
-        Assert.StartsWith("Grok Build · ", TrayIcon.SummaryLines(state, TrayIcon.FrontApp(state, grokBot))[0]);
+        Assert.StartsWith("Grok · ", TrayIcon.SummaryLines(state, TrayIcon.FrontApp(state, grokBot))[0]);
         Assert.Equal(UsageProvider.ClaudeCode, Shows(zed));
 
         state.Settings.Update(s => AppMappings.SetOn(s, "Grok Bot", false));

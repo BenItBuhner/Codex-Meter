@@ -80,7 +80,11 @@ public sealed class AccountsPage : PageBase
     {
         var ticket = ++renderTicket;
         var loaded = new Dictionary<string, IReadOnlyList<ProviderAccount>>();
-        foreach (var signedIn in State.Entries.Where(e => e.SignedIn)) loaded[signedIn.Provider.Id] = await State.AccountsAsync(signedIn.Provider);
+        foreach (var candidate in State.SidebarCandidates)
+        {
+            var roster = await State.AccountsAsync(candidate);
+            if (roster.Count > 0) loaded[ProviderFamily.Id(candidate)] = roster;
+        }
         if (ticket != renderTicket) return;
         var signature = Signature(loaded);
         if (signature == rendered) return;
@@ -102,26 +106,29 @@ public sealed class AccountsPage : PageBase
         expanded.UnionWith(keepOpen);
         var enabled = State.EnabledProviders;
         var order = State.SidebarCandidates.ToList();
-        var listed = order.Concat(State.Entries.Where(e => e.SigningIn && !order.Contains(e.Provider)).Select(e => e.Provider)).ToList();
+        var listed = order.Concat(State.Entries.Where(e => e.SigningIn && !ProviderFamily.ContainsFamily(order, e.Provider)).Select(e => e.Provider)).ToList();
         foreach (var provider in listed)
         {
-            var entry = State[provider];
+            var family = ProviderFamily.Id(provider);
+            var signingIn = ProviderFamily.Family(provider).Any(m => State.Supports(m) && State[m].SigningIn);
+            var signedIn = accounts.TryGetValue(family, out var list) && list.Count > 0;
             SettingsCard? card = null;
             SettingsExpander? expander = null;
-            if (entry.SignedIn && accounts.TryGetValue(provider.Id, out var list) && list.Count > 0)
+            if (signedIn && list is not null)
             {
-                var shown = list.FirstOrDefault(a => a.Active);
+                var shown = list.FirstOrDefault(a => a.Active) ?? list[0];
                 expander = new SettingsExpander
                 {
                     Header = provider.DisplayName,
                     HeaderIcon = ProviderIcons.Create(provider.Id, 20),
-                    Description = list.Count == 1 ? shown?.Summary ?? "" : $"{list.Count} accounts · showing {shown?.Label}",
+                    Description = list.Count == 1 ? shown.Summary : $"{list.Count} accounts · showing {shown.Label}",
                     IsExpanded = keepOpen.Contains(provider.Id),
                 };
                 expander.Expanded += (_, _) => expanded.Add(provider.Id);
                 expander.Collapsed += (sender, _) => { if (sender is FrameworkElement { IsLoaded: true }) expanded.Remove(provider.Id); };
                 AutomationProperties.SetAutomationId(expander, "Account_" + provider.Id);
                 AddAccountItems(expander, provider, list);
+                if (ProviderFamily.ChoosesAccountKind(provider)) expander.Items.Add(GrokLogoCard());
             }
             else
             {
@@ -130,15 +137,15 @@ public sealed class AccountsPage : PageBase
                     Header = provider.DisplayName,
                     HeaderIcon = ProviderIcons.Create(provider.Id, 20),
                 };
-                AutomationProperties.SetAutomationId(card, (entry.SignedIn || entry.SigningIn ? "Account_" : "ProviderRow_") + provider.Id);
-                if (entry.SigningIn && !entry.SignedIn)
+                AutomationProperties.SetAutomationId(card, (signingIn ? "Account_" : "ProviderRow_") + provider.Id);
+                if (signingIn)
                 {
                     card.Description = "Signing in…";
                     card.Content = new ProgressRing { IsActive = true, Width = 20, Height = 20 };
                     connected.Children.Add(card);
                     continue;
                 }
-                if (!entry.SignedIn) card.Description = "Not signed in";
+                card.Description = "Not signed in";
             }
             var position = order.IndexOf(provider);
             var controls = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
@@ -163,7 +170,7 @@ public sealed class AccountsPage : PageBase
         }
         if (connected.Children.Count == 0)
         {
-            var empty = Cards.Text("No accounts yet. Choose Add account to connect ChatGPT, Claude, Grok Build, Copilot and more.", "SecondaryTextStyle");
+            var empty = Cards.Text("No accounts yet. Choose Add account to connect ChatGPT, Claude, Grok, Copilot and more.", "SecondaryTextStyle");
             empty.Margin = new Thickness(1, 0, 0, 0);
             connected.Children.Add(empty);
         }
@@ -173,11 +180,12 @@ public sealed class AccountsPage : PageBase
     {
         var text = new System.Text.StringBuilder();
         var enabled = State.EnabledProviders;
+        text.Append(State.Settings.Current.GrokLogo).Append('\n');
         foreach (var provider in State.SidebarCandidates.Concat(State.Entries.Where(e => e.SigningIn).Select(e => e.Provider)))
         {
             var entry = State[provider];
             text.Append(provider.Id).Append(entry.SignedIn ? 'S' : '-').Append(entry.SigningIn ? 'I' : '-').Append(enabled.Contains(provider) ? 'E' : '-');
-            if (loaded.TryGetValue(provider.Id, out var list))
+            if (loaded.TryGetValue(ProviderFamily.Id(provider), out var list))
                 foreach (var account in list) text.Append('|').Append(account.Key).Append(account.Active ? '*' : ' ').Append(account.Summary);
             text.Append('\n');
         }
@@ -193,11 +201,31 @@ public sealed class AccountsPage : PageBase
         return button;
     }
 
+    private SettingsCard GrokLogoCard()
+    {
+        var box = new ComboBox { MinWidth = 160 };
+        box.Items.Add(UsageProvider.GrokBuild.BackendName);
+        box.Items.Add(UsageProvider.Grok.BackendName);
+        box.SelectedIndex = ProviderFamily.Logo(State.Settings.Current.GrokLogo) == ProviderFamily.LogoGrok ? 1 : 0;
+        AutomationProperties.SetAutomationId(box, "GrokLogoBox");
+        AutomationProperties.SetName(box, "Logo");
+        box.SelectionChanged += (_, _) =>
+        {
+            var logo = box.SelectedIndex == 1 ? ProviderFamily.LogoGrok : ProviderFamily.LogoGrokBuild;
+            if (logo == ProviderFamily.Logo(State.Settings.Current.GrokLogo)) return;
+            DispatcherQueue.TryEnqueue(() => State.Settings.Update(s => s with { GrokLogo = logo }));
+        };
+        var card = new SettingsCard { Header = "Logo", Content = box };
+        AutomationProperties.SetAutomationId(card, "GrokLogoRow");
+        return card;
+    }
+
     private void AddAccountItems(SettingsExpander expander, UsageProvider provider, IReadOnlyList<ProviderAccount> list)
     {
         for (var index = 0; index < list.Count; index++)
         {
             var account = list[index];
+            var backend = account.Backend ?? provider;
             var radio = new RadioButton
             {
                 GroupName = "shown_" + provider.Id,
@@ -210,19 +238,19 @@ public sealed class AccountsPage : PageBase
             radio.Checked += async (_, _) =>
             {
                 if (account.Active) return;
-                await State.SwitchAccountAsync(provider, account.Key);
+                await State.ShowAccountAsync(account);
                 Show($"Showing {account.Label}.", InfoBarSeverity.Success);
             };
             var signOut = new Button { Content = "Sign out" };
             AutomationProperties.SetAutomationId(signOut, account.Active ? "SignOut_" + provider.Id : $"SignOut_{provider.Id}_{index}");
             AutomationProperties.SetName(signOut, $"Sign out of {account.Label}");
-            signOut.Click += async (_, _) => await ConfirmSignOutAsync(provider, account);
+            signOut.Click += async (_, _) => await ConfirmSignOutAsync(backend, account);
             var item = new SettingsCard
             {
                 Header = radio,
                 Content = signOut,
             };
-            if (account.Plan.Length > 0) item.Description = account.Plan;
+            if (account.Subtitle.Length > 0) item.Description = account.Subtitle;
             AutomationProperties.SetAutomationId(item, $"AccountRow_{provider.Id}_{index}");
             expander.Items.Add(item);
         }
@@ -232,12 +260,13 @@ public sealed class AccountsPage : PageBase
         {
             if (App.Current?.Window is { } window && await window.AddAccountAsync(provider) is { } error) Show(error, InfoBarSeverity.Error);
         };
-        expander.ItemsFooter = new SettingsCard { Header = $"Another {provider.AccountName} account", HeaderIcon = new SymbolIcon(Symbol.Add), Content = add };
+        var another = UsageProvider.SignInKinds(provider).Count > 1 ? provider.DisplayName : provider.AccountName;
+        expander.ItemsFooter = new SettingsCard { Header = $"Another {another} account", HeaderIcon = new SymbolIcon(Symbol.Add), Content = add };
     }
 
     private async Task ConfirmSignOutAsync(UsageProvider provider, ProviderAccount? account = null)
     {
-        var others = accounts.TryGetValue(provider.Id, out var list) ? list.Count - 1 : 0;
+        var others = accounts.TryGetValue(ProviderFamily.Id(provider), out var list) ? list.Count - 1 : 0;
         var rest = others > 0
             ? $"Your other {provider.DisplayName} {(others == 1 ? "account stays" : "accounts stay")} connected."
             : "Your other accounts stay connected.";

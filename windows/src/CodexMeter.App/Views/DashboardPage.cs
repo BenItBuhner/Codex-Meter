@@ -66,7 +66,13 @@ public sealed class DashboardPage : PageBase
         refreshButton.Click += async (_, _) =>
         {
             transientMessage = null;
-            await State.RefreshAsync(provider, force: true);
+            if (!State.IsAll(provider))
+            {
+                await State.RefreshAsync(provider, force: true);
+                return;
+            }
+            foreach (var backend in State.AccountBackends(provider).Where(b => State[b].SignedIn))
+                await State.RefreshAsync(backend, force: true);
         };
         editButton = new AppBarButton { Label = "Edit dashboard", Icon = new FontIcon { Glyph = "" } };
         AutomationProperties.SetAutomationId(editButton, "EditDashboardButton");
@@ -150,14 +156,16 @@ public sealed class DashboardPage : PageBase
 
     private void OnProviderChanged(UsageProvider changed)
     {
-        if (changed == provider) Render();
+        if (ProviderFamily.Same(changed, provider)) Render();
     }
 
     private void OnSettingsChanged(object? sender, AppSettings settings) => Render();
 
     private void OnAccountsChanged(UsageProvider changed)
     {
-        if (changed == provider) _ = switcher.RefreshAsync();
+        if (!ProviderFamily.Same(changed, provider)) return;
+        _ = switcher.RefreshAsync();
+        Render();
     }
 
     private void OnServiceChanged() => DispatcherQueue.TryEnqueue(Render);
@@ -176,8 +184,18 @@ public sealed class DashboardPage : PageBase
         var usage = entry.Usage;
         var now = DateTimeOffset.UtcNow;
 
-        if (iconHost.Child is null) iconHost.Child = ProviderIcons.Create(provider.Id, 32);
+        var logo = State.LogoId(provider);
+        if (iconHost.Child is null || !Equals(iconHost.Tag, logo))
+        {
+            iconHost.Child = ProviderIcons.Create(provider.Id, 32);
+            iconHost.Tag = logo;
+        }
         title.Text = provider.DisplayName;
+        if (State.IsAll(provider))
+        {
+            RenderPooled(entry, settings, now);
+            return;
+        }
         var plan = usage is null ? "" : provider == UsageProvider.Codex ? UsageFormat.PlanLabel(usage.PlanType) : usage.PlanType;
         planText.Text = plan;
         planBadge.Background = Cards.Brush("AccentFillColorDefaultBrush");
@@ -202,7 +220,11 @@ public sealed class DashboardPage : PageBase
         if (!entry.SignedIn) RenderSignedOut(entry);
 
         cards.Children.Clear();
-        if (!entry.SignedIn || usage is null) return;
+        if (!entry.SignedIn || usage is null)
+        {
+            if (State.ShowsFreeLimit(provider)) cards.Children.Add(OpenCodeFreeCard(settings.Use24HourClock));
+            return;
+        }
 
         var options = new Cards.MeterOptions(settings.DisplayMode, settings.ResetDisplay, settings.Use24HourClock, settings.ShowPace, settings.PaceSensitivity);
         void AddMeter(string name, UsageWindow? window, string id, bool reached = false, UsageHistory? history = null)
@@ -249,21 +271,88 @@ public sealed class DashboardPage : PageBase
                 case DashboardSections.ValueEstimate when PlanPricing.ForProvider(provider.Id, usage) is { } pricing:
                     cards.Children.Add(ValueCard(pricing, usage));
                     break;
+                case DashboardSections.FreeLimit:
+                    cards.Children.Add(OpenCodeFreeCard(settings.Use24HourClock));
+                    break;
                 default:
                     AddMeters(key);
                     break;
             }
         }
-        if (provider == UsageProvider.OpencodeFree) cards.Children.Add(OpenCodeFreeCard(settings.ResetDisplay, settings.Use24HourClock));
     }
 
-    private static Border OpenCodeFreeCard(ResetDisplayMode mode, bool use24Hour)
+    private void RenderPooled(ProviderEntry entry, AppSettings settings, DateTimeOffset now)
+    {
+        var busy = State.AccountBackends(provider).Any(b => State[b].Busy);
+        var pool = State.Pool(provider, now);
+        planBadge.Visibility = Visibility.Collapsed;
+        refreshing.IsActive = busy;
+        refreshButton.IsEnabled = !busy;
+        editButton.Visibility = Visibility.Visible;
+        subtitle.Text = $"{PooledUsage.Heading}  ·  {UsageFormat.Updated(pool.FetchedAt, now)}";
+        if (transientMessage is not null) RenderStatus(entry);
+        else status.IsOpen = false;
+        RenderService(entry, now);
+        signedOutCard.Visibility = Visibility.Collapsed;
+        cards.Children.Clear();
+
+        var options = new Cards.MeterOptions(settings.DisplayMode, settings.ResetDisplay, settings.Use24HourClock, false, settings.PaceSensitivity);
+        var roster = State.Roster(provider);
+        var meters = State.VisiblePooledMeters(provider, pool);
+        for (var index = 0; index < meters.Count; index++)
+        {
+            var meter = meters[index];
+            var group = new StackPanel { Spacing = 8 };
+            group.Children.Add(Cards.Meter(meter.Title, Cards.Glyph(meter.WindowSeconds), meter.Window(), pool.FetchedAt ?? now, options,
+                meter.LimitReached, $"PooledMeter_{index}"));
+            group.Children.Add(PooledRows(meter.Lines, roster, now, meter.SectionKey));
+            cards.Children.Add(group);
+        }
+        if (meters.Count == 0)
+        {
+            var group = new StackPanel { Spacing = 8 };
+            var empty = Cards.Text(PooledUsage.Empty, "SecondaryTextStyle");
+            AutomationProperties.SetAutomationId(empty, "PooledEmpty");
+            group.Children.Add(empty);
+            group.Children.Add(PooledRows(PooledUsage.Idle(pool.Members), roster, now, "idle"));
+            cards.Children.Add(group);
+        }
+        if (State.ShowsFreeLimit(provider)) cards.Children.Add(OpenCodeFreeCard(settings.Use24HourClock));
+    }
+
+    private StackPanel PooledRows(IReadOnlyList<PooledUsage.Line> lines, IReadOnlyList<ProviderAccount> roster, DateTimeOffset now, string key)
+    {
+        var rows = new StackPanel { Spacing = 4 };
+        AutomationProperties.SetAutomationId(rows, "PooledRows_" + key);
+        for (var index = 0; index < lines.Count; index++)
+        {
+            var line = lines[index];
+            var text = new StackPanel { Spacing = 1 };
+            text.Children.Add(Cards.Text(line.Member.Title, "BodyTextBlockStyle", wrap: false));
+            text.Children.Add(Cards.Text(PooledUsage.LineValue(line, now), "CaptionSecondaryTextStyle", wrap: false));
+            var account = roster.FirstOrDefault(a => a.MemberId == line.Member.Id);
+            var row = new Button
+            {
+                Content = text,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(12, 8, 12, 9),
+                IsEnabled = account is not null,
+            };
+            AutomationProperties.SetAutomationId(row, $"PooledRow_{key}_{index}");
+            AutomationProperties.SetName(row, $"{line.Member.Title}, {PooledUsage.LineValue(line, now)}");
+            if (account is not null) row.Click += async (_, _) => await State.ShowAccountAsync(account);
+            rows.Children.Add(row);
+        }
+        return rows;
+    }
+
+    private static Border OpenCodeFreeCard(bool use24Hour)
     {
         var now = DateTimeOffset.UtcNow;
         var panel = new StackPanel { Spacing = 6 };
         panel.Children.Add(Cards.Header("\uE823", OpenCodeFree.CardTitle));
-        var figure = Cards.Text(UsageFormat.ResetText(OpenCodeFree.NextReset(now),
-            mode == ResetDisplayMode.Relative ? ResetDisplayMode.Both : mode, now, use24Hour), "SubtitleTextBlockStyle");
+        var figure = Cards.Text(UsageFormat.ResetText(OpenCodeFree.NextReset(now), ResetDisplayMode.Absolute, now, use24Hour), "SubtitleTextBlockStyle");
         figure.Margin = new Thickness(0, 4, 0, 0);
         panel.Children.Add(figure);
         panel.Children.Add(Cards.Text(OpenCodeFree.Explanation, "SecondaryTextStyle"));
@@ -300,15 +389,17 @@ public sealed class DashboardPage : PageBase
     {
         signedOutPanel.Children.Clear();
         signedOutPanel.Children.Add(new Border { Width = 56, Height = 56, HorizontalAlignment = HorizontalAlignment.Center, Child = ProviderIcons.Create(provider.Id, 48) });
-        var heading = Cards.Text($"Connect your {provider.AccountName} account", "SubtitleTextBlockStyle");
+        var chooses = UsageProvider.SignInKinds(provider).Count > 1;
+        var heading = Cards.Text($"Connect your {(chooses ? provider.DisplayName : provider.AccountName)} account", "SubtitleTextBlockStyle");
         heading.TextAlignment = TextAlignment.Center;
         signedOutPanel.Children.Add(heading);
-        var body = Cards.Text($"See your {provider.DisplayName} limits here: {provider.Meters.ToLowerInvariant()}. Codex Meter reads the same usage {provider.VendorName} shows you.", "SecondaryTextStyle");
+        var body = Cards.Text(provider.SignInIntro, "SecondaryTextStyle");
         body.TextAlignment = TextAlignment.Center;
+        AutomationProperties.SetAutomationId(body, "SignedOutIntro");
         signedOutPanel.Children.Add(body);
         var button = new Button
         {
-            Content = entry.SigningIn ? "Signing in…" : provider.SignInLabel,
+            Content = entry.SigningIn ? "Signing in…" : provider.FamilySignInLabel,
             Style = Cards.Style("AccentButtonStyle"),
             HorizontalAlignment = HorizontalAlignment.Center,
             Padding = new Thickness(20, 6, 20, 7),
@@ -321,6 +412,7 @@ public sealed class DashboardPage : PageBase
             if (error is not null) ShowMessage(error, InfoBarSeverity.Error);
         };
         signedOutPanel.Children.Add(button);
+        if (chooses) return;
         var hint = Cards.Text(provider.SignInSummary, "CaptionSecondaryTextStyle");
         hint.TextAlignment = TextAlignment.Center;
         signedOutPanel.Children.Add(hint);

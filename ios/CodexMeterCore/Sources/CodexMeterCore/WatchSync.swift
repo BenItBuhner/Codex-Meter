@@ -201,7 +201,9 @@ public struct WatchSyncPayload: Codable, Sendable, Equatable {
 
     public func provider(id: String?) -> WatchProviderSummary? {
         guard let id = id?.lowercased(), !id.isEmpty else { return nil }
-        return providers.first { $0.id == id }
+        if let exact = providers.first(where: { $0.id == id }) { return exact }
+        guard let wanted = UsageProvider(rawValue: id), ProviderFamily.isMerged(wanted) else { return nil }
+        return providers.first { ProviderFamily.same(UsageProvider(rawValue: $0.id), wanted) }
     }
 
     public func resolve(watchChoice: String?) -> WatchProviderSummary? {
@@ -300,7 +302,7 @@ extension WatchSyncPayload {
                 WatchProviderSummary(id: "codex", name: "ChatGPT", signedIn: true, usage: codex),
                 WatchProviderSummary(id: "claude_code", name: "Claude", signedIn: true,
                                      usage: claude),
-                WatchProviderSummary(id: "cursor", name: "Grok Build", signedIn: true, usage: grokBuild),
+                WatchProviderSummary(id: "cursor", name: "Grok", signedIn: true, usage: grokBuild),
                 WatchProviderSummary(id: "copilot", name: "Copilot", signedIn: true,
                                      usage: copilot),
                 WatchProviderSummary(id: "kimi", name: "Kimi Code", signedIn: false, usage: nil),

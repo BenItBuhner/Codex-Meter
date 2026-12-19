@@ -6,8 +6,12 @@ extension AppModel {
         guard accountsObserver == nil else { return }
         accountsObserver = NotificationCenter.default.addObserver(
             forName: .providerAccountsChanged, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.accountsRevision += 1 }
+        ) { [weak self] note in
+            let id = note.object as? String
+            MainActor.assumeIsolated {
+                self?.accountsRevision += 1
+                self?.reloadFamilyAccountsSoon(id)
+            }
         }
     }
 
@@ -33,6 +37,7 @@ extension AppModel {
             demoActiveAccount[provider] = key
             if provider == .claudeCode { claude.demoShowsWork = key == "work" }
             accountsRevision += 1
+            await reloadFamilyAccounts(provider)
             return
         }
         guard await ProviderAccountSlots.shared.switchTo(provider, key: key) else { return }
@@ -53,7 +58,7 @@ extension AppModel {
             return
         }
         let slots = ProviderAccountSlots.shared
-        guard account.active else {
+        guard !account.parked else {
             await slots.removeParked(provider, key: account.key)
             return
         }
@@ -92,10 +97,14 @@ extension AppModel {
         let active = demoActiveAccount[provider].flatMap { keys.contains($0) ? $0 : nil } ?? keys[0]
         return keys.map { key in
             if key == "work" {
-                return ProviderAccountInfo(key: key, label: ClaudeUsageModel.demoWorkEmail, plan: "Team (Demo)", active: key == active)
+                return ProviderAccountInfo(key: key, label: ClaudeUsageModel.demoWorkEmail, plan: "Team (Demo)",
+                                           active: key == active, provider: provider,
+                                           usage: provider == .claudeCode ? ClaudeUsageModel.demoWorkSnapshot(at: .now) : nil)
             }
             let plan = provider == .claudeCode ? "Max (Demo)" : accountPlan(for: provider)
-            return ProviderAccountInfo(key: key, label: "demo@local", plan: plan, active: key == active)
+            let usage = provider == .claudeCode ? ClaudeUsageModel.demoSnapshot(at: .now) : usageSnapshot(for: provider)
+            return ProviderAccountInfo(key: key, label: "demo@local", plan: plan, active: key == active,
+                                       provider: provider, usage: usage)
         }
     }
 }

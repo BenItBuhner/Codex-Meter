@@ -20,6 +20,7 @@ extension ClaudeServiceError: LocalizedError {
 public actor ClaudeCodeService {
     public nonisolated static let keychainAccount = "claude-code-tokens"
     public nonisolated static let staleAfter: TimeInterval = 5 * 60
+    public nonisolated static let rejectedSignInMessage = "Claude rejected the saved sign-in. Sign in with Claude again."
 
     private let tokenStore: any TokenStoring
     private let session: URLSession
@@ -177,7 +178,7 @@ public actor ClaudeCodeService {
         )
         if payload.statusCode == 400 || payload.statusCode == 401 {
             throw ClaudeServiceError.message(
-                "Claude rejected the saved sign-in. Sign in with Claude again."
+                Self.rejectedSignInMessage
             )
         }
         let response = try decodeTokens(
@@ -306,7 +307,7 @@ public actor ClaudeCodeService {
     nonisolated static func usageErrorMessage(_ payload: HTTPPayload) -> String {
         switch payload.statusCode {
         case 401:
-            "Claude rejected the saved sign-in. Sign in with Claude again."
+            Self.rejectedSignInMessage
         case 403:
             "Claude is refusing usage checks for now (HTTP 403). Your sign-in is kept; try again in a few minutes."
         case 404:

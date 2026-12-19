@@ -20,6 +20,8 @@ extension GrokBuildServiceError: LocalizedError {
 public actor GrokBuildService {
     public nonisolated static let keychainAccount = "cursor-tokens"
     public nonisolated static let staleAfter: TimeInterval = 5 * 60
+    public nonisolated static let rejectedSignInMessage = "Grok Build rejected the saved sign-in. Sign in with Grok Build again."
+    public nonisolated static let expiredSignInMessage = "Your Grok Build sign-in expired. Sign in with Grok Build again."
 
     private let tokenStore: any TokenStoring
     private let session: URLSession
@@ -118,7 +120,7 @@ public actor GrokBuildService {
             }
             if GrokBuildAPI.isUnauthenticated(statusCode: usage.statusCode, body: usage.data) {
                 throw GrokBuildServiceError.message(
-                    "Grok Build rejected the saved sign-in. Sign in with Grok Build again."
+                    Self.rejectedSignInMessage
                 )
             }
             guard (200..<300).contains(usage.statusCode) else {
@@ -203,7 +205,7 @@ public actor GrokBuildService {
         )
         let response = GrokBuildTokenResponse.parse(payload.data)
         if response.shouldLogout || payload.statusCode == 401 {
-            throw GrokBuildServiceError.message("Your Grok Build sign-in expired. Sign in with Grok Build again.")
+            throw GrokBuildServiceError.message(Self.expiredSignInMessage)
         }
         guard (200..<300).contains(payload.statusCode), !response.accessToken.isEmpty else {
             throw GrokBuildServiceError.message(HTTPClientSupport.serverMessage(

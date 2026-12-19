@@ -195,10 +195,10 @@ public sealed class DemoProviderService(UsageProvider provider, ProviderContext 
     {
         await Task.Delay(250).ConfigureAwait(false);
         if (Provider == UsageProvider.Codex)
-            await Context.Cache.UpdateAsync(Provider.Id, e => e with { Credits = e.Credits ?? DemoData.Credits(Now) }).ConfigureAwait(false);
+            await UpdateCacheAsync(e => e with { Credits = e.Credits ?? DemoData.Credits(Now) }).ConfigureAwait(false);
         if (Provider == UsageProvider.ClaudeCode)
         {
-            await Context.Cache.UpdateAsync(Provider.Id, e =>
+            await UpdateCacheAsync(e =>
             {
                 var saved = (e.SavedResets ?? DemoData.SavedResets(Now)) with { FetchedAt = Now };
                 return e with { SavedResets = saved, Credits = saved.AvailableCount(Now) > 0 ? saved.ToResetCredits(Now) : null };

@@ -14,6 +14,10 @@ public sealed record AppSettings
     public List<string> EnabledProviders { get; init; } = [];
     public List<string> ProviderOrder { get; init; } = [];
     public string SelectedProvider { get; init; } = "codex";
+    public Dictionary<string, string> FamilyShown { get; init; } = [];
+    public List<string> FamilyViewAll { get; init; } = [];
+    public string GrokLogo { get; init; } = Providers.ProviderFamily.LogoGrokBuild;
+    public Dictionary<string, string> LiveAccounts { get; init; } = [];
     public UsageDisplayMode DisplayMode { get; init; } = UsageDisplayMode.Remaining;
     public ResetDisplayMode ResetDisplay { get; init; } = ResetDisplayMode.Both;
     public bool Use24HourClock { get; init; }
@@ -71,6 +75,17 @@ public sealed record AppSettings
 
     public List<string> SectionOrderFor(string providerId) => SectionOrder.GetValueOrDefault(providerId) ?? [];
     public List<string> HiddenSectionsFor(string providerId) => HiddenSections.GetValueOrDefault(providerId) ?? [];
+
+    public string LiveAccountFor(Providers.UsageProvider provider) =>
+        LiveAccounts.GetValueOrDefault(Providers.ProviderFamily.Id(provider)) ?? Models.PooledUsage.SameAsApp;
+
+    public AppSettings WithLiveAccount(Providers.UsageProvider provider, string? choice)
+    {
+        var map = new Dictionary<string, string>(LiveAccounts);
+        if (string.IsNullOrEmpty(choice)) map.Remove(Providers.ProviderFamily.Id(provider));
+        else map[Providers.ProviderFamily.Id(provider)] = choice;
+        return this with { LiveAccounts = map };
+    }
 
     public AppSettings WithSections(string providerId, List<string> order, List<string> hidden) => this with
     {

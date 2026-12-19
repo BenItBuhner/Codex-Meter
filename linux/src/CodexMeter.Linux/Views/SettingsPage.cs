@@ -65,7 +65,7 @@ public sealed class SettingsPage : IPage
         dashboard.Add(Combo("Fast-usage warnings", "How readily a card warns that a window would run out before it resets.",
             UsagePace.Choices.Select(UsagePace.Label).ToArray(), (uint)Math.Max(0, Array.IndexOf(UsagePace.Choices, s.PaceSensitivity)),
             i => state.Settings.Update(x => x with { PaceSensitivity = UsagePace.Choices[i] }), "PaceSensitivityRow"));
-        dashboard.Add(Switch("Service status", "Official outages and maintenance for ChatGPT, Claude, Grok Build and Grok, from each status page.",
+        dashboard.Add(Switch("Service status", "Official outages and maintenance for ChatGPT, Claude and Grok, from each status page.",
             s.ShowServiceStatus, on => state.Settings.Update(x => x with { ShowServiceStatus = on }), "ServiceStatusSwitch"));
         dashboard.Add(Switch("Model slowdown warnings", SlowdownNote,
             s.ShowSlowdowns, on => state.Settings.Update(x => x with { ShowSlowdowns = on }), "SlowdownSwitch"));
@@ -215,10 +215,27 @@ public sealed class SettingsPage : IPage
                 state.Settings.Update(x => x with { ShowTrayIcon = on });
                 closeToTray.SetSensitive(on);
             }, "TraySwitch"));
-        var liveProviders = state.EnabledProviders.Where(p => state[p].SignedIn || p.Id == s.LiveProvider).ToList();
+        var livePick = ProviderFamily.FromFamilyId(s.LiveProvider);
+        var liveProviders = state.EnabledProviders.Where(p => state[p].SignedIn || ProviderFamily.Same(p, livePick)).ToList();
         live.Add(Combo("Service", "Automatic shows the first connected service in the sidebar.",
-            ["Automatic", .. liveProviders.Select(p => p.DisplayName)], (uint)(liveProviders.FindIndex(p => p.Id == s.LiveProvider) + 1),
-            i => state.Settings.Update(x => x with { LiveProvider = i == 0 ? LiveUsage.AutomaticProvider : liveProviders[i - 1].Id }), "LiveProviderBox"));
+            ["Automatic", .. liveProviders.Select(p => p.DisplayName)], (uint)(liveProviders.FindIndex(p => ProviderFamily.Same(p, livePick)) + 1),
+            i =>
+            {
+                state.Settings.Update(x => x with { LiveProvider = i == 0 ? LiveUsage.AutomaticProvider : liveProviders[i - 1].Id });
+                UpdateLiveAccountRow();
+            }, "LiveProviderBox"));
+        liveAccountRow.SetTitle("Account");
+        liveAccountRow.SetName("LiveAccountBox");
+        liveAccountRow.OnNotify += (_, args) =>
+        {
+            if (loading || args.Pspec.GetName() != "selected") return;
+            var index = (int)liveAccountRow.GetSelected();
+            if (liveAccountProvider is not { } target || index < 0 || index >= liveAccountValues.Count) return;
+            var value = liveAccountValues[index];
+            state.Settings.Update(x => x.WithLiveAccount(target, value));
+        };
+        live.Add(liveAccountRow);
+        UpdateLiveAccountRow();
         live.Add(Switch("While using AI apps",
             "Show a service's usage while its app is in front. Add any app, or change which service an app shows, below.",
             s.LiveFollowApps, on =>
@@ -311,6 +328,28 @@ public sealed class SettingsPage : IPage
     }
 
     private readonly Gtk.ScrolledWindow scroller;
+    private readonly Adw.ComboRow liveAccountRow = Adw.ComboRow.New();
+    private List<string> liveAccountValues = [];
+    private UsageProvider? liveAccountProvider;
+
+    private void UpdateLiveAccountRow()
+    {
+        var wasLoading = loading;
+        loading = true;
+        try
+        {
+            var settings = state.Settings.Current;
+            var provider = ProviderFamily.MemberIn(state.EnabledProviders, ProviderFamily.FromFamilyId(settings.LiveProvider));
+            var roster = provider is null ? [] : state.Roster(provider);
+            liveAccountProvider = provider;
+            liveAccountRow.SetVisible(provider is not null && roster.Count >= 2);
+            if (provider is null || roster.Count < 2) return;
+            liveAccountValues = [PooledUsage.SameAsApp, PooledUsage.AllChoice, .. roster.Select(a => a.MemberId)];
+            liveAccountRow.SetModel(Gtk.StringList.New(["Same as app", PooledUsage.All, .. roster.Select(a => a.Kind.Length == 0 ? a.Label : $"{a.Label} · {a.Kind}")]));
+            liveAccountRow.SetSelected((uint)Math.Max(0, liveAccountValues.IndexOf(settings.LiveAccountFor(provider))));
+        }
+        finally { loading = wasLoading; }
+    }
 
     public string Tag => "settings";
     public Adw.NavigationPage Page { get; }
@@ -762,8 +801,10 @@ public sealed class SettingsPage : IPage
     internal Adw.AlertDialog EditLiveApp(AppRule? rule, string? presetName = null, UsageProvider? presetProvider = null)
     {
         var signedIn = state.SignedIn;
-        var providers = UsageProvider.All
-            .Where(p => (p.IsAvailable && signedIn.Contains(p)) || p == rule?.Provider || p == presetProvider).ToList();
+        var current = presetProvider ?? rule?.Provider;
+        var providers = ProviderFamily.Shown(UsageProvider.All
+                .Where(p => (p.IsAvailable && ProviderFamily.ContainsFamily(signedIn, p)) || ProviderFamily.Same(p, current)),
+            p => ProviderFamily.Same(p, current) ? current : ProviderFamily.Usable(p, signedIn));
         var dialog = Adw.AlertDialog.New(rule is null ? "Add an App" : "Edit App",
             "While this app is in front, the tray shows this service's usage.");
         var list = Gtk.ListBox.New();
@@ -777,7 +818,7 @@ public sealed class SettingsPage : IPage
         var service = Adw.ComboRow.New();
         service.SetTitle("Shows usage for");
         service.SetModel(Gtk.StringList.New(providers.Select(p => p.DisplayName).ToArray()));
-        var selected = (presetProvider ?? rule?.Provider) is { } current ? providers.IndexOf(current) : 0;
+        var selected = current is null ? 0 : providers.FindIndex(p => ProviderFamily.Same(p, current));
         service.SetSelected((uint)Math.Max(0, selected));
         service.SetName("LiveAppServiceBox");
         list.Append(service);

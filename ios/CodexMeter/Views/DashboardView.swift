@@ -47,15 +47,19 @@ struct DashboardView: View {
                         )
                     }
 
-                    if let usage = model.usage {
-                        DashboardStatusStrip(
-                            plan: model.accountPlan,
-                            usage: usage,
-                            isCached: model.isUsingCachedData
-                        )
-                    }
+                    if model.showsAllAccounts(.codex) {
+                        PooledAccountsSection(provider: .codex)
+                    } else {
+                        if let usage = model.usage {
+                            DashboardStatusStrip(
+                                plan: model.accountPlan,
+                                usage: usage,
+                                isCached: model.isUsingCachedData
+                            )
+                        }
 
-                    DashboardSectionsView()
+                        DashboardSectionsView()
+                    }
                     PrivacyFootnote()
                 }
             }
@@ -118,13 +122,16 @@ struct ProviderMark: View {
 }
 
 extension UsageProvider {
-    var markImageName: String {
-        switch self {
+    @MainActor var markImageName: String {
+        Self.markImageName(self, grokLogo: ProviderLogoStore.shared.grokLogo)
+    }
+
+    nonisolated static func markImageName(_ provider: UsageProvider, grokLogo: String?) -> String {
+        switch ProviderFamily.logoProvider(provider, grokLogo: grokLogo) {
         case .codex: "ProviderCodex"
         case .claudeCode: "ProviderClaude"
         case .grokBuild: "ProviderCursor"
-        case .opencodeFree: "Provider-opencode_go"
-        default: "Provider-\(rawValue)"
+        case let drawn: "Provider-\(drawn.rawValue)"
         }
     }
 }
