@@ -57,6 +57,9 @@ struct PriorityView: View {
                             }
                         }
                 }
+                #if os(macOS)
+                .frame(minWidth: 460, idealWidth: 520, minHeight: 540, idealHeight: 620)
+                #endif
             }
         }
         .background(Color(.systemGroupedBackground))
@@ -293,7 +296,7 @@ private struct PinnedShelf: View {
             .accessibilityHint("Choose pinned meters")
             .accessibilityIdentifier("priority-pinned-header")
             ScrollView(.horizontal) {
-                LazyHStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
                     ForEach(items) { item in
                         Button {
                             model.select(provider: item.provider)
@@ -307,6 +310,9 @@ private struct PinnedShelf: View {
                     }
                 }
                 .scrollTargetLayout()
+                #if os(macOS)
+                .padding(.bottom, 14)
+                #endif
             }
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.viewAligned)
