@@ -227,6 +227,10 @@ public final class UsagePaceDemoActivity extends Activity {
             UsagePacePreferences.setSensitivity(this, UsagePace.BALANCED);
             PriorityPrefs.setViewEnabled(this, true);
             PriorityPrefs.setTabSelected(this, getIntent().getBooleanExtra("open_priority", false));
+            PriorityPrefs.setMeters(this, getIntent().getBooleanExtra("demo_pinned", false)
+                    ? Arrays.asList("codex:five_hour", "claude_code:five_hour", "codex:weekly", "cursor:monthly")
+                    : java.util.Collections.<String>emptyList());
+            PriorityPrefs.setPinnedCarousel(this, !getIntent().getBooleanExtra("demo_pinned_list", false));
             String newModels = getIntent().getStringExtra("demo_new_models");
             if (newModels != null && !newModels.isEmpty()) {
                 seedNewModels(newModels, now);
@@ -469,14 +473,17 @@ public final class UsagePaceDemoActivity extends Activity {
 
     private void seedProviders(long now) throws Exception {
         long nowSeconds = now / 1000L;
+        // demo_burn: Claude's week ends in 20 hours and Grok Build's month in 5 days, both with plenty left
+        boolean burn = getIntent().getBooleanExtra("demo_burn", false);
         String claude = "{\"plan_type\":\"max\",\"allowed\":true,\"limit_reached\":false,"
                 + "\"five_hour\":" + window(getIntent().getBooleanExtra("demo_claude_used_up", false)
                         ? 100 : 71, 18000, nowSeconds + 52 * 60) + ","
-                + "\"weekly\":" + window(34, 604800, nowSeconds + 5 * 86400) + ","
+                + "\"weekly\":" + (burn ? window(38, 604800, nowSeconds + 20 * 3600)
+                        : window(34, 604800, nowSeconds + 5 * 86400)) + ","
                 + "\"fetched_at\":" + (now - 600000) + "}";
         String cursor = "{\"plan_type\":\"pro\",\"allowed\":true,\"limit_reached\":false,"
                 + "\"monthly\":" + window(getIntent().getBooleanExtra("demo_cursor_used_up", false)
-                        ? 100 : 27, 2592000, nowSeconds + 11 * 86400) + ","
+                        ? 100 : burn ? 40 : 27, 2592000, nowSeconds + (burn ? 5 : 11) * 86400) + ","
                 + "\"fetched_at\":" + (now - 900000) + "}";
         seedProvider(UsageProvider.CLAUDE_CODE, claude);
         seedProvider(UsageProvider.GROK_BUILD, cursor);

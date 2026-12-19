@@ -8,7 +8,7 @@
 #
 # design: liquid_glass (default), material_3_expressive, one_ui_9, one_ui_9_5 or classic. scenes: all (default),
 # new_models for only the New models card (with a relevant model, then with only irrelevant ones),
-# the Notifications toggle and the Refresh note, priority for only the Priority tab (top to bottom,
+# the Notifications toggle and the Refresh note, pinned for Pinned and Burn all on Priority, priority for only the Priority tab (top to bottom,
 # then a provider tab and back), perf for the Liquid Glass navigation pass, wide for foldable and
 # tablet screen sizes (the emulator's display resized), phones for a large and a compact phone plus
 # those sizes, or duo for Liquid Glass's Duo layout on a
@@ -762,6 +762,55 @@ fi
 
 if [[ "$SCENES" == perf ]]; then
   perf_scenes
+  adb logcat -d -b crash > "$OUT/crash-log.txt" || true
+  exit 0
+fi
+
+# Pinned and Burn all on Priority: four pinned meters as a carousel (swiped to the next card), the same
+# as a list, the Burn all section (Claude's week ends in 20 hours and Grok Build's month in 5 days, both
+# with plenty left) and Claude's own page with its weekly meter marked as surplus. Light also on video.
+pinned_scenes() {
+  local y
+  for THEME in light dark; do
+    demo --ez open_priority true --ez demo_pinned true --ez demo_burn true
+    shot "$THEME-80-pinned-carousel" 6
+    # the carousel sits right under the title: high on Liquid Glass, under One UI's tall header elsewhere
+    case "$DESIGN" in
+      liquid_glass) y=$((H * 30 / 100)) ;;
+      material_3_expressive) y=$((H * 36 / 100)) ;;
+      *) y=$((H * 46 / 100)) ;;
+    esac
+    if [[ "$THEME" == light ]]; then
+      adb shell screenrecord --time-limit 30 /sdcard/pinned.mp4 &
+      local rec=$!
+      sleep 2
+    fi
+    for k in 1 2 3; do
+      adb shell input swipe $((W * 85 / 100)) "$y" $((W * 15 / 100)) "$y" 350
+      shot "$THEME-81-pinned-carousel-swiped-$k" 2
+    done
+    adb shell input swipe $((W * 15 / 100)) "$y" $((W * 85 / 100)) "$y" 350
+    sleep 1.5
+    adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 3)) 600
+    shot "$THEME-82-burn-all" 3
+    if [[ "$THEME" == light ]]; then
+      sleep 1.5
+      adb shell pkill -INT screenrecord || true
+      wait "$rec" 2>/dev/null || true
+      sleep 2
+      adb pull /sdcard/pinned.mp4 "$OUT/pinned-and-burn-light.mp4" >/dev/null && echo "Saved pinned-and-burn-light.mp4"
+    fi
+    demo --ez open_priority true --ez demo_pinned true --ez demo_pinned_list true --ez demo_burn true
+    shot "$THEME-83-pinned-list" 6
+    adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 600
+    shot "$THEME-84-pinned-list-scrolled" 3
+    demo --ez demo_burn true --es open_provider claude_code
+    shot "$THEME-85-claude-surplus" 6
+  done
+}
+
+if [[ "$SCENES" == pinned ]]; then
+  pinned_scenes
   adb logcat -d -b crash > "$OUT/crash-log.txt" || true
   exit 0
 fi

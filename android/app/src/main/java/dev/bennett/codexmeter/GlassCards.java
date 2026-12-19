@@ -92,15 +92,32 @@ final class GlassCards {
             switch (key) {
                 case PriorityMeters.SECTION:
                     if (!page.meters.isEmpty()) {
-                        // each pinned meter is the card its provider's own page shows, unchanged;
-                        // the provider's name is the header above its cards
-                        UsageProvider last = null;
+                        // one Pinned header; each card names its provider, side by side in a carousel
+                        // or down the page
+                        Card shelf = new Card(Card.Kind.CAROUSEL);
+                        shelf.title = PriorityMeters.TITLE;
+                        shelf.onPress = a::openPriorityMeters;
+                        if (!PriorityPrefs.pinnedCarousel(a)) {
+                            d.cards.add(heading(PriorityMeters.TITLE));
+                        }
                         for (PriorityPage.Limit l : page.meters) {
-                            if (l.provider != last) {
-                                d.cards.add(heading(l.provider.displayName));
-                                last = l.provider;
+                            Card m = meter(a, l.provider, l.title(), l.snapshot, l.window, now);
+                            if (PriorityPrefs.pinnedCarousel(a)) {
+                                shelf.items.add(m);
+                            } else {
+                                d.cards.add(m);
                             }
-                            d.cards.add(meter(a, l.provider, l.label, l.snapshot, l.window, now));
+                        }
+                        if (!shelf.items.isEmpty()) {
+                            d.cards.add(shelf);
+                        }
+                    }
+                    break;
+                case BurnAll.SECTION:
+                    if (!page.burn.isEmpty()) {
+                        d.cards.add(heading(BurnAll.TITLE));
+                        for (PriorityPage.Limit l : page.burn) {
+                            d.cards.add(meter(a, l.provider, l.title(), l.snapshot, l.window, now));
                         }
                     }
                     break;
@@ -400,7 +417,7 @@ final class GlassCards {
         }
     }
 
-    private static Card meter(MainActivity a, UsageProvider provider, String label,
+    static Card meter(MainActivity a, UsageProvider provider, String label,
             UsageSnapshot snapshot, UsageWindow window, long now) {
         Card c = new Card(Card.Kind.METER);
         String reset = UsageFormat.reset(a, window, WidgetOptions.RESET_RELATIVE,
@@ -433,6 +450,10 @@ final class GlassCards {
                 c.paceLabel = "Running out early";
                 c.pace = left + " left";
             }
+        } else if (BurnAll.surplus(window, snapshot.fetchedAtMillis, now) >= 0) {
+            c.surplus = true;
+            c.paceLabel = BurnAll.LABEL;
+            c.pace = BurnAll.unusedText(BurnAll.surplus(window, snapshot.fetchedAtMillis, now));
         } else if (!left.isEmpty()) {
             c.paceLabel = "At this pace it lasts";
             c.pace = left;

@@ -181,7 +181,7 @@ final class FakeSource implements GlassSource {
         return d;
     }
 
-    static final String METERS = "Meters";
+    static final String METERS = "Pinned";
     static final String[][] METER_CHOICES = {{"Claude · Weekly", "66% left"}, {"ChatGPT · 5-hour", "63% left"},
             {"ChatGPT · Weekly", "39% left"}, {"Claude · 5-hour", "29% left"}};
     final List<String> pinned = new ArrayList<>();

@@ -10,7 +10,7 @@ on:
         description: 'Design to record (liquid_glass, material_3_expressive, one_ui_9, one_ui_9_5 or classic)'
         default: liquid_glass
       scenes:
-        description: 'all, new_models, priority, perf (Liquid Glass navigation pass), wide (foldable and tablet sizes), phones (a large and a compact phone, then foldable and tablet), duo (Duo layout on a Galaxy Z Fold 8 and on a phone) expressive (Material 3 Expressive Edit mode, drag handles and motion) opencode_free (OpenCode Free dashboard) or accounts (account switcher and a provider Accounts page) or pooling (All accounts, merged Grok and OpenCode, widget account choice) or motion (Material 3 Expressive animation clips, normal and slowed)'
+        description: 'all, new_models, pinned (Pinned carousel and Burn all), priority, perf (Liquid Glass navigation pass), wide (foldable and tablet sizes), phones (a large and a compact phone, then foldable and tablet), duo (Duo layout on a Galaxy Z Fold 8 and on a phone) expressive (Material 3 Expressive Edit mode, drag handles and motion) opencode_free (OpenCode Free dashboard) or accounts (account switcher and a provider Accounts page) or pooling (All accounts, merged Grok and OpenCode, widget account choice) or motion (Material 3 Expressive animation clips, normal and slowed)'
         default: all
       app_ref:
         description: 'Optional branch or commit whose app code to record (for before/after clips); blank records this branch'
