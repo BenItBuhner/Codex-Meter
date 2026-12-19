@@ -30,7 +30,8 @@ final class ProviderAccountSlotsTests: XCTestCase {
         let suite = "slots-\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suite)
         let keychain = keychain
-        slots = ProviderAccountSlots(defaultsSuite: suite, directory: directory) { MemoryStore(keychain: keychain, account: $0) }
+        slots = ProviderAccountSlots(defaultsSuite: suite, directory: directory,
+                                     makeStore: { MemoryStore(keychain: keychain, account: $0) })
     }
 
     override func tearDown() {
