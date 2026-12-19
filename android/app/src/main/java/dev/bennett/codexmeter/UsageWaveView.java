@@ -35,6 +35,13 @@ public final class UsageWaveView extends View {
     private boolean reduceMotion;
     private float phase;
     private float phaseOffset;
+    private boolean compact;
+
+    /** Square shelf tile (Pinned carousel): stacked text instead of the wide card's two columns. */
+    public void setCompact(boolean value) {
+        compact = value;
+        invalidate();
+    }
 
     public UsageWaveView(Context context) {
         this(context, null);
@@ -148,6 +155,10 @@ public final class UsageWaveView extends View {
         resetPaint.setTextSize(13f * density);
         pacePaint.setColor(foreground);
         pacePaint.setTextSize(12.5f * density);
+        if (compact) {
+            drawCompact(canvas, density, foreground);
+            return;
+        }
         canvas.drawText(title, 12f * density, 34f * density, titlePaint);
         if (!resetTop.isEmpty()) {
             canvas.drawText(resetTop, 12f * density, 67f * density, resetPaint);
@@ -174,5 +185,41 @@ public final class UsageWaveView extends View {
         percentPaint.setColor(foreground);
         percentPaint.setTextSize(22f * density);
         canvas.drawText(percent + "%", rightCenter, 85f * density, percentPaint);
+    }
+
+    private void drawCompact(Canvas canvas, float d, int foreground) {
+        float pad = 14f * d;
+        float w = getWidth() - pad * 2;
+        float h = getHeight();
+        int split = title.indexOf(" · ");
+        String provider = split > 0 ? title.substring(0, split) : title;
+        String meter = split > 0 ? title.substring(split + 3) : "";
+        int size = Math.round(24f * d);
+        if (icon != null) {
+            int left = Math.round(getWidth() - pad - size);
+            icon.setBounds(left, Math.round(pad), left + size, Math.round(pad) + size);
+            icon.setTint(foreground);
+            icon.draw(canvas);
+        }
+        titlePaint.setTextSize(17f * d);
+        canvas.drawText(fit(provider, titlePaint, w - size - 6f * d), pad, pad + 16f * d, titlePaint);
+        resetPaint.setTextSize(14f * d);
+        if (!meter.isEmpty()) canvas.drawText(fit(meter, resetPaint, w), pad, pad + 36f * d, resetPaint);
+        percentPaint.setTextAlign(Paint.Align.LEFT);
+        percentPaint.setTextSize(30f * d);
+        canvas.drawText(percent + "%", pad, h - 46f * d, percentPaint);
+        percentPaint.setTextAlign(Paint.Align.CENTER);
+        resetPaint.setTextSize(12f * d);
+        String reset = resetBottom.isEmpty() ? resetTop : resetTop + " " + resetBottom;
+        canvas.drawText(fit(reset, resetPaint, w), pad, h - 28f * d, resetPaint);
+        if (!pace.isEmpty()) {
+            pacePaint.setTextSize(12f * d);
+            canvas.drawText(fit(pace, pacePaint, w), pad, h - 12f * d, pacePaint);
+        }
+    }
+
+    private static String fit(String text, Paint paint, float width) {
+        return android.text.TextUtils.ellipsize(text, new android.text.TextPaint(paint), width,
+                android.text.TextUtils.TruncateAt.END).toString();
     }
 }

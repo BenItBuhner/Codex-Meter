@@ -961,7 +961,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                         MeterCarousel shelf = PriorityPrefs.pinnedCarousel(this) && page.meters.size() > 1
                                 ? new MeterCarousel(this) : null;
                         for (PriorityPage.Limit l : page.meters) {
-                            LinearLayout card = buildMetricCard(l.provider, l.title(), l.snapshot, l.window, inverted);
+                            LinearLayout card = buildMetricCard(l.provider, l.title(), l.snapshot, l.window,
+                                    inverted, shelf != null);
                             inverted = !inverted;
                             if (shelf != null) {
                                 shelf.addCard(card);
@@ -1316,9 +1317,15 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
 
     private LinearLayout buildMetricCard(UsageProvider owner, String label, UsageSnapshot snapshot,
             UsageWindow window, boolean invertedWave) {
+        return buildMetricCard(owner, label, snapshot, window, invertedWave, false);
+    }
+
+    private LinearLayout buildMetricCard(UsageProvider owner, String label, UsageSnapshot snapshot,
+            UsageWindow window, boolean invertedWave, boolean tile) {
+        float height = tile ? 156.0f : 103.0f;
         LinearLayout card = Ui.card(this, this.dark);
         card.setPadding(0, 0, 0, 0);
-        card.setMinimumHeight(Ui.dp(this, 103.0f));
+        card.setMinimumHeight(Ui.dp(this, height));
         long now = System.currentTimeMillis();
         String reset = UsageFormat.reset(this, window, WidgetOptions.RESET_RELATIVE,
                 snapshot.fetchedAtMillis, now);
@@ -1337,7 +1344,8 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 window.windowSeconds >= 86_400L
                         ? R.drawable.ic_oui_calendar_week : R.drawable.ic_oui_time,
                 invertedWave, pace.accelerated);
-        card.addView(wave, new LinearLayout.LayoutParams(-1, Ui.dp(this, 103.0f)));
+        wave.setCompact(tile);
+        card.addView(wave, new LinearLayout.LayoutParams(-1, Ui.dp(this, height)));
         return card;
     }
 
