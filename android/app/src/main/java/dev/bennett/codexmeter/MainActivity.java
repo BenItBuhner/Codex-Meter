@@ -956,24 +956,23 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 case PriorityMeters.SECTION: {
                     boolean inverted = false;
                     if (!page.meters.isEmpty()) {
-                        // Apple Music's shelf: a bold header that opens the Pinned page, compact tiles side by side
-                        if (PriorityPrefs.pinnedCarousel(this)) {
-                            MeterCarousel shelf = new MeterCarousel(this, this.dark, Ui.cardColor(this, this.dark),
-                                    PriorityMeters.TITLE, this::openPriorityMeters, 12);
-                            long at = System.currentTimeMillis();
-                            for (PriorityPage.Limit l : page.meters) {
-                                shelf.addTile(GlassCards.meter(this, l.provider, l.title(), l.snapshot, l.window, at));
-                            }
-                            this.content.addView(shelf.view, new LinearLayout.LayoutParams(-1, -2));
-                            Ui.addSpacer(this.content, 20);
-                        } else {
-                            this.content.addView(sectionLabel(PriorityMeters.TITLE, 10));
-                            for (PriorityPage.Limit l : page.meters) {
-                                this.content.addView(buildMetricCard(l.provider, l.title(), l.snapshot, l.window,
-                                        inverted));
+                        // One UI's own wave cards, side by side under one Pinned header
+                        this.content.addView(sectionLabel(PriorityMeters.TITLE, 10));
+                        MeterCarousel shelf = PriorityPrefs.pinnedCarousel(this) && page.meters.size() > 1
+                                ? new MeterCarousel(this) : null;
+                        for (PriorityPage.Limit l : page.meters) {
+                            LinearLayout card = buildMetricCard(l.provider, l.title(), l.snapshot, l.window, inverted);
+                            inverted = !inverted;
+                            if (shelf != null) {
+                                shelf.addCard(card);
+                            } else {
+                                this.content.addView(card);
                                 Ui.addSpacer(this.content, 20);
-                                inverted = !inverted;
                             }
+                        }
+                        if (shelf != null) {
+                            this.content.addView(shelf, new LinearLayout.LayoutParams(-1, -2));
+                            Ui.addSpacer(this.content, 20);
                         }
                     }
                     break;

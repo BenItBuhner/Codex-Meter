@@ -37,14 +37,7 @@ final class ExpressiveCards {
 
     View card(GlassModel.Card c, boolean joinsPrev, boolean joinsNext) {
         if (c.kind == GlassModel.Card.Kind.CAROUSEL) {
-            MeterCarousel shelf = new MeterCarousel(this.ctx, this.dark, cardColor(), c.title, c.onPress, 16);
-            for (GlassModel.Card item : c.items) {
-                shelf.addTile(item);
-            }
-            ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(-1, -2);
-            lp.bottomMargin = Ui.dp(this.ctx, 14);
-            shelf.view.setLayoutParams(lp);
-            return shelf.view;
+            return carousel(c);
         }
         LayoutInflater inflater = LayoutInflater.from(this.ctx);
         MaterialCardView card = (MaterialCardView) inflater.inflate(R.layout.expressive_card,
@@ -354,8 +347,57 @@ final class ExpressiveCards {
         return view;
     }
 
+    /**
+     * Material 3's own carousel (CarouselLayoutManager, uncontained strategy): the cards keep their size and the
+     * one leaving the edge is masked down as it goes, settling card by card.
+     */
+    private View carousel(GlassModel.Card c) {
+        androidx.recyclerview.widget.RecyclerView list = new androidx.recyclerview.widget.RecyclerView(this.ctx);
+        list.setLayoutManager(new com.google.android.material.carousel.CarouselLayoutManager(
+                new com.google.android.material.carousel.UncontainedCarouselStrategy()));
+        new com.google.android.material.carousel.CarouselSnapHelper().attachToRecyclerView(list);
+        list.setNestedScrollingEnabled(false);
+        list.setClipChildren(false);
+        int width = Math.round(this.ctx.getResources().getDisplayMetrics().widthPixels * 0.8f);
+        int gap = Ui.dp(this.ctx, 8);
+        list.setAdapter(new androidx.recyclerview.widget.RecyclerView.Adapter<
+                androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+            @Override
+            public androidx.recyclerview.widget.RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
+                com.google.android.material.carousel.MaskableFrameLayout frame =
+                        new com.google.android.material.carousel.MaskableFrameLayout(parent.getContext());
+                frame.setShapeAppearanceModel(ShapeAppearanceModel.builder()
+                        .setAllCornerSizes(Ui.dp(ExpressiveCards.this.ctx, 28)).build());
+                androidx.recyclerview.widget.RecyclerView.LayoutParams lp =
+                        new androidx.recyclerview.widget.RecyclerView.LayoutParams(width, -2);
+                lp.setMargins(gap / 2, 0, gap / 2, 0);
+                frame.setLayoutParams(lp);
+                return new androidx.recyclerview.widget.RecyclerView.ViewHolder(frame) { };
+            }
+
+            @Override
+            public void onBindViewHolder(androidx.recyclerview.widget.RecyclerView.ViewHolder holder, int position) {
+                ViewGroup frame = (ViewGroup) holder.itemView;
+                frame.removeAllViews();
+                View card = card(c.items.get(position), false, false);
+                ((ViewGroup.MarginLayoutParams) card.getLayoutParams()).bottomMargin = 0;
+                frame.addView(card);
+            }
+
+            @Override
+            public int getItemCount() {
+                return c.items.size();
+            }
+        });
+        ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(-1, -2);
+        lp.bottomMargin = Ui.dp(this.ctx, 14);
+        list.setLayoutParams(lp);
+        return list;
+    }
+
     static String headingAbove(GlassModel.Card c) {
-        String text = c.kind == GlassModel.Card.Kind.STATS ? (c.title != null ? c.title : c.detail)
+        String text = c.kind == GlassModel.Card.Kind.STATS || c.kind == GlassModel.Card.Kind.CAROUSEL
+                ? (c.title != null ? c.title : c.detail)
                 : c.kind == GlassModel.Card.Kind.NOTE ? c.detail : null;
         return text == null || text.isEmpty() ? null : text;
     }
