@@ -731,6 +731,16 @@ final class GlassScreens {
             }
             GlassModel.Page page = new GlassModel.Page(PRIORITY_METERS, PriorityMeters.TITLE);
             page.intro = PriorityPage.METERS_INTRO;
+            Section look = section(null);
+            Row carousel = row(Row.Kind.SWITCH, "carousel", PriorityPage.CAROUSEL, null);
+            carousel.checked = PriorityPrefs.pinnedCarousel(c);
+            carousel.onToggle = on -> {
+                PriorityPrefs.setPinnedCarousel(c, on);
+                changed();
+            };
+            look.rows.add(carousel);
+            look.footer = PriorityPage.CAROUSEL_FOOTER;
+            page.sections.add(look);
             Section list = section(null);
             if (items.isEmpty()) {
                 list.footer = PriorityPage.NO_METERS;

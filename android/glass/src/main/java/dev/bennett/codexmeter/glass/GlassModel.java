@@ -24,7 +24,9 @@ public final class GlassModel {
             CHART,
             STATS,
             NOTE,
-            HEADING
+            HEADING,
+            /** {@link #items} side by side in a sideways scroller, one card wide with the next peeking in */
+            CAROUSEL
         }
 
         public final Kind kind;
@@ -36,6 +38,9 @@ public final class GlassModel {
         public String color;
         public double remaining;
         public boolean fast;
+        /** a meter with allowance to spare before its reset (Burn all): the pace line turns green */
+        public boolean surplus;
+        public final List<Card> items = new ArrayList<>();
         public String paceLabel;
         public String pace;
         public String button;

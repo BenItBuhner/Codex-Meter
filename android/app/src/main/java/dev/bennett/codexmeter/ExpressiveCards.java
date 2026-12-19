@@ -36,6 +36,9 @@ final class ExpressiveCards {
     }
 
     View card(GlassModel.Card c, boolean joinsPrev, boolean joinsNext) {
+        if (c.kind == GlassModel.Card.Kind.CAROUSEL) {
+            return carousel(c);
+        }
         LayoutInflater inflater = LayoutInflater.from(this.ctx);
         MaterialCardView card = (MaterialCardView) inflater.inflate(R.layout.expressive_card,
                 this.parent, false);
@@ -220,22 +223,35 @@ final class ExpressiveCards {
         }
     }
 
+    /** True while building a Pinned carousel item: a narrow tile that stacks its text. */
+    private boolean tile;
+
     private void meter(LinearLayout body, GlassModel.Card c) {
         LinearLayout top = new LinearLayout(this.ctx);
-        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setGravity(tile ? Gravity.START : Gravity.CENTER_VERTICAL);
+        top.setOrientation(tile ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         TextView name = text(c.title, R.attr.textAppearanceTitleMediumEmphasized, R.attr.colorOnSurface);
         weight(name, 560);
-        top.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (tile) {
+            oneLine(name);
+            top.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            top.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
         if (c.detail != null && !c.detail.isEmpty()) {
-            top.addView(text(c.detail, R.attr.textAppearanceLabelLarge, R.attr.colorOnSurfaceVariant),
-                    new LinearLayout.LayoutParams(-2, -2));
+            TextView detail = text(c.detail, R.attr.textAppearanceLabelLarge, R.attr.colorOnSurfaceVariant);
+            if (tile) {
+                oneLine(detail);
+            }
+            top.addView(detail, new LinearLayout.LayoutParams(-2, -2));
         }
         body.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout amount = new LinearLayout(this.ctx);
         amount.setGravity(Gravity.BOTTOM);
         boolean empty = c.remaining <= 0.001;
-        TextView value = text(c.value, R.attr.textAppearanceDisplayMediumEmphasized,
+        TextView value = text(c.value, tile ? R.attr.textAppearanceDisplaySmallEmphasized
+                        : R.attr.textAppearanceDisplayMediumEmphasized,
                 empty ? R.attr.colorError : R.attr.colorOnSurface);
         weight(value, 600);
         value.setIncludeFontPadding(false);
@@ -264,6 +280,10 @@ final class ExpressiveCards {
             bg.setCornerRadius(Ui.dp(this.ctx, 16));
             bg.setColor(color(c.fast ? R.attr.colorErrorContainer : R.attr.colorSecondaryContainer));
             pill.setBackground(bg);
+            if (tile) {
+                pill.setText(c.pace);
+                oneLine(pill);
+            }
             int px = Ui.dp(this.ctx, 12);
             int py = Ui.dp(this.ctx, 6);
             pill.setPadding(px, py, px, py);
@@ -273,6 +293,11 @@ final class ExpressiveCards {
         }
         line(body, c.summary, R.attr.textAppearanceBodySmall,
                 R.attr.colorOnSurfaceVariant, 8);
+    }
+
+    private static void oneLine(TextView view) {
+        view.setMaxLines(1);
+        view.setEllipsize(android.text.TextUtils.TruncateAt.END);
     }
 
     private void header(LinearLayout body, String name, String value) {
@@ -344,8 +369,63 @@ final class ExpressiveCards {
         return view;
     }
 
+    /**
+     * Material 3's own carousel (CarouselLayoutManager, uncontained strategy): the cards keep their size and the
+     * one leaving the edge is masked down as it goes, settling card by card.
+     */
+    private View carousel(GlassModel.Card c) {
+        androidx.recyclerview.widget.RecyclerView list = new androidx.recyclerview.widget.RecyclerView(this.ctx);
+        list.setLayoutManager(new com.google.android.material.carousel.CarouselLayoutManager(
+                new com.google.android.material.carousel.UncontainedCarouselStrategy()));
+        new com.google.android.material.carousel.CarouselSnapHelper().attachToRecyclerView(list);
+        list.setNestedScrollingEnabled(false);
+        list.setClipChildren(false);
+        int width = MeterCarousel.tileWidth(this.ctx, this.ctx.getResources().getDisplayMetrics().widthPixels - Ui.dp(this.ctx, 32));
+        int gap = Ui.dp(this.ctx, 8);
+        list.setAdapter(new androidx.recyclerview.widget.RecyclerView.Adapter<
+                androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+            @Override
+            public androidx.recyclerview.widget.RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
+                com.google.android.material.carousel.MaskableFrameLayout frame =
+                        new com.google.android.material.carousel.MaskableFrameLayout(parent.getContext());
+                frame.setShapeAppearanceModel(ShapeAppearanceModel.builder()
+                        .setAllCornerSizes(Ui.dp(ExpressiveCards.this.ctx, 28)).build());
+                androidx.recyclerview.widget.RecyclerView.LayoutParams lp =
+                        new androidx.recyclerview.widget.RecyclerView.LayoutParams(width, -2);
+                lp.setMargins(gap / 2, 0, gap / 2, 0);
+                frame.setLayoutParams(lp);
+                return new androidx.recyclerview.widget.RecyclerView.ViewHolder(frame) { };
+            }
+
+            @Override
+            public void onBindViewHolder(androidx.recyclerview.widget.RecyclerView.ViewHolder holder, int position) {
+                ViewGroup frame = (ViewGroup) holder.itemView;
+                frame.removeAllViews();
+                tile = true;
+                View card;
+                try {
+                    card = card(c.items.get(position), false, false);
+                } finally {
+                    tile = false;
+                }
+                ((ViewGroup.MarginLayoutParams) card.getLayoutParams()).bottomMargin = 0;
+                frame.addView(card);
+            }
+
+            @Override
+            public int getItemCount() {
+                return c.items.size();
+            }
+        });
+        ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(-1, -2);
+        lp.bottomMargin = Ui.dp(this.ctx, 14);
+        list.setLayoutParams(lp);
+        return list;
+    }
+
     static String headingAbove(GlassModel.Card c) {
-        String text = c.kind == GlassModel.Card.Kind.STATS ? (c.title != null ? c.title : c.detail)
+        String text = c.kind == GlassModel.Card.Kind.STATS || c.kind == GlassModel.Card.Kind.CAROUSEL
+                ? (c.title != null ? c.title : c.detail)
                 : c.kind == GlassModel.Card.Kind.NOTE ? c.detail : null;
         return text == null || text.isEmpty() ? null : text;
     }

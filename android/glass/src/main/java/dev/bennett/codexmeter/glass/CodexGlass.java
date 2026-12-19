@@ -682,6 +682,8 @@ public final class CodexGlass {
         switch (c.kind) {
             case METER:
                 return meter(c, t, key);
+            case CAROUSEL:
+                return carousel(c, t, key);
             case BALANCE:
                 return ListSection(P.of("key", key, "header", c.title, "footer", c.detail),
                         ListRow(P.of("h", balanceHeight(c.summary), "icon", c.icon, "color", tile(c.color),
@@ -825,12 +827,65 @@ public final class CodexGlass {
                                         Sk.paint(Sk.color(nd.props.s("color")))))));
     }
 
+    static final double SHELF_GAP = 12;
+    static final double SHELF_PAD = 16;
+
+    /**
+     * Apple Music's shelf, as Glassé's Music demo draws it: a bold header with a chevron (opens the Pinned page),
+     * then compact tiles side by side that scroll freely and run out under both screen edges.
+     */
+    private static El carousel(GlassModel.Card c, KTheme t, String key) {
+        double pad = readablePad(t.W);
+        double inner = Math.min(t.W - 2 * pad, READABLE_W);
+        double w = Math.max(150, Math.min(200, Math.floor((inner - SHELF_GAP) / 2.3)));
+        List<Object> kids = new ArrayList<>();
+        for (int i = 0; i < c.items.size(); i++) {
+            kids.add(tile(c.items.get(i), t, key + "t" + i, w));
+        }
+        return Box(P.of("key", key, "mb", 22),
+                Row(P.of("gap", 4, "align", "center", "mb", 12, "ml", 4, "onPress", c.onPress),
+                        Text(P.of("size", 22, "weight", 700, "ls", -0.66, "lh", 28.6, "color", t.pal.label), c.title),
+                        c.onPress != null ? Icon(P.of("name", "chevronRight", "size", 16, "color", t.pal.label3)) : null),
+                GlassScrollView(P.of("horizontal", true, "ml", -pad, "mr", -pad, "padL", pad, "padR", pad,
+                        "gap", SHELF_GAP, "align", "start"), kids.toArray()));
+    }
+
+    /** One pinned meter as a shelf tile: provider and window, the percent left, its bar, and when it resets. */
+    private static El tile(GlassModel.Card c, KTheme t, String key, double w) {
+        boolean dark = "dark".equals(t.scheme);
+        String fill = c.remaining <= 0.1 ? (dark ? "#ff453a" : "#ff3b30")
+                : c.remaining <= 0.25 ? (dark ? "#ff9f0a" : "#ff9500")
+                : (dark ? "#30d158" : "#34c759");
+        String title = c.title == null ? "" : c.title;
+        int dot = title.indexOf(" · ");
+        String provider = dot > 0 ? title.substring(0, dot) : title;
+        String window = dot > 0 ? title.substring(dot + 3) : "";
+        String note = c.surplus ? "Surplus to burn" : c.fast ? (c.summary != null ? c.summary : "Running out early")
+                : c.detail;
+        String noteColor = c.surplus ? (dark ? "#30d158" : "#248a3d") : c.fast ? (dark ? "#ff9f0a" : "#c93400")
+                : t.pal.label2;
+        return Box(P.of("key", key, "w", w, "r", 22, "bg", t.pal.cell, "padX", 14, "padT", 14, "padB", 14),
+                Row(P.of("gap", 8, "align", "center"),
+                        Box(P.of("w", 24, "h", 24, "r", 7, "bg", tile(c.color), "align", "center", "justify", "center"),
+                                Icon(P.of("name", c.icon, "size", 15, "color", "#fff"))),
+                        Text(P.of("flex", 1, "size", 15, "weight", 600, "ls", -0.2, "lines", 1, "color", t.pal.label),
+                                provider)),
+                Text(P.of("size", 13, "lines", 1, "mt", 8, "color", t.pal.label2), window),
+                Row(P.of("mt", 2, "align", "end", "gap", 4),
+                        Text(P.of("size", 28, "weight", 700, "ls", -0.9, "lh", 32, "tabular", true, "color", t.pal.label),
+                                c.value),
+                        Text(P.of("size", 15, "mb", 3, "color", t.pal.label2), "left")),
+                ProgressBar(P.of("mt", 10, "h", 6, "value", Math.max(0, Math.min(1, c.remaining)), "color", fill)),
+                note != null ? Text(P.of("size", 13, "lines", 1, "mt", 10, "color", noteColor), note) : null);
+    }
+
     private static El meter(GlassModel.Card c, KTheme t, String key) {
         boolean dark = "dark".equals(t.scheme);
         String fill = c.remaining <= 0.1 ? (dark ? "#ff453a" : "#ff3b30")
                 : c.remaining <= 0.25 ? (dark ? "#ff9f0a" : "#ff9500")
                 : (dark ? "#30d158" : "#34c759");
-        String warn = dark ? "#ff9f0a" : "#c93400";
+        String warn = c.surplus ? (dark ? "#30d158" : "#248a3d") : dark ? "#ff9f0a" : "#c93400";
+        boolean tinted = c.fast || c.surplus;
         double v = Math.max(0, Math.min(1, c.remaining));
         boolean pace = c.pace != null && !c.pace.isEmpty();
         return ListSection(P.of("key", key),
@@ -850,12 +905,12 @@ public final class CodexGlass {
                                         "left")),
                         ProgressBar(P.of("mt", 12, "h", 8, "value", v, "color", fill)),
                         pace ? Row(P.of("mt", 14, "gap", 8, "align", "center"),
-                                Icon(P.of("name", c.fast ? "bolt" : "waveform", "size", 15,
-                                        "color", c.fast ? warn : t.pal.label2)),
+                                Icon(P.of("name", c.surplus ? "flame" : c.fast ? "bolt" : "waveform", "size", 15,
+                                        "color", tinted ? warn : t.pal.label2)),
                                 Text(P.of("flex", 1, "size", 15, "ls", -0.2, "lines", 1,
-                                        "color", c.fast ? warn : t.pal.label2), c.paceLabel),
+                                        "color", tinted ? warn : t.pal.label2), c.paceLabel),
                                 Text(P.of("size", 15, "weight", 600, "ls", -0.2, "lines", 1, "tabular", true,
-                                        "color", c.fast ? warn : t.pal.label), c.pace)) : null,
+                                        "color", tinted ? warn : t.pal.label), c.pace)) : null,
                         !pace && c.summary != null ? Text(P.of("size", 13, "lh", 17.55, "lines", 3, "mt", 10,
                                 "color", c.fast ? warn : t.pal.label2), c.summary) : null));
     }

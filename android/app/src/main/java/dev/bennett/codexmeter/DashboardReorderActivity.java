@@ -100,6 +100,27 @@ public final class DashboardReorderActivity extends AppCompatActivity {
 
         buildItems();
 
+        if (meters) {
+            RoundedLinearLayout lookCard = Ui.cardGroup(this, dark);
+            LinearLayout row = Ui.horizontal(this, Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(Ui.dp(this, 64));
+            row.setPadding(Ui.dp(this, 22), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
+            row.addView(Ui.text(this, PriorityPage.CAROUSEL, 17.0f, Ui.mainText(dark)),
+                    new LinearLayout.LayoutParams(0, -2, 1.0f));
+            SwitchCompat carousel = new SwitchCompat(this);
+            carousel.setContentDescription(PriorityPage.CAROUSEL);
+            carousel.setChecked(PriorityPrefs.pinnedCarousel(this));
+            carousel.setOnCheckedChangeListener((b, on) -> PriorityPrefs.setPinnedCarousel(this, on));
+            row.addView(carousel);
+            row.setOnClickListener(v -> carousel.toggle());
+            lookCard.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            content.addView(lookCard);
+            TextView lookNote = Ui.text(this, PriorityPage.CAROUSEL_FOOTER, 12.0f, Ui.secondaryText(dark));
+            LinearLayout.LayoutParams lookNoteParams = new LinearLayout.LayoutParams(-1, -2);
+            lookNoteParams.setMargins(Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 20));
+            content.addView(lookNote, lookNoteParams);
+        }
+
         RoundedLinearLayout listCard = Ui.cardGroup(this, dark);
         recycler = new RecyclerView(this);
         recycler.setLayoutManager(new LinearLayoutManager(this));
