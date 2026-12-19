@@ -841,7 +841,9 @@ public final class CodexGlass {
         for (int i = 0; i < c.items.size(); i++) {
             kids.add(Box(P.of("key", key + "i" + i, "w", w), card(c.items.get(i), t, key + "c" + i)));
         }
-        return GlassScrollView(P.of("key", key, "horizontal", true, "gap", CAROUSEL_GAP), kids.toArray());
+        // edge to edge (the cards scroll out under the screen's edges), card by card
+        return GlassScrollView(P.of("key", key, "horizontal", true, "gap", CAROUSEL_GAP, "ml", -pad, "mr", -pad,
+                "padX", pad, "page", w + CAROUSEL_GAP), kids.toArray());
     }
 
     private static El meter(GlassModel.Card c, KTheme t, String key) {

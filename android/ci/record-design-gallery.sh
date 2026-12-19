@@ -702,8 +702,8 @@ pinned_scenes() {
   for THEME in light dark; do
     demo --ez open_priority true --ez demo_pinned true --ez demo_burn true
     shot "$THEME-80-pinned-carousel" 6
-    # the carousel sits right under the large title
-    y=$((H * 30 / 100))
+    # the carousel sits right under the title: high on Liquid Glass, under One UI's tall header elsewhere
+    if [[ "$DESIGN" == liquid_glass ]]; then y=$((H * 30 / 100)); else y=$((H * 44 / 100)); fi
     if [[ "$THEME" == light ]]; then
       adb shell screenrecord --time-limit 30 /sdcard/pinned.mp4 &
       local rec=$!
