@@ -6,7 +6,7 @@ import java.util.List;
 /** The meters a user pinned to the Priority page, stored as ordered {@code <providerId>:<meterKey>} ids. */
 public final class PriorityMeters {
     public static final String SECTION = "meters";
-    public static final String TITLE = "Meters";
+    public static final String TITLE = "Pinned";
     public static final String ADD = "Add meter";
 
     private PriorityMeters() {

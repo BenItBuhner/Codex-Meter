@@ -682,6 +682,8 @@ public final class CodexGlass {
         switch (c.kind) {
             case METER:
                 return meter(c, t, key);
+            case CAROUSEL:
+                return carousel(c, t, key);
             case BALANCE:
                 return ListSection(P.of("key", key, "header", c.title, "footer", c.detail),
                         ListRow(P.of("h", balanceHeight(c.summary), "icon", c.icon, "color", tile(c.color),
@@ -825,12 +827,30 @@ public final class CodexGlass {
                                         Sk.paint(Sk.color(nd.props.s("color")))))));
     }
 
+    static final double CAROUSEL_GAP = 10;
+    static final double CAROUSEL_PEEK = 28;
+
+    /** Cards side by side: each is the page's width less a peek of the next one, so more is plainly there. */
+    private static El carousel(GlassModel.Card c, KTheme t, String key) {
+        if (c.items.size() == 1) {
+            return card(c.items.get(0), t, key + "i0");
+        }
+        double pad = readablePad(t.W);
+        double w = Math.min(t.W, READABLE_W + 2 * pad) - 2 * pad - CAROUSEL_PEEK;
+        List<Object> kids = new ArrayList<>();
+        for (int i = 0; i < c.items.size(); i++) {
+            kids.add(Box(P.of("key", key + "i" + i, "w", w), card(c.items.get(i), t, key + "c" + i)));
+        }
+        return GlassScrollView(P.of("key", key, "horizontal", true, "gap", CAROUSEL_GAP), kids.toArray());
+    }
+
     private static El meter(GlassModel.Card c, KTheme t, String key) {
         boolean dark = "dark".equals(t.scheme);
         String fill = c.remaining <= 0.1 ? (dark ? "#ff453a" : "#ff3b30")
                 : c.remaining <= 0.25 ? (dark ? "#ff9f0a" : "#ff9500")
                 : (dark ? "#30d158" : "#34c759");
-        String warn = dark ? "#ff9f0a" : "#c93400";
+        String warn = c.surplus ? (dark ? "#30d158" : "#248a3d") : dark ? "#ff9f0a" : "#c93400";
+        boolean tinted = c.fast || c.surplus;
         double v = Math.max(0, Math.min(1, c.remaining));
         boolean pace = c.pace != null && !c.pace.isEmpty();
         return ListSection(P.of("key", key),
@@ -850,12 +870,12 @@ public final class CodexGlass {
                                         "left")),
                         ProgressBar(P.of("mt", 12, "h", 8, "value", v, "color", fill)),
                         pace ? Row(P.of("mt", 14, "gap", 8, "align", "center"),
-                                Icon(P.of("name", c.fast ? "bolt" : "waveform", "size", 15,
-                                        "color", c.fast ? warn : t.pal.label2)),
+                                Icon(P.of("name", c.surplus ? "flame" : c.fast ? "bolt" : "waveform", "size", 15,
+                                        "color", tinted ? warn : t.pal.label2)),
                                 Text(P.of("flex", 1, "size", 15, "ls", -0.2, "lines", 1,
-                                        "color", c.fast ? warn : t.pal.label2), c.paceLabel),
+                                        "color", tinted ? warn : t.pal.label2), c.paceLabel),
                                 Text(P.of("size", 15, "weight", 600, "ls", -0.2, "lines", 1, "tabular", true,
-                                        "color", c.fast ? warn : t.pal.label), c.pace)) : null,
+                                        "color", tinted ? warn : t.pal.label), c.pace)) : null,
                         !pace && c.summary != null ? Text(P.of("size", 13, "lh", 17.55, "lines", 3, "mt", 10,
                                 "color", c.fast ? warn : t.pal.label2), c.summary) : null));
     }

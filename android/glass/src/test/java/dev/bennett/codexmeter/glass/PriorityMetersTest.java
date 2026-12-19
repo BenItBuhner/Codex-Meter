@@ -43,7 +43,7 @@ public class PriorityMetersTest {
         tap(c, EditModeTest.EX, EditModeTest.EY);
         c.run(1200);
         shot(c, "priority-edit-add-meter");
-        assertEquals("Meters is one more section to reorder and hide", FakeSource.METERS, src.priorityOrder.get(0));
+        assertEquals("Pinned is one more section to reorder and hide", FakeSource.METERS, src.priorityOrder.get(0));
         boolean tapped = false;
         for (double y = ADD_Y - 20; y <= ADD_Y + 20 && !tapped; y += 10) {
             tap(c, W / 2, y);

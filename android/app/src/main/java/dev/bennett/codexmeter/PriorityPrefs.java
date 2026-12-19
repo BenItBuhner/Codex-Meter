@@ -54,6 +54,15 @@ final class PriorityPrefs {
         prefs(context).edit().putString("meters", PriorityMeters.serialize(ids)).apply();
     }
 
+    /** Pinned meters as a sideways carousel (the default) or as a list down the page. */
+    static boolean pinnedCarousel(Context context) {
+        return prefs(context).getBoolean("pinned_carousel", true);
+    }
+
+    static void setPinnedCarousel(Context context, boolean on) {
+        prefs(context).edit().putBoolean("pinned_carousel", on).apply();
+    }
+
     static boolean isTabSelected(Context context) {
         return prefs(context).getBoolean("tab_selected", false);
     }

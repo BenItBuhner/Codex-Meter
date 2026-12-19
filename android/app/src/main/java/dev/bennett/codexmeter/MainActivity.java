@@ -956,13 +956,33 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
                 case PriorityMeters.SECTION: {
                     boolean inverted = false;
                     if (!page.meters.isEmpty()) {
-                        UsageProvider last = null;
+                        // one Pinned header; each card names its provider
+                        this.content.addView(sectionLabel(PriorityMeters.TITLE, 10));
+                        MeterCarousel shelf = PriorityPrefs.pinnedCarousel(this) && page.meters.size() > 1
+                                ? new MeterCarousel(this) : null;
                         for (PriorityPage.Limit l : page.meters) {
-                            if (l.provider != last) {
-                                this.content.addView(sectionLabel(l.provider.displayName, 10));
-                                last = l.provider;
+                            LinearLayout card = buildMetricCard(l.provider, l.title(), l.snapshot, l.window, inverted);
+                            inverted = !inverted;
+                            if (shelf != null) {
+                                shelf.addCard(card);
+                            } else {
+                                this.content.addView(card);
+                                Ui.addSpacer(this.content, 20);
                             }
-                            this.content.addView(buildMetricCard(l.provider, l.label, l.snapshot, l.window, inverted));
+                        }
+                        if (shelf != null) {
+                            this.content.addView(shelf, new LinearLayout.LayoutParams(-1, -2));
+                            Ui.addSpacer(this.content, 20);
+                        }
+                    }
+                    break;
+                }
+                case BurnAll.SECTION: {
+                    boolean inverted = false;
+                    if (!page.burn.isEmpty()) {
+                        this.content.addView(sectionLabel(BurnAll.TITLE, 10));
+                        for (PriorityPage.Limit l : page.burn) {
+                            this.content.addView(buildMetricCard(l.provider, l.title(), l.snapshot, l.window, inverted));
                             Ui.addSpacer(this.content, 20);
                             inverted = !inverted;
                         }
@@ -1310,7 +1330,9 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         UsagePace.Assessment pace = UsagePacePreferences.assess(this, owner, snapshot,
                 window, now);
         UsageWaveView wave = new UsageWaveView(this);
-        wave.setUsage(label, reset, UsageFormat.estimatedRemaining(pace),
+        int surplus = pace.accelerated ? -1 : BurnAll.surplus(window, snapshot.fetchedAtMillis, now);
+        wave.setUsage(label, reset, surplus >= 0 ? BurnAll.LABEL + " · " + BurnAll.unusedText(surplus)
+                        : UsageFormat.estimatedRemaining(pace),
                 window.remainingPercent(),
                 window.windowSeconds >= 86_400L
                         ? R.drawable.ic_oui_calendar_week : R.drawable.ic_oui_time,

@@ -16,6 +16,8 @@ final class PriorityPage {
         final UsageWindow window;
         final int left;
         final boolean fast;
+        /** percent that would go unused at the reset at this pace ({@link BurnAll}), or -1 */
+        final int surplus;
 
         Limit(UsageProvider provider, String label, UsageSnapshot snapshot, UsageWindow window, int left,
                 boolean fast) {
@@ -25,6 +27,7 @@ final class PriorityPage {
             this.window = window;
             this.left = left;
             this.fast = fast;
+            this.surplus = fast ? -1 : BurnAll.surplus(window, snapshot.fetchedAtMillis, System.currentTimeMillis());
         }
 
         boolean watch() {
@@ -71,6 +74,7 @@ final class PriorityPage {
     final List<Limit> usedUp = new ArrayList<>();
     final List<PriorityView.Item> alerts = new ArrayList<>();
     final List<Limit> meters = new ArrayList<>();
+    final List<Limit> burn = new ArrayList<>();
 
     final List<PriorityNote> news = new ArrayList<>();
     final List<PriorityNote> ready = new ArrayList<>();
@@ -96,6 +100,7 @@ final class PriorityPage {
 
     static final String[][] SECTIONS = {
             {PriorityMeters.SECTION, PriorityMeters.TITLE},
+            {BurnAll.SECTION, BurnAll.TITLE},
             {"alerts", "Outages and slowdowns"},
             {"news", NEWS},
             {"watch", "Limits to watch"},
@@ -127,7 +132,7 @@ final class PriorityPage {
     }
 
     boolean allClear() {
-        return meters.isEmpty() && watch.isEmpty() && usedUp.isEmpty() && alerts.isEmpty() && news.isEmpty() && ready.isEmpty()
+        return meters.isEmpty() && burn.isEmpty() && watch.isEmpty() && usedUp.isEmpty() && alerts.isEmpty() && news.isEmpty() && ready.isEmpty()
                 && comingUp.isEmpty() && models.isEmpty();
     }
 
@@ -150,12 +155,16 @@ final class PriorityPage {
             }
         }
         for (Limit l : limits) {
-            if (l.watch()) {
+            if (l.surplus >= 0) {
+                page.burn.add(l);
+            } else if (l.watch()) {
                 page.watch.add(l);
             } else if (l.left <= 0) {
                 page.usedUp.add(l);
             }
         }
+        // the most that would go to waste first
+        Collections.sort(page.burn, (x, y) -> Integer.compare(y.surplus, x.surplus));
         Collections.sort(page.watch, (x, y) -> Integer.compare(x.left, y.left));
         Collections.sort(page.usedUp, (x, y) -> Long.compare(PriorityView.resetOrder(x.resetAt()),
                 PriorityView.resetOrder(y.resetAt())));
@@ -171,6 +180,7 @@ final class PriorityPage {
 
     private void filter(Context context) {
         hide(context, PriorityMeters.SECTION, meters);
+        hide(context, BurnAll.SECTION, burn);
         hide(context, "alerts", alerts);
         hide(context, "news", news);
         hide(context, "watch", watch);
@@ -336,7 +346,9 @@ final class PriorityPage {
         return out;
     }
 
-    static final String METERS_INTRO = "Turn on the meters Priority should show, and drag them into order.";
+    static final String CAROUSEL = "Show as carousel";
+    static final String CAROUSEL_FOOTER = "Swipe sideways through pinned meters instead of listing them down the page.";
+    static final String METERS_INTRO = "Pin the meters Priority should always show, and drag them into order.";
     static final String NO_METERS = "No meters yet. Refresh a provider to load its limits.";
 
     /** Pins or unpins one meter, keeping pinned meters in the order the picker shows them. */
