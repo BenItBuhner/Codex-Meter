@@ -23,8 +23,8 @@ public sealed class WelcomePage : IPage
         foreach (var provider in UsageProvider.BuiltIns.Where(state.Supports))
         {
             var row = Adw.ActionRow.New();
-            row.SetTitle(provider.SignInLabel);
-            row.SetSubtitle(provider.Meters);
+            row.SetTitle(provider.FamilySignInLabel);
+            row.SetSubtitle(provider.FamilyMeters);
             row.SetActivatable(true);
             row.SetName("Welcome_" + provider.Id);
             var icon = ProviderIcons.Create(provider.Id, 24);
@@ -39,7 +39,7 @@ public sealed class WelcomePage : IPage
             if (!rows.TryGetValue(args.Row, out var provider)) return;
             var error = await SignInDialog.RunAsync(state, provider, window.Window);
             if (error is not null) window.ShowToast(error);
-            else if (state[provider].SignedIn) window.Navigate(provider.Id);
+            else if (state[state.Shown(provider)].SignedIn) window.Navigate(provider.Id);
         };
         box.Append(list);
 

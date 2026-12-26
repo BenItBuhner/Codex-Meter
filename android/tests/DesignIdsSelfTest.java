@@ -44,6 +44,16 @@ public final class DesignIdsSelfTest {
         check(DesignIds.ONE_UI_9.equals(DesignIds.suggestFor("SAMSUNG", " Samsung ", 90000)), "Samsung casing");
         check(DesignIds.suggestFor(null, null, 0) == null, "nothing known");
         check(DesignIds.suggestFor("unknown", "", 0) == null, "unknown maker keeps default");
+        check(DesignIds.LIQUID_GLASS_IOS_26.equals(DesignIds.pickerId("liquid_glass", "ios26.4")), "glass 26.4 picks iOS 26.4");
+        check(DesignIds.LIQUID_GLASS_IOS_27.equals(DesignIds.pickerId("liquid_glass", "ios27")), "glass 27 picks iOS 27");
+        check("one_ui_9".equals(DesignIds.pickerId("one_ui_9", "ios27")), "non-glass picker id kept");
+        check("ios27".equals(DesignIds.glassVersionFor("liquid_glass_ios_27"))
+                && "ios26.4".equals(DesignIds.glassVersionFor("liquid_glass_ios_26"))
+                && DesignIds.glassVersionFor("classic") == null, "picker entry sets glass look");
+        check(DesignIds.forSave("liquid_glass_ios_27").equals(DesignIds.LIQUID_GLASS), "iOS 27 entry saves as Liquid Glass");
+        check("iOS 27".equals(DesignIds.pickerLabel("liquid_glass_ios_27"))
+                && "iOS 26.4".equals(DesignIds.pickerLabel("liquid_glass_ios_26"))
+                && "One UI 9".equals(DesignIds.pickerLabel("one_ui_9")), "picker labels");
         System.out.println("Design ids move both former Liquid Glass looks to the one Liquid Glass.");
     }
 

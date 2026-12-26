@@ -66,7 +66,12 @@ final class PriorityParityUITests: XCTestCase {
 
         UITestSupport.tap(app.buttons["priority-edit"])
         XCTAssertTrue(app.navigationBars["Edit Priority"].waitForExistence(timeout: 5))
-        UITestSupport.tap(app.buttons["Reset to default order"])
+        // Burn all made the section list one row longer: the reset button can start below the fold
+        let reset = app.buttons["Reset to default order"].firstMatch
+        for _ in 0..<4 where !(reset.exists && reset.isHittable) {
+            app.swipeUp()
+        }
+        UITestSupport.tap(reset)
         UITestSupport.tap(app.buttons["priority-edit-done"])
         XCTAssertTrue(section("priority-alerts", in: app).waitForExistence(timeout: 5), "Reset shows it again")
     }

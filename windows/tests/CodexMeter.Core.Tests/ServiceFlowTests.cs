@@ -95,7 +95,7 @@ public class ServiceFlowTests
         Assert.Equal("new", saved!.AccessToken);
         Assert.Equal("refresh-old", saved.RefreshToken);
         Assert.Equal("acct", saved.AccountId);
-        Assert.Equal("Could not load Codex reset credits (HTTP 500).", (await service.CachedAsync())!.CreditsError);
+        Assert.Equal("Could not load ChatGPT reset credits (HTTP 500).", (await service.CachedAsync())!.CreditsError);
     }
 
     [Fact]

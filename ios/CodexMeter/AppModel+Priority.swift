@@ -42,6 +42,7 @@ extension AppModel {
             events: events,
             slowdowns: settings.slowdownWarningsEnabled ? modelSlowdowns : [],
             newModels: newModels.filter { !dismissedDemoKeys.contains($0.dismissKey ?? "") },
+            meters: settings.priorityMeters,
             order: settings.prioritySectionOrder,
             hidden: settings.priorityHidden,
             now: now,
@@ -55,6 +56,25 @@ extension AppModel {
         var next = settings
         next.priorityOrder = order.map(\.rawValue)
         next.priorityHiddenSections = PrioritySectionKey.allCases.filter { hidden.contains($0) }.map(\.rawValue)
+        save(settings: next)
+    }
+
+    /// The meters Priority can pin: what each signed-in provider reports, pinned ones first.
+    func priorityMeterChoices() -> [PriorityMeters.Choice] {
+        let inputs = priorityProviders.filter { isSignedIn($0) || mode == .demo }
+            .map { PriorityInput(provider: $0, usage: usageSnapshot(for: $0)) }
+        return PriorityMeters.choices(inputs, saved: settings.priorityMeters)
+    }
+
+    func setPriorityPinnedCarousel(_ on: Bool) {
+        var next = settings
+        next.priorityPinnedCarousel = on
+        save(settings: next)
+    }
+
+    func setPriorityMeters(_ ids: [String]) {
+        var next = settings
+        next.priorityMeters = PriorityMeters.sanitized(ids)
         save(settings: next)
     }
 
@@ -87,7 +107,7 @@ extension AppModel {
     }
 
     func refreshAllForPriority() async {
-        await refreshForWatch()
+        await refreshForWatch(includingDisabled: true)
         await refreshProviderStatus()
         await refreshModelInsights()
     }
@@ -97,17 +117,17 @@ extension AppModel {
     }
 
     static func demoNewModels(now: Date) -> [PriorityItem] {
-        [PriorityItem(provider: .claudeCode, title: "Claude Sonnet 6 (Demo)", detail: "For Claude Code",
+        [PriorityItem(provider: .claudeCode, title: "Claude Sonnet 6 (Demo)", detail: "For Claude",
                       at: now.addingTimeInterval(-6 * 3_600), dismissKey: ModelDiscovery.dismissPrefix + "demo-sonnet-6")]
     }
 
     static func demoEvents(now: Date) -> [ProviderEvents.Event] {
         [ProviderEvents.Event(kind: ProviderEvents.surpriseRefillKind, provider: UsageProvider.grokBuild.rawValue, line: "Monthly refilled early",
-                              title: "Grok Build: Monthly refilled early",
+                              title: "Grok: Monthly refilled early",
                               detail: "Your monthly limit is full again before its reset.",
                               at: now.addingTimeInterval(-32 * 60)),
          ProviderEvents.Event(kind: ProviderEvents.newResetsKind, provider: UsageProvider.claudeCode.rawValue,
-                              line: "1 Full reset added", title: "Claude Code: 1 Full reset added",
+                              line: "1 Full reset added", title: "Claude: 1 Full reset added",
                               detail: "You now have 2 saved resets.", at: now.addingTimeInterval(-3 * 3_600))]
     }
 

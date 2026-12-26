@@ -47,8 +47,10 @@ public final class AddAccountActivity extends AppCompatActivity {
     }
 
     private void pick(UsageProvider provider) {
-        DiagnosticLog.info(this, "user", "add_account_picked", "provider", provider.id);
-        signIn.launch(SignInActivity.intent(this, provider));
+        SignInKind.choose(this, provider, kind -> {
+            DiagnosticLog.info(this, "user", "add_account_picked", "provider", kind.id);
+            signIn.launch(SignInActivity.intent(this, kind));
+        });
     }
 
     GlassModel.Page glassPage() {
@@ -99,7 +101,7 @@ public final class AddAccountActivity extends AppCompatActivity {
         for (UsageProvider provider : providers) {
             ProviderCatalog.Entry entry = ProviderCatalog.get(provider);
             GlassModel.Row row = GlassScreens.row(GlassModel.Row.Kind.LINK, provider.id,
-                    provider.displayName, entry.pickerSummary());
+                    provider.displayName, ProviderCatalog.pickerSummary(provider));
             row.icon = "provider_" + provider.id;
             row.plainIcon = true;
             row.tag = entry.inferred ? "Experimental" : null;

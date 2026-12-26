@@ -180,12 +180,12 @@ public sealed class ClaudeCodeService(ProviderContext context) : ProviderService
 
         var snapshot = ClaudeUsageParser.Parse(usage.Body, plan, Now);
         if (snapshot.FiveHour is null && snapshot.Weekly is null && snapshot.AdditionalLimits.Count == 0)
-            throw new ProviderException("Anthropic returned no recognizable Claude Code usage data.");
+            throw new ProviderException("Anthropic returned no recognizable Claude usage data.");
         return snapshot;
     }
 
     private Task StoreSavedResetsAsync(ClaudeSavedResets? saved) =>
-        Context.Cache.UpdateAsync(Provider.Id, entry => entry with
+        UpdateCacheAsync(entry => entry with
         {
             SavedResets = saved,
             Credits = saved is { } s && s.AvailableCount(Now) > 0 ? s.ToResetCredits(Now) : null,

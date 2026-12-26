@@ -4,14 +4,16 @@
         <item>One UI 8.5</item>
         <item>One UI 9</item>
         <item>One UI 9.5</item>
-        <item>Liquid Glass</item>
+        <item>iOS 26.4</item>
+        <item>iOS 27</item>
         <item>Material 3 Expressive</item>
     </string-array>
     <string-array name="app_design_values">
         <item>classic</item>
         <item>one_ui_9</item>
         <item>one_ui_9_5</item>
-        <item>liquid_glass</item>
+        <item>liquid_glass_ios_26</item>
+        <item>liquid_glass_ios_27</item>
         <item>material_3_expressive</item>
     </string-array>
     <string-array name="now_bar_display_mode_entries">

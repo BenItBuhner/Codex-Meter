@@ -1,5 +1,148 @@
 # Changelog
 
+## 2.9.0-alpha.56 — 2026-12-19
+
+### Added
+
+- **All accounts, pooled.** With two or more accounts on a provider, the account menu has an All choice that averages each limit across them and lists every account underneath. Tap one to go back to it. Every account now stays up to date in the background. All platforms.
+- **Pick the account a widget shows.** Home and lock screen widgets can follow the app, show All, or stick to one account. On Windows and Linux, the tray's live reading has the same choice in Settings › Live usage. All platforms.
+
+### Changed
+
+- **Grok Build and Grok are one provider: Grok.** Accounts from both sign-ins share one page and one account menu, and Settings › Providers › Grok lets you pick the Grok Build or Grok logo. Your sign-ins, history and widgets carry over. All platforms.
+- **OpenCode Go and OpenCode Free are one provider: OpenCode.** The daily free limit's reset sits at the bottom of the page, and you can hide or move it in Edit. All platforms.
+
+## 2.9.0-alpha.55 — 2026-12-19
+
+### Added
+
+- **Burn all on Priority.** A new section lists weekly and monthly limits that reset soon with a lot left over, such as a week with more than half unused and a day to go, so you know what is worth using before it resets. The limit's own card says "Surplus to burn · ~N% unused" in place of its pace. All platforms.
+
+### Changed
+
+- **Meters is now Pinned, shown as a carousel.** Pinned meters sit under one Pinned header as a row of small tiles you swipe through. Each design uses its own style: Liquid Glass and Apple get Apple Music's shelf, One UI its wave tiles, Material 3 Expressive Material's carousel, and Windows and Linux a scrolling row. "Show as carousel" on the Pinned page turns it back into full cards. All platforms.
+
+### Fixed
+
+- **Edit and the check in the top bar follow edit mode again.** The button could stay stuck as the check after leaving edit mode, or never turn into it, until the next touch. Android Liquid Glass.
+
+## 2.9.0-alpha.54 — 2026-12-17
+
+### Fixed
+
+- **No more bar at the top in iOS 27.** The iOS 27 look drew its top scroll edge (blur, tint and line) even with the page scrolled all the way up. It now shows only once content scrolls under the bar. Android Liquid Glass.
+
+### Changed
+
+- **iOS 26.4 and iOS 27 are designs of their own.** They sit in the Design picker next to One UI and Material 3 Expressive, and the separate Liquid Glass Version option is gone. Your current look is kept. Android.
+
+## 2.9.0-alpha.53 — 2026-12-16
+
+### Fixed
+
+- **Top bar buttons stay put between Home and Settings again.** The morph from alpha.51 is back: Edit and ··· melt into Back where they are instead of a second bar sliding in, and the ··· menu opens, closes and picks rows normally. Back swipes keep their preview on every Settings page. Android Liquid Glass.
+- **Add meter on Priority opens the meter picker again.** It opened the main Settings page instead, so you couldn't pick or reorder meters. Android Liquid Glass.
+
+## 2.9.0-alpha.52 — 2026-12-16
+
+### Fixed
+
+- **The ··· menu no longer freezes, and Settings opens again.** In alpha.51, opening the top bar's ··· menu (accounts and Settings) left it stuck on screen for good, so Settings couldn't be reached. The top bar is back to how it worked in alpha.50: Home and Settings each draw their own bar, so the Home to Settings button morph from alpha.51 is off for now. Android Liquid Glass.
+- **No more freeze after signing in.** Coming back from a sign-in page could stall the app for seconds and leave the page underneath frozen. Android Liquid Glass.
+- **New checks so this can't ship again.** Every build now opens the ··· menu, closes it and opens Settings from it, in the app's real setup and on a phone emulator in every design.
+
+## 2.9.0-alpha.51 — 2026-12-15
+
+### Added
+
+- **Pin meters to Priority.** Add meter puts any limit from a signed-in provider, such as Claude's Weekly, on Priority as the same usage card its provider page shows. All platforms.
+
+### Changed
+
+- **Top bar buttons stay put between Home and Settings.** Opening Settings no longer slides a second bar in: Edit and Settings melt away where they are while Back forms at the left, and closing Settings runs it in reverse. Android Liquid Glass.
+- **Scroll edges blur and fade together.** Content going under the top bar or the tab bar is now blurred and dimmed into the page as one soft edge, the way iOS does it. Before, it was only blurred. Android Liquid Glass.
+- **Claude Code is now Claude, and Codex is now ChatGPT.** These limits cover more than the coding tools, so the providers carry the account's name everywhere. Your sign-ins, history and settings are untouched. All platforms.
+- **Cleaner widget settings.** The long explanations on the widget and lock screen widget pages are gone or cut to one short line. Android.
+
+### Fixed
+
+- **Grok Build's meter is titled "Weekly" again.** It read "Included usage · Weekly", which was cut off on the card. All platforms.
+- **Tab bar merges the same from every tab.** Going from a provider like Claude Code to More, the selection dropped back early, so its lift and merge looked far weaker than from Priority. The lens now stays lifted for the same time on every hop. Android Liquid Glass.
+
+## 2.9.0-alpha.50 — 2026-12-13
+
+### Added
+
+- **Liquid Glass version.** Appearance › Liquid Glass has a new Version choice: iOS 26.4 (the default, unchanged) or iOS 27, with iOS 27's hard scroll edges, extra frost and drop-out menus. Switching is instant. Android.
+
+### Changed
+
+- **Two-tone widget bars are back to the original look.** The 5-hour and weekly limits share one full-size bar in two shades of the provider's colour, the larger one behind and the smaller one in front, labelled like "63 · 39%". Android.
+
+### Fixed
+
+- **Scroll-edge blur fades in right away, everywhere.** The blur stayed invisible while it faded in and then popped in at full strength, late, and even later on busy pages like a provider's usage or Settings when you scrolled fast. It now fades in smoothly from the first scrolled frame, with the same 0.22 s fade on every page. Android Liquid Glass.
+
+## 2.9.0-alpha.49 — 2026-12-12
+
+### Fixed
+
+- **Bar titles sit in the true center.** On pages with Back on the left and Edit and ··· on the right, the small title slid toward the left. It now stays centered on the screen and shrinks or ends in "…" if it runs out of room. Android Liquid Glass.
+
+## 2.9.0-alpha.48 — 2026-12-12
+
+### Added
+
+- **Two-tone bars on widgets.** A new widget setting puts a provider's 5-hour and weekly limits in one bar: weekly fills it and the 5-hour limit is a lighter line along its bottom. Android.
+
+### Changed
+
+- **Widgets stack four providers again.** Up to four providers fit a home widget, one row each. Android.
+- **Drag providers into order.** Widget settings list the widget's providers first, in its order; touch and hold one and drag it to move it. Android.
+
+### Fixed
+
+- **Widget switches respond instantly.** Turning a provider on or off no longer lags while the preview redraws, and once four are on the rest are greyed out instead of flipping back. Android.
+
+- **Progressive blur shows as soon as you scroll.** The Liquid Glass scroll-edge blur waited until the large title had scrolled away, so cards slid sharp under the bar first. It now starts the moment content moves under the bar, on every tab, More, Edit and Settings page. Android.
+
+## 2.9.0-alpha.47 — 2026-12-11
+
+### Changed
+
+- **Edit is back.** Liquid Glass provider pages show Edit as its own button again; only Accounts and Settings share the ··· menu, with one divider between them. Android.
+- **Account menus list accounts only.** Add account and Manage accounts left the account menu; both stay in Settings. Android, iPhone, Mac and Windows.
+
+### Fixed
+
+- **No more false "out of usage" alerts.** A low or used-up alert now needs two readings in a row that agree, fires once per dip, and doesn't repeat when a provider's reset time drifts. Antigravity ignores models that report no quota and no reset. Android, Windows and Linux.
+- **Progressive blur shows on time.** The Liquid Glass scroll-edge blur is prepared while hidden, so it no longer appears about a second late. Android.
+
+## 2.9.0-alpha.46 — 2026-12-11
+
+### Changed
+
+- **Logs are easy to hand off.** Privacy and data now has Share logs and Copy logs, which give the newest events as readable text, next to Save logs file. Refill alert decisions are always kept, even with diagnostic logs off. All platforms.
+
+### Fixed
+
+- **No more false Antigravity refills.** A 5-hour limit is never called refilled or back while the weekly limit is used up, and readings from Antigravity's different quota routes are never compared as a refill. All platforms.
+
+## 2.9.0-alpha.45 — 2026-12-10
+
+### Changed
+
+- **Every Liquid Glass provider page has one ··· menu.** Accounts and Settings fold into it on every provider, not only those under More, so the title stays centered. Android.
+- **More always opens on its list**, even if you last had a provider open there. Android.
+- **Glassé is up to date.** Menus open their submenus and More rows on the first try. Android.
+
+### Fixed
+
+- **A provider you turned off stays quiet.** It is no longer checked in the background and never sends low-usage, reset or refill alerts. All platforms.
+- **The buttons fold into ··· with the usual blur**, at the same size and pace as other bar buttons, instead of a larger, quicker pop. Android.
+- **More has no account button.** Android.
+- **Long names fit the Duo column.** While you touch or drag it, a name too long for the column ends in "…" at the same size. Android.
+
 ## 2.9.0-alpha.44 — 2026-12-09
 
 ### Changed

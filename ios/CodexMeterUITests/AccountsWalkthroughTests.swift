@@ -17,13 +17,13 @@ final class AccountsWalkthroughTests: XCTestCase {
 
     func testAddSwitchAndSignOutOfASecondAccount() throws {
         let app = UITestSupport.launch(arguments: ["-ui-testing-demo", "-ui-testing-reset-settings"])
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 10))
         gallery.mark("tour-started")
         defer { gallery.mark("tour-finished") }
         UITestSupport.settle(1.5)
 
-        UITestSupport.tap(app.buttons["Claude Code"])
-        XCTAssertTrue(app.navigationBars["Claude Code"].waitForExistence(timeout: 5))
+        UITestSupport.tap(app.buttons["Claude"])
+        XCTAssertTrue(app.navigationBars["Claude"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Weekly"].waitForExistence(timeout: 5))
         capture("dashboard-one-account")
 
@@ -72,7 +72,7 @@ final class AccountsWalkthroughTests: XCTestCase {
         capture("signed-out-work")
 
         UITestSupport.tap(app.buttons["Done"])
-        XCTAssertTrue(app.navigationBars["Claude Code"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Claude"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Max'")).firstMatch.waitForExistence(timeout: 5))
         UITestSupport.tap(menu)
         XCTAssertTrue(app.buttons["Add account"].waitForExistence(timeout: 5))

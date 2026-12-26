@@ -25,6 +25,7 @@ import java.util.concurrent.Executors;
 
 final class GlassScreens {
     static final String PREFIX = "x:";
+    static final String PRIORITY_METERS = PREFIX + "priority_meters";
 
     abstract static class Screen {
         final GlassScreens screens;
@@ -108,6 +109,10 @@ final class GlassScreens {
                     ? UsageProvider.CLAUDE_CODE : UsageProvider.CODEX;
             return PREFIX + "reset:" + provider.id;
         }
+        if (name.equals(DashboardReorderActivity.class.getName())
+                && intent.getBooleanExtra(DashboardReorderActivity.EXTRA_METERS, false)) {
+            return PRIORITY_METERS;
+        }
         if (name.equals(DashboardReorderActivity.class.getName())) {
             return PREFIX + "reorder:" + providerOf(intent, DashboardReorderActivity.EXTRA_PROVIDER);
         }
@@ -147,6 +152,8 @@ final class GlassScreens {
             case "reorder":
                 return new Intent(context, DashboardReorderActivity.class)
                         .putExtra(DashboardReorderActivity.EXTRA_PROVIDER, arg);
+            case "priority_meters":
+                return DashboardReorderActivity.meters(context);
             case "update":
                 return new Intent(context, UpdateActivity.class);
             case "releases":
@@ -203,6 +210,8 @@ final class GlassScreens {
                 return new About(this);
             case "reorder":
                 return new Reorder(this, UsageProvider.fromId(arg));
+            case "priority_meters":
+                return new Meters(this);
             case "releases":
                 return new Releases(this);
             case "history":
@@ -276,9 +285,11 @@ final class GlassScreens {
                 query = text;
                 changed();
             }, provider -> {
-                DiagnosticLog.info(activity(), "user", "add_account_picked", "provider", provider.id);
-                picked = provider;
-                activity().startActivity(SignInActivity.intent(activity(), provider));
+                SignInKind.choose(activity(), provider, kind -> {
+                    DiagnosticLog.info(activity(), "user", "add_account_picked", "provider", kind.id);
+                    picked = kind;
+                    activity().startActivity(SignInActivity.intent(activity(), kind));
+                });
             });
         }
 
@@ -380,7 +391,8 @@ final class GlassScreens {
                 items = new ArrayList<>();
                 List<UsageProvider> enabled = ProviderPreferences.getEnabled(activity());
                 for (UsageProvider provider : ProviderPreferences.getOrder(activity())) {
-                    if (enabled.contains(provider) || ProviderAccounts.isSignedIn(activity(), provider)) {
+                    if (enabled.contains(provider)
+                            || ProviderPreferences.isAvailable(activity(), provider)) {
                         items.add(provider);
                     }
                 }
@@ -435,24 +447,26 @@ final class GlassScreens {
     }
 
     static final class Provider extends Screen {
-        private final UsageProvider provider;
+        private final UsageProvider tab;
 
         Provider(GlassScreens screens, UsageProvider provider) {
             super(screens);
-            this.provider = provider;
+            this.tab = provider;
         }
 
         @Override
         GlassModel.Page page() {
             Context c = activity();
-            GlassModel.Page page = new GlassModel.Page(PREFIX + "provider:" + provider.id, provider.displayName);
+            UsageProvider provider = ProviderPreferences.shown(c, tab);
+            GlassModel.Page page = new GlassModel.Page(PREFIX + "provider:" + tab.id, provider.displayName);
             boolean signedIn = ProviderAccounts.isSignedIn(c, provider);
             Section account = section(signedIn ? "Accounts" : "Account");
             if (signedIn) {
                 List<ProviderAccountSlots.Account> accounts =
                         AccountSwitcher.cached(c, provider, this::changed);
                 for (ProviderAccountSlots.Account a : accounts) {
-                    Row r = row(Row.Kind.RADIO, "account:" + a.key, a.label, a.plan);
+                    Row r = row(Row.Kind.RADIO, "account:" + a.provider.id + ":" + a.key, a.label,
+                            a.detail());
                     r.checked = a.active;
                     r.onPress = () -> switchAccount(a);
                     account.rows.add(r);
@@ -461,14 +475,16 @@ final class GlassScreens {
                 add.icon = "plus";
                 add.plainIcon = true;
                 add.color = "#34c759";
-                add.onPress = () -> screens.app.start(SignInActivity.addAccountIntent(c, provider));
+                add.onPress = () -> SignInKind.choose(activity(), provider,
+                        kind -> screens.app.start(SignInActivity.addAccountIntent(c, kind)));
                 account.rows.add(add);
                 account.footer = accounts.size() > 1
                         ? "The dashboard, widgets and alerts follow the checked account."
                         : null;
             } else {
                 Row signIn = row(Row.Kind.BUTTON, "sign_in", "Sign in to " + provider.displayName, null);
-                signIn.onPress = () -> screens.app.start(SignInActivity.intent(c, provider));
+                signIn.onPress = () -> SignInKind.choose(activity(), provider,
+                        kind -> screens.app.start(SignInActivity.intent(c, kind)));
                 account.rows.add(signIn);
                 account.footer = ProviderAccounts.summary(c, provider) + ".";
             }
@@ -476,7 +492,7 @@ final class GlassScreens {
 
             Section dashboard = section("Dashboard");
             Row show = row(Row.Kind.SWITCH, "show", "Show on dashboard", null);
-            show.checked = ProviderPreferences.getEnabled(c).contains(provider);
+            show.checked = ProviderPreferences.isEnabled(c, provider);
             show.onToggle = on -> {
                 if (!ProviderPreferences.setEnabled(c, provider, on)) {
                     Toast.makeText(c, "Keep at least one provider on.", Toast.LENGTH_SHORT).show();
@@ -488,6 +504,24 @@ final class GlassScreens {
             cards.onPress = () -> screens.app.openPage(PREFIX + "reorder:" + provider.id, null);
             dashboard.rows.add(cards);
             page.sections.add(dashboard);
+
+            if (ProviderFamily.choosesAccountKind(provider)) {
+                Section logo = section("Logo");
+                String current = ProviderPreferences.getGrokLogo(c);
+                for (UsageProvider member : ProviderFamily.family(provider)) {
+                    String value = member == UsageProvider.GROK
+                            ? ProviderFamily.LOGO_GROK : ProviderFamily.LOGO_GROK_BUILD;
+                    Row r = row(Row.Kind.RADIO, "logo:" + value, member.backendName, null);
+                    r.checked = value.equals(current);
+                    r.onPress = () -> {
+                        DiagnosticLog.info(c, "user", "grok_logo_changed", "logo", value);
+                        GlassApp.applyGrokLogo(c, value);
+                        changed();
+                    };
+                    logo.rows.add(r);
+                }
+                page.sections.add(logo);
+            }
 
             if (signedIn && (provider == UsageProvider.CODEX || provider == UsageProvider.CLAUDE_CODE)) {
                 Section resets = section("Reset credits");
@@ -518,11 +552,12 @@ final class GlassScreens {
         private void switchAccount(ProviderAccountSlots.Account account) {
             if (account.active) return;
             Context app = activity().getApplicationContext();
+            UsageProvider provider = account.provider == null ? tab : account.provider;
             DiagnosticLog.info(app, "user", "account_switch_picked", "provider", provider.id);
             MainActivity.housekeeping(() -> {
                 boolean ok;
                 try {
-                    ok = ProviderAccountSlots.switchTo(app, provider, account.key);
+                    ok = AccountSwitcher.activate(app, account, provider);
                 } catch (Exception error) {
                     DiagnosticLog.error(app, "auth", "account_switch_failed", error, "provider", provider.id);
                     ok = false;
@@ -539,6 +574,7 @@ final class GlassScreens {
 
         private void confirmSignOut() {
             Context c = activity();
+            UsageProvider provider = ProviderPreferences.shown(c, tab);
             boolean several = ProviderAccountSlots.hasOthers(c, provider);
             String who = ProviderAccounts.email(c, provider);
             String name = several && !who.isEmpty() ? who : provider.accountName;
@@ -557,7 +593,7 @@ final class GlassScreens {
                             screens.app.post(() -> {
                                 Toast.makeText(app, "Signed out of " + name + ".", Toast.LENGTH_SHORT).show();
                                 changed();
-                                if (!ProviderAccounts.isSignedIn(app, provider)) {
+                                if (!ProviderPreferences.isAvailable(app, provider)) {
                                     screens.app.pop();
                                 }
                             });
@@ -579,13 +615,9 @@ final class GlassScreens {
             GlassModel.Page page = new GlassModel.Page(PREFIX + "lock_widgets", "Lock screen widgets");
             List<SamsungLockWidgetSupport.LockInstance> widgets = SamsungLockWidgetSupport.placedWidgets(c);
             if (widgets.isEmpty()) {
-                page.intro = "No Codex Meter widgets on your lock screen yet. Touch and hold the lock "
-                        + "screen, tap Edit, then Widgets, and add Gauge or Gauges from Codex Meter. "
-                        + "They come back here to be set up.";
+                page.intro = "No widgets yet. Add one from the lock screen: touch and hold, Edit, Widgets.";
                 return page;
             }
-            page.intro = "Tap a widget to choose its providers and meters. Until you do, it shows the "
-                    + "providers you're signed in to, in your tab order.";
             Section list = section(null);
             for (SamsungLockWidgetSupport.LockInstance widget : widgets) {
                 int slots = SamsungLockWidgetSupport.slotCount(c, widget.appWidgetId) > 1
@@ -705,6 +737,69 @@ final class GlassScreens {
         }
     }
 
+    /** The meters Priority can show: switch one on to pin it, drag the pinned ones into order. */
+    static final class Meters extends Screen {
+        private final List<PriorityPage.MeterChoice> items = new ArrayList<>();
+
+        Meters(GlassScreens screens) {
+            super(screens);
+        }
+
+        @Override
+        void shown() {
+            items.clear();
+        }
+
+        @Override
+        GlassModel.Page page() {
+            Context c = activity();
+            if (items.isEmpty()) {
+                items.addAll(PriorityPage.meterChoices(c));
+            }
+            GlassModel.Page page = new GlassModel.Page(PRIORITY_METERS, PriorityMeters.TITLE);
+            page.intro = PriorityPage.METERS_INTRO;
+            Section look = section(null);
+            Row carousel = row(Row.Kind.SWITCH, "carousel", PriorityPage.CAROUSEL, null);
+            carousel.checked = PriorityPrefs.pinnedCarousel(c);
+            carousel.onToggle = on -> {
+                PriorityPrefs.setPinnedCarousel(c, on);
+                changed();
+            };
+            look.rows.add(carousel);
+            look.footer = PriorityPage.CAROUSEL_FOOTER;
+            page.sections.add(look);
+            Section list = section(null);
+            if (items.isEmpty()) {
+                list.footer = PriorityPage.NO_METERS;
+            }
+            List<String> pinned = PriorityPrefs.meters(c);
+            for (PriorityPage.MeterChoice item : items) {
+                Row r = row(Row.Kind.SWITCH, item.id, item.title, item.summary);
+                r.checked = pinned.contains(item.id);
+                r.onToggle = on -> {
+                    PriorityPage.setMeterPinned(c, item.id, on, order());
+                    changed();
+                };
+                list.rows.add(r);
+            }
+            list.onMove = (from, to) -> {
+                items.add(to, items.remove(from));
+                PriorityPage.setMeterOrder(c, order());
+                changed();
+            };
+            page.sections.add(list);
+            return page;
+        }
+
+        private List<String> order() {
+            List<String> order = new ArrayList<>();
+            for (PriorityPage.MeterChoice item : items) {
+                order.add(item.id);
+            }
+            return order;
+        }
+    }
+
     static final class Reorder extends Screen {
         private final UsageProvider provider;
         private final List<String[]> items = new ArrayList<>();
@@ -727,7 +822,7 @@ final class GlassScreens {
             }
             GlassModel.Page page = new GlassModel.Page(PREFIX + "reorder:" + provider.id, "Edit dashboard");
             page.intro = provider == UsageProvider.CODEX
-                    ? "Drag the handles to arrange your Codex cards and use the switches to hide the "
+                    ? "Drag the handles to arrange your ChatGPT cards and use the switches to hide the "
                             + "ones you don't need. Model-specific limits such as GPT-5.3-Codex-Spark "
                             + "appear here automatically once OpenAI reports them for your account."
                     : "Drag the handles to arrange your " + provider.displayName + " cards and use "
@@ -783,11 +878,11 @@ final class GlassScreens {
                     DashboardSections.defaultOrder(limits));
             for (String key : ordered) {
                 if (DashboardSections.FIVE_HOUR.equals(key)) {
-                    add(items, key, "5-hour limit", "Rolling 5-hour Codex window");
+                    add(items, key, "5-hour limit", "Rolling 5-hour ChatGPT window");
                 } else if (DashboardSections.WEEKLY.equals(key)) {
-                    add(items, key, "Weekly limit", "Rolling 7-day Codex window");
+                    add(items, key, "Weekly limit", "Rolling 7-day ChatGPT window");
                 } else if (DashboardSections.MONTHLY.equals(key)) {
-                    add(items, key, "Monthly limit", "Rolling ~30-day Codex window (free tier)");
+                    add(items, key, "Monthly limit", "Rolling ~30-day ChatGPT window (free tier)");
                 } else if (DashboardSections.SPEND_CONTROL.equals(key)) {
                     add(items, key, "Monthly credit limit",
                             "Workspace spend limit · shown only when OpenAI reports one");
@@ -814,6 +909,9 @@ final class GlassScreens {
                     && ProviderPreferences.loadSavedResets(c, provider) != null) {
                 sections.add(DashboardSections.RESET_CREDITS);
             }
+            if (provider.hasFreeLimit()) {
+                sections.add(DashboardSections.FREE_LIMIT);
+            }
             List<String> ordered = DashboardSections.resolveOrder(
                     ProviderPreferences.getDashboardOrder(c, provider), sections);
             boolean cursor = provider == UsageProvider.GROK_BUILD;
@@ -832,6 +930,8 @@ final class GlassScreens {
                     add(items, key, "Usage history", "Burn charts from usage samples kept on this device");
                 } else if (DashboardSections.RESET_CREDITS.equals(key)) {
                     add(items, key, "Reset credits", "Hidden automatically when no resets are available");
+                } else if (DashboardSections.FREE_LIMIT.equals(key)) {
+                    add(items, key, OpenCodeFree.CARD_TITLE, OpenCodeFree.EDIT_SUMMARY);
                 } else {
                     add(items, key, limitName(limits, key), "Reported by " + provider.vendorName + " for your plan");
                 }

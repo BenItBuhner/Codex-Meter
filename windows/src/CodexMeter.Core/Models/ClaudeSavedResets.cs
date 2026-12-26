@@ -302,7 +302,7 @@ public sealed record ClaudeSavedResets
             }
         }
         if (NeedsClaudeCodeSignIn(grantedScope))
-            output.Append("\nThis sign-in lacks Claude Code access. Sign out of Claude Code and sign in again.\n");
+            output.Append("\nThis sign-in lacks Claude Code access. Sign out of Claude and sign in again.\n");
         var raw = block?.ToJsonString() ?? "(none)";
         if (raw.Length > 2000) raw = raw[..2000] + "...";
         return output.Append("\nRaw: ").Append(raw).ToString();
@@ -337,8 +337,8 @@ public sealed record SavedResetClaimResult(SavedResetClaimOutcome Outcome, strin
     public string UserMessage => Outcome switch
     {
         SavedResetClaimOutcome.Reset => Cleared is { Count: > 0 } c
-            ? $"Reset applied to {c.Count} usage window{(c.Count == 1 ? "." : "s.")}" : "Claude Code usage reset applied.",
-        SavedResetClaimOutcome.NotLimited => "There is no used Claude Code allowance to reset right now.",
+            ? $"Reset applied to {c.Count} usage window{(c.Count == 1 ? "." : "s.")}" : "Claude usage reset applied.",
+        SavedResetClaimOutcome.NotLimited => "There is no used Claude allowance to reset right now.",
         SavedResetClaimOutcome.AlreadyUsed => "That reset request was already redeemed.",
         SavedResetClaimOutcome.Ineligible or SavedResetClaimOutcome.Unavailable => "No reset credit is currently available.",
         SavedResetClaimOutcome.Cooldown => "Resets are cooling down. Try again in a few minutes.",

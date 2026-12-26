@@ -31,6 +31,10 @@ final class UsageRefillAlerts {
 
     static void onUsageSaved(Context context, UsageProvider provider, UsageSnapshot snapshot) {
         if (context == null || provider == null || snapshot == null) return;
+        if (!ProviderPreferences.isEnabled(context, provider)) {
+            clear(context, provider);
+            return;
+        }
         Context app = app(context);
         try {
             long now = System.currentTimeMillis();
@@ -38,7 +42,22 @@ final class UsageRefillAlerts {
                 UsageWindow w = window(snapshot, i);
                 String key = key(provider, i);
                 long armed = state(app).getLong(key, 0L);
+                if (w != null && RefillGuard.blockedByLonger(snapshot, w)) {
+                    if (armed != 0L) {
+                        forget(app, provider, i, armed);
+                        DiagnosticLog.decision(app, "usage_back_ignored", "provider", provider.id,
+                                "window", WINDOWS[i], "reason", "longer_limit_used_up",
+                                "left", w.remainingPercent());
+                    }
+                    continue;
+                }
                 UsageRefill.Decision d = UsageRefill.decide(armed, w, snapshot.fetchedAtMillis, now);
+                if (d.action != UsageRefill.Action.NONE) {
+                    DiagnosticLog.decision(app, d.action == UsageRefill.Action.ARM ? "usage_back_armed"
+                            : "usage_back_posted", "provider", provider.id, "window", WINDOWS[i],
+                            "left", w == null ? -1 : w.remainingPercent(), "reset_at", d.resetAt,
+                            "weekly_left", snapshot.weekly == null ? -1 : snapshot.weekly.remainingPercent());
+                }
                 if (d.action == UsageRefill.Action.ARM) {
                     state(app).edit().putLong(key, d.resetAt)
                             .putString(key + ".label", label(provider, snapshot, i)).apply();
@@ -128,6 +147,7 @@ final class UsageRefillAlerts {
     }
 
     static boolean post(Context context, UsageProvider provider, int index, String label, int left) {
+        if (!ProviderPreferences.isEnabled(context, provider)) return false;
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return false;
         NotificationChannel channel = new NotificationChannel(CHANNEL, "Usage is back",

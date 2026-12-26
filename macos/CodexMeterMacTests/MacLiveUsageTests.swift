@@ -28,7 +28,14 @@ final class MacLiveUsageTests: XCTestCase {
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grokBuild, frontApp: nil, candidates: candidates), .grokBuild)
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: nil, frontApp: nil, candidates: candidates), .codex)
         XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grokBuild, frontApp: .grok, candidates: candidates), .grokBuild)
-        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grok, frontApp: nil, candidates: candidates), .codex)
+        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .grok, frontApp: nil, candidates: candidates), .grokBuild)
+        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: nil, frontApp: .grok, candidates: candidates), .grokBuild)
+        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .opencodeFree, frontApp: nil, candidates: [.codex, .opencodeGo]), .opencodeGo)
+        XCTAssertEqual(MacLiveUsage.chooseProvider(chosen: .kimi, frontApp: nil, candidates: candidates), .codex)
+        XCTAssertEqual(MacLiveUsage.shownChoice("grok", in: candidates), "cursor")
+        XCTAssertEqual(MacLiveUsage.shownChoice("cursor", in: candidates), "cursor")
+        XCTAssertEqual(MacLiveUsage.shownChoice("", in: candidates), "")
+        XCTAssertEqual(MacLiveUsage.shownChoice("kimi", in: candidates), "kimi")
         XCTAssertNil(MacLiveUsage.chooseProvider(chosen: .codex, frontApp: .codex, candidates: []))
     }
 
@@ -56,11 +63,11 @@ final class MacLiveUsageTests: XCTestCase {
         let reading = MacLiveReading(provider: .codex, meter: meter, fetchedAt: now)
         XCTAssertTrue(reading.isExhausted)
         XCTAssertEqual(reading.compactText(now: now), "2h 14m")
-        XCTAssertEqual(reading.headline(now: now), "Codex · 5-hour resets in 2h 14m")
+        XCTAssertEqual(reading.headline(now: now), "ChatGPT · 5-hour resets in 2h 14m")
         let later = now.addingTimeInterval(3 * 3_600)
         XCTAssertNil(reading.untilReset(now: later))
         XCTAssertEqual(reading.compactText(now: later), "0%")
-        XCTAssertEqual(reading.headline(now: later), "Codex · 5-hour used up")
+        XCTAssertEqual(reading.headline(now: later), "ChatGPT · 5-hour used up")
     }
 
     func testAHealthyWindowShowsWhatIsLeft() throws {
@@ -68,7 +75,7 @@ final class MacLiveUsageTests: XCTestCase {
         let reading = MacLiveReading(provider: .claudeCode, meter: meter, fetchedAt: now)
         XCTAssertFalse(reading.isExhausted)
         XCTAssertEqual(reading.compactText(now: now), "62%")
-        XCTAssertEqual(reading.headline(now: now), "Claude Code · 5-hour 62% left")
+        XCTAssertEqual(reading.headline(now: now), "Claude · 5-hour 62% left")
         XCTAssertEqual(reading.fraction, 0.62, accuracy: 0.0001)
     }
 

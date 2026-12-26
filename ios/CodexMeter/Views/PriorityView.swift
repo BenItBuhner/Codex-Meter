@@ -6,6 +6,7 @@ struct PriorityView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.openURL) private var openURL
     @State private var isEditing = false
+    @State private var isPickingMeters = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -19,10 +20,18 @@ struct PriorityView: View {
                     MacPriorityUpdateCard()
                     #endif
                     ForEach(report.sections) { section in
-                        PrioritySectionCard(section: section, note: note(for: section)) { item in
-                            open(item)
-                        } dismiss: { items in
-                            withAnimation(.snappy) { model.dismissPriorityItems(items) }
+                        if section.key == .meters {
+                            if model.settings.priorityPinnedCarousel && section.items.count > 1 {
+                                PinnedShelf(items: section.items) { isPickingMeters = true }
+                            } else {
+                                PriorityMeterCards(runs: PriorityMeters.runs(section.items))
+                            }
+                        } else {
+                            PrioritySectionCard(section: section, note: note(for: section)) { item in
+                                open(item)
+                            } dismiss: { items in
+                                withAnimation(.snappy) { model.dismissPriorityItems(items) }
+                            }
                         }
                     }
                     if report.isEmpty {
@@ -35,8 +44,22 @@ struct PriorityView: View {
                 .padding(.vertical, 18)
                 .animation(.snappy, value: report.sections.map(\.id))
             }
+            .dashboardColumnsFromWidth()
             .sheet(isPresented: $isEditing) {
                 PriorityEditSheet(sizes: report.sizes)
+            }
+            .sheet(isPresented: $isPickingMeters) {
+                NavigationStack {
+                    PriorityMetersPicker()
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { isPickingMeters = false }
+                            }
+                        }
+                }
+                #if os(macOS)
+                .frame(minWidth: 460, idealWidth: 520, minHeight: 540, idealHeight: 620)
+                #endif
             }
         }
         .background(Color(.systemGroupedBackground))
@@ -103,6 +126,8 @@ struct PriorityView: View {
 extension PrioritySectionKey {
     var systemImage: String {
         switch self {
+        case .meters: "pin"
+        case .burn: "flame.fill"
         case .alerts: "exclamationmark.triangle"
         case .news: "bell.badge"
         case .watch: "gauge.with.dots.needle.33percent"
@@ -115,6 +140,8 @@ extension PrioritySectionKey {
 
     var tint: Color {
         switch self {
+        case .meters: .accentColor
+        case .burn: .green
         case .alerts, .watch: .orange
         case .usedUp: .red
         case .news, .comingUp: .blue
@@ -125,6 +152,8 @@ extension PrioritySectionKey {
 
     var accessibilityID: String {
         switch self {
+        case .meters: "priority-meters"
+        case .burn: "priority-burn"
         case .alerts: "priority-alerts"
         case .news: "priority-news"
         case .watch: "priority-watch"
@@ -178,6 +207,182 @@ private struct PrioritySectionCard: View {
     }
 }
 
+/// Pinned meters as full cards down the page: one Pinned header, then the cards each provider's own page draws.
+private struct PriorityMeterCards: View {
+    @Environment(AppModel.self) private var model
+    let runs: [PriorityMeters.Run]
+
+    private struct Cell: Identifiable {
+        let id: String
+        let key: String
+        var limitWindow: AdditionalLimitWindow?
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(PriorityMeters.title)
+                .font(.headline.bold())
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 4)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(runs) { run in
+                if let usage = model.usageSnapshot(for: run.provider) {
+                    DashboardCardGrid(items: cells(run, usage)) { cell in
+                        Button {
+                            model.select(provider: run.provider)
+                        } label: {
+                            card(cell, provider: run.provider, usage: usage)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens \(run.provider.displayName)")
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(PrioritySectionKey.meters.accessibilityID)
+    }
+
+    /// A limit with two windows is two cards, as on the provider's page.
+    private func cells(_ run: PriorityMeters.Run, _ usage: UsageSnapshot) -> [Cell] {
+        run.keys.flatMap { key -> [Cell] in
+            guard run.provider != .grokBuild, let limit = PriorityMeters.limit(usage, key: key) else {
+                return [Cell(id: key, key: key)]
+            }
+            return AdditionalLimitWindow.windows(of: limit, keyPrefix: key).map {
+                Cell(id: $0.id, key: key, limitWindow: $0)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func card(_ cell: Cell, provider: UsageProvider, usage: UsageSnapshot) -> some View {
+        if let window = cell.limitWindow {
+            AdditionalLimitCard(window: window, fetchedAt: usage.fetchedAt)
+        } else if provider == .codex, let window = PriorityMeters.windows(usage, key: cell.key).first {
+            CodexMeterCard(key: cell.key, window: window)
+        } else {
+            ProviderMeterCard(provider: provider, usage: usage, key: cell.key)
+        }
+    }
+}
+
+/// Pinned meters as Apple Music's shelf: a bold header with a chevron, then narrow tiles in a row that
+/// scrolls sideways past the page's edges and settles on a tile.
+private struct PinnedShelf: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    let items: [PriorityItem]
+    let openPicker: () -> Void
+
+    private var edge: CGFloat { horizontalSizeClass == .regular ? 28 : 16 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button(action: openPicker) {
+                HStack(spacing: 4) {
+                    Text(PriorityMeters.title)
+                        .font(.title2.bold())
+                    Image(systemName: "chevron.forward")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .foregroundStyle(.primary)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHint("Choose pinned meters")
+            .accessibilityIdentifier("priority-pinned-header")
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(items) { item in
+                        Button {
+                            model.select(provider: item.provider)
+                        } label: {
+                            PinnedTile(item: item)
+                        }
+                        .buttonStyle(.plain)
+                        .containerRelativeFrame(.horizontal) { width, _ in
+                            min(200, max(150, (width - 2 * edge - 12) / 2.3))
+                        }
+                    }
+                }
+                .scrollTargetLayout()
+                #if os(macOS)
+                .padding(.bottom, 14)
+                #endif
+            }
+            .scrollIndicators(.hidden)
+            .scrollTargetBehavior(.viewAligned)
+            .contentMargins(.horizontal, edge, for: .scrollContent)
+            .padding(.horizontal, -edge)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(PrioritySectionKey.meters.accessibilityID)
+    }
+}
+
+/// One shelf tile: the provider, the limit, what is left, a bar, and when it resets or that it is in surplus.
+private struct PinnedTile: View {
+    let item: PriorityItem
+
+    private var parts: (provider: String, meter: String) {
+        guard let range = item.title.range(of: " · ") else { return (item.title, "") }
+        return (String(item.title[..<range.lowerBound]), String(item.title[range.upperBound...]))
+    }
+
+    private var left: Int { item.remainingPercent ?? 0 }
+
+    private var note: String {
+        if let surplus = item.surplus { return BurnAll.label + " · " + BurnAll.unusedText(surplus) }
+        guard let dot = item.detail.range(of: " · ") else { return item.detail }
+        return String(item.detail[dot.upperBound...])
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                ProviderMark(provider: item.provider)
+                    .frame(width: 20, height: 20)
+                Text(parts.provider)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+            }
+            Text(parts.meter)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text("\(left)%")
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                Text("left")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            ProgressView(value: Double(left), total: 100)
+                .tint(item.surplus != nil ? .green : left <= 10 ? .red : left <= 25 ? .orange : .accentColor)
+            Label {
+                Text(note).lineLimit(1)
+            } icon: {
+                if item.surplus != nil { Image(systemName: "flame.fill") }
+            }
+            .labelStyle(.titleAndIcon)
+            .font(.caption.weight(item.surplus != nil ? .semibold : .regular))
+            .foregroundStyle(item.surplus != nil ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 168, alignment: .leading)
+        .cardSurface()
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens \(item.provider.displayName)")
+    }
+}
+
 private struct PriorityRow: View {
     let item: PriorityItem
     let open: () -> Void
@@ -207,7 +412,8 @@ private struct PriorityRow: View {
                     }
                     if let left = item.remainingPercent, left > 0 {
                         ProgressView(value: Double(left), total: 100)
-                            .tint(left <= 10 ? .red : left <= 25 ? .orange : .accentColor)
+                            .tint(item.surplus != nil ? .green
+                                  : left <= 10 ? .red : left <= 25 ? .orange : .accentColor)
                             .accessibilityHidden(true)
                     }
                 }
@@ -303,6 +509,14 @@ struct PriorityEditSheet: View {
                     Text(Self.footer)
                 }
                 Section {
+                    NavigationLink {
+                        PriorityMetersPicker()
+                    } label: {
+                        Label(PriorityMeters.addLabel, systemImage: "plus.circle")
+                    }
+                    .accessibilityIdentifier("priority-add-meter")
+                }
+                Section {
                     Button("Reset to default order") {
                         order = PrioritySectionKey.allCases
                         hidden = []
@@ -342,5 +556,72 @@ struct PriorityEditSheet: View {
 
     private func save() {
         model.setPriorityLayout(order: order, hidden: hidden)
+    }
+}
+
+/// The meters Priority can show: a switch pins one, and pinned meters drag into order.
+struct PriorityMetersPicker: View {
+    @Environment(AppModel.self) private var model
+    @State private var choices: [PriorityMeters.Choice] = []
+
+    var body: some View {
+        List {
+            Section {
+                Toggle(PriorityMeters.carouselLabel, isOn: Binding {
+                    model.settings.priorityPinnedCarousel
+                } set: {
+                    model.setPriorityPinnedCarousel($0)
+                })
+                .accessibilityIdentifier("priority-pinned-carousel")
+            } footer: {
+                Text(PriorityMeters.carouselFooter)
+            }
+            Section {
+                ForEach(choices) { choice in
+                    Toggle(isOn: binding(choice.id)) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(choice.title)
+                                Text(choice.summary)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            ProviderMark(provider: choice.provider)
+                                .frame(width: 22, height: 22)
+                        }
+                    }
+                    .accessibilityIdentifier("priority-meter-" + choice.id)
+                }
+                .onMove { from, to in
+                    choices.move(fromOffsets: from, toOffset: to)
+                    model.setPriorityMeters(PriorityMeters.reorder(model.settings.priorityMeters,
+                                                                   shownOrder: choices.map(\.id)))
+                }
+            } header: {
+                Text(PriorityMeters.pickerIntro).textCase(nil)
+            } footer: {
+                if choices.isEmpty {
+                    Text(PriorityMeters.noMetersLine)
+                }
+            }
+        }
+        #if os(iOS)
+        .environment(\.editMode, .constant(.active))
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .navigationTitle(PriorityMeters.title)
+        .onAppear {
+            choices = model.priorityMeterChoices()
+        }
+    }
+
+    private func binding(_ id: String) -> Binding<Bool> {
+        Binding {
+            model.settings.priorityMeters.contains(id)
+        } set: { pinned in
+            let saved = PriorityMeters.setPinned(model.settings.priorityMeters, id: id, pinned: pinned)
+            model.setPriorityMeters(PriorityMeters.reorder(saved, shownOrder: choices.map(\.id)))
+        }
     }
 }

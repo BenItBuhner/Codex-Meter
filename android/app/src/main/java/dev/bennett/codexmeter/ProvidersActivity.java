@@ -96,7 +96,7 @@ public final class ProvidersActivity extends AppCompatActivity {
         items.clear();
         List<UsageProvider> enabled = ProviderPreferences.getEnabled(this);
         for (UsageProvider provider : ProviderPreferences.getOrder(this)) {
-            if (enabled.contains(provider) || ProviderAccounts.isSignedIn(this, provider)) {
+            if (enabled.contains(provider) || ProviderPreferences.isAvailable(this, provider)) {
                 items.add(provider);
             }
         }
@@ -113,7 +113,7 @@ public final class ProvidersActivity extends AppCompatActivity {
     }
 
     static int iconRes(UsageProvider provider) {
-        switch (provider) {
+        switch (ProviderFamily.logoProvider(provider, ProviderPreferences.cachedGrokLogo())) {
             case CLAUDE_CODE:
                 return R.drawable.ic_provider_claude_code;
             case GROK_BUILD:

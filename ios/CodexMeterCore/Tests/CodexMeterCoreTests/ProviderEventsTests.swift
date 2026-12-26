@@ -37,7 +37,7 @@ final class ProviderEventsTests: XCTestCase {
         let labels = ProviderEvents.refilledEarly(previous: before, current: after, shortLabel: "5-hour")
         XCTAssertEqual(labels, ["Weekly"])
         let event = try XCTUnwrap(ProviderEvents.surpriseRefill(.claudeCode, labels: labels, at: now))
-        XCTAssertEqual(event.title, "Surprise Claude Code refill")
+        XCTAssertEqual(event.title, "Surprise Claude refill")
         XCTAssertEqual(event.detail, "Your weekly limit jumped back to 100% before its scheduled reset.")
         XCTAssertEqual(event.line, "Weekly refilled early")
         XCTAssertNil(ProviderEvents.surpriseRefill(.grokBuild, labels: [], at: now), "nothing refilled, nothing said")
@@ -63,7 +63,7 @@ final class ProviderEventsTests: XCTestCase {
         let after = snapshot(fiveHour: UsageWindow(usedPercent: 0, windowSeconds: 86_400, resetAt: now + day),
                              weekly: nil, at: now)
         XCTAssertEqual(ProviderEvents.shortLabel(.kimi, before), "Daily")
-        XCTAssertEqual(ProviderEvents.shortLabel(.codex, before), "5-hour", "Codex always says 5-hour")
+        XCTAssertEqual(ProviderEvents.shortLabel(.codex, before), "5-hour", "ChatGPT always says 5-hour")
         XCTAssertEqual(ProviderEvents.refilledEarly(previous: before, current: after,
                                                     shortLabel: ProviderEvents.shortLabel(.kimi, after)), ["Daily"])
         XCTAssertEqual(ProviderEvents.cadenceLabel(UsageWindow(usedPercent: 0, windowSeconds: 18_000)), "5-hour")
@@ -93,7 +93,7 @@ final class ProviderEventsTests: XCTestCase {
         XCTAssertEqual(added.map(\.count), [3])
         let event = try XCTUnwrap(ProviderEvents.newSavedResets(.claudeCode, added: added, availableNow: 4,
                                                                expiryText: "Mar 9", at: now))
-        XCTAssertEqual(event.title, "Claude Code: 3 Fable resets added")
+        XCTAssertEqual(event.title, "Claude: 3 Fable resets added")
         XCTAssertEqual(event.detail, "You now have 4 saved resets. The soonest expires Mar 9.")
         XCTAssertEqual(event.line, "3 Fable resets added")
         XCTAssertTrue(ProviderEvents.addedSavedResets(previous: after, current: after, now: now).isEmpty)
@@ -112,7 +112,7 @@ final class ProviderEventsTests: XCTestCase {
 
     func testResetCreditCountRise() throws {
         let event = try XCTUnwrap(ProviderEvents.newResetCredits(.codex, previous: 1, current: 3, at: now))
-        XCTAssertEqual(event.title, "Codex: 2 reset credits added")
+        XCTAssertEqual(event.title, "ChatGPT: 2 reset credits added")
         XCTAssertEqual(event.detail, "You now have 3.")
         XCTAssertEqual(ProviderEvents.newResetCredits(.codex, previous: 0, current: 1, at: now)?.line, "1 reset credit added")
         XCTAssertNil(ProviderEvents.newResetCredits(.codex, previous: 3, current: 3, at: now))

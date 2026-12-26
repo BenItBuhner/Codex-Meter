@@ -60,6 +60,7 @@ public final class ResetNotificationManager {
     public static void onUsageUpdated(Context context, UsageSnapshot previous,
             UsageSnapshot snapshot) {
         if (context == null || snapshot == null) return;
+        if (!ProviderPreferences.isEnabled(context, UsageProvider.CODEX)) return;
         int unexpectedRefills = suppressUserResetRefills(context,
                 CelebrationDetector.detectUnexpectedRefills(previous, snapshot),
                 snapshot.fetchedAtMillis);
@@ -87,7 +88,8 @@ public final class ResetNotificationManager {
     public static void onProviderUsageUpdated(Context context, UsageProvider provider,
             UsageSnapshot snapshot) {
         if (context == null || provider == null || provider == UsageProvider.CODEX
-                || snapshot == null || !ResetAlertPreferences.enabled(context)) {
+                || snapshot == null || !ResetAlertPreferences.enabled(context)
+                || !ProviderPreferences.isEnabled(context, provider)) {
             return;
         }
         String metric = ResetAlertPreferences.getMetric(context);
@@ -150,10 +152,10 @@ public final class ResetNotificationManager {
             return;
         }
         String text = added == 1
-                ? "One Codex reset credit was added. You now have " + current + "."
-                : added + " Codex reset credits were added. You now have " + current + ".";
+                ? "One ChatGPT reset credit was added. You now have " + current + "."
+                : added + " ChatGPT reset credits were added. You now have " + current + ".";
         if (post(context, NOTIFICATION_NEW_CREDIT,
-                added == 1 ? "Codex reset credit added" : "Codex reset credits added", text,
+                added == 1 ? "ChatGPT reset credit added" : "ChatGPT reset credits added", text,
                 NOTIFICATION_NEW_CREDIT)) {
             state.edit().putInt(KEY_CREDIT_COUNT, current).apply();
         }
@@ -186,7 +188,7 @@ public final class ResetNotificationManager {
             label = "5-hour";
             id = NOTIFICATION_RESET_FIVE_HOUR;
         }
-        post(context, id, "Codex " + label + " usage reset",
+        post(context, id, "ChatGPT " + label + " usage reset",
                 "Your " + label + " allowance should be available again. Refreshing usage now.",
                 id);
     }
@@ -209,7 +211,7 @@ public final class ResetNotificationManager {
                     + UsageFormat.relative(expiresAtMillis, now)
                     + "). Use it before it expires.";
             if (!postResetCreditExpiry(context, notificationId,
-                    "Codex reset credit expires soon", text)) {
+                    "ChatGPT reset credit expires soon", text)) {
                 return false;
             }
             Set<String> announced = new HashSet<>(state(context).getStringSet(
@@ -266,12 +268,12 @@ public final class ResetNotificationManager {
         String title;
         String text;
         if (result != null && result.applied()) {
-            title = "Expiring Codex reset used";
+            title = "Expiring ChatGPT reset used";
             text = result.userMessage()
                     + (expiry.isEmpty() ? "" : " It would have expired at " + expiry + ".");
         } else if (result != null && ResetConsumeResult.NOTHING_TO_RESET.equals(result.outcome)) {
             title = "Expiring reset had nothing to reset";
-            text = "Your Codex limits were already full, so the credit was left to expire.";
+            text = "Your ChatGPT limits were already full, so the credit was left to expire.";
         } else if (result != null && (ResetConsumeResult.NO_CREDIT.equals(result.outcome)
                 || ResetConsumeResult.ALREADY_REDEEMED.equals(result.outcome))) {
             title = "Expiring reset was already gone";
@@ -293,7 +295,7 @@ public final class ResetNotificationManager {
         String title;
         String text;
         if (result != null && result.applied()) {
-            title = "Codex reset used automatically";
+            title = "ChatGPT reset used automatically";
             text = "Your " + window + " limit reached " + Math.max(0, remainingPercent)
                     + "% remaining. " + result.userMessage();
         } else if (result != null && result.outcome.length() > 0) {
@@ -324,7 +326,7 @@ public final class ResetNotificationManager {
                             .format(new java.util.Date(decision.grant.endsAtMillis))
                     : "";
             if (result.applied()) {
-                title = "Expiring Claude Code reset used";
+                title = "Expiring Claude reset used";
                 text = result.userMessage()
                         + (expiry.isEmpty() ? "" : " It would have expired at " + expiry + ".");
             } else if (ClaudeSavedResets.ClaimResult.NOT_LIMITED.equals(result.result)) {
@@ -338,7 +340,7 @@ public final class ResetNotificationManager {
                 text = result.userMessage() + " Codex Meter will try again on the next refresh.";
             }
         } else if (result.applied()) {
-            title = "Claude Code reset used automatically";
+            title = "Claude reset used automatically";
             text = "Your " + decision.windowLabel + " limit reached "
                     + Math.max(0, decision.remainingPercent) + "% remaining. "
                     + result.userMessage();
@@ -466,23 +468,36 @@ public final class ResetNotificationManager {
     private static void notifyLowWindow(Context context, UsageProvider provider,
             UsageWindow window, long fetchedAt, String label, String stateKey,
             int notificationId) {
-        if (window == null || window.remainingPercent() > ResetAlertPreferences.getThreshold(context)) return;
-        long windowId = window.effectiveResetAtMillis(fetchedAt);
-        if (windowId <= 0L) return;
+        if (window == null) return;
+        boolean low = window.remainingPercent() <= ResetAlertPreferences.getThreshold(context);
         SharedPreferences state = state(context);
-        long previousWindowId = state.getLong(stateKey, 0L);
-        if (!UsageWindow.shouldAnnounceLowUsage(previousWindowId, windowId, window.windowSeconds)) {
-            if (previousWindowId != windowId) {
-                state.edit().putLong(stateKey, windowId).apply();
+        String pendingKey = stateKey + "_pending";
+        long resetAt = window.effectiveResetAtMillis(fetchedAt);
+        LowAlertGuard.Action action = LowAlertGuard.decide(low, fetchedAt, state.getLong(pendingKey, 0L),
+                state.getLong(stateKey, 0L), resetAt, window.windowSeconds);
+        if (action == LowAlertGuard.Action.CLEAR) {
+            if (state.contains(stateKey) || state.contains(pendingKey)) {
+                state.edit().remove(stateKey).remove(pendingKey).apply();
             }
             return;
         }
+        if (action == LowAlertGuard.Action.SKIP) return;
+        if (action == LowAlertGuard.Action.WAIT) {
+            long pending = state.getLong(pendingKey, 0L);
+            if (pending <= 0L || pending > fetchedAt || fetchedAt - pending > LowAlertGuard.STALE_MILLIS) {
+                state.edit().putLong(pendingKey, fetchedAt).apply();
+            }
+            DiagnosticLog.decision(context, "low_alert_held", "provider", provider.id, "window", label,
+                    "remaining", String.valueOf(window.remainingPercent()));
+            return;
+        }
+        long windowId = resetAt;
         int remaining = window.remainingPercent();
         if (post(context, notificationId, label + " " + provider.displayName + " usage is low",
                 remaining + "% remaining in the current "
                         + label.toLowerCase(Locale.ROOT) + " window.",
                 notificationId, true)) {
-            state.edit().putLong(stateKey, windowId).apply();
+            state.edit().putLong(stateKey, windowId).remove(pendingKey).apply();
         }
     }
 
@@ -492,19 +507,19 @@ public final class ResetNotificationManager {
         boolean weekly = (refills & CelebrationDetector.WEEKLY) != 0;
         boolean monthly = (refills & CelebrationDetector.MONTHLY) != 0;
         if ((fiveHour && weekly) || (fiveHour && monthly)) {
-            post(context, NOTIFICATION_REFILL_BOTH, "Surprise Codex refill",
-                    "Your Codex allowances jumped to 100% before their scheduled resets. Enjoy the bonus capacity.",
+            post(context, NOTIFICATION_REFILL_BOTH, "Surprise ChatGPT refill",
+                    "Your ChatGPT allowances jumped to 100% before their scheduled resets. Enjoy the bonus capacity.",
                     NOTIFICATION_REFILL_BOTH);
         } else if (weekly) {
-            post(context, NOTIFICATION_REFILL_WEEKLY, "Surprise weekly Codex refill",
+            post(context, NOTIFICATION_REFILL_WEEKLY, "Surprise weekly ChatGPT refill",
                     "Your weekly allowance jumped to 100% before its scheduled reset. Enjoy the bonus capacity.",
                     NOTIFICATION_REFILL_WEEKLY);
         } else if (monthly) {
-            post(context, NOTIFICATION_REFILL_MONTHLY, "Surprise monthly Codex refill",
+            post(context, NOTIFICATION_REFILL_MONTHLY, "Surprise monthly ChatGPT refill",
                     "Your monthly allowance jumped to 100% before its scheduled reset. Enjoy the bonus capacity.",
                     NOTIFICATION_REFILL_MONTHLY);
         } else {
-            post(context, NOTIFICATION_REFILL_FIVE_HOUR, "Surprise 5-hour Codex refill",
+            post(context, NOTIFICATION_REFILL_FIVE_HOUR, "Surprise 5-hour ChatGPT refill",
                     "Your 5-hour allowance jumped to 100% before its scheduled reset. Enjoy the bonus capacity.",
                     NOTIFICATION_REFILL_FIVE_HOUR);
         }
@@ -641,7 +656,7 @@ public final class ResetNotificationManager {
     private static String createChannel(NotificationManager manager, String style) {
         if (ResetAlertPreferences.STYLE_SILENT.equals(style)) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_SILENT,
-                    "Codex usage alerts", NotificationManager.IMPORTANCE_LOW);
+                    "Usage alerts", NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("Low usage, scheduled resets, surprise refills, and reset credits");
             channel.setSound(null, null);
             channel.enableVibration(false);
@@ -650,7 +665,7 @@ public final class ResetNotificationManager {
         }
         if (ResetAlertPreferences.STYLE_ALARM.equals(style)) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ALARM,
-                    "Codex usage alarms", NotificationManager.IMPORTANCE_HIGH);
+                    "Usage alarms", NotificationManager.IMPORTANCE_HIGH);
             channel.setDescription("Low usage, scheduled resets, surprise refills, and reset credits");
             channel.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
                     new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
@@ -660,7 +675,7 @@ public final class ResetNotificationManager {
             return CHANNEL_ALARM;
         }
         NotificationChannel channel = new NotificationChannel(CHANNEL_NOTIFY,
-                "Codex usage alerts", NotificationManager.IMPORTANCE_DEFAULT);
+                "Usage alerts", NotificationManager.IMPORTANCE_DEFAULT);
         channel.setDescription("Low usage, scheduled resets, surprise refills, and reset credits");
         channel.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
                 new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)

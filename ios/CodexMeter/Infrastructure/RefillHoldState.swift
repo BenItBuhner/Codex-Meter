@@ -13,10 +13,19 @@ final class RefillHoldState {
             heldSince = nil
             return false
         }
+        let wasHeld = heldSince
         let verdict = RefillGuard.check(previous: previous, current: current, heldSince: heldSince, now: now)
         heldSince = verdict.heldSince
-        guard verdict.hold else { return false }
-        DiagnosticLog.info("refresh", "refill_held")
+        let summary = ["before": RefillGuard.describe(previous), "after": RefillGuard.describe(current)]
+        guard verdict.hold else {
+            if let wasHeld, RefillGuard.confirms(heldSince: wasHeld, now: now),
+               RefillGuard.suspect(previous: previous, current: current) {
+                DiagnosticLog.decision("refill_confirmed", details: summary.merging(
+                    ["held_ms": String(Int64(now.timeIntervalSince(wasHeld) * 1000))]) { a, _ in a })
+            }
+            return false
+        }
+        DiagnosticLog.decision("refill_held", details: summary)
         if recheck == nil {
             recheck = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(RefillGuard.confirmDelay))

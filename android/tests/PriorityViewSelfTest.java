@@ -27,8 +27,8 @@ public final class PriorityViewSelfTest {
 
     private static void outagesComeBeforePerformanceWarnings() {
         List<PriorityView.ProviderFacts> facts = new ArrayList<>();
-        facts.add(new PriorityView.ProviderFacts("Codex", null, null));
-        facts.add(new PriorityView.ProviderFacts("Claude Code", status(ProviderStatus.State.DEGRADED, "Claude Code"),
+        facts.add(new PriorityView.ProviderFacts("ChatGPT", null, null));
+        facts.add(new PriorityView.ProviderFacts("Claude", status(ProviderStatus.State.DEGRADED, "Claude"),
                 null));
         facts.add(new PriorityView.ProviderFacts("Grok", status(ProviderStatus.State.PARTIAL_OUTAGE, "Grok Bot"), null));
         List<PriorityView.Item> items = PriorityView.build(facts);

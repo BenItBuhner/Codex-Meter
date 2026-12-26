@@ -14,6 +14,8 @@ public sealed class ProviderEntry(UsageProvider provider)
     public ProviderCacheEntry? Cache { get; set; }
     public ProviderHistory History { get; set; } = new();
     public bool Refreshing { get; set; }
+    public bool RefreshingParked { get; set; }
+    public bool Busy => Refreshing || RefreshingParked;
     public bool SigningIn { get; set; }
     public DateTimeOffset? RateLimitedAt { get; set; }
     public DateTimeOffset? RefillHeldSince { get; set; }
@@ -35,6 +37,7 @@ public sealed class AppState
     private bool autoUsing;
     private bool autoUsingClaude;
     private bool checkingService;
+    private readonly Dictionary<string, IReadOnlyList<ProviderAccount>> rosters = new();
 
     public AppState(ProviderHub hub, SettingsStore settings, UsageHistoryStore history)
     {
@@ -42,8 +45,10 @@ public sealed class AppState
         Settings = settings;
         HistoryStore = history;
         entries = hub.Providers.ToDictionary(p => p.Id, p => new ProviderEntry(p));
+        CodexMeter.App.Assets.ProviderIcons.GrokLogo = Settings.Current.GrokLogo;
         Settings.Changed += (_, _) =>
         {
+            CodexMeter.App.Assets.ProviderIcons.GrokLogo = Settings.Current.GrokLogo;
             if (Diagnostics is { } log) log.Enabled = Settings.Current.DiagnosticLogging;
             ProvidersChanged?.Invoke();
         };
@@ -68,6 +73,7 @@ public sealed class AppState
         set
         {
             diagnostics = value;
+            DiagnosticLog.Shared = value;
             if (value is not null) value.Enabled = Settings.Current.DiagnosticLogging;
         }
     }
@@ -79,8 +85,17 @@ public sealed class AppState
         var signedIn = EnabledProviders.Where(p => this[p].SignedIn).ToList();
         var models = Models is { } store ? ModelDiscovery.Items(store.State, signedIn, now) : [];
         return PriorityReport.Build(signedIn.Select(p => (p, this[p].Usage, this[p].Cache?.Credits)), models, now, Settings.Current.PaceSensitivity)
-            .WithService(signedIn.Select(p => (p, ServiceStatus(p, now), Slowdowns(p, now))));
+            .WithService(signedIn.Select(p => (p, ServiceStatus(p, now), Slowdowns(p, now))))
+            .WithMeters(signedIn.Select(p => (p, this[p].Usage)), Settings.Current.PriorityMeters, now);
     }
+
+    /// <summary>The meters Priority can pin: what each signed-in provider reports, pinned ones first.</summary>
+    public List<PriorityMeterChoice> PriorityMeterChoices() =>
+        PriorityMeters.Choices(EnabledProviders.Where(p => this[p].SignedIn).Select(p => (p, this[p].Usage)), Settings.Current.PriorityMeters);
+
+    public void SetPriorityMeters(List<string> ids) => Settings.Update(s => s with { PriorityMeters = ids });
+
+    public void SetPriorityPinnedCarousel(bool on) => Settings.Update(s => s with { PriorityPinnedCarousel = on });
 
     public ProviderStatus? ServiceStatus(UsageProvider provider, DateTimeOffset now) =>
         !Settings.Current.ShowServiceStatus ? null
@@ -99,7 +114,7 @@ public sealed class AppState
         checkingService = true;
         try
         {
-            var signedIn = SignedIn;
+            var signedIn = foreground ? SignedIn : BackgroundProviders;
             var now = DateTimeOffset.UtcNow;
             var changed = settings.ShowServiceStatus && Status is { } status && await status.RefreshAsync(signedIn, foreground, now);
             if (settings.ShowSlowdowns && Speed is { } speed && Models is { } models) changed |= await speed.RefreshAsync(models.State, signedIn, now);
@@ -129,7 +144,7 @@ public sealed class AppState
 
     public IReadOnlyList<UsageProvider> SignedIn => Entries.Where(e => e.SignedIn).Select(e => e.Provider).ToList();
 
-    public IReadOnlyList<UsageProvider> EnabledProviders
+    public IReadOnlyList<UsageProvider> StoredEnabled
     {
         get
         {
@@ -139,15 +154,69 @@ public sealed class AppState
         }
     }
 
+    public UsageProvider Shown(UsageProvider provider)
+    {
+        var shown = ProviderFamily.ShownMember(provider, Settings.Current, SignedIn);
+        return Supports(shown) ? shown : ProviderFamily.Family(provider).FirstOrDefault(Supports) ?? provider;
+    }
+
+    public UsageProvider? ShownFor(string? tag) =>
+        ProviderFamily.FromFamilyId(tag) is { } provider && ProviderFamily.Family(provider).Any(Supports) ? Shown(provider) : null;
+
+    public IReadOnlyList<UsageProvider> EnabledProviders => ProviderFamily.Shown(StoredEnabled, Shown);
+
+    public IReadOnlyList<UsageProvider> RefreshTargets =>
+        ProviderFamily.Expanded(EnabledProviders).Where(p => Supports(p) && this[p].SignedIn).ToList();
+
+    public bool RunsInBackground(UsageProvider provider) => EnabledProviders.Contains(provider);
+
+    public IReadOnlyList<UsageProvider> BackgroundProviders => EnabledProviders.Where(p => this[p].SignedIn).ToList();
+
     public IReadOnlyList<UsageProvider> SidebarCandidates
     {
         get
         {
-            var enabled = EnabledProviders;
+            var enabled = StoredEnabled;
             var connected = SignedIn;
-            return UsageProvider.OrderFromIds(Settings.Current.ProviderOrder)
-                .Where(p => Supports(p) && (enabled.Contains(p) || connected.Contains(p) || p.IsBuiltIn)).ToList();
+            return ProviderFamily.Shown(UsageProvider.OrderFromIds(Settings.Current.ProviderOrder).Where(p => Supports(p)
+                && (ProviderFamily.ContainsFamily(enabled, p) || ProviderFamily.ContainsFamily(connected, p) || ProviderFamily.Primary(p).IsBuiltIn)), Shown);
         }
+    }
+
+    public string LogoId(UsageProvider provider) => ProviderFamily.LogoProvider(provider, Settings.Current.GrokLogo).Id;
+
+    public IReadOnlyList<UsageProvider> AccountBackends(UsageProvider provider)
+    {
+        var kinds = UsageProvider.SignInKinds(provider).Where(Supports).ToList();
+        return kinds.Count == 0 ? new List<UsageProvider> { provider } : kinds;
+    }
+
+    public IReadOnlyList<ProviderAccount> Roster(UsageProvider provider) => rosters.GetValueOrDefault(ProviderFamily.Id(provider)) ?? Array.Empty<ProviderAccount>();
+
+    public bool OffersAll(UsageProvider provider) => Roster(provider).Count >= 2;
+
+    public bool IsAll(UsageProvider provider) => ProviderFamily.IsViewAll(Settings.Current, provider) && OffersAll(provider);
+
+    public void SetAll(UsageProvider provider, bool all)
+    {
+        if (ProviderFamily.IsViewAll(Settings.Current, provider) == all) return;
+        Settings.Update(s => ProviderFamily.WithViewAll(s, provider, all));
+        ProviderChanged?.Invoke(Shown(provider));
+        AccountsChanged?.Invoke(Shown(provider));
+    }
+
+    public PooledUsage.Pool Pool(UsageProvider provider, DateTimeOffset now) => PooledUsage.Build(Roster(provider).Select(a => a.Member), now);
+
+    public string LiveAccountChoice(UsageProvider provider) =>
+        PooledUsage.Resolve(Settings.Current.LiveAccountFor(provider), Roster(provider).Select(a => a.MemberId).ToList(), IsAll(provider));
+
+    public UsageSnapshot? LiveUsageFor(UsageProvider provider)
+    {
+        var choice = LiveAccountChoice(provider);
+        if (choice == PooledUsage.AllChoice && Pool(provider, DateTimeOffset.UtcNow).Snapshot() is { } pooled) return pooled;
+        if (choice != PooledUsage.ActiveChoice && choice != PooledUsage.AllChoice
+            && Roster(provider).FirstOrDefault(a => a.MemberId == choice) is { Snapshot: { } snapshot }) return snapshot;
+        return this[provider].Usage;
     }
 
     public async Task InitializeAsync()
@@ -159,6 +228,7 @@ public sealed class AppState
             entry.Cache = await service.CachedAsync();
             entry.History = await HistoryStore.LoadAsync(entry.Provider.Id);
         }
+        foreach (var provider in Hub.Providers) await AccountsAsync(provider);
     }
 
     public bool IsStale(UsageProvider provider)
@@ -183,17 +253,24 @@ public sealed class AppState
             var snapshot = await service.RefreshAsync();
             entry.RateLimitedAt = null;
             var now = DateTimeOffset.UtcNow;
+            var wasHeld = entry.RefillHeldSince;
             var verdict = entry.SkipRefillHoldUntil > now
                 ? new RefillGuard.Verdict(false, null)
                 : RefillGuard.Check(previous, snapshot, entry.RefillHeldSince, now);
             entry.RefillHeldSince = verdict.HeldSince;
+            if (!verdict.Hold && wasHeld is { } since && RefillGuard.Confirms(since, now) && RefillGuard.Suspect(previous, snapshot))
+                DiagnosticLog.Decision("refill_confirmed", ("provider", provider.Id), ("held_ms", (long)(now - since).TotalMilliseconds),
+                    ("before", RefillGuard.Describe(previous)), ("after", RefillGuard.Describe(snapshot)));
             if (verdict.Hold)
             {
+                DiagnosticLog.Decision("refill_held", ("provider", provider.Id),
+                    ("before", RefillGuard.Describe(previous)), ("after", RefillGuard.Describe(snapshot)));
                 held = true;
                 _ = RecheckRefillAsync(provider);
                 return;
             }
             entry.History = await HistoryStore.RecordAsync(provider.Id, snapshot);
+            if (!RunsInBackground(provider)) return;
             var alerts = RefreshAlerts.AfterRefresh(Settings, provider, previous, snapshot, DateTimeOffset.UtcNow)
                 .Where(a => announced.Add(a.Key + ":" + snapshot.FetchedAt.ToUnixTimeSeconds() / 3600))
                 .ToList();
@@ -213,31 +290,61 @@ public sealed class AppState
             entry.Account = await service.AccountAsync();
             entry.Cache = await service.CachedAsync();
             if (held && entry.Cache is { } cache) entry.Cache = cache with { Usage = previous };
+            await AccountsAsync(provider);
             ProviderChanged?.Invoke(provider);
         }
         if (held) return;
-        if (provider == UsageProvider.Codex) await AutoUseResetsAsync();
-        if (provider == UsageProvider.ClaudeCode) await AutoUseClaudeResetsAsync();
+        if (RunsInBackground(provider))
+        {
+            if (provider == UsageProvider.Codex) await AutoUseResetsAsync();
+            if (provider == UsageProvider.ClaudeCode) await AutoUseClaudeResetsAsync();
+        }
+        await RefreshParkedAsync(provider);
+    }
+
+    public async Task RefreshParkedAsync(UsageProvider provider)
+    {
+        if (Hub.Accounts is not { } slots) return;
+        var entry = this[provider];
+        if (entry.Busy || !entry.SignedIn) return;
+        entry.RefreshingParked = true;
+        var changed = false;
+        try
+        {
+            changed = await slots.RefreshParkedAsync(provider, Hub[provider], DateTimeOffset.UtcNow, log: Hub.Context.Log) > 0;
+        }
+        catch (Exception error)
+        {
+            Debug.WriteLine($"{provider.Id} parked account refresh failed: {error.GetType().Name}");
+        }
+        finally
+        {
+            entry.RefreshingParked = false;
+        }
+        if (!changed) return;
+        await AccountsAsync(provider);
+        ProviderChanged?.Invoke(provider);
+        AccountsChanged?.Invoke(provider);
     }
 
     private async Task RecheckRefillAsync(UsageProvider provider)
     {
         await Task.Delay(RefillGuard.ConfirmDelay);
-        if (this[provider].RefillHeldSince is null) return;
+        if (this[provider].RefillHeldSince is null || !RunsInBackground(provider)) return;
         if (this[provider].Refreshing)
         {
             await Task.Delay(TimeSpan.FromSeconds(10));
         }
-        if (this[provider].RefillHeldSince is not null) await RefreshAsync(provider, force: true);
+        if (this[provider].RefillHeldSince is not null && RunsInBackground(provider)) await RefreshAsync(provider, force: true);
     }
 
     public Task RefreshAllAsync(bool force) =>
-        Task.WhenAll(EnabledProviders.Where(p => this[p].SignedIn).Select(p => RefreshAsync(p, force)));
+        Task.WhenAll(RefreshTargets.Select(p => RefreshAsync(p, force)));
 
     public async Task BackgroundTickAsync()
     {
         var minutes = Math.Max(5, Settings.Current.RefreshMinutes);
-        foreach (var provider in EnabledProviders)
+        foreach (var provider in RefreshTargets)
         {
             var entry = this[provider];
             if (!entry.SignedIn || entry.Refreshing) continue;
@@ -247,17 +354,17 @@ public sealed class AppState
             if (last is null || DateTimeOffset.UtcNow - last >= interval) await RefreshAsync(provider, force: true);
         }
         await AutoUseResetsAsync();
-        var back = RefreshAlerts.Tick(Settings, DateTimeOffset.UtcNow).Where(a => announced.Add(a.Key)).ToList();
+        var back = RefreshAlerts.Tick(Settings, DateTimeOffset.UtcNow, EnabledProviders).Where(a => announced.Add(a.Key)).ToList();
         if (back.Count > 0) Alerts?.Invoke(back);
-        var expiring = RefreshAlerts.ExpiringResets(Settings, SignedIn.Select(p => (p, this[p].Cache?.Credits)), DateTimeOffset.UtcNow)
+        var expiring = RefreshAlerts.ExpiringResets(Settings, BackgroundProviders.Select(p => (p, this[p].Cache?.Credits)), DateTimeOffset.UtcNow)
             .Where(a => announced.Add(a.Key)).ToList();
         if (expiring.Count > 0) Alerts?.Invoke(expiring);
         if (Updater is { } updater) await updater.TickAsync(DateTimeOffset.UtcNow);
         await RefreshServiceAsync(foreground: false);
-        if (Models is { } models && SignedIn.Any(p => ModelDiscovery.MakerFor(p) is not null))
+        if (Models is { } models && BackgroundProviders.Any(p => ModelDiscovery.MakerFor(p) is not null))
         {
             var confirmed = await models.RefreshAsync(DateTimeOffset.UtcNow);
-            var alerts = Settings.Current.NotifyNewModels ? RefreshAlerts.NewModels(confirmed, SignedIn) : [];
+            var alerts = Settings.Current.NotifyNewModels ? RefreshAlerts.NewModels(confirmed, BackgroundProviders) : [];
             if (alerts.Count > 0) Alerts?.Invoke(alerts);
             if (confirmed.Count > 0) ProvidersChanged?.Invoke();
         }
@@ -276,6 +383,7 @@ public sealed class AppState
         finally
         {
             entry.SigningIn = false;
+            await AccountsAsync(provider);
             ProviderChanged?.Invoke(provider);
             ProvidersChanged?.Invoke();
             AccountsChanged?.Invoke(provider);
@@ -296,6 +404,7 @@ public sealed class AppState
         finally
         {
             entry.SigningIn = false;
+            await AccountsAsync(provider);
             ProviderChanged?.Invoke(provider);
             ProvidersChanged?.Invoke();
             AccountsChanged?.Invoke(provider);
@@ -319,7 +428,7 @@ public sealed class AppState
         Settings.Update(s =>
         {
             var enabled = UsageProvider.EnabledFromIds(s.EnabledProviders, SignedIn.ToHashSet());
-            return s with
+            return ProviderFamily.WithViewAll(ProviderFamily.WithShown(s, provider), provider, false) with
             {
                 EnabledProviders = UsageProvider.WithEnabled(enabled, provider, true).Select(p => p.Id).ToList(),
                 OnboardingDone = true,
@@ -327,19 +436,64 @@ public sealed class AppState
         });
     }
 
-    public async Task<IReadOnlyList<ProviderAccount>> AccountsAsync(UsageProvider provider) =>
-        Hub.Accounts is { } slots ? await slots.AccountsAsync(provider)
-        : this[provider].Account is { IsUsable: true } account
-            ? new List<ProviderAccount> { new(AccountSlots.KeyOf(account), AccountSlots.LabelOf(provider, account), "", true) }
+    public async Task<IReadOnlyList<ProviderAccount>> AccountsAsync(UsageProvider provider)
+    {
+        var backends = AccountBackends(provider);
+        var shown = backends.Count > 1 ? Shown(provider) : provider;
+        var result = new List<ProviderAccount>();
+        foreach (var backend in backends)
+        {
+            foreach (var account in await BackendAccountsAsync(backend))
+            {
+                result.Add(account with
+                {
+                    Backend = backend,
+                    Kind = backends.Count > 1 ? backend.BackendName : "",
+                    Active = account.Active && backend == shown,
+                    Parked = !account.Active,
+                });
+            }
+        }
+        rosters[ProviderFamily.Id(provider)] = result;
+        return result;
+    }
+
+    private async Task<IReadOnlyList<ProviderAccount>> BackendAccountsAsync(UsageProvider provider)
+    {
+        if (Hub.Accounts is { } slots) return await slots.AccountsAsync(provider);
+        var entry = this[provider];
+        return entry.Account is { IsUsable: true } account
+            ? new List<ProviderAccount>
+            {
+                new(AccountSlots.KeyOf(account), AccountSlots.LabelOf(provider, account), "", true) { Backend = provider, Snapshot = entry.Usage },
+            }
             : new List<ProviderAccount>();
+    }
 
     public event Action<UsageProvider>? AccountsChanged;
+
+    public async Task ShowAccountAsync(ProviderAccount account)
+    {
+        if (account.Backend is not { } backend) return;
+        var reshown = Shown(backend) != backend;
+        var wasAll = ProviderFamily.IsViewAll(Settings.Current, backend);
+        if (reshown || wasAll) Settings.Update(s => ProviderFamily.WithViewAll(ProviderFamily.WithShown(s, backend), backend, false));
+        if (account.Parked)
+        {
+            await SwitchAccountAsync(backend, account.Key);
+            return;
+        }
+        await AccountsAsync(backend);
+        ProviderChanged?.Invoke(backend);
+        AccountsChanged?.Invoke(backend);
+        if (reshown) await RefreshAsync(backend, force: false);
+    }
 
     public async Task SwitchAccountAsync(UsageProvider provider, string key)
     {
         if (Hub.Accounts is not { } slots) return;
         var entry = this[provider];
-        while (entry.Refreshing) await Task.Delay(100);
+        while (entry.Busy) await Task.Delay(100);
         entry.Refreshing = true;
         try
         {
@@ -362,6 +516,7 @@ public sealed class AppState
         entry.Account = await service.AccountAsync();
         entry.Cache = await service.CachedAsync();
         entry.History = await HistoryStore.LoadAsync(provider.Id);
+        await AccountsAsync(provider);
     }
 
     public async Task SignOutAsync(UsageProvider provider, string? key)
@@ -371,7 +526,7 @@ public sealed class AppState
             || AccountSlots.KeyOf(active) == key)
         {
             var activeKey = entry.Account is { IsUsable: true } shown ? AccountSlots.KeyOf(shown) : null;
-            while (entry.Refreshing) await Task.Delay(100);
+            while (entry.Busy) await Task.Delay(100);
             if (Hub.Accounts is { } accounts)
             {
                 bool promoted;
@@ -401,7 +556,9 @@ public sealed class AppState
             AccountsChanged?.Invoke(provider);
             return;
         }
+        while (entry.RefreshingParked) await Task.Delay(100);
         if (await slots.RemoveParkedAsync(provider, key) is { } removed) await Hub[provider].ForgetAsync(removed);
+        await AccountsAsync(provider);
         AccountsChanged?.Invoke(provider);
         ProviderChanged?.Invoke(provider);
     }
@@ -416,7 +573,9 @@ public sealed class AppState
         entry.Account = null;
         entry.Cache = null;
         entry.History = new ProviderHistory();
-        if (EnabledProviders.Contains(provider) && EnabledProviders.Count > 1) SetEnabled(provider, false);
+        await AccountsAsync(provider);
+        if (!ProviderFamily.Family(provider).Any(m => Supports(m) && this[m].SignedIn)
+            && ProviderFamily.ContainsFamily(StoredEnabled, provider) && EnabledProviders.Count > 1) SetEnabled(provider, false);
         ProviderChanged?.Invoke(provider);
         ProvidersChanged?.Invoke();
     }
@@ -457,7 +616,7 @@ public sealed class AppState
     private async Task AutoUseClaudeResetsAsync()
     {
         var rules = Settings.Current.ClaudeResets;
-        if (autoUsingClaude || !Supports(UsageProvider.ClaudeCode) || !(rules.AutoUseExpiring || rules.AutoUseWhenLow)) return;
+        if (autoUsingClaude || !Supports(UsageProvider.ClaudeCode) || !RunsInBackground(UsageProvider.ClaudeCode) || !(rules.AutoUseExpiring || rules.AutoUseWhenLow)) return;
         var entry = this[UsageProvider.ClaudeCode];
         if (!entry.SignedIn) return;
         autoUsingClaude = true;
@@ -500,7 +659,7 @@ public sealed class AppState
     private async Task AutoUseResetsAsync()
     {
         var settings = Settings.Current;
-        if (autoUsing || !Supports(UsageProvider.Codex) || !(settings.AutoUseExpiringResets || settings.AutoUseWhenLow)) return;
+        if (autoUsing || !Supports(UsageProvider.Codex) || !RunsInBackground(UsageProvider.Codex) || !(settings.AutoUseExpiringResets || settings.AutoUseWhenLow)) return;
         var entry = this[UsageProvider.Codex];
         if (!entry.SignedIn) return;
         autoUsing = true;
@@ -513,7 +672,7 @@ public sealed class AppState
                 {
                     if (!autoUsedCredits.Add(due.Token)) continue;
                     var result = await UseResetAsync(due.CreditId);
-                    Alerts?.Invoke((UsageAlert[])[new UsageAlert(UsageAlertKind.Reset, "Used an expiring Codex reset",
+                    Alerts?.Invoke((UsageAlert[])[new UsageAlert(UsageAlertKind.Reset, "Used an expiring ChatGPT reset",
                         result.Applied ? "It would have expired soon, so Codex Meter used it. Your 5-hour and weekly limits are clear."
                             : result.UserMessage, "autouse:" + due.Token)]);
                     return;
@@ -529,7 +688,7 @@ public sealed class AppState
                 if (!decision.Fires) return;
                 Settings.Update(s => s with { AutoUseLastToken = decision.WindowToken });
                 var result = await UseResetAsync(null);
-                Alerts?.Invoke((UsageAlert[])[new UsageAlert(UsageAlertKind.Reset, "Used a Codex reset",
+                Alerts?.Invoke((UsageAlert[])[new UsageAlert(UsageAlertKind.Reset, "Used a ChatGPT reset",
                     result.Applied ? $"Your {decision.WindowLabel} limit was down to {decision.RemainingPercent}%, so Codex Meter used a banked reset."
                         : result.UserMessage, "autouse:" + decision.WindowToken)]);
             }
@@ -549,13 +708,17 @@ public sealed class AppState
         Settings.Update(s =>
         {
             var enabled = UsageProvider.EnabledFromIds(s.EnabledProviders, SignedIn.ToHashSet());
-            return s with { EnabledProviders = UsageProvider.WithEnabled(enabled, provider, on).Select(p => p.Id).ToList() };
+            var next = ProviderFamily.WithEnabled(enabled, provider, on);
+            return next.Count == 0 ? s : s with { EnabledProviders = next.Select(p => p.Id).ToList() };
         });
+        if (on || RunsInBackground(provider) || !Supports(provider)) return;
+        this[provider].RefillHeldSince = null;
+        RefreshAlerts.Forget(Settings, provider);
     }
 
     public void SetOrder(IEnumerable<UsageProvider> order)
     {
-        var ids = order.Select(p => p.Id).ToList();
+        var ids = ProviderFamily.Expanded(order).Select(p => p.Id).ToList();
         Settings.Update(s => s with { ProviderOrder = UsageProvider.OrderFromIds(ids.Concat(s.ProviderOrder)).Select(p => p.Id).ToList() });
     }
 
@@ -578,6 +741,18 @@ public sealed class AppState
         return DashboardSections.Visible(entry.Usage, HasResetCredits(provider), settings.SectionOrderFor(provider.Id),
             settings.HiddenSectionsFor(provider.Id), providerId: provider.Id);
     }
+
+    public List<PooledUsage.Meter> VisiblePooledMeters(UsageProvider provider, PooledUsage.Pool pool)
+    {
+        var settings = Settings.Current;
+        var hidden = settings.HiddenSectionsFor(provider.Id);
+        var available = pool.Meters.Select(m => m.SectionKey).Distinct().Where(k => !hidden.Contains(k)).ToList();
+        return DashboardSections.ResolveOrder(settings.SectionOrderFor(provider.Id), available)
+            .SelectMany(key => pool.Meters.Where(m => m.SectionKey == key)).ToList();
+    }
+
+    public bool ShowsFreeLimit(UsageProvider provider) =>
+        provider.HasFreeLimit && !Settings.Current.HiddenSectionsFor(provider.Id).Contains(DashboardSections.FreeLimit);
 
     public bool HasResetCredits(UsageProvider provider) =>
         provider == UsageProvider.Codex ? this[provider].Cache?.Credits is not null || this[provider].Usage?.ResetCreditsAvailable is not null

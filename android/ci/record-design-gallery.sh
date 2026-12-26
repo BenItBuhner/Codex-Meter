@@ -8,15 +8,16 @@
 #
 # design: liquid_glass (default), material_3_expressive, one_ui_9, one_ui_9_5 or classic. scenes: all (default),
 # new_models for only the New models card (with a relevant model, then with only irrelevant ones),
-# the Notifications toggle and the Refresh note, priority for only the Priority tab (top to bottom,
+# the Notifications toggle and the Refresh note, pinned for Pinned and Burn all on Priority, priority for only the Priority tab (top to bottom,
 # then a provider tab and back), perf for the Liquid Glass navigation pass, wide for foldable and
 # tablet screen sizes (the emulator's display resized), phones for a large and a compact phone plus
 # those sizes, or duo for Liquid Glass's Duo layout on a
 # Galaxy Z Fold 8's inner screen, next to the standard layout, and on the phone with Duo set to Always,
 # motion (Material 3 Expressive animation clips at normal and 5x slow speed),
 # or expressive for Material 3 Expressive's Edit mode, drag handles and page motion (use with that design),
-# or opencode_free for only OpenCode Free's dashboard in light and dark, or accounts for the account
-# switcher and a provider's Accounts page (two Claude Code accounts).
+# or opencode_free for only OpenCode's dashboard with only the free limit in light and dark, or accounts for the account
+# switcher and a provider's Accounts page (two Claude Code accounts), or pooling for the "All"
+# account view, the pooled ChatGPT and Grok pages and the widgets' Account row.
 set -euo pipefail
 
 APK="${1:?debug APK required}"
@@ -537,8 +538,8 @@ expressive_scenes() {
   adb shell input keyevent KEYCODE_BACK; sleep 2
   tap_desc "Edit" || true; sleep 2
   tap_desc "Done" || true; sleep 2
-  { tap_desc "Claude Code" || tap_desc "Grok Build"; } || true; sleep 2.5
-  { tap_desc "Codex" || true; } ; sleep 2.5
+  { tap_desc "Claude" || tap_desc "Grok"; } || true; sleep 2.5
+  { tap_desc "ChatGPT" || true; } ; sleep 2.5
   adb shell pkill -INT screenrecord || true
   wait "$rec" 2>/dev/null || true
   sleep 2
@@ -565,16 +566,16 @@ motion_clip() {
 
 motion_launch() { demo; sleep "$((2 * SLOW))"; }
 motion_tabs() {
-  { tap_desc "Claude Code" || tap_desc "Grok Build"; } || true; sleep "$((2 * SLOW))"
-  tap_desc "Codex" || true; sleep "$((2 * SLOW))"
+  { tap_desc "Claude" || tap_desc "Grok"; } || true; sleep "$((2 * SLOW))"
+  tap_desc "ChatGPT" || true; sleep "$((2 * SLOW))"
 }
 motion_press() {
   local x y
-  read -r x y _ _ <<<"$(center_of "Claude Code")"
+  read -r x y _ _ <<<"$(center_of "Claude")"
   [[ -n "${x:-}" ]] || return 0
   adb shell input motionevent DOWN "$x" "$y"; sleep "$((1 * SLOW))"
   adb shell input motionevent UP "$x" "$y"; sleep "$((2 * SLOW))"
-  tap_desc "Codex" || true; sleep "$((1 * SLOW))"
+  tap_desc "ChatGPT" || true; sleep "$((1 * SLOW))"
 }
 motion_edit() {
   tap_desc "Edit" || return 0; sleep "$((1 * SLOW))"
@@ -603,12 +604,43 @@ motion_scenes() {
 # dashboard with its account button, the switcher open, a switch to the personal account, the
 # personal account's dashboard, and the provider's Accounts page in Settings; then a recording.
 # One UI, Classic and Material 3 Expressive find the button and menu rows by name; Liquid Glass
-# draws on one surface, so there they go by position (the bar's second button from the right).
+# draws on one surface, so there they go by position (the bar's last button).
 open_account_menu() {
-  if tap_desc "Accounts" 2>/dev/null; then return 0; fi
   local d
-  d="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
-  adb shell input tap $(( W - 92 * d / 160 )) $(( 84 * d / 160 ))
+  if [[ "$DESIGN" == liquid_glass ]]; then
+    # the bar's last button (···) folds the accounts and Settings into one pull-down menu
+    d="$(adb shell wm density | grep -oE '[0-9]+' | tail -1)"
+    adb shell input tap $(( W - 38 * d / 160 )) $(( 84 * d / 160 ))
+    return 0
+  fi
+  # the button reads "Accounts, All" while the pooled view is showing
+  tap_desc "Accounts" 2>/dev/null || tap_desc "Accounts, All" 2>/dev/null || return 1
+  wait_for "$1"
+}
+
+# Waits until a view named $1 is on screen (up to about 10 seconds). Liquid Glass has no views to find.
+wait_for() {
+  [[ -n "${1:-}" ]] || return 0
+  local x
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    read -r x _ _ _ <<<"$(center_of "$1")"
+    [[ -n "${x:-}" ]] && return 0
+    sleep 1
+  done
+  echo "no view for $1" >&2
+  return 1
+}
+
+# Waits until no view named $1 is on screen.
+wait_gone() {
+  local x
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    read -r x _ _ _ <<<"$(center_of "$1")"
+    [[ -z "${x:-}" ]] && return 0
+    sleep 1
+  done
+  echo "$1 is still on screen" >&2
+  return 1
 }
 
 pick_personal_account() {
@@ -649,6 +681,46 @@ accounts_scenes() {
   sleep 2
   adb pull /sdcard/accounts.mp4 "$OUT/accounts-light.mp4" >/dev/null && echo "Saved accounts-light.mp4"
 }
+
+# Pooled accounts: ChatGPT with a personal Plus and a work Team account, and Grok with a Grok Build
+# and a Grok account. The account menu with "All" first, the pooled page with each account's
+# breakdown, the same for Grok, OpenCode with its free-limit card, and the Account row in the home
+# and lock-screen widget settings.
+close_account_menu() {
+  adb shell input keyevent KEYCODE_BACK
+  if [[ "$DESIGN" == liquid_glass ]]; then sleep 1; else wait_gone "All" || true; fi
+}
+
+pooling_scenes() {
+  for THEME in light dark; do
+    demo --ez demo_pooling true --es open_provider codex
+    shot "$THEME-70-pooling-chatgpt" 6
+    open_account_menu "All" || true
+    shot "$THEME-71-pooling-chatgpt-menu" 2
+    close_account_menu
+    demo --ez demo_pooling true --es demo_view_all codex --es open_provider codex
+    shot "$THEME-72-pooling-chatgpt-all" 6
+    demo --ez demo_pooling true --es open_provider cursor
+    sleep 5
+    open_account_menu "All" || true
+    shot "$THEME-73-pooling-grok-menu" 2
+    close_account_menu
+    demo --ez demo_pooling true --es demo_view_all cursor --es open_provider cursor
+    shot "$THEME-74-pooling-grok-all" 6
+    demo --ez demo_pooling true --ez demo_opencode_free true --es open_provider opencode_free
+    shot "$THEME-75-pooling-opencode" 6
+    demo --ez demo_pooling true --ez open_widget_accounts true
+    shot "$THEME-76-pooling-widget-settings" 8
+    demo --ez demo_pooling true --ez open_lock_widget_accounts true
+    shot "$THEME-77-pooling-lock-widget-settings" 8
+  done
+}
+
+if [[ "$SCENES" == pooling ]]; then
+  pooling_scenes
+  adb logcat -d -b crash > "$OUT/crash-log.txt" || true
+  exit 0
+fi
 
 if [[ "$SCENES" == accounts ]]; then
   accounts_scenes
@@ -694,13 +766,62 @@ if [[ "$SCENES" == perf ]]; then
   exit 0
 fi
 
+# Pinned and Burn all on Priority: four pinned meters as a carousel (swiped to the next card), the same
+# as a list, the Burn all section (Claude's week ends in 20 hours and Grok Build's month in 5 days, both
+# with plenty left) and Claude's own page with its weekly meter marked as surplus. Light also on video.
+pinned_scenes() {
+  local y
+  for THEME in light dark; do
+    demo --ez open_priority true --ez demo_pinned true --ez demo_burn true
+    shot "$THEME-80-pinned-carousel" 6
+    # the carousel sits right under the title: high on Liquid Glass, under One UI's tall header elsewhere
+    case "$DESIGN" in
+      liquid_glass) y=$((H * 30 / 100)) ;;
+      material_3_expressive) y=$((H * 36 / 100)) ;;
+      *) y=$((H * 46 / 100)) ;;
+    esac
+    if [[ "$THEME" == light ]]; then
+      adb shell screenrecord --time-limit 30 /sdcard/pinned.mp4 &
+      local rec=$!
+      sleep 2
+    fi
+    for k in 1 2 3; do
+      adb shell input swipe $((W * 85 / 100)) "$y" $((W * 15 / 100)) "$y" 350
+      shot "$THEME-81-pinned-carousel-swiped-$k" 2
+    done
+    adb shell input swipe $((W * 15 / 100)) "$y" $((W * 85 / 100)) "$y" 350
+    sleep 1.5
+    adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 3)) 600
+    shot "$THEME-82-burn-all" 3
+    if [[ "$THEME" == light ]]; then
+      sleep 1.5
+      adb shell pkill -INT screenrecord || true
+      wait "$rec" 2>/dev/null || true
+      sleep 2
+      adb pull /sdcard/pinned.mp4 "$OUT/pinned-and-burn-light.mp4" >/dev/null && echo "Saved pinned-and-burn-light.mp4"
+    fi
+    demo --ez open_priority true --ez demo_pinned true --ez demo_pinned_list true --ez demo_burn true
+    shot "$THEME-83-pinned-list" 6
+    adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 600
+    shot "$THEME-84-pinned-list-scrolled" 3
+    demo --ez demo_burn true --es open_provider claude_code
+    shot "$THEME-85-claude-surplus" 6
+  done
+}
+
+if [[ "$SCENES" == pinned ]]; then
+  pinned_scenes
+  adb logcat -d -b crash > "$OUT/crash-log.txt" || true
+  exit 0
+fi
+
 if [[ "$SCENES" == priority ]]; then
   priority_scenes
   adb logcat -d -b crash > "$OUT/crash-log.txt" || true
   exit 0
 fi
 
-# OpenCode Free's dashboard: only its "Daily free limit" reset card, which must fit its text.
+# OpenCode's dashboard while OpenCode Go is signed out: the sign-in prompt and the "Daily free limit" reset card, which must fit its text.
 opencode_free_scene() {
   demo --ez demo_opencode_free true --es open_provider opencode_free
   shot "$THEME-05c-opencode-free" 6

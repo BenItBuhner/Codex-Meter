@@ -13,7 +13,7 @@ public class AppTests
         Assert.Equal("Codex Meter", app.Window.Title);
         foreach (var id in new[] { "Nav_codex", "Nav_claude_code", "Nav_cursor", "Nav_copilot", "Nav_kimi", "Nav_zai", "Nav_priority", "Nav_add", "Nav_accounts", "AppTitleBar" })
             Assert.NotNull(app.Find(id));
-        Assert.Equal("Codex", app.TextOf("DashboardTitle"));
+        Assert.Equal("ChatGPT", app.TextOf("DashboardTitle"));
     }
 
     [Fact]
@@ -88,10 +88,10 @@ public class AppTests
     {
         using var app = new AppSession();
         app.Open("Nav_claude_code");
-        app.WaitUntil(() => app.TextOf("DashboardTitle") == "Claude Code", "Claude Code page did not open.");
+        app.WaitUntil(() => app.TextOf("DashboardTitle") == "Claude", "Claude page did not open.");
         Assert.NotNull(app.Find("Meter_fiveHour"));
         app.Open("Nav_cursor");
-        app.WaitUntil(() => app.TextOf("DashboardTitle") == "Grok Build", "Grok Build page did not open.");
+        app.WaitUntil(() => app.TextOf("DashboardTitle") == "Grok", "Grok page did not open.");
         Assert.NotNull(app.Find("Meter_weekly"));
     }
 
@@ -104,8 +104,8 @@ public class AppTests
         if (cursor.Patterns.ExpandCollapse.TryGetPattern(out var expand)) expand.Expand(); else cursor.Click();
         app.Find("SignOut_cursor").AsButton().Invoke();
         app.Find("PrimaryButton").AsButton().Invoke();
-        app.WaitUntil(() => app.TryFind("Account_cursor", TimeSpan.FromMilliseconds(300)) is null, "Grok Build stayed connected.");
-        app.WaitUntil(() => app.TryFind("Nav_cursor", TimeSpan.FromMilliseconds(300)) is null, "Grok Build stayed in the sidebar.");
+        app.WaitUntil(() => app.TryFind("Account_cursor", TimeSpan.FromMilliseconds(300)) is null, "Grok stayed connected.");
+        app.WaitUntil(() => app.TryFind("Nav_cursor", TimeSpan.FromMilliseconds(300)) is null, "Grok stayed in the sidebar.");
         app.Find("AddAccountButton").AsButton().Invoke();
         Assert.NotNull(app.Find("Pick_cursor"));
     }
@@ -130,9 +130,9 @@ public class AppTests
         var hide = app.Find("ProviderToggle_claude_code").AsToggleButton();
         Assert.Equal(ToggleState.On, hide.ToggleState);
         hide.Toggle();
-        app.WaitUntil(() => app.TryFind("Nav_claude_code", TimeSpan.FromMilliseconds(300)) is null, "Claude Code stayed in the sidebar.");
+        app.WaitUntil(() => app.TryFind("Nav_claude_code", TimeSpan.FromMilliseconds(300)) is null, "Claude stayed in the sidebar.");
         app.Open("Nav_codex");
-        app.WaitUntil(() => app.TextOf("DashboardTitle") == "Codex", "Codex page did not open.");
+        app.WaitUntil(() => app.TextOf("DashboardTitle") == "ChatGPT", "ChatGPT page did not open.");
         app.WaitUntil(() => app.Find("Meter_fiveHour").Name.Contains("used", StringComparison.OrdinalIgnoreCase),
             "The meter did not switch to showing usage.");
     }
@@ -146,7 +146,7 @@ public class AppTests
         Assert.Equal(ToggleState.On, app.Find("LiveFollowAppsSwitch").AsToggleButton().ToggleState);
         var provider = app.Find("LiveProviderBox").AsComboBox();
         Assert.Equal("Automatic", provider.SelectedItem?.Name);
-        provider.Select("Claude Code");
+        provider.Select("Claude");
         var window = app.Find("LiveWindowBox").AsComboBox();
         Assert.Equal("Auto", window.SelectedItem?.Name);
         window.Select("Weekly usage");
@@ -162,18 +162,18 @@ public class AppTests
         using var app = new AppSession("--page", "settings");
         Assert.NotNull(app.Find("LiveApp_cursor"));
         Assert.Null(app.TryFind("LiveApp_windsurf", TimeSpan.FromMilliseconds(300)));
-        Assert.Null(app.TryFind("LiveApp_grokbot", TimeSpan.FromMilliseconds(300)));
+        Assert.NotNull(app.Find("LiveApp_grokbot"));
         app.Find("LiveAppAddButton").AsButton().Invoke();
         var name = app.Find("LiveAppNameBox");
         var text = name.ControlType == ControlType.Edit ? name : name.FindFirstDescendant(cf => cf.ByControlType(ControlType.Edit))
             ?? throw new InvalidOperationException("The app name box has no text field.");
         text.AsTextBox().Text = "Zed";
-        app.Find("LiveAppServiceBox").AsComboBox().Select("Grok Build");
+        app.Find("LiveAppServiceBox").AsComboBox().Select("Grok");
         app.WaitUntil(() => app.Find("PrimaryButton").IsEnabled, "Save stayed off after typing a name.");
         app.Find("PrimaryButton").AsButton().Invoke();
         var toggle = app.Find("LiveAppToggle_zed").AsToggleButton();
         Assert.Equal(ToggleState.On, toggle.ToggleState);
-        Assert.NotNull(app.FindByName("Grok Build · Added by you"));
+        Assert.NotNull(app.FindByName("Grok · Added by you"));
         toggle.Toggle();
         app.WaitUntil(() => app.Find("LiveAppToggle_zed").AsToggleButton().ToggleState == ToggleState.Off, "Zed stayed on.");
         Assert.True(app.Find("LiveAppsRestoreButton").IsEnabled);

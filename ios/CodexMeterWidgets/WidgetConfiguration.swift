@@ -42,6 +42,58 @@ extension Optional where Wrapped == WidgetProviderEntity {
     }
 }
 
+struct WidgetAccountEntity: AppEntity, Sendable {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Account")
+    static let defaultQuery = WidgetAccountQuery()
+    static let sameAsAppID = "same"
+
+    let id: String
+    let title: String
+    let subtitle: String
+
+    var choice: String {
+        id == Self.sameAsAppID ? WidgetAccounts.sameAsApp : id
+    }
+
+    var displayRepresentation: DisplayRepresentation {
+        subtitle.isEmpty
+            ? DisplayRepresentation(title: "\(title)")
+            : DisplayRepresentation(title: "\(title)", subtitle: "\(subtitle)")
+    }
+
+    static let sameAsApp = WidgetAccountEntity(id: sameAsAppID, title: "Same as app", subtitle: "")
+    static let all = WidgetAccountEntity(id: WidgetAccounts.all, title: "All", subtitle: "")
+
+    static func choices(_ payload: SharedWidgetAccounts?) -> [WidgetAccountEntity] {
+        let families = (payload?.families ?? []).filter { $0.accounts.count >= 2 }
+        guard !families.isEmpty else { return [sameAsApp] }
+        return [sameAsApp, all] + families.flatMap { family in
+            family.accounts.map { WidgetAccountEntity(id: $0.id, title: $0.title, subtitle: family.name) }
+        }
+    }
+}
+
+struct WidgetAccountQuery: EntityQuery, Sendable {
+    func entities(for identifiers: [WidgetAccountEntity.ID]) async throws -> [WidgetAccountEntity] {
+        let known = WidgetAccountEntity.choices(WidgetSnapshotStore().accounts()) + [WidgetAccountEntity.all]
+        return identifiers.compactMap { id in known.first { $0.id == id } }
+    }
+
+    func suggestedEntities() async throws -> [WidgetAccountEntity] {
+        WidgetAccountEntity.choices(WidgetSnapshotStore().accounts())
+    }
+
+    func defaultResult() async -> WidgetAccountEntity? {
+        .sameAsApp
+    }
+}
+
+extension Optional where Wrapped == WidgetAccountEntity {
+    var resolvedChoice: String {
+        self?.choice ?? WidgetAccounts.sameAsApp
+    }
+}
+
 enum WidgetAppearance: String, AppEnum, Sendable {
     case system
     case light
@@ -174,6 +226,9 @@ struct MeterWidgetConfigurationIntent: WidgetConfigurationIntent, Sendable {
     @Parameter(title: "Provider")
     var provider: WidgetProviderEntity?
 
+    @Parameter(title: "Account")
+    var account: WidgetAccountEntity?
+
     @Parameter(title: "Allowance", default: .both)
     var allowance: WidgetAllowance
 
@@ -207,6 +262,7 @@ struct MeterWidgetConfigurationIntent: WidgetConfigurationIntent, Sendable {
         tapAction: WidgetTapAction = .open
     ) {
         self.provider = nil
+        self.account = nil
         self.allowance = allowance
         self.appearance = appearance
         self.accent = accent
@@ -228,6 +284,9 @@ struct FiveHourAccessoryConfigurationIntent: WidgetConfigurationIntent, Sendable
     @Parameter(title: "Provider")
     var provider: WidgetProviderEntity?
 
+    @Parameter(title: "Account")
+    var account: WidgetAccountEntity?
+
     @Parameter(title: "Allowance", default: .fiveHour)
     var allowance: WidgetAllowance
 
@@ -235,6 +294,7 @@ struct FiveHourAccessoryConfigurationIntent: WidgetConfigurationIntent, Sendable
 
     init(allowance: WidgetAllowance = .fiveHour) {
         self.provider = nil
+        self.account = nil
         self.allowance = allowance
     }
 }
@@ -246,6 +306,9 @@ struct WeeklyAccessoryConfigurationIntent: WidgetConfigurationIntent, Sendable {
     @Parameter(title: "Provider")
     var provider: WidgetProviderEntity?
 
+    @Parameter(title: "Account")
+    var account: WidgetAccountEntity?
+
     @Parameter(title: "Allowance", default: .weekly)
     var allowance: WidgetAllowance
 
@@ -253,6 +316,7 @@ struct WeeklyAccessoryConfigurationIntent: WidgetConfigurationIntent, Sendable {
 
     init(allowance: WidgetAllowance = .weekly) {
         self.provider = nil
+        self.account = nil
         self.allowance = allowance
     }
 }
@@ -264,6 +328,9 @@ struct DualAccessoryConfigurationIntent: WidgetConfigurationIntent, Sendable {
     @Parameter(title: "Provider")
     var provider: WidgetProviderEntity?
 
+    @Parameter(title: "Account")
+    var account: WidgetAccountEntity?
+
     @Parameter(title: "Allowance", default: .both)
     var allowance: WidgetAllowance
 
@@ -271,6 +338,7 @@ struct DualAccessoryConfigurationIntent: WidgetConfigurationIntent, Sendable {
 
     init(allowance: WidgetAllowance = .both) {
         self.provider = nil
+        self.account = nil
         self.allowance = allowance
     }
 }

@@ -190,6 +190,9 @@ public sealed record ProviderCacheEntry
     public string? CreditsError { get; init; }
     public ClaudeSavedResets? SavedResets { get; init; }
     public DateTimeOffset UpdatedAt { get; init; }
+    public bool NeedsSignIn { get; init; }
+    public int ParkedFailures { get; init; }
+    public DateTimeOffset? ParkedAttemptAt { get; init; }
 }
 
 public sealed class ProviderCacheStore(string? directory)

@@ -6,7 +6,8 @@ import java.util.List;
 import java.util.Locale;
 
 public final class WidgetProviders {
-    public static final int MAX_HOME = 3;
+    /** Home widgets stack up to four providers: the stacked bar layout has exactly four rows. */
+    public static final int MAX_HOME = 4;
     public static final int MAX_LOCK_WIDE = 2;
 
     private WidgetProviders() {
@@ -20,12 +21,19 @@ public final class WidgetProviders {
         for (String part : csv.split(",")) {
             String id = part.trim().toLowerCase(Locale.ROOT);
             for (UsageProvider provider : UsageProvider.values()) {
-                if (provider.id.equals(id) && !providers.contains(provider)) {
-                    providers.add(provider);
-                }
+                if (provider.id.equals(id)) add(providers, provider);
             }
         }
         return providers;
+    }
+
+    private static void add(List<UsageProvider> providers, UsageProvider provider) {
+        UsageProvider present = ProviderFamily.memberIn(providers, provider);
+        if (present == null) {
+            providers.add(provider);
+        } else if (!present.hasMeters() && provider.hasMeters()) {
+            providers.set(providers.indexOf(present), provider);
+        }
     }
 
     public static String serialize(Collection<UsageProvider> providers) {
@@ -40,22 +48,71 @@ public final class WidgetProviders {
         return csv.toString();
     }
 
+    /**
+     * Turns one provider on or off and keeps the widget's own order: a newly turned-on provider
+     * goes last, so whatever order the user dragged the rows into is kept. Turning one on past
+     * {@code max} returns the list unchanged (the screens disable those switches up front).
+     * {@code order} is only used when there is no current list to follow.
+     */
     public static List<UsageProvider> toggled(List<UsageProvider> current,
             UsageProvider provider, boolean on, List<UsageProvider> order, int max) {
         List<UsageProvider> base = current == null ? new ArrayList<>() : current;
-        if (on && !base.contains(provider) && base.size() >= Math.max(1, max)) {
-            return new ArrayList<>(base);
+        List<UsageProvider> result = new ArrayList<>(base);
+        if (on) {
+            if (ProviderFamily.containsFamily(result, provider)) return result;
+            if (result.size() >= Math.max(1, max)) return result;
+            result.add(provider);
+            return result;
         }
-        List<UsageProvider> result = new ArrayList<>();
-        List<UsageProvider> sequence = order == null || order.isEmpty()
-                ? UsageProvider.orderFromIds(null) : order;
-        for (UsageProvider candidate : sequence) {
-            boolean selected = candidate == provider ? on : base.contains(candidate);
-            if (selected && !result.contains(candidate)) {
-                result.add(candidate);
+        result.removeAll(ProviderFamily.family(provider));
+        return result.isEmpty() ? new ArrayList<>(base) : result;
+    }
+
+    /** True when {@code provider} could be turned on now: it's already on, or there's room. */
+    public static boolean canTurnOn(List<UsageProvider> current, UsageProvider provider, int max) {
+        return current != null && (ProviderFamily.containsFamily(current, provider)
+                || current.size() < Math.max(1, max));
+    }
+
+    /**
+     * Rows for the widget's provider picker: the widget's providers first, in the widget's order,
+     * then the other choices in {@code choices} order.
+     */
+    public static List<UsageProvider> pickerOrder(List<UsageProvider> current,
+            List<UsageProvider> choices) {
+        List<UsageProvider> rows = new ArrayList<>();
+        if (current != null) {
+            for (UsageProvider provider : current) {
+                if (provider != null && !ProviderFamily.containsFamily(rows, provider)) {
+                    rows.add(provider);
+                }
             }
         }
-        return result.isEmpty() ? new ArrayList<>(base) : result;
+        if (choices != null) {
+            for (UsageProvider provider : choices) {
+                if (provider != null && !ProviderFamily.containsFamily(rows, provider)) {
+                    rows.add(provider);
+                }
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * Moves a picker row from {@code from} to {@code to} and returns the widget's providers in
+     * the new row order. Unchosen rows can move too, they just don't appear in the result.
+     */
+    public static List<UsageProvider> moved(List<UsageProvider> rows, List<UsageProvider> current,
+            int from, int to) {
+        List<UsageProvider> reordered = new ArrayList<>(rows);
+        if (from >= 0 && to >= 0 && from < reordered.size() && to < reordered.size() && from != to) {
+            reordered.add(to, reordered.remove(from));
+        }
+        List<UsageProvider> result = new ArrayList<>();
+        for (UsageProvider provider : reordered) {
+            if (current != null && current.contains(provider)) result.add(provider);
+        }
+        return result;
     }
 
     public static UsageProvider fallback(List<UsageProvider> order,
@@ -152,9 +209,13 @@ public final class WidgetProviders {
                 ? UsageProvider.orderFromIds(null) : order;
         List<UsageProvider> result = new ArrayList<>();
         for (UsageProvider provider : sequence) {
-            boolean shown = (signedIn != null && signedIn.contains(provider) && provider.hasMeters())
-                    || (current != null && current.contains(provider));
-            if (shown && !result.contains(provider)) result.add(provider);
+            if (ProviderFamily.containsFamily(result, provider)) continue;
+            UsageProvider chosen = ProviderFamily.memberIn(current, provider);
+            if (chosen != null) {
+                result.add(chosen);
+            } else if (signedIn != null && signedIn.contains(provider) && provider.hasMeters()) {
+                result.add(provider);
+            }
         }
         if (result.isEmpty()) {
             result.add(sequence.get(0));
@@ -170,8 +231,6 @@ public final class WidgetProviders {
         switch (provider) {
             case CLAUDE_CODE:
                 return "CLAUDE";
-            case GROK_BUILD:
-                return "CURSOR";
             case CODEX:
                 return "CODEX";
             default:

@@ -19,7 +19,7 @@
     <PreferenceCategory android:title="Diagnostic logs">
         <SwitchPreferenceCompat
             android:key="diagnostic_logging_enabled"
-            android:summary="Record app, refresh, scheduler, Wear and network events. Tokens, cookies, emails and request bodies are never recorded."
+            android:summary="Record app, refresh, scheduler, Wear and network events. Refill alert decisions are always kept. Tokens, cookies, emails and request bodies are never recorded."
             android:title="Save diagnostic logs"
             app:iconSpaceReserved="false" />
         <Preference
@@ -28,9 +28,19 @@
             app:iconSpaceReserved="false"
             app:selectable="false" />
         <Preference
+            android:key="share_diagnostic_logs"
+            android:summary="Send the newest events as text to another app"
+            android:title="Share logs"
+            app:iconSpaceReserved="false" />
+        <Preference
+            android:key="copy_diagnostic_logs"
+            android:summary="Copy the newest events as text"
+            android:title="Copy logs"
+            app:iconSpaceReserved="false" />
+        <Preference
             android:key="export_diagnostic_logs"
-            android:summary="Save a JSON Lines file"
-            android:title="Export logs"
+            android:summary="Save every event as a JSON Lines file"
+            android:title="Save logs file"
             app:iconSpaceReserved="false" />
         <Preference
             android:key="clear_diagnostic_logs"

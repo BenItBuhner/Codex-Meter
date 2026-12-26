@@ -615,9 +615,9 @@ public final class ClaudeSavedResets {
                 case RESET:
                     int windows = cleared.size();
                     return windows > 0 ? "Reset applied to " + windows + " usage window"
-                            + (windows == 1 ? "." : "s.") : "Claude Code usage reset applied.";
+                            + (windows == 1 ? "." : "s.") : "Claude usage reset applied.";
                 case NOT_LIMITED:
-                    return "There is no used Claude Code allowance to reset right now.";
+                    return "There is no used Claude allowance to reset right now.";
                 case ALREADY_USED:
                     return "That reset request was already redeemed.";
                 case INELIGIBLE:
@@ -728,7 +728,7 @@ public final class ClaudeSavedResets {
             }
         }
         if (needsClaudeCodeSignIn(grantedScope)) {
-            out.append("\nThis sign-in lacks Claude Code access. Sign out of Claude Code in "
+            out.append("\nThis sign-in lacks Claude Code access. Sign out of Claude in "
                     + "Settings > Providers and sign in again.\n");
         }
         String raw = block == null ? "(none)" : block.toString();

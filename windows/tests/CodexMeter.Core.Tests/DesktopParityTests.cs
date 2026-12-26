@@ -395,11 +395,23 @@ public sealed class DesktopParityTests
         var before = new ResetCreditsSnapshot(1, [], Now);
         var after = new ResetCreditsSnapshot(3, [], Now);
         var alert = Assert.Single(RefreshAlerts.NewResets(store, UsageProvider.ClaudeCode, before, after));
-        Assert.Equal("New Claude Code saved resets", alert.Title);
+        Assert.Equal("New Claude saved resets", alert.Title);
         Assert.Empty(RefreshAlerts.NewResets(store, UsageProvider.Codex, after, before));
         Assert.Empty(RefreshAlerts.NewResets(store, UsageProvider.Codex, null, after));
         store.Update(s => s with { NotifyNewResets = false });
         Assert.Empty(RefreshAlerts.NewResets(store, UsageProvider.ClaudeCode, before, after));
+    }
+
+    [Fact]
+    public void UsageBackSkipsAndForgetsDisabledProviders()
+    {
+        var store = new SettingsStore(null);
+        var due = Now.AddMinutes(-1).ToUnixTimeSeconds();
+        store.Update(s => s with { UsedUpLimits = new() { ["codex:five_hour"] = due, ["cursor:monthly"] = due } });
+        var alert = Assert.Single(RefreshAlerts.Tick(store, Now, [UsageProvider.Codex]));
+        Assert.Equal("ChatGPT usage is back", alert.Title);
+        Assert.Empty(store.Current.UsedUpLimits);
+        Assert.Empty(RefreshAlerts.Tick(store, Now, [UsageProvider.Codex, UsageProvider.GrokBuild]));
     }
 
     [Fact]
@@ -413,7 +425,7 @@ public sealed class DesktopParityTests
             new RateLimitResetCredit("later", "full", "available", Now.AddDays(-3), Now.AddDays(6), "Full reset", ""),
         ], Now);
         var alert = Assert.Single(RefreshAlerts.ExpiringResets(store, [(UsageProvider.ClaudeCode, credits)], Now));
-        Assert.Equal("Claude Code full reset expires soon", alert.Title);
+        Assert.Equal("Claude full reset expires soon", alert.Title);
         Assert.Contains("in 5", alert.Body);
         store.Update(s => s with { NotifyExpiringResets = false });
         Assert.Empty(RefreshAlerts.ExpiringResets(store, [(UsageProvider.ClaudeCode, credits)], Now));
@@ -425,9 +437,10 @@ public sealed class DesktopParityTests
         var previous = new UsageSnapshot("pro", true, false, new UsageWindow(50, 18_000, 3_600, null), new UsageWindow(50, 604_800, 86_400, null),
             null, null, null, null, null, Now.AddMinutes(-5));
         var current = previous with { FiveHour = new UsageWindow(95, 18_000, 3_300, null), Weekly = new UsageWindow(60, 604_800, 86_000, null), FetchedAt = Now };
-        var both = UsageAlerts.Evaluate(UsageProvider.Codex, previous, current, notifyResets: false, notifyLow: true, lowThreshold: 10, lowFor: LowUsageAutoUseMetric.Both);
+        previous = current with { FetchedAt = Now.AddMinutes(-5) };
+        var both = UsageAlerts.Evaluate(UsageProvider.Codex, previous, current, notifyResets: false, notifyLow: true, lowThreshold: 10, lowFor: LowUsageAutoUseMetric.Both, announced: new HashSet<string>());
         Assert.Contains(both, a => a.Kind == UsageAlertKind.Low);
-        var weeklyOnly = UsageAlerts.Evaluate(UsageProvider.Codex, previous, current, notifyResets: false, notifyLow: true, lowThreshold: 10, lowFor: LowUsageAutoUseMetric.Weekly);
+        var weeklyOnly = UsageAlerts.Evaluate(UsageProvider.Codex, previous, current, notifyResets: false, notifyLow: true, lowThreshold: 10, lowFor: LowUsageAutoUseMetric.Weekly, announced: new HashSet<string>());
         Assert.DoesNotContain(weeklyOnly, a => a.Kind == UsageAlertKind.Low);
     }
 

@@ -20,6 +20,16 @@ public static class UsageRefill
             var key = Key(provider, kind);
             if (window is null || window.WindowSeconds <= 0) continue;
             var remembered = state.GetValueOrDefault(key);
+            if (RefillGuard.BlockedByLonger(snapshot, window))
+            {
+                if (remembered != 0)
+                {
+                    state.Remove(key);
+                    DiagnosticLog.Decision("usage_back_ignored", ("provider", provider.Id), ("window", KindId(kind)),
+                        ("reason", "longer_limit_used_up"), ("left", window.RemainingPercent));
+                }
+                continue;
+            }
             if (window.RemainingPercent <= 0)
             {
                 var resetAt = window.EffectiveResetDate(snapshot.FetchedAt);
@@ -27,10 +37,14 @@ public static class UsageRefill
                 var target = resetAt?.ToUnixTimeSeconds() ?? UnknownReset;
                 if (target == remembered || (target > 0 && remembered > 0 && Math.Abs(target - remembered) < ToleranceSeconds)) continue;
                 state[key] = target;
+                DiagnosticLog.Decision("usage_back_armed", ("provider", provider.Id), ("window", KindId(kind)),
+                    ("left", window.RemainingPercent), ("reset_at", target), ("weekly_left", snapshot.Weekly?.RemainingPercent ?? -1));
             }
             else if (remembered != 0)
             {
                 state.Remove(key);
+                DiagnosticLog.Decision("usage_back_posted", ("provider", provider.Id), ("window", KindId(kind)),
+                    ("left", window.RemainingPercent), ("reset_at", remembered), ("weekly_left", snapshot.Weekly?.RemainingPercent ?? -1));
                 alerts.Add(Back(provider.DisplayName, kind, window.RemainingPercent, key));
             }
         }
@@ -52,6 +66,7 @@ public static class UsageRefill
                 continue;
             }
             state.Remove(key);
+            DiagnosticLog.Decision("usage_back_posted", ("provider", p.Id), ("window", parts[1]), ("reset_at", resetAt));
             alerts.Add(Back(p.DisplayName, kind, -1, key));
         }
         return (state, alerts);

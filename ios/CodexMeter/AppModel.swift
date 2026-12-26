@@ -96,7 +96,7 @@ extension NotificationPermissionState {
 @Observable
 final class AppModel {
     private static let modeDefaultsKey = "codex-meter.session-mode-v1"
-    private static let providerDefaultsKey = "codex-meter.selected-provider-v1"
+    static let providerDefaultsKey = "codex-meter.selected-provider-v1"
     private static let enabledProvidersDefaultsKey = "codex-meter.enabled-providers-v1"
     private static let providerOrderDefaultsKey = "codex-meter.provider-order-v1"
     private static let onboardingCompleteDefaultsKey = "codex-meter.onboarding-complete-v1"
@@ -106,9 +106,15 @@ final class AppModel {
     let claude: ClaudeUsageModel
     let grokBuild: GrokBuildUsageModel
     let addedProviders: [UsageProvider: ProviderUsageModel]
-    var selectedProvider: UsageProvider = .defaultProvider
-    private(set) var enabledProviders: [UsageProvider] = [.codex]
-    private(set) var providerOrder: [UsageProvider] = UsageProvider.allCases
+    var selectedBackend: UsageProvider = .defaultProvider
+    private(set) var storedEnabledProviders: [UsageProvider] = [.codex]
+    private(set) var storedProviderOrder: [UsageProvider] = UsageProvider.allCases
+    var familyShown: [String: String] = [:]
+    var familyViewAll: Set<String> = []
+    var familyAccounts: [String: [ProviderAccountInfo]] = [:]
+    var grokLogo = ProviderFamily.logoGrokBuild
+    var accountUsageRevision = 0
+    @ObservationIgnored var accountUsageObserver: (any NSObjectProtocol)?
     var mode: AppMode = .signedOut
     var usage: UsageSnapshot?
     var credits: ResetCreditsSnapshot?
@@ -158,7 +164,7 @@ final class AppModel {
     let notificationCoordinator: NotificationCoordinator
     private let usageHistoryStore: UsageHistoryStore
     private let refreshEngagementStore: RefreshEngagementStore
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
     private var hasStarted = false
     private var hasFinishedStartup = false
     private var pendingRoute: String?
@@ -229,12 +235,17 @@ final class AppModel {
 #endif
         self.hasProviderChoice = hasProviderChoice
         enabledProviders = UsageProvider.inOrder(enabledProviders, order: providerOrder)
-        self.providerOrder = providerOrder
-        self.enabledProviders = enabledProviders
-        self.selectedProvider = UsageProvider.visibleSelection(
-            UsageProvider.resolve(defaults.string(forKey: Self.providerDefaultsKey)),
-            enabled: enabledProviders
-        )
+        self.storedProviderOrder = providerOrder
+        self.storedEnabledProviders = enabledProviders
+        let families = Self.loadFamilyPreferences(defaults)
+        self.familyShown = families.shown
+        self.familyViewAll = families.all
+        self.grokLogo = families.grokLogo
+        ProviderLogoStore.shared.grokLogo = families.grokLogo
+        let savedSelection = UsageProvider.resolve(defaults.string(forKey: Self.providerDefaultsKey))
+        self.selectedBackend = ProviderFamily.containsFamily(enabledProviders, savedSelection)
+            ? savedSelection
+            : UsageProvider.visibleSelection(savedSelection, enabled: enabledProviders)
         self.liveService = liveService
         self.demoService = demoService
         self.cache = cache
@@ -318,7 +329,7 @@ final class AppModel {
                         resetType: "rate_limit",
                         status: RateLimitResetCredit.availableStatus,
                         expiresAt: now.addingTimeInterval(500_000),
-                        title: "Codex reset"
+                        title: "ChatGPT reset"
                     )
                 ],
                 fetchedAt: now
@@ -334,6 +345,7 @@ final class AppModel {
         guard !hasStarted, !isPreview else { return }
         hasStarted = true
         observeAccountChanges()
+        observeAccountUsageChanges()
         apply(history: await usageHistoryStore.load())
         DiagnosticLog.info("process", "started", details: [
             "mode": mode.rawValue,
@@ -354,9 +366,16 @@ final class AppModel {
         if ProcessInfo.processInfo.arguments.contains("-ui-testing-reset-settings") {
             settingsStore.reset()
             settings = settingsStore.settings
+            resetFamilyPreferences()
             select(provider: UsageProvider.visibleSelection(.defaultProvider, enabled: enabledProviders))
             try? await usageHistoryStore.clear()
             apply(history: .empty)
+        }
+        if ProcessInfo.processInfo.arguments.contains("-ui-testing-pinned") {
+            var next = settings
+            next.priorityMeters = ["codex:five_hour", "claude_code:five_hour", "codex:weekly", "cursor:weekly"]
+            next.priorityPinnedCarousel = !ProcessInfo.processInfo.arguments.contains("-ui-testing-pinned-list")
+            save(settings: next)
         }
 
         if ProcessInfo.processInfo.arguments.contains("-ui-testing-signed-out") {
@@ -589,7 +608,7 @@ final class AppModel {
                 if let refreshWarning = result.refreshWarning {
                     visibleError = refreshWarning
                 }
-                if let usage, let credits {
+                if let usage, let credits, runsInBackground(.codex) {
                     await notificationCoordinator.process(
                         usage: usage,
                         previousUsage: priorUsage,
@@ -841,7 +860,7 @@ final class AppModel {
         case .grokBuild: await grokBuild.signOut()
         default:
             await addedProviders[provider]?.signOut()
-            setProvider(provider, enabled: false)
+            if !isFamilySignedIn(provider) { setProvider(provider, enabled: false) }
         }
     }
 
@@ -854,7 +873,7 @@ final class AppModel {
     }
 
     var connectedProviders: [UsageProvider] {
-        providerOrder.filter { isSignedIn($0) }
+        storedProviderOrder.filter { isSignedIn($0) }
     }
 
     func providerConnected(_ provider: UsageProvider) {
@@ -875,13 +894,14 @@ final class AppModel {
         if !hasProviderChoice {
             let updated = UsageProvider.inOrder(
                 UsageProvider.migrationDefault(signedIn: signedInProviders),
-                order: providerOrder
+                order: storedProviderOrder
             )
-            if updated != enabledProviders {
-                enabledProviders = updated
-                select(provider: UsageProvider.visibleSelection(selectedProvider, enabled: updated))
+            if updated != storedEnabledProviders {
+                storedEnabledProviders = updated
+                select(provider: UsageProvider.visibleSelection(selectedProvider, enabled: enabledProviders))
             }
         }
+        await reloadFamilyAccounts()
 #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-ui-testing-onboarding") {
@@ -914,14 +934,16 @@ final class AppModel {
 
     func chooseProviders(_ chosen: [UsageProvider]) {
         guard !chosen.isEmpty else { return }
-        let updated = UsageProvider.inOrder(chosen, order: providerOrder)
-        enabledProviders = updated
+        let updated = UsageProvider.inOrder(chosen, order: storedProviderOrder)
+        let dropped = storedEnabledProviders.filter { !ProviderFamily.containsFamily(updated, $0) }
+        storedEnabledProviders = updated
+        dropped.forEach(stopBackgroundWork(for:))
         hasProviderChoice = true
         defaults.set(updated.map(\.rawValue), forKey: Self.enabledProvidersDefaultsKey)
         DiagnosticLog.info("process", "providers_chosen", details: [
             "providers": updated.map(\.rawValue).joined(separator: ",")
         ])
-        select(provider: UsageProvider.visibleSelection(selectedProvider, enabled: updated))
+        select(provider: UsageProvider.visibleSelection(selectedProvider, enabled: enabledProviders))
     }
 
     func finishOnboarding() {
@@ -948,18 +970,19 @@ final class AppModel {
 
     func setProvider(_ provider: UsageProvider, enabled on: Bool) {
         let updated = UsageProvider.inOrder(
-            UsageProvider.enabled(enabledProviders, setting: provider, on: on),
-            order: providerOrder
+            ProviderFamily.enabled(storedEnabledProviders, setting: provider, on: on),
+            order: storedProviderOrder
         )
-        guard updated != enabledProviders else { return }
-        enabledProviders = updated
+        guard !updated.isEmpty, updated != storedEnabledProviders else { return }
+        storedEnabledProviders = updated
         hasProviderChoice = true
         defaults.set(updated.map(\.rawValue), forKey: Self.enabledProvidersDefaultsKey)
+        if !on { ProviderFamily.family(provider).forEach(stopBackgroundWork(for:)) }
         DiagnosticLog.info("process", "provider_enabled_changed", details: [
             "provider": provider.rawValue,
             "enabled": on ? "true" : "false"
         ])
-        select(provider: UsageProvider.visibleSelection(selectedProvider, enabled: updated))
+        select(provider: UsageProvider.visibleSelection(selectedProvider, enabled: enabledProviders))
     }
 
     func moveProviders(fromOffsets source: IndexSet, toOffset destination: Int) {
@@ -974,10 +997,11 @@ final class AppModel {
         setProviderOrder(moved + providerOrder.filter { !moved.contains($0) })
     }
 
-    private func setProviderOrder(_ order: [UsageProvider]) {
-        guard order != providerOrder else { return }
-        providerOrder = order
-        enabledProviders = UsageProvider.inOrder(enabledProviders, order: order)
+    private func setProviderOrder(_ shown: [UsageProvider]) {
+        let order = ProviderFamily.expanded(shown)
+        guard order != storedProviderOrder else { return }
+        storedProviderOrder = order
+        storedEnabledProviders = UsageProvider.inOrder(storedEnabledProviders, order: order)
         defaults.set(order.map(\.rawValue), forKey: Self.providerOrderDefaultsKey)
         DiagnosticLog.info("process", "provider_order_changed", details: [
             "order": order.map(\.rawValue).joined(separator: ",")
@@ -986,8 +1010,8 @@ final class AppModel {
 
     func select(provider: UsageProvider) {
         setPriorityTabSelected(false)
-        if selectedProvider != provider {
-            selectedProvider = provider
+        if selectedBackend != provider {
+            selectedBackend = provider
         }
         guard defaults.string(forKey: Self.providerDefaultsKey) != provider.rawValue else { return }
         defaults.set(provider.rawValue, forKey: Self.providerDefaultsKey)
@@ -1052,16 +1076,29 @@ final class AppModel {
         if let cached = try? await cache.load() {
             visibleError = cached.resetCreditsError
         }
-        await notificationCoordinator.process(
-            usage: refresh.usage,
-            previousUsage: previousUsage,
-            credits: refresh.credits,
-            settings: settings
-        )
+        if runsInBackground(.codex) {
+            await notificationCoordinator.process(
+                usage: refresh.usage,
+                previousUsage: previousUsage,
+                credits: refresh.credits,
+                settings: settings
+            )
+        }
         scheduleBackgroundRefresh()
+        if mode == .live {
+            requestParkedRefresh(.codex)
+            reloadFamilyAccountsSoon(UsageProvider.codex.rawValue)
+        }
         await autoApplyExpiringCreditsIfNeeded()
         await autoUseCreditOnLowUsageIfNeeded()
         await syncLiveActivity()
+    }
+
+    func stopCodexBackgroundWork() {
+        backgroundRefreshCoordinator.cancel()
+        refillRecheck?.cancel()
+        refillRecheck = nil
+        refillHeldSince = nil
     }
 
     private func scheduleRefillRecheck() {
@@ -1070,7 +1107,7 @@ final class AppModel {
             try? await Task.sleep(for: .seconds(RefillGuard.confirmDelay))
             guard let self else { return }
             self.refillRecheck = nil
-            guard self.refillHeldSince != nil else { return }
+            guard self.refillHeldSince != nil, self.runsInBackground(.codex) else { return }
             await self.refresh()
         }
     }
@@ -1081,7 +1118,8 @@ final class AppModel {
     private static let lowUsageFailedTokenKey = "codexMeter.autoUse.lowUsageFailedToken"
 
     private func autoApplyExpiringCreditsIfNeeded() async {
-        guard settings.creditExpiryAutoApplyEnabled, mode != .signedOut, !isRedeemingReset else {
+        guard settings.creditExpiryAutoApplyEnabled, mode != .signedOut, !isRedeemingReset,
+              runsInBackground(.codex) else {
             return
         }
         isRedeemingReset = true
@@ -1133,7 +1171,8 @@ final class AppModel {
     }
 
     private func autoUseCreditOnLowUsageIfNeeded() async {
-        guard settings.lowUsageAutoUseEnabled, mode != .signedOut, !isRedeemingReset else {
+        guard settings.lowUsageAutoUseEnabled, mode != .signedOut, !isRedeemingReset,
+              runsInBackground(.codex) else {
             return
         }
         let decision = LowUsageAutoUse.evaluate(
@@ -1253,8 +1292,8 @@ final class AppModel {
     }
 
     private func scheduleBackgroundRefresh() {
-        guard mode == .live, !isPreview else {
-            if mode != .live { backgroundRefreshCoordinator.cancel() }
+        guard mode == .live, !isPreview, runsInBackground(.codex) else {
+            if mode != .live || !runsInBackground(.codex) { backgroundRefreshCoordinator.cancel() }
             return
         }
         let now = Date()
@@ -1311,6 +1350,10 @@ final class AppModel {
     }
 
     private func performBackgroundRefresh() async throws -> BackgroundRefreshOutcome {
+        guard runsInBackground(.codex) else {
+            backgroundRefreshCoordinator.cancel()
+            return BackgroundRefreshOutcome(preferredMinutes: settings.refreshMinutes, nextReset: nil)
+        }
         if mode != .live {
             guard let tokens = try await liveService.currentTokens(), tokens.isUsable else {
                 throw CodexServiceError.signedOut

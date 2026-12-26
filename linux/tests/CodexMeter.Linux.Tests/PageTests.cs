@@ -4,6 +4,7 @@ using CodexMeter.Core.Providers;
 using CodexMeter.Core.Services;
 using CodexMeter.Linux.Services;
 using CodexMeter.Linux.Views;
+using CodexMeter.Linux.Widgets;
 
 namespace CodexMeter.Linux.Tests;
 
@@ -102,7 +103,7 @@ public sealed class PageTests(UiHost host)
         try
         {
             var page = window.CurrentPage!;
-            Assert.Equal(["Automatic", "Codex", "Claude Code"], Items(Tree.Require(page.Page, "LiveProviderBox")));
+            Assert.Equal(["Automatic", "ChatGPT", "Claude"], Items(Tree.Require(page.Page, "LiveProviderBox")));
             Tree.Require(page.Page, "ResetsRow_codex");
             Tree.Require(page.Page, "ResetsRow_claude_code");
             var apps = Tree.All(Tree.Require(page.Page, "LiveAppsGroup")).Select(w => w.GetName()).Where(n => n.StartsWith("LiveApp_", StringComparison.Ordinal)).ToList();
@@ -115,7 +116,7 @@ public sealed class PageTests(UiHost host)
             var settings = Assert.IsType<SettingsPage>(page);
             var dialog = settings.EditLiveApp(null);
             await UiHost.Settle();
-            Assert.Equal(["Codex", "Claude Code"], Items(Tree.Require(dialog, "LiveAppServiceBox")));
+            Assert.Equal(["ChatGPT", "Claude"], Items(Tree.Require(dialog, "LiveAppServiceBox")));
             dialog.ForceClose();
         }
         finally { window.Window.Destroy(); }
@@ -152,7 +153,7 @@ public sealed class PageTests(UiHost host)
             Assert.Null(Tree.Named(page.Page, "ResetsRow_codex"));
             Assert.Null(Tree.Named(page.Page, "ResetsRow_claude_code"));
             Assert.Null(Tree.Named(page.Page, "AutoUseExpiringSwitch"));
-            Assert.Equal(["Automatic", "Grok Build"], Items(Tree.Require(page.Page, "LiveProviderBox")));
+            Assert.Equal(["Automatic", "Grok"], Items(Tree.Require(page.Page, "LiveProviderBox")));
         }
         finally { window.Window.Destroy(); }
     });
@@ -171,11 +172,73 @@ public sealed class PageTests(UiHost host)
         {
             var page = window.CurrentPage!;
             var usedUp = Tree.Text(Tree.Require(page.Page, "PriorityUsedUp"));
-            Assert.Contains("Codex", usedUp);
+            Assert.Contains("ChatGPT", usedUp);
             Assert.Contains("5-hour", usedUp);
             Assert.Null(Tree.Named(page.Page, "PriorityService"));
             Assert.Equal(state.Priority(DateTimeOffset.UtcNow).Headline,
                 Tree.Texts(Tree.Require(page.Page, "PriorityHeadline")).First(t => t != "Priority"));
+        }
+        finally { window.Window.Destroy(); }
+    });
+
+    /// <summary>Opens a card's menu and presses one of its entries.</summary>
+    private static async Task PressAsync(Gtk.Widget root, string menu, string entry)
+    {
+        Assert.IsType<Gtk.MenuButton>(Tree.Require(root, menu)).Popup();
+        var button = Assert.IsType<Gtk.Button>(Tree.Require(root, entry));
+        await UiHost.Until(button.GetRealized);
+        button.Activate();
+    }
+
+    [Fact]
+    public Task MetersArePinnedFromTheAddMenuAndLeadPriority() => host.RunAsync(async () =>
+    {
+        var state = await States.DemoAsync(enabled: ["codex", "claude_code"]);
+        state.Settings.Update(s => s with { ShowPriority = true, ShowServiceStatus = false, ShowSlowdowns = false, PriorityPinnedCarousel = false });
+        var window = await OpenAsync(host, state, "priority");
+        try
+        {
+            var page = window.CurrentPage!;
+            Assert.Null(Tree.Named(page.Page, "PriorityMeters"));
+            Tree.Require(page.Page, "PriorityAddMeter");
+            var offered = Tree.All(page.Page).OfType<Gtk.CheckButton>().Where(c => c.GetName().StartsWith("MeterChoice_", StringComparison.Ordinal)).ToList();
+            Assert.NotEmpty(offered);
+            Assert.All(offered, c => Assert.False(c.GetActive()));
+            Assert.All(offered, c => Assert.True(c.GetName().StartsWith("MeterChoice_codex:", StringComparison.Ordinal)
+                || c.GetName().StartsWith("MeterChoice_claude_code:", StringComparison.Ordinal), c.GetName()));
+
+            Assert.IsType<Gtk.CheckButton>(Tree.Require(page.Page, "MeterChoice_claude_code:weekly")).SetActive(true);
+            Assert.IsType<Gtk.CheckButton>(Tree.Require(page.Page, "MeterChoice_codex:weekly")).SetActive(true);
+            await UiHost.Settle();
+            Assert.Equal(["claude_code:weekly", "codex:weekly"], state.Settings.Current.PriorityMeters);
+            // as cards: each pinned meter is its provider page's own card, all under one Pinned header
+            Assert.Equal("Pinned", Assert.IsType<Adw.PreferencesGroup>(Tree.Require(page.Page, "PriorityMeters")).GetTitle());
+            Assert.Null(Tree.Named(page.Page, "PriorityMeters2"));
+            var card = Tree.Require(page.Page, "PriorityMeter_claude_code:weekly_Meter_weekly");
+            Assert.Contains("Weekly", Tree.Texts(card));
+            Assert.DoesNotContain("Claude · Weekly", Tree.Texts(card));
+            var entry = state[UsageProvider.ClaudeCode];
+            var settings = state.Settings.Current;
+            var expected = Cards.Meter(MeterCards.For(entry.Usage!, "weekly")[0], entry.Usage!.FetchedAt,
+                new Cards.MeterOptions(settings.DisplayMode, settings.ResetDisplay, settings.Use24HourClock, settings.ShowPace, settings.PaceSensitivity),
+                MeterCards.History(entry.History, "weekly"));
+            Assert.Equal(Tree.Texts(expected), Tree.Texts(card));
+            Assert.IsType<Gtk.MenuButton>(Tree.Require(page.Page, "MeterOptions_claude_code:weekly"));
+
+            await PressAsync(page.Page, "MeterOptions_claude_code:weekly", "MeterDown_claude_code:weekly");
+            await UiHost.Until(() => state.Settings.Current.PriorityMeters.FirstOrDefault() == "codex:weekly");
+            await PressAsync(page.Page, "MeterOptions_codex:weekly", "MeterRemove_codex:weekly");
+            await UiHost.Until(() => state.Settings.Current.PriorityMeters.Count == 1);
+            Assert.Equal(["claude_code:weekly"], state.Settings.Current.PriorityMeters);
+            await UiHost.Until(() => Tree.Named(page.Page, "PriorityMeter_codex:weekly_Meter_weekly") is null);
+
+            // the shelf: two or more pinned meters sit side by side as narrow tiles
+            Assert.IsType<Gtk.CheckButton>(Tree.Require(page.Page, "MeterChoice_codex:five_hour")).SetActive(true);
+            Assert.IsType<Gtk.CheckButton>(Tree.Require(page.Page, "PriorityPinnedCarousel")).SetActive(true);
+            await UiHost.Until(() => Tree.Named(page.Page, "PriorityShelf") is not null);
+            Assert.True(state.Settings.Current.PriorityPinnedCarousel);
+            Assert.NotNull(Tree.Named(page.Page, "PriorityTile_claude_code:weekly"));
+            Assert.NotNull(Tree.Named(page.Page, "PriorityTile_codex:five_hour"));
         }
         finally { window.Window.Destroy(); }
     });

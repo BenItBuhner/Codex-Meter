@@ -6,8 +6,7 @@ public static class OpenCodeFree
 {
     public const string CardTitle = "Daily free limit";
 
-    public const string Explanation = "OpenCode counts free-model requests from your network each day and resets them "
-        + "at midnight UTC. It doesn't share how many are left.";
+    public const string Explanation = "For free models, counted per network. OpenCode doesn't share how much is left.";
 
     public const string HowItWorks = "No sign-in needed. OpenCode's free models have a daily limit for each network, "
         + "and Codex Meter shows when it resets. OpenCode doesn't share how much of it is used, so there's no percentage.";

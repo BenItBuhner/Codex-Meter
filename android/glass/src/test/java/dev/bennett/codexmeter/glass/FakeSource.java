@@ -66,19 +66,23 @@ final class FakeSource implements GlassSource {
 
     @Override
     public List<GlassModel.Tab> tabs() {
-        List<GlassModel.Tab> out = new ArrayList<>(Arrays.asList(
-                new GlassModel.Tab("codex", "Codex", "provider_codex"),
+        List<GlassModel.Tab> out = new ArrayList<>();
+        if (priorityTab) out.add(new GlassModel.Tab("priority", "Priority", "flag"));
+        out.addAll(Arrays.asList(
+                new GlassModel.Tab("codex", "ChatGPT", "provider_codex"),
                 new GlassModel.Tab("claude_code", "Claude", "provider_claude_code"),
-                new GlassModel.Tab("cursor", "Grok Build", "provider_cursor"),
+                new GlassModel.Tab("cursor", "Grok", "provider_cursor"),
                 new GlassModel.Tab("copilot", "Copilot", "provider_copilot")));
         if (moreTabs) {
             out.add(new GlassModel.Tab("antigravity", "Antigravity", "provider_antigravity"));
-            out.add(new GlassModel.Tab("grok", "Grok", "provider_grok"));
+            out.add(new GlassModel.Tab("kimi", "Kimi Code", "provider_kimi"));
         }
         return out;
     }
 
     boolean moreTabs;
+
+    boolean priorityTab;
 
     boolean longTitles;
 
@@ -103,8 +107,8 @@ final class FakeSource implements GlassSource {
         GlassModel.Card news = new GlassModel.Card(GlassModel.Card.Kind.STATS);
         news.title = "Recent activity";
         news.detail = news.title;
-        String[][] rows = {{"Fable reset used · Fable only refilled", "Claude Code · 32m ago"},
-                {"1 Weekly reset added", "Claude Code · 9h ago"}};
+        String[][] rows = {{"Fable reset used · Fable only refilled", "Claude · 32m ago"},
+                {"1 Weekly reset added", "Claude · 9h ago"}};
         for (int i = 0; i < rows.length; i++) {
             if (dismissed.contains(i)) {
                 continue;
@@ -128,13 +132,13 @@ final class FakeSource implements GlassSource {
         GlassModel.Card used = new GlassModel.Card(GlassModel.Card.Kind.STATS);
         used.title = "Used up";
         used.detail = used.title;
-        used.stats.add(new String[] {"Grok Build · Monthly", "Resets Dec 1"});
+        used.stats.add(new String[] {"Grok · Monthly", "Resets Dec 1"});
         built.put("Used up", used);
         GlassModel.Card models = new GlassModel.Card(GlassModel.Card.Kind.STATS);
         models.title = "New models";
         models.detail = models.title;
-        String[][] listed = {{"Claude Fable 5.1", "For Claude Code"}, {"GPT-5.6 Codex", "For Codex"},
-                {"GPT-5.6 Sol", "For Codex"}, {"GPT-5.6 Sol Pro", "For Codex"}};
+        String[][] listed = {{"Claude Fable 5.1", "For Claude"}, {"GPT-5.6 Codex", "For ChatGPT"},
+                {"GPT-5.6 Sol", "For ChatGPT"}, {"GPT-5.6 Sol Pro", "For ChatGPT"}};
         for (int i = 0; i < listed.length; i++) {
             if (dismissedModels.contains(i)) {
                 continue;
@@ -160,8 +164,89 @@ final class FakeSource implements GlassSource {
             if (c != null && !hidden.contains(label)) {
                 d.cards.add(c);
             }
+            if (METERS.equals(label) && !hidden.contains(label) && !pinned.isEmpty()) {
+                String last = null;
+                for (String title : pinned) {
+                    String provider = title.substring(0, title.indexOf(" · "));
+                    if (!provider.equals(last)) {
+                        GlassModel.Card heading = new GlassModel.Card(GlassModel.Card.Kind.HEADING);
+                        heading.title = provider;
+                        d.cards.add(heading);
+                        last = provider;
+                    }
+                    d.cards.add(pinnedMeter(title));
+                }
+            }
         }
         return d;
+    }
+
+    static final String METERS = "Pinned";
+    static final String[][] METER_CHOICES = {{"Claude · Weekly", "66% left"}, {"ChatGPT · 5-hour", "63% left"},
+            {"ChatGPT · Weekly", "39% left"}, {"Claude · 5-hour", "29% left"}};
+    final List<String> pinned = new ArrayList<>();
+    int addMeterTaps;
+
+    /** Turns on the Meters section the way the app has it: first in the order, with these meters pinned. */
+    void pinMeters(String... titles) {
+        if (!priorityOrder.contains(METERS)) {
+            priorityOrder.add(0, METERS);
+        }
+        pinned.clear();
+        pinned.addAll(Arrays.asList(titles));
+    }
+
+    private static GlassModel.Card pinnedMeter(String title) {
+        GlassModel.Card c = new GlassModel.Card(GlassModel.Card.Kind.METER);
+        boolean weekly = title.endsWith("Weekly");
+        int left = 0;
+        for (String[] choice : METER_CHOICES) {
+            if (choice[0].equals(title)) {
+                left = Integer.parseInt(choice[1].substring(0, choice[1].indexOf('%')));
+            }
+        }
+        c.title = title.substring(title.indexOf(" · ") + 3);
+        c.icon = weekly ? "calendar" : "clock";
+        c.color = weekly ? "#5856d6" : "#007aff";
+        c.remaining = left / 100.0;
+        c.value = left + "%";
+        c.detail = weekly ? "Resets Sat 9:40 AM" : "Resets in 2 h 14 min";
+        c.paceLabel = "At this pace it lasts";
+        c.pace = weekly ? "5d 2h" : "3h 40m";
+        return c;
+    }
+
+    private GlassModel.Page metersPage() {
+        GlassModel.Page p = new GlassModel.Page("x:priority_meters", METERS);
+        p.intro = "Turn on the meters Priority should show, and drag them into order.";
+        GlassModel.Section list = new GlassModel.Section(null);
+        List<String> order = new ArrayList<>(pinned);
+        for (String[] choice : METER_CHOICES) {
+            if (!order.contains(choice[0])) {
+                order.add(choice[0]);
+            }
+        }
+        for (String title : order) {
+            GlassModel.Row r = new GlassModel.Row(GlassModel.Row.Kind.SWITCH, title);
+            r.title = title;
+            for (String[] choice : METER_CHOICES) {
+                if (choice[0].equals(title)) {
+                    r.summary = choice[1];
+                }
+            }
+            r.checked = pinned.contains(title);
+            r.onToggle = on -> {
+                pinned.remove(title);
+                if (on) {
+                    pinned.add(title);
+                }
+                changed();
+            };
+            list.rows.add(r);
+        }
+        list.onMove = (from, to) -> changed();
+        p.sections.add(list);
+        return p;
     }
 
     final List<Integer> dismissedModels = new ArrayList<>();
@@ -176,7 +261,7 @@ final class FakeSource implements GlassSource {
             return priorityDashboard();
         }
         GlassModel.Dashboard d = new GlassModel.Dashboard();
-        d.title = longTitles ? "Antigravity Enterprise Ultra" : "codex".equals(selected) ? "Codex" : "Claude Code";
+        d.title = longTitles ? "Antigravity Enterprise Ultra" : "codex".equals(selected) ? "ChatGPT" : "Claude";
         GlassModel.Card five = new GlassModel.Card(GlassModel.Card.Kind.METER);
         // still waves: tests compare frames taken at different moments
         five.still = true;
@@ -316,7 +401,16 @@ final class FakeSource implements GlassSource {
                 }
                 changed();
             };
+            if (METERS.equals(label)) {
+                r.summary = pinned.isEmpty() ? "Nothing right now" : pinned.size() + " items now";
+            }
             s.rows.add(r);
+        }
+        if (priority && priorityOrder.contains(METERS)) {
+            GlassModel.Row add = new GlassModel.Row(GlassModel.Row.Kind.ACTION, "add_meter");
+            add.title = "Add meter";
+            add.onPress = () -> addMeterTaps++;
+            s.action = add;
         }
         s.onMove = (from, to) -> {
             List<String> order = sectionOrder();
@@ -388,10 +482,9 @@ final class FakeSource implements GlassSource {
                 GlassModel.Section design = new GlassModel.Section("Design");
                 GlassModel.Row d = new GlassModel.Row(GlassModel.Row.Kind.CHOICE, "app_design_ui");
                 d.title = "App design";
-                d.entries = new String[] {"One UI 8.5", "One UI 9", "Liquid Glass"};
+                d.entries = new String[] {"One UI 8.5", "One UI 9", "One UI 9.5", "iOS 26.4", "iOS 27", "Material 3 Expressive"};
                 d.selected = this.design;
                 design.rows.add(d);
-                design.footer = "Liquid Glass uses Apple's iOS 26 design, drawn by Glassé.";
                 p.sections.add(design);
                 return p;
             }
@@ -434,6 +527,8 @@ final class FakeSource implements GlassSource {
                 p.sections.add(danger);
                 return p;
             }
+            case "x:priority_meters":
+                return metersPage();
             case "x:add_account":
                 return addAccount();
             case "x:signin":
@@ -537,7 +632,7 @@ final class FakeSource implements GlassSource {
         return screen.equals(dialogScreen) ? dialog : null;
     }
 
-    private final List<String> tabOrder = new ArrayList<>(Arrays.asList("Codex", "Claude Code", "Grok Build", "Copilot"));
+    private final List<String> tabOrder = new ArrayList<>(Arrays.asList("ChatGPT", "Claude", "Grok", "Copilot"));
     private int tap;
     private double opacity = 0.5;
 
@@ -552,8 +647,8 @@ final class FakeSource implements GlassSource {
         p.sections.add(search);
         GlassModel.Section tested = new GlassModel.Section(null);
         addAccountRows(tested, new String[][] {
-                {"cursor", "Grok", "SuperGrok credits for the billing period · xAI sign-in", null},
-                {"codex", "OpenCode Free", "Daily free limit reset · No sign-in", null}});
+                {"cursor", "Grok", "Weekly limit or SuperGrok credits · Grok Build or xAI sign-in", null},
+                {"codex", "OpenCode", "5-hour, weekly and monthly limits, daily free reset · OpenCode sign-in", null}});
         p.sections.add(tested);
         GlassModel.Section untested = new GlassModel.Section("Untested");
         untested.footer = "These haven't been checked against a real account yet, so their numbers may be off.";
@@ -673,7 +768,7 @@ final class FakeSource implements GlassSource {
         GlassModel.Section list = new GlassModel.Section("On your dashboard");
         String[] ids = {"codex", "claude_code", "cursor", "copilot"};
         String[] accounts = {null, null, null, "Not signed in"};
-        List<String> names = Arrays.asList("Codex", "Claude Code", "Grok Build", "Copilot");
+        List<String> names = Arrays.asList("ChatGPT", "Claude", "Grok", "Copilot");
         for (String name : tabOrder) {
             int i = names.indexOf(name);
             GlassModel.Row r = new GlassModel.Row(GlassModel.Row.Kind.SWITCH_LINK, name);
@@ -704,7 +799,7 @@ final class FakeSource implements GlassSource {
     }
 
     private GlassModel.Page providerPage() {
-        GlassModel.Page p = new GlassModel.Page("x:provider", "Codex");
+        GlassModel.Page p = new GlassModel.Page("x:provider", "ChatGPT");
         GlassModel.Section account = new GlassModel.Section("Account");
         GlassModel.Row who = new GlassModel.Row(GlassModel.Row.Kind.INFO, "who");
         who.title = "Signed in as";

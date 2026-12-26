@@ -182,8 +182,9 @@ final class ExpressiveDashboard {
             if (above != null) {
                 this.cards.addView(this.look.heading(above));
             }
-            boolean joinsPrev = i > 0 && grouped(c) && grouped(list.get(i - 1));
-            boolean joinsNext = i + 1 < list.size() && grouped(c) && grouped(list.get(i + 1));
+            boolean joinsPrev = i > 0 && (c.attached || grouped(c) && grouped(list.get(i - 1)));
+            boolean joinsNext = i + 1 < list.size() && (list.get(i + 1).attached
+                    || grouped(c) && grouped(list.get(i + 1)));
             this.cards.addView(this.look.card(c, joinsPrev, joinsNext));
         }
         boolean editable = DashboardEdit.sections(this.activity) != null;
@@ -191,6 +192,8 @@ final class ExpressiveDashboard {
         this.shownProvider = priority ? null : provider;
         this.accounts.setVisibility(!priority && !this.editing
                 && ProviderAccounts.isSignedIn(this.activity, provider) ? View.VISIBLE : View.GONE);
+        this.accounts.setContentDescription(!priority
+                && PooledAccounts.isAll(this.activity, provider) ? "Accounts, All" : "Accounts");
         if (this.editing) {
             renderEdit();
         }
@@ -254,6 +257,11 @@ final class ExpressiveDashboard {
             LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, -2);
             ip.setMargins(Ui.dp(this.activity, 8), 0, Ui.dp(this.activity, 8), Ui.dp(this.activity, 16));
             this.editList.addView(text, ip);
+        }
+        if (section.action != null) {
+            GlassModel.Section more = new GlassModel.Section(null);
+            more.rows.add(section.action);
+            this.rows.section(this.editList, more, this.look);
         }
         this.rows.section(this.editList, section, this.look);
     }

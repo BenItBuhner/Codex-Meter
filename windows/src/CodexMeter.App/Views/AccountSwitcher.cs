@@ -1,4 +1,5 @@
 using CodexMeter.App.Services;
+using CodexMeter.Core.Models;
 using CodexMeter.Core.Providers;
 using CodexMeter.Core.Services;
 using Microsoft.UI.Xaml;
@@ -37,31 +38,27 @@ public sealed class AccountSwitcher
         var accounts = await state.AccountsAsync(provider);
         if (ticket != version) return;
         Accounts = accounts;
-        Button.Visibility = state[provider].SignedIn ? Visibility.Visible : Visibility.Collapsed;
+        Button.Visibility = state[provider].SignedIn || accounts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         menu.Items.Clear();
+        var showsAll = state.IsAll(provider);
+        if (accounts.Count >= 2)
+        {
+            var all = new RadioMenuFlyoutItem { Text = PooledUsage.All, GroupName = "accounts_" + provider.Id, IsChecked = showsAll };
+            AutomationProperties.SetAutomationId(all, "SwitchAccount_All");
+            all.Click += (_, _) => state.SetAll(provider, true);
+            menu.Items.Add(all);
+        }
         for (var index = 0; index < accounts.Count; index++)
         {
             var account = accounts[index];
-            var item = new RadioMenuFlyoutItem { Text = account.Summary, GroupName = "accounts_" + provider.Id, IsChecked = account.Active };
+            var item = new RadioMenuFlyoutItem { Text = account.Summary, GroupName = "accounts_" + provider.Id, IsChecked = account.Active && !showsAll };
             AutomationProperties.SetAutomationId(item, $"SwitchAccount_{index}");
             item.Click += async (_, _) =>
             {
-                if (account.Active) return;
-                await state.SwitchAccountAsync(provider, account.Key);
+                if (account.Active && !state.IsAll(provider)) return;
+                await state.ShowAccountAsync(account);
             };
             menu.Items.Add(item);
         }
-        menu.Items.Add(new MenuFlyoutSeparator());
-        var add = new MenuFlyoutItem { Text = "Add account", Icon = new SymbolIcon(Symbol.Add) };
-        AutomationProperties.SetAutomationId(add, "AddAnotherAccount");
-        add.Click += async (_, _) =>
-        {
-            if (App.Current?.Window is { } window) await ShowError(await window.AddAccountAsync(provider));
-        };
-        menu.Items.Add(add);
-        var manage = new MenuFlyoutItem { Text = "Manage accounts", Icon = new FontIcon { Glyph = "" } };
-        AutomationProperties.SetAutomationId(manage, "ManageAccounts");
-        manage.Click += (_, _) => App.Current?.Window?.Navigate("accounts");
-        menu.Items.Add(manage);
     }
 }

@@ -91,6 +91,7 @@ public final class CodexGlass {
     static final double READABLE_W = 720;
 
     static final double PAST_TITLE = 40;
+    static final double UNDER_BAR = 1;
 
     static final double SLIDER_INSET = 14;
 
@@ -148,7 +149,69 @@ public final class CodexGlass {
 
     public static void attach(Host host) {
         shared = true;
+        synchronized (BARS) {
+            BARS.put(host.env, new HashMap<>());
+        }
         host.overlay = new RailOverlay(host);
+    }
+
+    /**
+     * One screen's top bar buttons, held by the host's overlay instead of the screen's own nav bar. The
+     * overlay never slides with a page, so going between Home and Settings the buttons stay where they
+     * are and change the way the glass does everywhere else: the leaving ones blur out in place, Back
+     * materializes at the leading end, and buttons both screens have are simply kept.
+     */
+    static final class TopBar {
+        final Runnable back;
+        final List<El> trailing;
+
+        TopBar(Runnable back, List<El> trailing) {
+            this.back = back;
+            this.trailing = trailing;
+        }
+    }
+
+    /** The launcher screen's slot in a host's shared bar; an opened screen uses its app name. */
+    static final String LAUNCHER = "launcher";
+
+    /**
+     * The screens' top bar buttons live in the host overlay, so they stay put while Home and Settings morph.
+     * Off in 2.9.0-alpha.52 only: the overlay then took no touches outside the bar, so its ··· menu froze.
+     * Glassé's overlay now takes every touch while one of its menus or popups is up (Glasse#184), and
+     * BarMenuSettingsTest opens, closes and picks from the menu through the overlay on every tab.
+     */
+    static boolean SHARED_BAR = true;
+
+    private static final Map<Env, Map<String, TopBar>> BARS = new java.util.WeakHashMap<>();
+
+    /** Whether this screen's host has the overlay that draws its top bar buttons (the app does; bare test screens don't). */
+    static boolean sharesBar(Env env) {
+        synchronized (BARS) {
+            return BARS.containsKey(env);
+        }
+    }
+
+    /** Hands a screen's buttons to its host's overlay; false when the screen has to draw them itself. */
+    static boolean publishBar(Env env, String slot, Runnable back, List<El> trailing) {
+        if (!SHARED_BAR) {
+            return false;
+        }
+        synchronized (BARS) {
+            Map<String, TopBar> bars = BARS.get(env);
+            if (bars == null) {
+                return false;
+            }
+            bars.put(slot, new TopBar(back, trailing));
+        }
+        RailOverlay.changed();
+        return true;
+    }
+
+    static TopBar bar(Env env, String slot) {
+        synchronized (BARS) {
+            Map<String, TopBar> bars = BARS.get(env);
+            return bars == null ? null : bars.get(slot);
+        }
     }
 
     static final class RailState {
@@ -284,16 +347,23 @@ public final class CodexGlass {
         State<Boolean> min = R.useState(false);
         State<Boolean> more = R.useState(false);
         State<Boolean> morePast = R.useState(false);
-        Ref<String> moreTop = R.useRef(null);
         State<Boolean> editing = R.useState(false);
         State<Boolean> editPast = R.useState(false);
-        OnScroll onEditScroll = R.useMemo(R.deps(), () -> (OnScroll) (y, s) -> editPast.set(y > 46));
+        State<Boolean> under = R.useState(false);
+        State<Boolean> moreUnder = R.useState(false);
+        State<Boolean> editUnder = R.useState(false);
+        OnScroll onEditScroll = R.useMemo(R.deps(), () -> (OnScroll) (y, s) -> {
+            editPast.set(y > 46);
+            editUnder.set(y > UNDER_BAR);
+        });
         OnScroll onMoreScroll = R.useMemo(R.deps(), () -> (OnScroll) (y, s) -> {
             morePast.set(y > PAST_TITLE);
+            moreUnder.set(y > UNDER_BAR);
             min.set(s.minimized);
         });
         OnScroll onScroll = R.useMemo(R.deps(), () -> (OnScroll) (y, s) -> {
             past.set(y > PAST_TITLE);
+            under.set(y > UNDER_BAR);
             min.set(s.minimized);
         });
 
@@ -301,6 +371,7 @@ public final class CodexGlass {
         String selected = src.selectedTab();
         R.useEffectRun(R.deps(selected), () -> {
             past.set(false);
+            under.set(false);
             min.set(false);
             editing.set(false);
         });
@@ -309,6 +380,7 @@ public final class CodexGlass {
         boolean edit = editing.get() && sections != null;
         Runnable toggleEdit = R.useMemo(R.deps(), () -> (Runnable) () -> {
             editPast.set(false);
+            editUnder.set(false);
             editing.update(e -> !e);
         });
         KitMore.useBackHandler(edit, () -> editing.set(false));
@@ -336,14 +408,16 @@ public final class CodexGlass {
         boolean pushed = showsMore && !more.get() && index >= own;
         boolean moreRoot = showsMore && more.get();
         boolean onMore = moreRoot || pushed;
-        if (pushed) {
-            moreTop.current = selected;
-        }
         String value = onMore ? MORE : selected;
-        R.useEffectRun(R.deps(onMore), () -> morePast.set(false));
+        R.useEffectRun(R.deps(onMore), () -> {
+            morePast.set(false);
+            moreUnder.set(false);
+        });
 
         boolean hasEdit = sections != null && !moreRoot;
-        List<El> trailing = R.useMemo(R.deps(version, selected, edit, hasEdit, pushed), () -> {
+        List<GlassSource.MenuEntry> menu = moreRoot ? withoutAccounts(src.menu()) : src.menu();
+        boolean fold = foldsMenu(pushed, moreRoot, hasEdit, edit, menu, moreRoot ? "More" : d.title, t.W);
+        List<El> trailing = R.useMemo(R.deps(version, selected, edit, hasEdit, fold, moreRoot), () -> {
             List<El> out = new ArrayList<>();
             if (hasEdit) {
                 out.add(edit
@@ -352,26 +426,13 @@ public final class CodexGlass {
                         : GlassButton(P.of("key", "edit", "id", "edit", "label", "Edit", "h", 44, "padX", 14,
                                 "onPress", toggleEdit)));
             }
-            if (pushed && !(edit && hasEdit)) {
-                List<GlassModel.MenuItem> items = new ArrayList<>();
-                if (hasEdit) {
-                    out.clear();
-                    items.add(new GlassModel.MenuItem("Edit", "squarePencil", null, toggleEdit));
-                }
-                for (GlassSource.MenuEntry entry : src.menu()) {
-                    if (entry != null && entry.menu != null) {
-                        items.add(GlassModel.MenuItem.header(entry.label));
-                        items.addAll(entry.menu);
-                        items.add(null);
-                    } else if (entry != null) {
-                        items.add(new GlassModel.MenuItem(entry.label, entry.icon, null, entry.onSelect));
-                    }
-                }
+            if (fold) {
+                List<GlassModel.MenuItem> items = foldedItems(menu);
                 out.add(pullDown(new GlassModel.Action("More", "ellipsis", false, null), items));
                 return out;
             }
             if (!edit || !hasEdit) {
-                for (GlassSource.MenuEntry entry : src.menu()) {
+                for (GlassSource.MenuEntry entry : menu) {
                     if (entry != null && entry.menu != null) {
                         out.add(pullDown(new GlassModel.Action(entry.label, entry.icon, false, entry.onSelect),
                                 entry.menu));
@@ -397,25 +458,18 @@ public final class CodexGlass {
 
         double[] bg = t.pal.groupedRGB;
         boolean fade = moreRoot ? morePast.get() : edit ? editPast.get() : past.get();
+        boolean edge = moreRoot ? moreUnder.get() : edit ? editUnder.get() : under.get();
         String barTitle = moreRoot ? "More" : d.title;
         List<GlassModel.Tab> rest = showsMore ? tabs.subList(own, tabs.size()) : Collections.<GlassModel.Tab>emptyList();
-        int ownTabs = own;
         OnStr pickTab = id -> {
             if (MORE.equals(id)) {
-                String last = moreTop.current;
-                if (last != null && indexOf(tabs, last) >= ownTabs) {
-                    more.set(false);
-                    src.selectTab(last);
-                } else {
-                    more.set(true);
-                }
+                more.set(true);
             } else {
                 more.set(false);
                 src.selectTab(id);
             }
         };
         Runnable popMore = () -> {
-            moreTop.current = null;
             editing.set(false);
             more.set(true);
         };
@@ -431,6 +485,7 @@ public final class CodexGlass {
         };
         OnStr pickFromMore = id -> {
             past.set(false);
+            under.set(false);
             min.set(false);
             more.set(false);
             src.selectTab(id);
@@ -465,7 +520,7 @@ public final class CodexGlass {
             if (hasEdit) {
                 railButtons.add(new RailButton("edit", edit ? "check" : "squarePencil", toggleEdit, edit));
             }
-            for (GlassSource.MenuEntry entry : src.menu()) {
+            for (GlassSource.MenuEntry entry : menu) {
                 if (entry != null && !(edit && hasEdit)) {
                     boolean lead = "gearshape".equals(entry.icon);
                     railButtons.add(new RailButton(lead ? LEAD : "b:" + entry.icon, entry.icon, entry.onSelect, false));
@@ -479,8 +534,8 @@ public final class CodexGlass {
                     Inset(P.of("key", "duo-page", "right", rail),
                             page,
                             edits,
-                            EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", fade)),
-                            EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", fade)),
+                            EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", edge)),
+                            EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", edge)),
                             EdgeFade(P.of("edge", "bottom", "h", t.B + 40, "color", bg)),
                             GlassNavBar(P.of("key", navKey(t) + ":duo", "title", barTitle,
                                     "titleVisible", fade))),
@@ -490,16 +545,17 @@ public final class CodexGlass {
                             "value", value, "onChange", pickTab, "onReselect", reselect)),
                     R.h(CodexGlass.DialogLayer, P.of("src", src, "screen", DASHBOARD, "v", version)));
         }
+        boolean barShared = publishBar(kit.scene.env, LAUNCHER, pushed ? back : null, trailing);
         return Box(P.of("fill", true, "bg", t.pal.grouped),
                 page,
                 edits,
-                EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", fade)),
-                EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", fade)),
+                EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", edge)),
+                EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", edge)),
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
                 GlassNavBar(P.of("key", navKey(t), "title", barTitle,
-                        "titleVisible", fade && navTitleShows(barTitle, trailingWidth(hasEdit, edit, pushed, src.menu()), pushed, t.W),
-                        "trailing", trailing, "onBack", pushed ? back : null)
-                        .with(navTitleInsets(barTitle, trailingWidth(hasEdit, edit, pushed, src.menu()), pushed, t.W))),
+                        "titleVisible", fade && navTitleShows(barTitle, trailingWidth(hasEdit, edit, fold, menu), pushed, t.W),
+                        "trailing", barShared ? null : trailing, "onBack", barShared || !pushed ? null : back)
+                        .with(navTitleInsets(barTitle, trailingWidth(hasEdit, edit, fold, menu), pushed, t.W))),
                 kitTabs.size() >= 2 ? GlassTabBar(P.of(
                         "key", tabKey.toString(),
                         "tabs", kitTabs,
@@ -533,6 +589,8 @@ public final class CodexGlass {
                                 largeTitle(title, 6.0, past),
                                 Text(P.of("size", 15, "lh", 20, "lines", 4, "ml", 4, "mr", 4, "mb", 22,
                                         "color", t.pal.label2), sections.header),
+                                sections.action == null ? null : ListSection(P.of("key", "edit-action"),
+                                        Collections.singletonList(row(sections.action, null, null, null, t))),
                                 R.h(EditList, P.of("key", "edit-sections", "footer", sections.footer,
                                         "items", items, "rowH", EDIT_ROW_H, "inset", 52,
                                         "onMove", mover == null ? null : (KitLists.OnMove) mover::move,
@@ -627,6 +685,8 @@ public final class CodexGlass {
         switch (c.kind) {
             case METER:
                 return R.h(WaveMeter, P.of("key", key, "card", c, "theme", t));
+            case CAROUSEL:
+                return carousel(c, t, key);
             case BALANCE:
                 return ListSection(P.of("key", key, "header", c.title, "footer", c.detail),
                         ListRow(P.of("h", balanceHeight(c.summary), "icon", c.icon, "color", tile(c.color),
@@ -738,10 +798,16 @@ public final class CodexGlass {
                         "dismiss", dismiss, "dismissAll", c.dismissAll, "count", c.statDismiss.size(),
                         "section", c.title != null ? c.title : c.detail));
             } else {
-                double h = title.length() + value.length() > 36 ? 66 : 52;
-                row = ListRow(P.of("key", "s" + i, "h", h,
-                                "label", Text(P.of("size", 17, "ls", -0.34, "lines", 2, "color", t.pal.label), title)),
-                        Text(P.of("size", 17, "ls", -0.34, "lines", 1, "color", t.pal.label2), value));
+                Runnable press = i < c.statPress.size() ? c.statPress.get(i) : null;
+                if (press != null) {
+                    row = ListRow(P.of("key", "s" + i, "h", 60, "chevron", true, "onPress", press,
+                            "label", twoLine(title, value, t)));
+                } else {
+                    double h = title.length() + value.length() > 36 ? 66 : 52;
+                    row = ListRow(P.of("key", "s" + i, "h", h,
+                                    "label", Text(P.of("size", 17, "ls", -0.34, "lines", 2, "color", t.pal.label), title)),
+                            Text(P.of("size", 17, "ls", -0.34, "lines", 1, "color", t.pal.label2), value));
+                }
             }
             rows.add(withHairline(row, i > 0, t, id != null ? "r:" + id : "r" + i + ":" + title));
         }
@@ -821,9 +887,62 @@ public final class CodexGlass {
         return rgba;
     }
 
+    static final double SHELF_GAP = 12;
+    static final double SHELF_PAD = 16;
+
+    /**
+     * Apple Music's shelf, as Glassé's Music demo draws it: a bold header with a chevron (opens the Pinned page),
+     * then compact tiles side by side that scroll freely and run out under both screen edges.
+     */
+    private static El carousel(GlassModel.Card c, KTheme t, String key) {
+        double pad = readablePad(t.W);
+        double inner = Math.min(t.W - 2 * pad, READABLE_W);
+        double w = Math.max(150, Math.min(200, Math.floor((inner - SHELF_GAP) / 2.3)));
+        List<Object> kids = new ArrayList<>();
+        for (int i = 0; i < c.items.size(); i++) {
+            kids.add(tile(c.items.get(i), t, key + "t" + i, w));
+        }
+        return Box(P.of("key", key, "mb", 22),
+                Row(P.of("gap", 4, "align", "center", "mb", 12, "ml", 4, "onPress", c.onPress),
+                        Text(P.of("size", 22, "weight", 700, "ls", -0.66, "lh", 28.6, "color", t.pal.label), c.title),
+                        c.onPress != null ? Icon(P.of("name", "chevronRight", "size", 16, "color", t.pal.label3)) : null),
+                GlassScrollView(P.of("horizontal", true, "ml", -pad, "mr", -pad, "padL", pad, "padR", pad,
+                        "gap", SHELF_GAP, "align", "start"), kids.toArray()));
+    }
+
+    /** One pinned meter as a shelf tile: provider and window, the percent left, its bar, and when it resets. */
+    private static El tile(GlassModel.Card c, KTheme t, String key, double w) {
+        boolean dark = "dark".equals(t.scheme);
+        String fill = c.remaining <= 0.1 ? (dark ? "#ff453a" : "#ff3b30")
+                : c.remaining <= 0.25 ? (dark ? "#ff9f0a" : "#ff9500")
+                : (dark ? "#30d158" : "#34c759");
+        String title = c.title == null ? "" : c.title;
+        int dot = title.indexOf(" · ");
+        String provider = dot > 0 ? title.substring(0, dot) : title;
+        String window = dot > 0 ? title.substring(dot + 3) : "";
+        String note = c.surplus ? "Surplus to burn" : c.fast ? (c.summary != null ? c.summary : "Running out early")
+                : c.detail;
+        String noteColor = c.surplus ? (dark ? "#30d158" : "#248a3d") : c.fast ? (dark ? "#ff9f0a" : "#c93400")
+                : t.pal.label2;
+        return Box(P.of("key", key, "w", w, "r", 22, "bg", t.pal.cell, "padX", 14, "padT", 14, "padB", 14),
+                Row(P.of("gap", 8, "align", "center"),
+                        Box(P.of("w", 24, "h", 24, "r", 7, "bg", tile(c.color), "align", "center", "justify", "center"),
+                                Icon(P.of("name", c.icon, "size", 15, "color", "#fff"))),
+                        Text(P.of("flex", 1, "size", 15, "weight", 600, "ls", -0.2, "lines", 1, "color", t.pal.label),
+                                provider)),
+                Text(P.of("size", 13, "lines", 1, "mt", 8, "color", t.pal.label2), window),
+                Row(P.of("mt", 2, "align", "end", "gap", 4),
+                        Text(P.of("size", 28, "weight", 700, "ls", -0.9, "lh", 32, "tabular", true, "color", t.pal.label),
+                                c.value),
+                        Text(P.of("size", 15, "mb", 3, "color", t.pal.label2), "left")),
+                ProgressBar(P.of("mt", 10, "h", 6, "value", Math.max(0, Math.min(1, c.remaining)), "color", fill)),
+                note != null ? Text(P.of("size", 13, "lines", 1, "mt", 10, "color", noteColor), note) : null);
+    }
+
     private static El meter(GlassModel.Card c, KTheme t, String key, float phase) {
         boolean dark = "dark".equals(t.scheme);
-        String warn = dark ? "#ff9f0a" : "#c93400";
+        String warn = c.surplus ? (dark ? "#30d158" : "#248a3d") : dark ? "#ff9f0a" : "#c93400";
+        boolean tinted = c.fast || c.surplus;
         double v = Math.max(0, Math.min(1, c.remaining));
         boolean pace = c.pace != null && !c.pace.isEmpty();
         boolean fast = c.fast;
@@ -873,12 +992,12 @@ public final class CodexGlass {
                                 Text(P.of("flex", 1, "size", 17, "ls", -0.34, "mb", 5, "color", t.pal.label2),
                                         "left")),
                         pace ? Row(P.of("mt", 14, "gap", 8, "align", "center"),
-                                Icon(P.of("name", c.fast ? "bolt" : "waveform", "size", 15,
-                                        "color", c.fast ? warn : t.pal.label2)),
-                                Text(P.of("flex", 1, "size", 15, "weight", c.fast ? 600 : 400, "ls", -0.2,
-                                        "lines", 1, "color", c.fast ? t.pal.label : t.pal.label2), c.paceLabel),
+                                Icon(P.of("name", c.surplus ? "flame" : c.fast ? "bolt" : "waveform", "size", 15,
+                                        "color", tinted ? warn : t.pal.label2)),
+                                Text(P.of("flex", 1, "size", 15, "ls", -0.2, "lines", 1,
+                                        "color", tinted ? warn : t.pal.label2), c.paceLabel),
                                 Text(P.of("size", 15, "weight", 600, "ls", -0.2, "lines", 1, "tabular", true,
-                                        "color", c.fast ? warn : t.pal.label), c.pace)) : null,
+                                        "color", tinted ? warn : t.pal.label), c.pace)) : null,
                         !pace && c.summary != null ? Text(P.of("size", 13, "lh", 17.55, "lines", 3, "mt", 10,
                                 "color", c.fast ? warn : t.pal.label2), c.summary) : null));
     }
@@ -932,6 +1051,7 @@ public final class CodexGlass {
         String start = props.s("start");
         State<List<String>> stack = R.useState(Collections.singletonList(start != null ? start : ROOT));
         State<Boolean> past = R.useState(false);
+        State<Boolean> under = R.useState(false);
         State<String> query = R.useState("");
         State<String> editing = R.useState("");
         Ref<Map<String, Double>> scrolled = R.useRef(new HashMap<>());
@@ -950,6 +1070,7 @@ public final class CodexGlass {
             shownTop.current = top;
             Double y = scrolled.current.get(top);
             past.set(y != null && y > PAST_TITLE);
+            under.set(y != null && y > UNDER_BAR);
             src.shown(top);
         });
         R.useEffectRun(R.deps(version), () -> {
@@ -1017,6 +1138,7 @@ public final class CodexGlass {
                 scrolled.current.put(page, y);
                 if (page.equals(shownTop.current)) {
                     past.set(y > PAST_TITLE);
+                    under.set(y > UNDER_BAR);
                 }
             });
             els.add(Box(P.of("key", id, "fill", true),
@@ -1057,8 +1179,8 @@ public final class CodexGlass {
             return Box(P.of("fill", true, "bg", t.pal.grouped),
                     Inset(P.of("key", "duo-page", "right", rail),
                             Stack(P.of("onPop", pop, "bg", t.pal.grouped), els),
-                            EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", past.get())),
-                            EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", past.get())),
+                            EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", under.get())),
+                            EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", under.get())),
                             EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
                             GlassNavBar(P.of("key", navKey(t) + ":duo", "title", navTitle, "titleVisible",
                                     past.get() && navTitleFits(navTitle, 0, false, t.W - rail))),
@@ -1072,15 +1194,17 @@ public final class CodexGlass {
                     shared ? null : duoColumn(t, rail, railButtons.size(), 0, P.of("buttons", railButtons)),
                     R.h(CodexGlass.DialogLayer, P.of("src", src, "screen", SETTINGS, "v", version)));
         }
+        boolean barShared = publishBar(env, start != null ? LAUNCHER : SETTINGS, back,
+                actions.isEmpty() ? null : actions);
         return Box(P.of("fill", true, "bg", t.pal.grouped),
                 Stack(P.of("onPop", pop, "bg", t.pal.grouped), els),
-                EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", past.get())),
-                EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", past.get())),
+                EdgeFade(P.of("edge", "top", "h", t.T + 92, "color", bg, "shown", under.get())),
+                EdgeFade(P.of("edge", "top", "h", t.T + 56, "color", bg, "shown", under.get())),
                 EdgeFade(P.of("edge", "bottom", "h", t.B + 110, "color", bg)),
                 GlassNavBar(P.of("key", navKey(t), "title", navTitle, "titleVisible",
                         past.get() && navTitleFits(navTitle, labelsWidth, sub, t.W),
-                        "trailing", actions.isEmpty() ? null : actions,
-                        "onBack", back)),
+                        "trailing", barShared || actions.isEmpty() ? null : actions,
+                        "onBack", barShared ? null : back)),
                 ROOT.equals(pages.get(0)) ? Anim(P.of("abs", true, "left", 16, "right", 16, "bottom", t.B + 14,
                                 "to", P.of("opacity", sub ? 0 : 1, "scale", sub ? 0.96 : 1),
                                 "pointerEvents", sub ? "none" : null),
@@ -1097,11 +1221,56 @@ public final class CodexGlass {
         return "nav:" + Math.round(t.W) + ":" + Math.round(t.T);
     }
 
-    static double trailingWidth(boolean hasEdit, boolean edit, boolean pushed, List<GlassSource.MenuEntry> menu) {
-        if (pushed && !(edit && hasEdit)) {
-            return buttonWidth(null);
+    static List<GlassSource.MenuEntry> withoutAccounts(List<GlassSource.MenuEntry> menu) {
+        List<GlassSource.MenuEntry> out = new ArrayList<>();
+        for (GlassSource.MenuEntry entry : menu) {
+            if (entry != null && !"personCircle".equals(entry.icon)) {
+                out.add(entry);
+            }
         }
+        return out;
+    }
+
+    static List<GlassModel.MenuItem> foldedItems(List<GlassSource.MenuEntry> menu) {
+        List<GlassModel.MenuItem> items = new ArrayList<>();
+        for (GlassSource.MenuEntry entry : menu) {
+            if (entry == null) {
+                continue;
+            }
+            if (!items.isEmpty() && items.get(items.size() - 1) != null) {
+                items.add(null);
+            }
+            if (entry.menu != null) {
+                items.add(GlassModel.MenuItem.header(entry.label));
+                items.addAll(entry.menu);
+            } else {
+                items.add(new GlassModel.MenuItem(entry.label, entry.icon, null, entry.onSelect));
+            }
+        }
+        return items;
+    }
+
+    static boolean foldsMenu(boolean pushed, boolean moreRoot, boolean hasEdit, boolean edit,
+            List<GlassSource.MenuEntry> menu, String title, double width) {
+        if (moreRoot || (edit && hasEdit)) {
+            return false;
+        }
+        if (pushed) {
+            return true;
+        }
+        for (GlassSource.MenuEntry entry : menu) {
+            if (entry != null && entry.menu != null) {
+                return true;
+            }
+        }
+        return !navTitleFits(title, trailingWidth(hasEdit, false, false, menu), false, width);
+    }
+
+    static double trailingWidth(boolean hasEdit, boolean edit, boolean fold, List<GlassSource.MenuEntry> menu) {
         double w = hasEdit ? buttonWidth(edit ? null : "Edit") : 0;
+        if (fold) {
+            return w + buttonWidth(null);
+        }
         if (!(edit && hasEdit)) {
             for (GlassSource.MenuEntry entry : menu) {
                 if (entry != null) {
@@ -1118,15 +1287,14 @@ public final class CodexGlass {
     static P navTitleInsets(String title, double trailingWidth, boolean back, double width) {
         double lead = back ? 52 : 0;
         double side = Math.max(lead, trailingWidth);
-        if (navTitleFits(title, trailingWidth, back, width)) {
-            return P.of("titleL", Math.max(side, 8), "titleR", Math.max(side, 8), "titleSize", TITLE_SIZE);
-        }
-        return P.of("titleL", lead + 8, "titleR", trailingWidth,
+        // Same inset on both sides, so the title stays centered on the screen however
+        // many buttons sit beside it; a long title shrinks (or hides) instead of shifting.
+        return P.of("titleL", Math.max(side, 8), "titleR", Math.max(side, 8),
                 "titleSize", navTitleSize(title, trailingWidth, back, width));
     }
 
     static double navTitleSize(String title, double trailingWidth, boolean back, double width) {
-        double room = width - 32 - (back ? 52 : 0) - 8 - trailingWidth - 8;
+        double room = centeredRoom(trailingWidth, back, width);
         double need = title == null ? 0 : title.length() * 9.5;
         if (need <= room) {
             return TITLE_SIZE;
@@ -1138,8 +1306,14 @@ public final class CodexGlass {
         if (title == null || title.isEmpty()) {
             return true;
         }
-        double room = width - 32 - (back ? 52 : 0) - 8 - trailingWidth - 8;
-        return title.length() * 9.5 * TITLE_MIN_SIZE / TITLE_SIZE <= room;
+        // Shrunk to the smallest size, a title that still overflows ends in "…" while
+        // it stays centered; only a bar too tight for a few letters leaves it out.
+        return centeredRoom(trailingWidth, back, width) >= 48;
+    }
+
+    /** Width a centered title may use: the gap between the wider side's buttons, mirrored. */
+    static double centeredRoom(double trailingWidth, boolean back, double width) {
+        return width - 2 * (16 + Math.max(back ? 52 : 0, trailingWidth) + 8);
     }
 
     static double buttonWidth(String label) {

@@ -17,6 +17,8 @@ public final class RefillGuardSelfTest {
         flukeThatRevertsIsDropped();
         usedUpLimitComingBackEarlyIsHeld();
         onTimeAndOrdinaryReadingsAreNeverHeld();
+        fiveHourCannotRefillWhileWeeklyIsUsedUp();
+        routeSwitchIsNeverARefill();
         System.out.println("Refill guard: on-time tolerance and the confirm-before-saving hold verified.");
     }
 
@@ -121,5 +123,27 @@ public final class RefillGuardSelfTest {
         check(!RefillGuard.suspect(snapshot(noReset, null, NONE, NOW - HOUR), snapshot(zero, null, NONE, NOW)),
                 "a refill with no reset time, nothing used up, announces nothing and is not held");
         check(!RefillGuard.suspect(null, after), "the first reading is never held");
+    }
+
+    private static void fiveHourCannotRefillWhileWeeklyIsUsedUp() {
+        long week = NOW + 34 * HOUR;
+        UsageSnapshot before = snapshot(fiveHour(100, NOW + 3 * HOUR), weekly(100, week), NONE, NOW - 10 * MINUTE);
+        UsageSnapshot after = snapshot(fiveHour(0, NOW + 5 * HOUR), weekly(100, week), NONE, NOW);
+        check(CelebrationDetector.detectUnexpectedRefills(before, after) == 0,
+                "Antigravity Dec 11: 5-hour back to 100% while weekly is used up is no surprise refill");
+        check(ProviderEvents.refilledEarly(before, after, "5-hour").isEmpty(), "and no Priority event");
+        check(RefillGuard.blockedByLonger(after, after.fiveHour), "the 5-hour is blocked by the weekly");
+        check(!RefillGuard.blockedByLonger(after, after.weekly), "the weekly is not blocked by the 5-hour");
+        UsageSnapshot weeklyBack = snapshot(fiveHour(0, NOW + 5 * HOUR), weekly(0, NOW + 7 * 24 * HOUR), NONE, NOW);
+        check(!RefillGuard.blockedByLonger(weeklyBack, weeklyBack.fiveHour), "once the weekly refills nothing blocks");
+    }
+
+    private static void routeSwitchIsNeverARefill() {
+        UsageSnapshot fallback = snapshot(fiveHour(100, NOW + 3 * HOUR), null, NONE, NOW - 10 * MINUTE);
+        UsageSnapshot summary = snapshot(fiveHour(0, NOW + 5 * HOUR), weekly(100, NOW + 34 * HOUR), NONE, NOW);
+        check(RefillGuard.routeChanged(fallback, summary), "a weekly limit appearing is a route change");
+        check(CelebrationDetector.detectUnexpectedRefills(fallback, summary) == 0,
+                "readings from different routes never compare as a refill");
+        check(RefillGuard.suspect(fallback, summary), "a route change is held for a second look");
     }
 }

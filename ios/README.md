@@ -89,9 +89,9 @@ The third tab shows **Grok Build** usage.
   no code to paste and no callback URL.
 - Usage comes from `POST https://api2.cursor.sh/aiserver.v1.DashboardService/GetCurrentPeriodUsage`
   (the route behind the editor's usage meter). Current plans have one included
-  pool that refreshes weekly ("Included usage · Weekly") plus "Additional usage"
+  pool that refreshes weekly ("Weekly") plus "Additional usage"
   spend. Legacy plans (Pro, Pro+, Ultra, Teams Standard) keep a monthly cycle
-  ("Included usage · Monthly") with "Grok Build models" and "Other models" pools
+  ("Monthly") with "Grok Build models" and "Other models" pools
   and "On-demand" spend. A billing cycle of ten days or less marks a current
   weekly plan. Spend is shown in dollars. The plan badge comes from
   `/auth/full_stripe_profile`.

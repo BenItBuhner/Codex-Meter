@@ -301,8 +301,8 @@ public sealed record ResetConsumeResult(ResetConsumeOutcome Outcome, int Windows
     {
         ResetConsumeOutcome.Reset => (WindowsReset > 0
             ? $"Reset applied to {WindowsReset} usage window{(WindowsReset == 1 ? "." : "s.")}"
-            : "Codex usage reset applied.") + (RefreshWarning is null ? "" : " " + RefreshWarning),
-        ResetConsumeOutcome.NothingToReset => "There is no used Codex allowance to reset right now.",
+            : "ChatGPT usage reset applied.") + (RefreshWarning is null ? "" : " " + RefreshWarning),
+        ResetConsumeOutcome.NothingToReset => "There is no used ChatGPT allowance to reset right now.",
         ResetConsumeOutcome.NoCredit => "No reset credit is currently available.",
         ResetConsumeOutcome.AlreadyRedeemed => "That reset request was already redeemed.",
         _ => "OpenAI returned an unrecognized reset result.",

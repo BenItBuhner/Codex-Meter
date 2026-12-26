@@ -33,20 +33,18 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
 
     public var displayName: String {
         switch self {
-        case .codex: "Codex"
-        case .claudeCode: "Claude Code"
-        case .grokBuild: "Grok Build"
+        case .codex: "ChatGPT"
+        case .claudeCode: "Claude"
+        case .grokBuild, .grok: "Grok"
         case .copilot: "Copilot"
         case .kimi: "Kimi Code"
         case .factory: "Factory"
-        case .grok: "Grok"
         case .antigravity: "Antigravity"
         case .devin: "Devin"
         case .windsurf: "Windsurf"
         case .augment: "Augment"
         case .cline: "Cline"
-        case .opencodeGo: "OpenCode Go"
-        case .opencodeFree: "OpenCode Free"
+        case .opencodeGo, .opencodeFree: "OpenCode"
         case .minimax: "MiniMax"
         case .zai: "Z.ai"
         case .kiro: "Kiro"
@@ -58,6 +56,16 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         case .chutes: "Chutes"
         case .v0: "v0"
         case .warp: "Warp"
+        }
+    }
+
+    public var backendName: String {
+        switch self {
+        case .grokBuild: "Grok Build"
+        case .grok: "Grok"
+        case .opencodeGo: "OpenCode Go"
+        case .opencodeFree: "OpenCode Free"
+        default: displayName
         }
     }
 
@@ -131,8 +139,18 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         self != .opencodeFree
     }
 
+    public var hasFreeLimit: Bool {
+        self == .opencodeGo
+    }
+
     public var signInLabel: String {
         "Sign in with \(accountName)"
+    }
+
+    public var signInAccount: String {
+        backendName.hasPrefix(accountName)
+            ? "your \(accountName) account"
+            : "the \(accountName) account you use in \(backendName)"
     }
 
     public static func enabled(
@@ -180,12 +198,23 @@ public enum UsageProvider: String, CaseIterable, Codable, Sendable, Identifiable
         return result.isEmpty ? enabled : result
     }
 
+    public static func runsInBackground(_ provider: UsageProvider, enabled: [UsageProvider]) -> Bool {
+        enabled.contains(provider)
+    }
+
+    public static func backgroundProviders(
+        _ candidates: [UsageProvider],
+        enabled: [UsageProvider]
+    ) -> [UsageProvider] {
+        candidates.filter { runsInBackground($0, enabled: enabled) }
+    }
+
     public static func visibleSelection(
         _ selected: UsageProvider,
         enabled: [UsageProvider]
     ) -> UsageProvider {
         guard let first = enabled.first, !enabled.contains(selected) else { return selected }
-        return first
+        return ProviderFamily.member(in: enabled, of: selected) ?? first
     }
 
     public static func resolve(_ id: String?) -> UsageProvider {

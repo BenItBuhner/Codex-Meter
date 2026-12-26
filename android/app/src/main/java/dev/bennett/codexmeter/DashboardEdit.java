@@ -44,6 +44,10 @@ final class DashboardEdit {
             PriorityPrefs.setSectionOrder(activity, moved);
             main.rebuild();
         };
+        GlassModel.Row add = new GlassModel.Row(GlassModel.Row.Kind.ACTION, "add_meter");
+        add.title = PriorityMeters.ADD;
+        add.onPress = main::openPriorityMeters;
+        section.action = add;
         return section;
     }
 

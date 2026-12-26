@@ -51,7 +51,7 @@ struct ResetCreditView: View {
                         }
                     }
 
-                    Text("Using a credit asks OpenAI to reset the currently used Codex rate-limit windows. The app reloads usage and the remaining credit inventory afterward.")
+                    Text("Using a credit asks OpenAI to reset the currently used ChatGPT rate-limit windows. The app reloads usage and the remaining credit inventory afterward.")
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
@@ -105,14 +105,14 @@ struct ResetCreditView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle("Codex reset")
+        .navigationTitle("ChatGPT reset")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Close") { dismiss() }
             }
         }
-        .alert("Use one Codex reset?", isPresented: $confirming) {
+        .alert("Use one ChatGPT reset?", isPresented: $confirming) {
             Button("Cancel", role: .cancel) {}
             Button("Use reset", role: .destructive) {
                 Task { await model.consumeResetCredit() }

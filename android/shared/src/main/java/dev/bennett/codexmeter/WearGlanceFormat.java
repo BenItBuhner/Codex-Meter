@@ -129,7 +129,7 @@ public final class WearGlanceFormat {
         if (!snapshot.allowed) return "Usage access unavailable";
         if (snapshot.limitReached) return "Limit reached";
         String plan = snapshot.planType == null ? "" : snapshot.planType.trim();
-        if (plan.isEmpty()) return "Codex usage";
+        if (plan.isEmpty()) return "ChatGPT usage";
         return Character.toUpperCase(plan.charAt(0)) + plan.substring(1) + " plan";
     }
 

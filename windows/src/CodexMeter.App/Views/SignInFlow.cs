@@ -16,7 +16,50 @@ public static class SignInFlow
 {
     private const string PrivacyNote = "Credentials are encrypted with your Windows account and never leave this PC.";
 
-    public static Task<string?> RunAsync(UsageProvider provider, XamlRoot root) => provider.SignIn switch
+    public static async Task<string?> RunAsync(UsageProvider provider, XamlRoot root)
+    {
+        var state = App.Current!.State;
+        var kinds = UsageProvider.SignInKinds(provider).Where(state.Supports).ToList();
+        if (kinds.Count > 1)
+        {
+            if (await ChooseKindAsync(provider, kinds, root) is not { } kind) return null;
+            return await RunKindAsync(kind, root);
+        }
+        var member = UsageProvider.SignInMember(provider);
+        return await RunKindAsync(state.Supports(member) ? member : provider, root);
+    }
+
+    private static async Task<UsageProvider?> ChooseKindAsync(UsageProvider provider, IReadOnlyList<UsageProvider> kinds, XamlRoot root)
+    {
+        UsageProvider? chosen = null;
+        var body = new StackPanel { Spacing = 4, MinWidth = 360 };
+        var dialog = Dialog(root, "Sign in to " + provider.DisplayName, body, "SignInKindDialog");
+        foreach (var kind in kinds)
+        {
+            var text = new StackPanel();
+            text.Children.Add(Cards.Text(kind.BackendName, "BodyStrongTextBlockStyle", wrap: false));
+            text.Children.Add(Cards.Text(kind.KindSummary, "CaptionSecondaryTextStyle", wrap: false));
+            var button = new Button
+            {
+                Content = text,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(14, 10, 14, 10),
+            };
+            AutomationProperties.SetAutomationId(button, "SignInKind_" + kind.Id);
+            AutomationProperties.SetName(button, kind.BackendName);
+            button.Click += (_, _) =>
+            {
+                chosen = kind;
+                dialog.Hide();
+            };
+            body.Children.Add(button);
+        }
+        await dialog.ShowAsync();
+        return chosen;
+    }
+
+    private static Task<string?> RunKindAsync(UsageProvider provider, XamlRoot root) => provider.SignIn switch
     {
         SignInStyle.ApiKey => ApiKeyAsync(provider, root),
         SignInStyle.NoAccount => NoAccountAsync(provider),
@@ -325,12 +368,12 @@ public static class SignInFlow
         body.Children.Add(Intro(provider, $"Create a key on {provider.VendorName}'s site and paste it here. Codex Meter checks it before saving."));
         if (provider.KeyUrl.Length > 0)
         {
-            var get = new HyperlinkButton { Content = $"Get a {provider.DisplayName} key", NavigateUri = new Uri(provider.KeyUrl), Padding = new Thickness(0) };
+            var get = new HyperlinkButton { Content = $"Get a {provider.BackendName} key", NavigateUri = new Uri(provider.KeyUrl), Padding = new Thickness(0) };
             body.Children.Add(get);
         }
         var box = new PasswordBox { PlaceholderText = "API key", PasswordRevealMode = PasswordRevealMode.Peek };
         AutomationProperties.SetAutomationId(box, "ApiKeyBox");
-        AutomationProperties.SetName(box, provider.DisplayName + " API key");
+        AutomationProperties.SetName(box, provider.BackendName + " API key");
         body.Children.Add(box);
         var checking = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Visibility = Visibility.Collapsed };
         checking.Children.Add(new ProgressRing { IsActive = true, Width = 16, Height = 16 });
@@ -341,7 +384,7 @@ public static class SignInFlow
         body.Children.Add(InferredNote(provider));
         body.Children.Add(Caption("The key is only used to read your usage. " + PrivacyNote));
 
-        var dialog = Dialog(root, provider.DisplayName + " API key", body, "ApiKeyDialog");
+        var dialog = Dialog(root, provider.BackendName + " API key", body, "ApiKeyDialog");
         dialog.PrimaryButtonText = "Connect";
         dialog.DefaultButton = ContentDialogButton.Primary;
         dialog.IsPrimaryButtonEnabled = false;

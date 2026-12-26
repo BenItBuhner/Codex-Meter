@@ -601,7 +601,7 @@ public final class ProviderUsageParsers {
             String thirdReset = "";
             for (String[] row : rows) {
                 double fraction = Double.parseDouble(row[2]);
-                if (Double.isNaN(fraction)) continue;
+                if (Double.isNaN(fraction) || (fraction <= 0 && row[3].isEmpty())) continue;
                 String family = antigravityFamily(row[0] + " " + row[1]);
                 if ("gemini".equals(family) && (Double.isNaN(gemini) || fraction < gemini)) {
                     gemini = fraction;

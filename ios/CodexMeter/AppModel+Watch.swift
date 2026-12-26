@@ -29,11 +29,12 @@ extension AppModel {
         }
     }
 
-    func refreshForWatch() async {
-        await refresh()
-        if isSignedIn(.claudeCode) { await claude.tabOpened() }
-        if isSignedIn(.grokBuild) { await grokBuild.tabOpened() }
-        for (provider, model) in addedProviders where isSignedIn(provider) {
+    func refreshForWatch(includingDisabled: Bool = false) async {
+        let allowed = { (provider: UsageProvider) in includingDisabled || self.runsInBackground(provider) }
+        if allowed(.codex) { await refresh() }
+        if isSignedIn(.claudeCode), allowed(.claudeCode) { await claude.tabOpened() }
+        if isSignedIn(.grokBuild), allowed(.grokBuild) { await grokBuild.tabOpened() }
+        for (provider, model) in addedProviders where isSignedIn(provider) && allowed(provider) {
             await model.tabOpened()
         }
     }

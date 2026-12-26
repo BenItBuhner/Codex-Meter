@@ -186,7 +186,7 @@ struct LiveUsageTests {
         #expect(state.provider == "claude_code")
         #expect(state.windowLabel == "5-hour")
         #expect(state.remainingPercent == 12)
-        #expect(state.title == "Claude Code 5-hour")
+        #expect(state.title == "Claude 5-hour")
         #expect(LiveUsage.pick([PriorityInput(provider: .codex, usage: nil)], now: now) == nil)
     }
 

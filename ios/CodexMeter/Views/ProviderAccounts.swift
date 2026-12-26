@@ -13,6 +13,32 @@ struct ProviderSignInScreen: View {
 
 struct ProviderSignInContent: View {
     let provider: UsageProvider
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var kind: UsageProvider?
+
+    var body: some View {
+        let kinds = ProviderCatalog.signInKinds(provider)
+        Group {
+            if kinds.count > 1, kind == nil {
+                SignInKindList(provider: provider, kinds: kinds) { picked in
+                    DiagnosticLog.info("user", "sign_in_kind_picked", details: ["provider": picked.rawValue])
+                    kind = picked
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
+                }
+            } else {
+                BackendSignInContent(provider: kind ?? ProviderCatalog.signInMember(provider))
+            }
+        }
+    }
+}
+
+struct BackendSignInContent: View {
+    let provider: UsageProvider
 
     var body: some View {
         Group {
@@ -68,13 +94,12 @@ private struct ProviderSignInSheetModifier: ViewModifier {
         switch provider {
         case .codex: model.isAuthenticating
         case .claudeCode: model.claude.isAuthenticating
-        case .grokBuild: false
-        default: model.addedProviders[provider]?.signInStep == .checking
+        default: ProviderFamily.family(provider).contains { model.addedProviders[$0]?.signInStep == .checking }
         }
     }
 
     private func closeIfSignedIn() {
-        if let provider, model.isSignedIn(provider) {
+        if let provider, model.isFamilySignedIn(provider) {
             self.provider = nil
         }
     }
@@ -152,15 +177,16 @@ struct AddAccountFlow: View {
                     ProviderSignInContent(provider: provider)
                 }
         }
-        .onChange(of: model.connectedProviders) { _, connected in
-            if let chosen, connected.contains(chosen) {
+        .onChange(of: model.connectedProviders) { before, connected in
+            if let chosen, connected.contains(where: { !before.contains($0) && ProviderFamily.same($0, chosen) }) {
                 dismiss()
             }
         }
         .onChange(of: chosen) { old, new in
-            if let old, new == nil, !model.isSignedIn(old) {
-                model.addedProviders[old]?.cancelSignIn()
-                if old == .grokBuild { model.grokBuild.cancelSignIn() }
+            guard let old, new == nil else { return }
+            for member in ProviderFamily.family(old) where !model.isSignedIn(member) {
+                model.addedProviders[member]?.cancelSignIn()
+                if member == .grokBuild { model.grokBuild.cancelSignIn() }
             }
         }
     }

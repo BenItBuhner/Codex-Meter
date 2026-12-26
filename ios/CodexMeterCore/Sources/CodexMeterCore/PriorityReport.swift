@@ -9,9 +9,14 @@ public struct PriorityItem: Sendable, Equatable, Identifiable {
     public let eyebrow: String?
     public let dismissKey: String?
     public let link: URL?
+    /// For a pinned meter, the key of the limit on its provider's page ("weekly", "limit:opus").
+    public let meterKey: String?
+    /// For a limit in Burn all (or a pinned meter in surplus), the percent that would go unused at the reset.
+    public let surplus: Int?
 
     public init(provider: UsageProvider, title: String, detail: String, remainingPercent: Int? = nil, at: Date? = nil,
-                eyebrow: String? = nil, dismissKey: String? = nil, link: URL? = nil) {
+                eyebrow: String? = nil, dismissKey: String? = nil, link: URL? = nil, meterKey: String? = nil,
+                surplus: Int? = nil) {
         self.provider = provider
         self.title = title
         self.detail = detail
@@ -20,6 +25,8 @@ public struct PriorityItem: Sendable, Equatable, Identifiable {
         self.eyebrow = eyebrow
         self.dismissKey = dismissKey
         self.link = link
+        self.meterKey = meterKey
+        self.surplus = surplus
     }
 
     public var id: String { dismissKey ?? "\(provider.rawValue)|\(title)" }
@@ -45,6 +52,8 @@ public struct PriorityInput: Sendable {
 }
 
 public enum PrioritySectionKey: String, CaseIterable, Sendable, Identifiable {
+    case meters
+    case burn
     case alerts
     case news
     case watch
@@ -57,6 +66,8 @@ public enum PrioritySectionKey: String, CaseIterable, Sendable, Identifiable {
 
     public var label: String {
         switch self {
+        case .meters: PriorityMeters.title
+        case .burn: BurnAll.title
         case .alerts: "Outages and slowdowns"
         case .news: "Recent activity"
         case .watch: "Limits to watch"
@@ -72,8 +83,15 @@ public enum PrioritySectionKey: String, CaseIterable, Sendable, Identifiable {
         for raw in saved {
             if let key = PrioritySectionKey(rawValue: raw), !order.contains(key) { order.append(key) }
         }
+        // a section the saved order doesn't know yet goes right after the one before it in the default order
         for (index, key) in allCases.enumerated() where !order.contains(key) {
-            order.insert(key, at: min(index, order.count))
+            if index == 0 {
+                order.insert(key, at: 0)
+            } else if let before = order.firstIndex(of: allCases[index - 1]) {
+                order.insert(key, at: before + 1)
+            } else {
+                order.insert(key, at: min(index, order.count))
+            }
         }
         return order
     }
@@ -136,6 +154,7 @@ public struct PriorityReport: Sendable, Equatable {
         events: [ProviderEvents.Event] = [],
         slowdowns: [PriorityItem] = [],
         newModels: [PriorityItem] = [],
+        meters: [String] = [],
         order: [PrioritySectionKey] = PrioritySectionKey.allCases,
         hidden: Set<PrioritySectionKey> = [],
         now: Date = Date(),
@@ -171,6 +190,7 @@ public struct PriorityReport: Sendable, Equatable {
         }
 
         var watch: [PriorityItem] = []
+        var burn: [(Int, PriorityItem)] = []
         var usedUp: [PriorityItem] = []
         var soon: [PriorityItem] = []
         var ready: [PriorityItem] = []
@@ -187,7 +207,13 @@ public struct PriorityReport: Sendable, Equatable {
                 let title = "\(provider.displayName) · \(label)"
                 let pace = UsagePace.assess(window: window, observedAt: usage.fetchedAt, now: now, sensitivity: sensitivity)
                 let fast = pace.isAvailable && pace.isAccelerated
-                if left > 0, fast {
+                if !fast, let surplus = BurnAll.surplus(window, fetchedAt: usage.fetchedAt, now: now) {
+                    var detail = "\(left)% left · " + BurnAll.line(surplus)
+                    if let resetAt { detail += " · " + resetClock(resetAt, now: now, calendar: calendar, locale: locale,
+                                                                 uses24HourClock: uses24HourClock).lowercasingFirst() }
+                    burn.append((surplus, PriorityItem(provider: provider, title: title, detail: detail,
+                                                       remainingPercent: left, at: resetAt, surplus: surplus)))
+                } else if left > 0, fast {
                     var detail = "\(left)% left · at this pace, runs out in \(duration(pace.estimatedRemaining))"
                     if let resetAt { detail += " · " + resetClock(resetAt, now: now, calendar: calendar, locale: locale,
                                                                  uses24HourClock: uses24HourClock).lowercasingFirst() }
@@ -232,6 +258,8 @@ public struct PriorityReport: Sendable, Equatable {
         lists[.watch] = watch.enumerated().sorted { a, b in
             (a.element.remainingPercent ?? 100, a.offset) < (b.element.remainingPercent ?? 100, b.offset)
         }.map(\.element)
+        // the most that would go to waste first
+        lists[.burn] = stableByDescending(burn)
         lists[.usedUp] = usedUp.enumerated().sorted { a, b in
             ((a.element.at ?? distant), a.offset) < ((b.element.at ?? distant), b.offset)
         }.map(\.element)
@@ -240,6 +268,13 @@ public struct PriorityReport: Sendable, Equatable {
             ((a.element.at ?? distant), a.offset) < ((b.element.at ?? distant), b.offset)
         }.map(\.element)
         lists[.models] = newModels
+        lists[.meters] = PriorityMeters.sanitized(meters).flatMap { id -> [PriorityItem] in
+            let providerID = PriorityMeters.providerID(id)
+            guard let input = providers.first(where: { $0.provider.rawValue == providerID }), let usage = input.usage
+            else { return [] }
+            return PriorityMeters.items(input.provider, usage, key: PriorityMeters.meterKey(id), now: now,
+                                        calendar: calendar, locale: locale, uses24HourClock: uses24HourClock)
+        }
 
         var sections: [PrioritySection] = []
         var sizes: [PrioritySectionKey: Int] = [:]

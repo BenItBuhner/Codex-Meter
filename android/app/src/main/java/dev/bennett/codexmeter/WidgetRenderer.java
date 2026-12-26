@@ -618,8 +618,24 @@ public final class WidgetRenderer {
             }
             applyProgressColors(remoteViews, progressIds[index], accent, track);
             int max = slot.progressMax > 0 ? slot.progressMax : 100;
-            remoteViews.setProgressBar(progressIds[index], max,
-                    Math.max(0, slot.progress), false);
+            if (slot.secondary >= 0) {
+                // Two-tone bars (overlapped, as first built in 7cff620/d44765d): both limits fill
+                // the same full-size pill. The larger fill sits behind in a shade between the
+                // accent and the track, the smaller one in front in the full accent.
+                int a = Math.max(0, Math.min(max, slot.progress));
+                int b = Math.max(0, Math.min(max, slot.secondary));
+                remoteViews.setProgressBar(progressIds[index], max, Math.min(a, b), false);
+                remoteViews.setInt(progressIds[index], "setSecondaryProgress", Math.max(a, b));
+                if (Build.VERSION.SDK_INT >= 31) {
+                    remoteViews.setColorStateList(progressIds[index], "setSecondaryProgressTintList",
+                            ColorStateList.valueOf(twoToneBack(accent, track)));
+                }
+            } else {
+                // Set every bar's back fill too, so a plain bar never keeps a two-tone state.
+                remoteViews.setProgressBar(progressIds[index], max,
+                        Math.max(0, slot.progress), false);
+                remoteViews.setInt(progressIds[index], "setSecondaryProgress", 0);
+            }
             remoteViews.setTextViewText(valueIds[index], slot.valueText);
             remoteViews.setTextColor(valueIds[index], textColor);
             remoteViews.setImageViewResource(iconIds[index], slot.iconRes);
@@ -641,6 +657,24 @@ public final class WidgetRenderer {
             return "—";
         }
         return Integer.toString(value) + (showPercentSymbol ? "%" : "");
+    }
+
+    /**
+     * The two-tone back fill: the accent mixed halfway toward the track as it shows on the widget,
+     * kept opaque, so the bar steps evenly from front fill to shade to track in light and dark.
+     */
+    static int twoToneBack(int accent, int track) {
+        // Tracks are translucent: light ink on dark widgets, dark ink on light ones.
+        int base = Color.red(track) > 128 ? Color.BLACK : Color.WHITE;
+        float alpha = Color.alpha(track) / 255.0f;
+        return Color.rgb(
+                mix(Color.red(accent), mix(Color.red(base), Color.red(track), alpha), 0.5f),
+                mix(Color.green(accent), mix(Color.green(base), Color.green(track), alpha), 0.5f),
+                mix(Color.blue(accent), mix(Color.blue(base), Color.blue(track), alpha), 0.5f));
+    }
+
+    private static int mix(int from, int to, float amount) {
+        return Math.round(from + (to - from) * amount);
     }
 
     private static void applyProgressColors(RemoteViews views, int viewId, int accent, int track) {
@@ -676,7 +710,7 @@ public final class WidgetRenderer {
     private static List<MeterSlot> resolveSlots(Context context, WidgetOptions options,
             WidgetState state, String visualStyle, Bundle bundle, UsageProvider provider) {
         UsageSnapshot snapshot = SecureTokenStore.isSignedIn(context, provider)
-                ? ProviderPreferences.loadSnapshot(context, provider) : null;
+                ? PooledAccounts.widgetSnapshot(context, provider, options.accounts) : null;
         int height = currentHeight(context, bundle);
         int capacity = WidgetMeters.slotCapacity(visualStyle, height);
         List<String> available = new ArrayList<>(WidgetMeters.availableKeys(snapshot));
@@ -705,7 +739,54 @@ public final class WidgetRenderer {
             }
             slots.add(slot);
         }
+        if (options.twoToneBars && STYLE_BATTERY_LIST.equals(visualStyle)) {
+            return twoTone(slots, snapshot, state, options);
+        }
         return slots;
+    }
+
+    /**
+     * Two-tone bars: when a provider reports both windows, its weekly and 5-hour rows become one
+     * overlapped bar (larger fill behind in a shade, smaller in front), in the weekly row's place. Anything else is unchanged.
+     */
+    private static List<MeterSlot> twoTone(List<MeterSlot> slots, UsageSnapshot snapshot,
+            WidgetState state, WidgetOptions options) {
+        if (snapshot == null || snapshot.fiveHour == null || snapshot.longWindow() == null) {
+            return slots;
+        }
+        int five = -1;
+        int week = -1;
+        for (int i = 0; i < slots.size(); i++) {
+            if (WidgetMeters.FIVE_HOUR.equals(slots.get(i).key)) five = i;
+            if (WidgetMeters.WEEKLY.equals(slots.get(i).key)) week = i;
+        }
+        if (five < 0 && week < 0) return slots;
+        ArrayList<MeterSlot> result = new ArrayList<>();
+        int at = week >= 0 ? week : five;
+        for (int i = 0; i < slots.size(); i++) {
+            if (i == at) {
+                MeterSlot keep = slots.get(i);
+                result.add(combinedSlot(keep.label, keep.iconRes, snapshot, state, options));
+            } else if (i != five && i != week) {
+                result.add(slots.get(i));
+            }
+        }
+        return result;
+    }
+
+    private static MeterSlot combinedSlot(String label, int icon, UsageSnapshot snapshot,
+            WidgetState state, WidgetOptions options) {
+        int weekly = state.secondaryValue;
+        int fiveHour = state.primaryValue;
+        // "63 · 39%": 5-hour first, then weekly, as the original overlapped bars read.
+        String text = (fiveHour < 0 ? "—" : Integer.toString(fiveHour)) + " · "
+                + dialValue(weekly, options.showPercentSymbol);
+        MeterSlot slot = new MeterSlot(WidgetMeters.WEEKLY,
+                label == null ? WidgetMeters.shortLabel(WidgetMeters.WEEKLY, snapshot) : label,
+                icon == 0 ? R.drawable.ic_oui_calendar_week : icon, weekly, text,
+                dialValue(weekly, options.showPercentSymbol), 100, true);
+        slot.secondary = Math.max(0, fiveHour);
+        return slot;
     }
 
     private static List<MeterSlot> resolveMultiSlots(Context context, WidgetOptions options,
@@ -719,7 +800,7 @@ public final class WidgetRenderer {
         ArrayList<MeterSlot> slots = new ArrayList<>();
         for (UsageProvider provider : shown) {
             UsageSnapshot snapshot = SecureTokenStore.isSignedIn(context, provider)
-                    ? ProviderPreferences.loadSnapshot(context, provider) : null;
+                    ? PooledAccounts.widgetSnapshot(context, provider, options.accounts) : null;
             WidgetState state = WidgetState.from(context, options, provider);
             List<String> keys = WidgetProviders.homeMetersFor(visible,
                     snapshot != null && snapshot.fiveHour != null,
@@ -729,6 +810,13 @@ public final class WidgetRenderer {
                     ? ProviderPreferences.loadResetCredits(context, provider, System.currentTimeMillis())
                     : null;
             int resetCount = credits == null ? 0 : credits.availableCount;
+            if (options.twoToneBars && STYLE_BATTERY_LIST.equals(visualStyle)
+                    && snapshot != null && snapshot.fiveHour != null && snapshot.longWindow() != null) {
+                MeterSlot one = combinedSlot(provider.displayName, ProvidersActivity.iconRes(provider),
+                        snapshot, state, options);
+                slots.add(one);
+                continue;
+            }
             for (String key : keys) {
                 MeterSlot slot = buildSlot(key, snapshot, state, options, resetCount);
                 if (slot == null) slot = blankSlot(key, snapshot);
@@ -809,6 +897,8 @@ public final class WidgetRenderer {
         final String shortText;
         final int progressMax;
         final boolean usage;
+        /** Two-tone bars: the 5-hour value sharing the bar with the weekly fill, or -1 for none. */
+        int secondary = -1;
 
         MeterSlot(String key, String label, int iconRes, int progress, String valueText,
                 String shortText, int progressMax, boolean usage) {
@@ -1077,7 +1167,7 @@ public final class WidgetRenderer {
             String combinedReset;
             boolean signedIn = SecureTokenStore.isSignedIn(context, provider);
             UsageSnapshot snapshot =
-                    ProviderPreferences.loadSnapshot(context, provider);
+                    PooledAccounts.widgetSnapshot(context, provider, widgetOptions.accounts);
             long now = System.currentTimeMillis();
             if (!signedIn) {
                 String connect = "Open the app to connect " + provider.accountName;

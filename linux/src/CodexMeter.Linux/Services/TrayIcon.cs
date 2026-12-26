@@ -162,9 +162,9 @@ public sealed class TrayIcon : IDisposable
     public static LiveReading? Current(AppState state, UsageProvider? frontApp = null)
     {
         var settings = state.Settings.Current;
-        var candidates = state.EnabledProviders.Where(p => state[p].SignedIn && state[p].Usage is not null).ToList();
+        var candidates = state.EnabledProviders.Where(p => state[p].SignedIn && state.LiveUsageFor(p) is not null).ToList();
         if (LiveUsage.ChooseProvider(settings.LiveProvider, frontApp, candidates) is not { } provider) return null;
-        return LiveUsage.Read(provider, state[provider].Usage, settings.LiveWindow);
+        return LiveUsage.Read(provider, state.LiveUsageFor(provider), settings.LiveWindow);
     }
 
     public static IReadOnlyList<string> SummaryLines(AppState state, UsageProvider? frontApp = null)

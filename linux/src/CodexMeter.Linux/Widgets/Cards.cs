@@ -108,19 +108,49 @@ public static class Cards
         details.Append(Label(UsageFormat.Complement(window, options.Display), "dim-label"));
         var reset = UsageFormat.Reset(window, options.Reset, fetchedAt, now, options.Use24Hour);
         if (reset.Length > 0) details.Append(Label(reset));
-        if (options.ShowPace)
-        {
-            var pace = UsagePace.Describe(window, fetchedAt, now, options.Sensitivity, usageStart);
-            if (pace.Length > 0)
-                details.Append(pace.StartsWith("At this pace", StringComparison.Ordinal)
-                    ? Label(pace, "caption", "error", "pace-warning")
-                    : Label(pace, "caption", "dim-label"));
-        }
+        var pace = options.ShowPace ? UsagePace.Describe(window, fetchedAt, now, options.Sensitivity, usageStart) : "";
+        var accelerated = pace.StartsWith("At this pace", StringComparison.Ordinal);
+        if (!accelerated && BurnAll.Surplus(window, fetchedAt, now) is { } surplus)
+            details.Append(Label(BurnAll.Line(surplus), "caption-heading", "success", "burn-surplus"));
+        else if (pace.Length > 0)
+            details.Append(accelerated
+                ? Label(pace, "caption", "error", "pace-warning")
+                : Label(pace, "caption", "dim-label"));
         if (limitReached || window.RemainingPercent == 0) details.Append(Label("Limit reached", "caption-heading", "error"));
         layout.Append(details);
         var card = Card(layout, name);
         card.SetTooltipText($"{title}: {UsageFormat.Percent(window, options.Display)}");
         return card;
+    }
+
+    /// <summary>A provider page's usage card for one limit. Priority draws a pinned meter with the same call.</summary>
+    public static Gtk.Widget Meter(MeterCard meter, DateTimeOffset fetchedAt, MeterOptions options, UsageHistory? history = null,
+        string? name = null) =>
+        Meter(meter.Title, Icon(meter.Window.WindowSeconds), meter.Window, fetchedAt, options, meter.LimitReached,
+            name ?? meter.Id, history?.UsageStart(meter.Window, fetchedAt));
+
+    /// <summary>The one- or two-column flow that usage cards sit in.</summary>
+    public static Gtk.FlowBox Flow(string name)
+    {
+        var flow = Gtk.FlowBox.New();
+        flow.SetSelectionMode(Gtk.SelectionMode.None);
+        flow.SetHomogeneous(true);
+        flow.SetMinChildrenPerLine(1);
+        flow.SetMaxChildrenPerLine(2);
+        flow.SetColumnSpacing(12);
+        flow.SetRowSpacing(12);
+        flow.SetName(name);
+        return flow;
+    }
+
+    /// <summary>Adds a card to a flow at the width usage cards have; <paramref name="content"/> wraps the card when it carries extras.</summary>
+    public static void AddToFlow(Gtk.FlowBox flow, Gtk.Widget card, Gtk.Widget? content = null)
+    {
+        card.SetSizeRequest(280, -1);
+        var child = Gtk.FlowBoxChild.New();
+        child.SetChild(content ?? card);
+        child.SetFocusable(false);
+        flow.Append(child);
     }
 
     public static string Icon(long windowSeconds) => windowSeconds switch

@@ -9,7 +9,7 @@ final class CodexMeterUITests: XCTestCase {
     func testDemoDashboardAndSettings() throws {
         let app = launchDemo()
 
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["5-hour"].exists)
         XCTAssertTrue(app.staticTexts["Weekly"].exists)
         XCTAssertTrue(app.staticTexts["Demo data — no OpenAI requests"].exists)
@@ -47,7 +47,7 @@ final class CodexMeterUITests: XCTestCase {
         app.switches["Show Usage history"].tap()
         app.buttons["Done"].tap()
 
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.staticTexts["Weekly"].exists)
         XCTAssertTrue(app.staticTexts["Reset credits"].exists)
     }
@@ -77,12 +77,12 @@ final class CodexMeterUITests: XCTestCase {
         UITestSupport.scrollDashboard(untilVisible: app.buttons["Use 1 reset"], in: app)
         XCTAssertTrue(app.buttons["Use 1 reset"].waitForExistence(timeout: 5))
         app.buttons["Use 1 reset"].tap()
-        XCTAssertTrue(app.navigationBars["Codex reset"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["ChatGPT reset"].waitForExistence(timeout: 3))
         app.buttons["Use reset"].tap()
-        XCTAssertTrue(app.alerts["Use one Codex reset?"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.alerts["Use one Codex reset?"].staticTexts["This action consumes one available reset credit and cannot be undone."].exists)
-        app.alerts["Use one Codex reset?"].buttons["Cancel"].tap()
-        XCTAssertFalse(app.alerts["Use one Codex reset?"].exists)
+        XCTAssertTrue(app.alerts["Use one ChatGPT reset?"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.alerts["Use one ChatGPT reset?"].staticTexts["This action consumes one available reset credit and cannot be undone."].exists)
+        app.alerts["Use one ChatGPT reset?"].buttons["Cancel"].tap()
+        XCTAssertFalse(app.alerts["Use one ChatGPT reset?"].exists)
     }
 
     func testRefreshFailureKeepsCachedDashboardVisible() throws {
@@ -120,7 +120,7 @@ final class CodexMeterUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))
         app.buttons["Done"].tap()
 
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["5-hour"].exists)
         XCTAssertFalse(estimate.waitForExistence(timeout: 1))
     }
@@ -138,16 +138,16 @@ final class CodexMeterUITests: XCTestCase {
     func testClaudeCodeTabShowsDemoUsageAndSwitchesBack() throws {
         let app = launchDemo()
 
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Claude Code"].waitForExistence(timeout: 5))
-        UITestSupport.tap(app.buttons["Claude Code"])
-        XCTAssertTrue(app.navigationBars["Claude Code"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Claude"].waitForExistence(timeout: 5))
+        UITestSupport.tap(app.buttons["Claude"])
+        XCTAssertTrue(app.navigationBars["Claude"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Demo data — no Anthropic requests"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["5-hour"].exists)
         XCTAssertTrue(app.staticTexts["Weekly"].exists)
 
-        UITestSupport.tap(app.buttons["Codex"])
-        XCTAssertTrue(app.navigationBars["Codex"].waitForExistence(timeout: 5))
+        UITestSupport.tap(app.buttons["ChatGPT"])
+        XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Demo data — no OpenAI requests"].exists)
     }
 
@@ -156,8 +156,8 @@ final class CodexMeterUITests: XCTestCase {
         app.launchArguments = ["-ui-testing-signed-out", "-ui-testing-reset-settings"]
         app.launch()
 
-        XCTAssertTrue(app.buttons["Claude Code"].waitForExistence(timeout: 5))
-        UITestSupport.tap(app.buttons["Claude Code"])
+        XCTAssertTrue(app.buttons["Claude"].waitForExistence(timeout: 5))
+        UITestSupport.tap(app.buttons["Claude"])
         XCTAssertTrue(app.buttons["Sign in with Claude"].waitForExistence(timeout: 5))
         app.buttons["Sign in with Claude"].tap()
         XCTAssertTrue(app.navigationBars["Connect Claude"].waitForExistence(timeout: 3))
@@ -165,7 +165,7 @@ final class CodexMeterUITests: XCTestCase {
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.buttons["Sign in with Claude"].waitForExistence(timeout: 3))
 
-        UITestSupport.tap(app.buttons["Codex"])
+        UITestSupport.tap(app.buttons["ChatGPT"])
         XCTAssertTrue(app.buttons["Sign in with ChatGPT"].waitForExistence(timeout: 3))
     }
 

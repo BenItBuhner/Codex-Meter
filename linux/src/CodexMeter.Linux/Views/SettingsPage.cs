@@ -11,8 +11,8 @@ namespace CodexMeter.Linux.Views;
 public sealed class SettingsPage : IPage
 {
     private static readonly LowUsageAutoUseMetric[] AlertFor = [LowUsageAutoUseMetric.Both, LowUsageAutoUseMetric.FiveHour, LowUsageAutoUseMetric.Weekly];
-    private const string SlowdownNote = "On the Priority page only when a Codex, Claude Code or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed.";
-    private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for Codex, Anthropic for Claude Code, ...). Tools that offer many makers' models, like Grok Build or Copilot, add none.";
+    private const string SlowdownNote = "On the Priority page only when a ChatGPT, Claude or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed.";
+    private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for ChatGPT, Anthropic for Claude, ...). Tools that offer many makers' models, like Grok Build or Copilot, add none.";
     private readonly AppState state;
     private readonly Adw.PreferencesPage preferences;
     private readonly Adw.PreferencesGroup providersGroup;
@@ -65,7 +65,7 @@ public sealed class SettingsPage : IPage
         dashboard.Add(Combo("Fast-usage warnings", "How readily a card warns that a window would run out before it resets.",
             UsagePace.Choices.Select(UsagePace.Label).ToArray(), (uint)Math.Max(0, Array.IndexOf(UsagePace.Choices, s.PaceSensitivity)),
             i => state.Settings.Update(x => x with { PaceSensitivity = UsagePace.Choices[i] }), "PaceSensitivityRow"));
-        dashboard.Add(Switch("Service status", "Official outages and maintenance for Codex, Claude Code, Grok Build and Grok, from each status page.",
+        dashboard.Add(Switch("Service status", "Official outages and maintenance for ChatGPT, Claude and Grok, from each status page.",
             s.ShowServiceStatus, on => state.Settings.Update(x => x with { ShowServiceStatus = on }), "ServiceStatusSwitch"));
         dashboard.Add(Switch("Model slowdown warnings", SlowdownNote,
             s.ShowSlowdowns, on => state.Settings.Update(x => x with { ShowSlowdowns = on }), "SlowdownSwitch"));
@@ -114,7 +114,7 @@ public sealed class SettingsPage : IPage
             Group("Reset credits", "Spend resets automatically so they don't go to waste. Auto-use watches both the 5-hour and weekly limits.");
         if (codexResets)
         {
-            var codex = Group("Codex");
+            var codex = Group("ChatGPT");
             codex.Add(ResetsRow(UsageProvider.Codex));
             var expiring = Expander("Use before they expire", "Spend a reset shortly before it would expire unused.",
                 s.AutoUseExpiringResets, on => state.Settings.Update(x => x with { AutoUseExpiringResets = on }), "AutoUseExpiringSwitch");
@@ -138,7 +138,7 @@ public sealed class SettingsPage : IPage
         if (claudeResets)
         {
             var rules = s.ClaudeResets;
-            var claude = Group("Claude Code", "Saved resets Anthropic gives out. Each one refills a limit you've hit.");
+            var claude = Group("Claude", "Saved resets Anthropic gives out. Each one refills a limit you've hit.");
             claude.Add(ResetsRow(UsageProvider.ClaudeCode));
             var expiring = Expander("Use before they expire", "Spend a saved reset shortly before it would expire, once you're at a limit it refills.",
                 rules.AutoUseExpiring, on => state.Settings.Update(x => x with { ClaudeResets = x.ClaudeResets with { AutoUseExpiring = on } }), "ClaudeAutoUseExpiringSwitch");
@@ -171,7 +171,7 @@ public sealed class SettingsPage : IPage
                 try { report = await state.CheckClaudeResetsAsync(); }
                 catch (Exception error) { report = "The check didn't finish: " + error.Message; }
                 checkButton.SetSensitive(true);
-                var dialog = Adw.AlertDialog.New("Claude Code saved resets", report);
+                var dialog = Adw.AlertDialog.New("Claude saved resets", report);
                 dialog.AddResponse("close", "_Close");
                 dialog.SetDefaultResponse("close");
                 dialog.SetCloseResponse("close");
@@ -215,10 +215,27 @@ public sealed class SettingsPage : IPage
                 state.Settings.Update(x => x with { ShowTrayIcon = on });
                 closeToTray.SetSensitive(on);
             }, "TraySwitch"));
-        var liveProviders = state.EnabledProviders.Where(p => state[p].SignedIn || p.Id == s.LiveProvider).ToList();
+        var livePick = ProviderFamily.FromFamilyId(s.LiveProvider);
+        var liveProviders = state.EnabledProviders.Where(p => state[p].SignedIn || ProviderFamily.Same(p, livePick)).ToList();
         live.Add(Combo("Service", "Automatic shows the first connected service in the sidebar.",
-            ["Automatic", .. liveProviders.Select(p => p.DisplayName)], (uint)(liveProviders.FindIndex(p => p.Id == s.LiveProvider) + 1),
-            i => state.Settings.Update(x => x with { LiveProvider = i == 0 ? LiveUsage.AutomaticProvider : liveProviders[i - 1].Id }), "LiveProviderBox"));
+            ["Automatic", .. liveProviders.Select(p => p.DisplayName)], (uint)(liveProviders.FindIndex(p => ProviderFamily.Same(p, livePick)) + 1),
+            i =>
+            {
+                state.Settings.Update(x => x with { LiveProvider = i == 0 ? LiveUsage.AutomaticProvider : liveProviders[i - 1].Id });
+                UpdateLiveAccountRow();
+            }, "LiveProviderBox"));
+        liveAccountRow.SetTitle("Account");
+        liveAccountRow.SetName("LiveAccountBox");
+        liveAccountRow.OnNotify += (_, args) =>
+        {
+            if (loading || args.Pspec.GetName() != "selected") return;
+            var index = (int)liveAccountRow.GetSelected();
+            if (liveAccountProvider is not { } target || index < 0 || index >= liveAccountValues.Count) return;
+            var value = liveAccountValues[index];
+            state.Settings.Update(x => x.WithLiveAccount(target, value));
+        };
+        live.Add(liveAccountRow);
+        UpdateLiveAccountRow();
         live.Add(Switch("While using AI apps",
             "Show a service's usage while its app is in front. Add any app, or change which service an app shows, below.",
             s.LiveFollowApps, on =>
@@ -311,6 +328,28 @@ public sealed class SettingsPage : IPage
     }
 
     private readonly Gtk.ScrolledWindow scroller;
+    private readonly Adw.ComboRow liveAccountRow = Adw.ComboRow.New();
+    private List<string> liveAccountValues = [];
+    private UsageProvider? liveAccountProvider;
+
+    private void UpdateLiveAccountRow()
+    {
+        var wasLoading = loading;
+        loading = true;
+        try
+        {
+            var settings = state.Settings.Current;
+            var provider = ProviderFamily.MemberIn(state.EnabledProviders, ProviderFamily.FromFamilyId(settings.LiveProvider));
+            var roster = provider is null ? [] : state.Roster(provider);
+            liveAccountProvider = provider;
+            liveAccountRow.SetVisible(provider is not null && roster.Count >= 2);
+            if (provider is null || roster.Count < 2) return;
+            liveAccountValues = [PooledUsage.SameAsApp, PooledUsage.AllChoice, .. roster.Select(a => a.MemberId)];
+            liveAccountRow.SetModel(Gtk.StringList.New(["Same as app", PooledUsage.All, .. roster.Select(a => a.Kind.Length == 0 ? a.Label : $"{a.Label} · {a.Kind}")]));
+            liveAccountRow.SetSelected((uint)Math.Max(0, liveAccountValues.IndexOf(settings.LiveAccountFor(provider))));
+        }
+        finally { loading = wasLoading; }
+    }
 
     public string Tag => "settings";
     public Adw.NavigationPage Page { get; }
@@ -535,7 +574,9 @@ public sealed class SettingsPage : IPage
         var size = Adw.ActionRow.New();
         size.SetTitle("Saved logs");
         size.SetName("DiagnosticLogSize");
-        var exportLogs = Gtk.Button.NewWithLabel("Export…");
+        var copyLogs = Gtk.Button.NewWithLabel("Copy");
+        copyLogs.SetValign(Gtk.Align.Center);
+        var exportLogs = Gtk.Button.NewWithLabel("Save file…");
         exportLogs.SetValign(Gtk.Align.Center);
         var clearLogs = Gtk.Button.NewWithLabel("Clear");
         clearLogs.SetValign(Gtk.Align.Center);
@@ -543,11 +584,12 @@ public sealed class SettingsPage : IPage
         {
             var bytes = log?.Bytes ?? 0;
             size.SetSubtitle(DiagnosticLog.SizeLabel(bytes));
+            copyLogs.SetSensitive(bytes > 0);
             exportLogs.SetSensitive(bytes > 0);
             clearLogs.SetSensitive(bytes > 0);
         }
         var diagnostics = Expander("Diagnostic logs",
-            "Keeps a privacy-filtered log on this computer to help with a bug report. Tokens, keys and email addresses are removed, and nothing is sent anywhere.",
+            "Keeps a privacy-filtered log on this computer to help with a bug report. Refill alert decisions are always kept. Tokens, keys and email addresses are removed, and nothing is sent anywhere.",
             state.Settings.Current.DiagnosticLogging, on =>
             {
                 state.Settings.Update(x => x with { DiagnosticLogging = on });
@@ -570,11 +612,18 @@ public sealed class SettingsPage : IPage
             catch (GLib.GException) { }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { window.ShowToast("Couldn't save the file: " + error.Message); }
         };
+        copyLogs.OnClicked += (_, _) =>
+        {
+            if (log is null) return;
+            Gdk.Display.GetDefault()?.GetClipboard().SetText(log.ReadableText("Codex Meter for Linux " + VersionText(), 1500));
+            window.ShowToast("Logs copied");
+        };
         clearLogs.OnClicked += (_, _) =>
         {
             log?.Clear();
             RenderLogs();
         };
+        size.AddSuffix(copyLogs);
         size.AddSuffix(exportLogs);
         size.AddSuffix(clearLogs);
         diagnostics.AddRow(size);
@@ -752,8 +801,10 @@ public sealed class SettingsPage : IPage
     internal Adw.AlertDialog EditLiveApp(AppRule? rule, string? presetName = null, UsageProvider? presetProvider = null)
     {
         var signedIn = state.SignedIn;
-        var providers = UsageProvider.All
-            .Where(p => (p.IsAvailable && signedIn.Contains(p)) || p == rule?.Provider || p == presetProvider).ToList();
+        var current = presetProvider ?? rule?.Provider;
+        var providers = ProviderFamily.Shown(UsageProvider.All
+                .Where(p => (p.IsAvailable && ProviderFamily.ContainsFamily(signedIn, p)) || ProviderFamily.Same(p, current)),
+            p => ProviderFamily.Same(p, current) ? current : ProviderFamily.Usable(p, signedIn));
         var dialog = Adw.AlertDialog.New(rule is null ? "Add an App" : "Edit App",
             "While this app is in front, the tray shows this service's usage.");
         var list = Gtk.ListBox.New();
@@ -767,7 +818,7 @@ public sealed class SettingsPage : IPage
         var service = Adw.ComboRow.New();
         service.SetTitle("Shows usage for");
         service.SetModel(Gtk.StringList.New(providers.Select(p => p.DisplayName).ToArray()));
-        var selected = (presetProvider ?? rule?.Provider) is { } current ? providers.IndexOf(current) : 0;
+        var selected = current is null ? 0 : providers.FindIndex(p => ProviderFamily.Same(p, current));
         service.SetSelected((uint)Math.Max(0, selected));
         service.SetName("LiveAppServiceBox");
         list.Append(service);

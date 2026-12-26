@@ -86,4 +86,48 @@ public class RefillGuardTests
         Assert.False(RefillGuard.Check(Snapshot(FiveHour(60, Now.AddMinutes(-1)), Now.AddMinutes(-10)),
             Snapshot(FiveHour(0, Now.AddHours(5)), Now), null, Now).Hold);
     }
+
+    private static UsageWindow Weekly(int used, DateTimeOffset resetAt) => new(used, 604800, 0, resetAt);
+
+    private static UsageSnapshot Both(UsageWindow? fiveHour, UsageWindow? weekly, DateTimeOffset at) =>
+        new("", true, false, fiveHour, weekly, null, null, null, null, null, at);
+
+    [Fact]
+    public void FiveHourCannotRefillWhileWeeklyIsUsedUp()
+    {
+        var week = Now.AddHours(34);
+        var before = Both(FiveHour(100, Now.AddHours(3)), Weekly(100, week), Now.AddMinutes(-10));
+        var after = Both(FiveHour(0, Now.AddHours(5)), Weekly(100, week), Now);
+        Assert.Equal("longer_limit_used_up", RefillGuard.Noise(before, after, before.FiveHour, after.FiveHour));
+        Assert.DoesNotContain(UsageAlerts.Evaluate(UsageProvider.ClaudeCode, before, after, 10, true, true, notifySurpriseRefills: true),
+            a => a.Kind == UsageAlertKind.Refill);
+        Assert.True(RefillGuard.BlockedByLonger(after, after.FiveHour));
+        Assert.False(RefillGuard.BlockedByLonger(after, after.Weekly));
+        var weeklyBack = Both(FiveHour(0, Now.AddHours(5)), Weekly(0, Now.AddDays(7)), Now);
+        Assert.False(RefillGuard.BlockedByLonger(weeklyBack, weeklyBack.FiveHour));
+        var key = UsageRefill.Key(UsageProvider.ClaudeCode, UsageHistoryKind.FiveHour);
+        var (armed, alerts) = UsageRefill.Observe(UsageProvider.ClaudeCode, after,
+            new Dictionary<string, long> { [key] = Now.AddHours(3).ToUnixTimeSeconds() }, Now);
+        Assert.False(armed.ContainsKey(key));
+        Assert.DoesNotContain(alerts, a => a.Kind == UsageAlertKind.Back && a.Key.StartsWith(key, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void RouteSwitchIsNeverARefill()
+    {
+        var fallback = Both(FiveHour(100, Now.AddHours(3)), null, Now.AddMinutes(-10));
+        var summary = Both(FiveHour(0, Now.AddHours(5)), Weekly(100, Now.AddHours(34)), Now);
+        Assert.True(RefillGuard.RouteChanged(fallback, summary));
+        Assert.Equal("route_changed", RefillGuard.Noise(fallback, summary, fallback.FiveHour, summary.FiveHour));
+        Assert.DoesNotContain(UsageAlerts.Evaluate(UsageProvider.ClaudeCode, fallback, summary, 10, true, true, notifySurpriseRefills: true),
+            a => a.Kind == UsageAlertKind.Refill);
+        Assert.True(RefillGuard.Suspect(fallback, summary));
+    }
+
+    [Fact]
+    public void ReadableLineIsOneLinePerEvent()
+    {
+        var line = DiagnosticLog.ReadableLine("{\"time\":\"t\",\"seq\":1,\"level\":\"info\",\"category\":\"refill\",\"message\":\"refill_held provider=x\"}");
+        Assert.Equal("t info refill refill_held provider=x", line);
+    }
 }

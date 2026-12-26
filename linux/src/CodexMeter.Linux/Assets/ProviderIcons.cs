@@ -4,7 +4,9 @@ namespace CodexMeter.App.Assets;
 
 internal static partial class ProviderIcons
 {
-    private static string MarkId(string providerId) => providerId == "opencode_free" ? "opencode_go" : providerId;
+    public static string GrokLogo { get; set; } = CodexMeter.Core.Providers.ProviderFamily.LogoGrokBuild;
+
+    private static string MarkId(string providerId) => CodexMeter.Core.Providers.ProviderFamily.LogoId(providerId, GrokLogo);
 
     private static readonly Dictionary<string, PathData.Parsed> Parsed = new();
 
@@ -37,12 +39,13 @@ internal static partial class ProviderIcons
 
     public static void Draw(Cairo.Context cr, string providerId, double x, double y, double size)
     {
-        if (!Paths.TryGetValue(MarkId(providerId), out var mark)) return;
+        var markId = MarkId(providerId);
+        if (!Paths.TryGetValue(markId, out var mark)) return;
         PathData.Parsed parsed;
         lock (Parsed)
         {
-            if (!Parsed.TryGetValue(providerId, out parsed!))
-                Parsed[providerId] = parsed = PathData.Parse(mark.Data);
+            if (!Parsed.TryGetValue(markId, out parsed!))
+                Parsed[markId] = parsed = PathData.Parse(mark.Data);
         }
         var scale = size / Math.Max(mark.Width, mark.Height);
         cr.Save();

@@ -286,7 +286,7 @@ public final class ResetCreditActivity extends AppCompatActivity {
         } else if (availableCount == 0) {
             card.addView(Ui.actionRow(this, "No available credits",
                     claude() ? "No reset credit is currently available"
-                            : "Earn credits from ChatGPT Codex", 0, null));
+                            : "Earn credits from ChatGPT", 0, null));
         }
     }
 

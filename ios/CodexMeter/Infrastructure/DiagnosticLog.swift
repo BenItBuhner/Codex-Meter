@@ -51,6 +51,10 @@ enum DiagnosticLog {
         write(level: "info", category: category, event: event, error: nil, details: details)
     }
 
+    static func decision(_ event: String, details: [String: String] = [:]) {
+        write(level: "info", category: "refill", event: event, error: nil, details: details, always: true)
+    }
+
     static func warn(_ category: String, _ event: String, details: [String: String] = [:]) {
         write(level: "warn", category: category, event: event, error: nil, details: details)
     }
@@ -112,6 +116,33 @@ enum DiagnosticLog {
         return export
     }
 
+    static func readableText(maxLines: Int) -> String {
+        var lines: [String] = []
+        lock.lock()
+        for file in orderedFiles() {
+            guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
+            for line in text.split(separator: "\n") where !line.isEmpty {
+                lines.append(readableLine(String(line)))
+            }
+        }
+        lock.unlock()
+        let header = "Codex Meter \(AppVersion.display) logs · iOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
+        return ([header] + lines.suffix(maxLines)).joined(separator: "\n") + "\n"
+    }
+
+    static func readableLine(_ json: String) -> String {
+        guard let data = json.data(using: .utf8),
+              let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return json }
+        var parts = ["timestamp", "level", "category", "event"].map { o[$0].map { "\($0)" } ?? "" }
+        if let details = o["details"] as? [String: Any] {
+            for key in details.keys.sorted() { parts.append("\(key)=\(details[key] ?? "")") }
+        }
+        if let error = o["error"] as? [String: Any] {
+            parts.append("error=\(error["type"] ?? ""):\(error["message"] ?? "")")
+        }
+        return parts.joined(separator: " ")
+    }
+
     static func formatBytes(_ bytes: Int64) -> String {
         if bytes < 1_024 {
             return "\(bytes) B"
@@ -127,9 +158,10 @@ enum DiagnosticLog {
         category: String,
         event: String,
         error: Error?,
-        details: [String: String]
+        details: [String: String],
+        always: Bool = false
     ) {
-        guard isEnabled else { return }
+        guard always || isEnabled else { return }
         do {
             var record: [String: Any] = [
                 "timestamp": ISO8601DateFormatter().string(from: Date()),

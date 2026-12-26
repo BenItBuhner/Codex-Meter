@@ -151,7 +151,8 @@ public final class AppSessionService extends AccessibilityService {
     private void show(UsageProvider provider, String packageName, long sinceUptime,
             String source) {
         long started = SystemClock.uptimeMillis();
-        boolean shown = NowBarManager.startForApp(this, provider, packageName);
+        boolean shown = NowBarManager.startForApp(this, ProviderPreferences.usable(this, provider),
+                packageName);
         if (debuggable) {
             long done = SystemClock.uptimeMillis();
             Log.i(TAG, "show " + packageName + " shown=" + shown + " source=" + source

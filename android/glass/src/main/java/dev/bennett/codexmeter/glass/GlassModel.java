@@ -24,7 +24,9 @@ public final class GlassModel {
             CHART,
             STATS,
             NOTE,
-            HEADING
+            HEADING,
+            /** {@link #items} side by side in a sideways scroller, one card wide with the next peeking in */
+            CAROUSEL
         }
 
         public final Kind kind;
@@ -36,7 +38,11 @@ public final class GlassModel {
         public String color;
         public double remaining;
         public boolean fast;
+        /** the wave holds still (reduced motion) */
         public boolean still;
+        /** a meter with allowance to spare before its reset (Burn all): the pace line turns green */
+        public boolean surplus;
+        public final List<Card> items = new ArrayList<>();
         public String paceLabel;
         public String pace;
         public String button;
@@ -48,6 +54,8 @@ public final class GlassModel {
         public final List<String[]> stats = new ArrayList<>();
         public final List<Runnable> statDismiss = new ArrayList<>();
         public final List<String> statIds = new ArrayList<>();
+        public final List<Runnable> statPress = new ArrayList<>();
+        public boolean attached;
         public Runnable dismissAll;
 
         public Card(Kind kind) {
@@ -209,6 +217,8 @@ public final class GlassModel {
         public final List<Row> rows = new ArrayList<>();
         public final List<Card> cards = new ArrayList<>();
         public Mover onMove;
+        /** One more row above an edit list, such as "Add meter". */
+        public Row action;
 
         public Section(String header) {
             this.header = header;

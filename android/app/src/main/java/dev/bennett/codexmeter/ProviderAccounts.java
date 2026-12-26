@@ -81,7 +81,9 @@ public final class ProviderAccounts {
         if (pending || provider == UsageProvider.CODEX) {
             AppPreferences.setOAuthPending(app, false, "");
         }
-        ProviderPreferences.setEnabled(app, provider, false);
+        if (!ProviderPreferences.isAvailable(app, provider)) {
+            ProviderPreferences.setEnabled(app, provider, false);
+        }
         RefreshScheduler.schedulePeriodic(app);
         WidgetRenderer.updateAll(app);
         if (provider == UsageProvider.CODEX && tokens != null && !DemoMode.isDemoTokens(tokens)) {

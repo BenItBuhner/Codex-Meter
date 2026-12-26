@@ -21,6 +21,7 @@ final class ProviderAlerts {
     static void onUsageSaved(Context context, UsageProvider provider, UsageSnapshot previous,
             UsageSnapshot current) {
         if (context == null || provider == null || previous == null || current == null) return;
+        if (!ProviderPreferences.isEnabled(context, provider)) return;
         Context app = app(context);
         try {
             if (current.fetchedAtMillis < state(app).getLong(provider.id + SUFFIX_USER_RESET_UNTIL, 0L)) {
@@ -39,6 +40,9 @@ final class ProviderAlerts {
             }
             ProviderEvents.Event event = ProviderEvents.surpriseRefill(provider, rest, current.fetchedAtMillis);
             if (event == null) return;
+            DiagnosticLog.decision(app, "surprise_refill_alerted", "provider", provider.id,
+                    "labels", String.join(",", rest), "before", RefillGuard.describe(previous),
+                    "after", RefillGuard.describe(current));
             remember(app, event);
             if (ResetAlertPreferences.unexpectedRefillsEnabled(app)) {
                 ResetNotificationManager.postAccountActivity(app, provider, 0, event.title, event.detail);
@@ -49,7 +53,7 @@ final class ProviderAlerts {
     }
 
     static void onCodexRefill(Context context, int mask, long at) {
-        if (context == null || mask == 0) return;
+        if (context == null || mask == 0 || !ProviderPreferences.isEnabled(context, UsageProvider.CODEX)) return;
         java.util.List<String> labels = new java.util.ArrayList<>();
         if ((mask & CelebrationDetector.FIVE_HOUR) != 0) labels.add("5-hour");
         if ((mask & CelebrationDetector.WEEKLY) != 0) labels.add("Weekly");
@@ -71,6 +75,7 @@ final class ProviderAlerts {
     static void onSavedResetsChanging(Context context, UsageProvider provider, ClaudeSavedResets stored,
             ClaudeSavedResets current) {
         if (context == null || provider == null || current == null) return;
+        if (!ProviderPreferences.isEnabled(context, provider)) return;
         Context app = app(context);
         try {
             SharedPreferences s = state(app);

@@ -650,14 +650,14 @@ public struct ResetConsumeResult: Codable, Sendable, Equatable {
             if windowsReset > 0 {
                 message = "Reset applied to \(windowsReset) usage window\(windowsReset == 1 ? "." : "s.")"
             } else {
-                message = "Codex usage reset applied."
+                message = "ChatGPT usage reset applied."
             }
             if let refreshWarning {
                 return "\(message) \(refreshWarning)"
             }
             return message
         case .nothingToReset:
-            return "There is no used Codex allowance to reset right now."
+            return "There is no used ChatGPT allowance to reset right now."
         case .noCredit:
             return "No reset credit is currently available."
         case .alreadyRedeemed:

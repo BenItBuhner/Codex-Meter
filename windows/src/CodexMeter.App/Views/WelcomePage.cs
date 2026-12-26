@@ -30,7 +30,7 @@ public sealed class WelcomePage : PageBase
         Body.Children.Add(status);
 
         var quick = new StackPanel { Spacing = 4, Margin = new Thickness(0, 12, 0, 0) };
-        foreach (var provider in UsageProvider.BuiltIns.Where(State.Supports))
+        foreach (var provider in ProviderFamily.Shown(UsageProvider.BuiltIns.Where(State.Supports)))
         {
             var button = new Button
             {
@@ -43,18 +43,18 @@ public sealed class WelcomePage : PageBase
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.Children.Add(new Border { Width = 28, Height = 28, Child = ProviderIcons.Create(provider.Id, 24), VerticalAlignment = VerticalAlignment.Center });
             var text = new StackPanel();
-            text.Children.Add(Cards.Text(provider.SignInLabel, "BodyStrongTextBlockStyle", wrap: false));
-            text.Children.Add(Cards.Text(provider.Meters, "CaptionSecondaryTextStyle", wrap: false));
+            text.Children.Add(Cards.Text(provider.FamilySignInLabel, "BodyStrongTextBlockStyle", wrap: false));
+            text.Children.Add(Cards.Text(provider.FamilyMeters, "CaptionSecondaryTextStyle", wrap: false));
             Grid.SetColumn(text, 1);
             row.Children.Add(text);
             button.Content = row;
             AutomationProperties.SetAutomationId(button, "Welcome_" + provider.Id);
-            AutomationProperties.SetName(button, provider.SignInLabel);
+            AutomationProperties.SetName(button, provider.FamilySignInLabel);
             button.Click += async (_, _) =>
             {
                 var error = await SignInFlow.RunAsync(provider, XamlRoot);
                 if (error is not null) Show(error);
-                else if (State[provider].SignedIn) App.Current?.Window?.Navigate(provider.Id);
+                else if (State[State.Shown(provider)].SignedIn) App.Current?.Window?.Navigate(provider.Id);
             };
             quick.Children.Add(button);
         }

@@ -60,7 +60,7 @@ public class NavTitleClipTest {
     }
 
     private static double buttonsLeft(double w) {
-        return w - 16 - 44;
+        return w - 8 - CodexGlass.trailingWidth(true, false, true, providerMenu());
     }
 
     @Test
@@ -69,16 +69,62 @@ public class NavTitleClipTest {
         java.awt.image.BufferedImage img = pushedPage(w, false, "nav-title-360");
         Assert.assertTrue("the title is drawn", bright(img, 76, buttonsLeft(w) - 6) > 40);
         Assert.assertEquals("and ends before the buttons", 0, bright(img, buttonsLeft(w) - 6, buttonsLeft(w) - 1));
-        Assert.assertTrue(CodexGlass.navTitleShows("OpenCode Free", 52, true, w));
-        Assert.assertTrue(CodexGlass.navTitleSize("OpenCode Free", 52, true, w) >= CodexGlass.TITLE_MIN_SIZE);
+        Assert.assertTrue(CodexGlass.navTitleShows("Antigravity", 52, true, w));
+        Assert.assertTrue(CodexGlass.navTitleSize("Antigravity", 52, true, w) >= CodexGlass.TITLE_MIN_SIZE);
         Assert.assertTrue(CodexGlass.navTitleSize("Claude Code", 52, true, w) >= 17);
     }
 
     @Test
-    public void aTitleThatCannotFitIsLeftOut() throws java.io.IOException {
+    public void aTitleThatCannotFitTruncatesWhereItIs() throws java.io.IOException {
         double w = 360;
         java.awt.image.BufferedImage img = pushedPage(w, true, "nav-title-too-long");
-        Assert.assertFalse(CodexGlass.navTitleShows("Antigravity Enterprise Ultra", 52, true, w));
-        Assert.assertEquals("no part of it is drawn", 0, bright(img, 76, buttonsLeft(w) - 1));
+        Assert.assertTrue(CodexGlass.navTitleShows("Antigravity Enterprise Ultra", 52, true, w));
+        Assert.assertEquals("it ends before the buttons", 0, bright(img, buttonsLeft(w) - 6, buttonsLeft(w) - 1));
+        Assert.assertEquals("and stays centered", w / 2, NavTitleCenterTest.titleCenter(img, 68, buttonsLeft(w) - 6), 2.0);
+    }
+
+    private static java.util.List<GlassSource.MenuEntry> providerMenu() {
+        GlassSource.MenuEntry accounts = new GlassSource.MenuEntry("Accounts", "personCircle", false, () -> { });
+        accounts.menu = new java.util.ArrayList<>();
+        return java.util.Arrays.asList(accounts, new GlassSource.MenuEntry("Settings", "gearshape", false, () -> { }));
+    }
+
+    @Test
+    public void everyProviderPageFoldsItsButtonsIntoOneMenu() {
+        java.util.List<GlassSource.MenuEntry> menu = providerMenu();
+        Assert.assertTrue("a provider tab, no Back", CodexGlass.foldsMenu(false, false, true, false, menu, "Kimi", 393));
+        Assert.assertTrue("a provider pushed from More", CodexGlass.foldsMenu(true, false, true, false, menu, "Kimi", 393));
+        Assert.assertFalse("editing keeps Done", CodexGlass.foldsMenu(false, false, true, true, menu, "Kimi", 393));
+        java.util.List<GlassSource.MenuEntry> settingsOnly = java.util.Collections.singletonList(menu.get(1));
+        Assert.assertFalse("Priority's short title fits beside Edit and Settings",
+                CodexGlass.foldsMenu(false, false, true, false, settingsOnly, "Priority", 393));
+        Assert.assertFalse("the More list", CodexGlass.foldsMenu(false, true, false, false, settingsOnly, "More", 393));
+    }
+
+    @Test
+    public void theFoldedMenuHoldsAccountsThenOneDividerThenSettings() {
+        GlassSource.MenuEntry accounts = new GlassSource.MenuEntry("Accounts", "personCircle", false, () -> { });
+        accounts.menu = java.util.Arrays.asList(
+                GlassModel.MenuItem.choice("me@a", null, true, () -> { }),
+                GlassModel.MenuItem.choice("me@b", null, false, () -> { }));
+        java.util.List<GlassModel.MenuItem> items = CodexGlass.foldedItems(java.util.Arrays.asList(
+                accounts, new GlassSource.MenuEntry("Settings", "gearshape", false, () -> { })));
+        Assert.assertEquals(5, items.size());
+        Assert.assertNull("one divider between accounts and settings", items.get(3));
+        Assert.assertEquals("Settings", items.get(4).label);
+        for (GlassModel.MenuItem item : items) {
+            if (item != null) {
+                Assert.assertNotEquals("Edit stays its own button", "Edit", item.label);
+                Assert.assertNotEquals("Add account", item.label);
+                Assert.assertNotEquals("Manage accounts", item.label);
+            }
+        }
+    }
+
+    @Test
+    public void theMoreListHasNoAccountButton() {
+        java.util.List<GlassSource.MenuEntry> left = CodexGlass.withoutAccounts(providerMenu());
+        Assert.assertEquals(1, left.size());
+        Assert.assertEquals("gearshape", left.get(0).icon);
     }
 }

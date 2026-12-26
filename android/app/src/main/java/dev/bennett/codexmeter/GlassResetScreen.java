@@ -99,7 +99,7 @@ final class GlassResetScreen extends GlassScreens.Screen {
                                     + " without expiration details"));
         } else if (available == 0) {
             expirations.rows.add(GlassScreens.row(Row.Kind.INFO, "none", "No available credits",
-                    claude() ? "No reset credit is currently available" : "Earn credits from ChatGPT Codex"));
+                    claude() ? "No reset credit is currently available" : "Earn credits from ChatGPT"));
         }
         String error = claude() ? "" : AppPreferences.getVisibleResetCreditsError(c);
         String heldBack = "";

@@ -9,6 +9,7 @@ public enum DashboardSections {
     public static let usageHistory = "usage_history"
     public static let resetCredits = "reset_credits"
     public static let valueEstimates = "value_estimates"
+    public static let freeLimit = "free_limit"
 
     private static let limitPrefix = "limit:"
 
@@ -42,7 +43,8 @@ public enum DashboardSections {
         emptyDefaults: [String],
         includeHistory: Bool = true,
         includeValue: Bool = false,
-        includeResets: Bool = false
+        includeResets: Bool = false,
+        includeFreeLimit: Bool = false
     ) -> [String] {
         var result: [String] = []
         if let snapshot {
@@ -67,6 +69,9 @@ public enum DashboardSections {
         if includeHistory, !result.contains(usageHistory) {
             result.append(usageHistory)
         }
+        if includeFreeLimit, !result.contains(freeLimit) {
+            result.append(freeLimit)
+        }
         return result
     }
 
@@ -76,14 +81,16 @@ public enum DashboardSections {
         hidden: [String],
         includeHistory: Bool = false,
         includeValue: Bool = false,
-        includeResets: Bool = false
+        includeResets: Bool = false,
+        includeFreeLimit: Bool = false
     ) -> [String] {
         let available = providerSections(
             snapshot: snapshot,
             emptyDefaults: [],
             includeHistory: includeHistory,
             includeValue: includeValue,
-            includeResets: includeResets
+            includeResets: includeResets,
+            includeFreeLimit: includeFreeLimit
         )
         let hiddenKeys = Set(hidden)
         return resolveOrder(saved: savedOrder, available: available)

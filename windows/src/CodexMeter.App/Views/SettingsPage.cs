@@ -18,9 +18,14 @@ namespace CodexMeter.App.Views;
 public sealed class SettingsPage : PageBase
 {
     private static readonly LowUsageAutoUseMetric[] AlertFor = [LowUsageAutoUseMetric.Both, LowUsageAutoUseMetric.FiveHour, LowUsageAutoUseMetric.Weekly];
-    private const string SlowdownNote = "On the Priority page only when a Codex, Claude Code or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed.";
-    private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for Codex, Anthropic for Claude Code, ...). Tools that offer many makers' models, like Grok Build or Copilot, add none.";
+    private const string SlowdownNote = "On the Priority page only when a ChatGPT, Claude or Grok model runs much slower than usual, from public OpenRouter figures for each maker's newest models. Not your subscription's own speed.";
+    private const string NewModelsNote = "When OpenRouter lists a new model from a maker you're signed in to (OpenAI for ChatGPT, Anthropic for Claude, ...). Tools that offer many makers' models, like Grok Build or Copilot, add none.";
     private readonly UpdatesSection? updates;
+    private readonly ComboBox liveAccountBox = new() { MinWidth = 180 };
+    private SettingsCard? liveAccountCard;
+    private List<string> liveAccountValues = [];
+    private UsageProvider? liveAccountProvider;
+    private bool liveAccountLoading;
     private readonly StackPanel liveApps = new() { Spacing = 4, Margin = new Thickness(32, 0, 0, 0) };
 
     public SettingsPage() : base(1000)
@@ -54,7 +59,7 @@ public sealed class SettingsPage : PageBase
         Body.Children.Add(Card("Fast-usage warnings", "How readily a card warns that a window would run out before it resets.", "",
             Combo("PaceSensitivityBox", UsagePace.Choices.Select(UsagePace.Label).ToArray(), Math.Max(0, Array.IndexOf(UsagePace.Choices, s.PaceSensitivity)),
                 i => Update(x => x with { PaceSensitivity = UsagePace.Choices[i] }))));
-        Body.Children.Add(Card("Service status", "Official outages and maintenance for Codex, Claude Code, Grok Build and Grok, from each status page.", "",
+        Body.Children.Add(Card("Service status", "Official outages and maintenance for ChatGPT, Claude and Grok, from each status page.", "",
             Toggle("ServiceStatusSwitch", s.ShowServiceStatus, on => Update(x => x with { ShowServiceStatus = on }))));
         Body.Children.Add(Card("Model slowdown warnings", SlowdownNote, "",
             Toggle("SlowdownSwitch", s.ShowSlowdowns, on => Update(x => x with { ShowSlowdowns = on }))));
@@ -149,7 +154,7 @@ public sealed class SettingsPage : PageBase
                 try { report = await State.CheckClaudeResetsAsync(); }
                 catch (Exception error) { report = "The check didn't finish: " + error.Message; }
                 check.IsEnabled = true;
-                var dialog = SignInFlow.Dialog(XamlRoot, "Claude Code saved resets", Cards.Text(report, "BodyTextBlockStyle"), "ClaudeCheckDialog");
+                var dialog = SignInFlow.Dialog(XamlRoot, "Claude saved resets", Cards.Text(report, "BodyTextBlockStyle"), "ClaudeCheckDialog");
                 await dialog.ShowAsync();
             };
             Body.Children.Add(Card("Check with Anthropic", "Asks Anthropic which saved resets this account has, and why one can't be used yet.", "", check));
@@ -204,11 +209,28 @@ public sealed class SettingsPage : PageBase
             }));
         AutomationProperties.SetAutomationId(live, "LiveUsageCard");
         Body.Children.Add(live);
-        var liveProviders = State.EnabledProviders.Where(p => State[p].SignedIn || p.Id == s.LiveProvider).ToList();
+        var livePick = ProviderFamily.FromFamilyId(s.LiveProvider);
+        var liveProviders = State.EnabledProviders.Where(p => State[p].SignedIn || ProviderFamily.Same(p, livePick)).ToList();
         Body.Children.Add(Card("Service", "Automatic shows the first connected service in your sidebar.", "",
             Combo("LiveProviderBox", ["Automatic", .. liveProviders.Select(p => p.DisplayName)],
-                liveProviders.FindIndex(p => p.Id == s.LiveProvider) + 1,
-                i => Update(x => x with { LiveProvider = i == 0 ? LiveUsage.AutomaticProvider : liveProviders[i - 1].Id }))));
+                liveProviders.FindIndex(p => ProviderFamily.Same(p, livePick)) + 1,
+                i =>
+                {
+                    Update(x => x with { LiveProvider = i == 0 ? LiveUsage.AutomaticProvider : liveProviders[i - 1].Id });
+                    UpdateLiveAccountCard();
+                })));
+        AutomationProperties.SetAutomationId(liveAccountBox, "LiveAccountBox");
+        liveAccountBox.SelectionChanged += (_, _) =>
+        {
+            if (liveAccountLoading || liveAccountProvider is not { } target) return;
+            if (liveAccountBox.SelectedIndex < 0 || liveAccountBox.SelectedIndex >= liveAccountValues.Count) return;
+            var value = liveAccountValues[liveAccountBox.SelectedIndex];
+            Update(x => x.WithLiveAccount(target, value));
+        };
+        liveAccountCard = Card("Account", null, "", liveAccountBox);
+        AutomationProperties.SetAutomationId(liveAccountCard, "LiveAccountCard");
+        Body.Children.Add(liveAccountCard);
+        UpdateLiveAccountCard();
         var followApps = Card("While using AI apps",
             "Show a service's usage while its app is in front. Add any app, or change which service an app shows.", "",
             Toggle("LiveFollowAppsSwitch", s.LiveFollowApps, on =>
@@ -321,10 +343,36 @@ public sealed class SettingsPage : PageBase
         AutomationProperties.SetAutomationId(add, "LiveAppAddButton");
         add.Click += (_, _) => _ = EditLiveAppAsync(null);
         buttons.Children.Add(add);
-        var addCard = Card("Add an app", "Any app or process by name, like Grok Bot showing Grok Build.", "", buttons);
+        var addCard = Card("Add an app", "Any app or process by name, like Grok Bot showing Grok.", "", buttons);
         AutomationProperties.SetAutomationId(addCard, "LiveAppsAddCard");
         liveApps.Children.Add(addCard);
         foreach (var child in liveApps.Children.OfType<Control>()) child.IsEnabled = settings.LiveFollowApps;
+    }
+
+    private void UpdateLiveAccountCard()
+    {
+        if (liveAccountCard is not { } card) return;
+        liveAccountLoading = true;
+        try
+        {
+            var settings = State.Settings.Current;
+            var provider = ProviderFamily.MemberIn(State.EnabledProviders, ProviderFamily.FromFamilyId(settings.LiveProvider));
+            var roster = provider is null ? [] : State.Roster(provider);
+            liveAccountProvider = provider;
+            card.Visibility = provider is not null && roster.Count >= 2 ? Visibility.Visible : Visibility.Collapsed;
+            liveAccountBox.Items.Clear();
+            if (provider is null || roster.Count < 2) return;
+            liveAccountValues = [PooledUsage.SameAsApp, PooledUsage.AllChoice, .. roster.Select(a => a.MemberId)];
+            liveAccountBox.Items.Add(new ComboBoxItem { Content = "Same as app" });
+            liveAccountBox.Items.Add(new ComboBoxItem { Content = PooledUsage.All });
+            foreach (var account in roster)
+                liveAccountBox.Items.Add(new ComboBoxItem { Content = account.Kind.Length == 0 ? account.Label : $"{account.Label} · {account.Kind}" });
+            liveAccountBox.SelectedIndex = Math.Max(0, liveAccountValues.IndexOf(settings.LiveAccountFor(provider)));
+        }
+        finally
+        {
+            liveAccountLoading = false;
+        }
     }
 
     private static string LiveAppDescription(AppRule rule)
@@ -341,7 +389,10 @@ public sealed class SettingsPage : PageBase
     {
         if (XamlRoot is not { } root) return;
         var signedIn = State.SignedIn;
-        var providers = UsageProvider.All.Where(p => (p.IsAvailable && signedIn.Contains(p)) || p == rule?.Provider).ToList();
+        var current = rule?.Provider;
+        var providers = ProviderFamily.Shown(UsageProvider.All
+                .Where(p => (p.IsAvailable && ProviderFamily.ContainsFamily(signedIn, p)) || ProviderFamily.Same(p, current)),
+            p => ProviderFamily.Same(p, current) ? current! : ProviderFamily.Usable(p, signedIn)).ToList();
         var name = new AutoSuggestBox
         {
             Header = "App or process name",
@@ -359,7 +410,7 @@ public sealed class SettingsPage : PageBase
         };
         var service = new ComboBox { Header = "Shows usage for", HorizontalAlignment = HorizontalAlignment.Stretch };
         foreach (var provider in providers) service.Items.Add(new ComboBoxItem { Content = provider.DisplayName });
-        var selected = rule is null ? -1 : providers.IndexOf(rule.Provider);
+        var selected = current is null ? -1 : providers.FindIndex(p => ProviderFamily.Same(p, current));
         service.SelectedIndex = providers.Count == 0 ? -1 : selected >= 0 ? selected : 0;
         AutomationProperties.SetAutomationId(service, "LiveAppServiceBox");
         var body = new StackPanel { Spacing = 12, Width = 380 };
@@ -483,11 +534,14 @@ public sealed class SettingsPage : PageBase
         yield return Card("Import settings", "Replaces your settings with ones exported from Codex Meter on Windows or Linux. Your accounts stay as they are.", "\uE8B5", import);
 
         var log = State.Diagnostics;
-        var exportLogs = new Button { Content = "Export" };
+        var copyLogs = new Button { Content = "Copy" };
+        AutomationProperties.SetAutomationId(copyLogs, "CopyLogsButton");
+        var exportLogs = new Button { Content = "Save file" };
         AutomationProperties.SetAutomationId(exportLogs, "ExportLogsButton");
         var clearLogs = new Button { Content = "Clear" };
         AutomationProperties.SetAutomationId(clearLogs, "ClearLogsButton");
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        buttons.Children.Add(copyLogs);
         buttons.Children.Add(exportLogs);
         buttons.Children.Add(clearLogs);
         var size = new SettingsCard { Header = "Saved logs", Content = buttons };
@@ -496,6 +550,7 @@ public sealed class SettingsPage : PageBase
         {
             var bytes = log?.Bytes ?? 0;
             size.Description = DiagnosticLog.SizeLabel(bytes);
+            copyLogs.IsEnabled = bytes > 0;
             exportLogs.IsEnabled = bytes > 0;
             clearLogs.IsEnabled = bytes > 0;
         }
@@ -509,7 +564,7 @@ public sealed class SettingsPage : PageBase
         var diagnostics = new SettingsExpander
         {
             Header = "Diagnostic logs",
-            Description = "Keeps a privacy-filtered log on this PC to help with a bug report. Tokens, keys and email addresses are removed, and nothing is sent anywhere.",
+            Description = "Keeps a privacy-filtered log on this PC to help with a bug report. Refill alert decisions are always kept. Tokens, keys and email addresses are removed, and nothing is sent anywhere.",
             HeaderIcon = new FontIcon { Glyph = "\uEBE8" },
             Content = toggle,
         };
@@ -519,6 +574,14 @@ public sealed class SettingsPage : PageBase
             if (log is null) return;
             if (await SaveFileAsync("codex-meter-diagnostics.txt", "Text file", ".txt", log.Export("Codex Meter for Windows " + VersionText())))
                 ShowNote("Diagnostic logs exported.");
+        };
+        copyLogs.Click += (_, _) =>
+        {
+            if (log is null) return;
+            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            package.SetText(log.ReadableText("Codex Meter for Windows " + VersionText(), 1500));
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+            ShowNote("Logs copied.");
         };
         clearLogs.Click += (_, _) =>
         {

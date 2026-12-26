@@ -99,6 +99,7 @@ public final class WidgetConfigActivity extends AppCompatActivity
     private SeslSeekBar opacitySlider;
     private SwitchCompat backgroundSwitch;
     private SwitchCompat percentSymbolSwitch;
+    private SwitchCompat twoToneSwitch;
     private View opacityControl;
     private View backgroundRow;
     private FrameLayout previewContainer;
@@ -112,6 +113,17 @@ public final class WidgetConfigActivity extends AppCompatActivity
     private final LinkedHashSet<String> selectedMeters = new LinkedHashSet<>();
     private String tapAction = WidgetOptions.TAP_OPEN_APP;
     private List<UsageProvider> widgetProviders = new ArrayList<>();
+    private String accounts = "";
+    private LinearLayout accountRows;
+
+    private void renderAccountRows() {
+        if (this.accountRows == null) return;
+        WidgetAccountRows.render(this, this.dark, this.accountRows, this.widgetProviders,
+                () -> this.accounts, value -> {
+                    this.accounts = value;
+                    renderPreview();
+                });
+    }
     private final java.util.Map<UsageProvider, SwitchCompat> providerSwitches =
             new java.util.EnumMap<>(UsageProvider.class);
     private final int tapOpenId = View.generateViewId();
@@ -172,11 +184,16 @@ public final class WidgetConfigActivity extends AppCompatActivity
 
         content.addView(Ui.separator(this, "Providers"));
         content.addView(buildProvidersCard());
-        TextView providersHint = Ui.text(this, "Turn on more than one to stack them, one row "
-                + "per provider. Small sizes show the first one or two.", 13.0f,
+        TextView providersHint = Ui.text(this, "Up to " + WidgetProviders.MAX_HOME
+                + " providers.", 13.0f,
                 Ui.secondaryText(this.dark));
         providersHint.setPadding(Ui.dp(this, 24), Ui.dp(this, 8), Ui.dp(this, 24), 0);
         content.addView(providersHint);
+        this.accounts = saved.accounts;
+        this.accountRows = new LinearLayout(this);
+        this.accountRows.setOrientation(LinearLayout.VERTICAL);
+        content.addView(this.accountRows, new LinearLayout.LayoutParams(-1, -2));
+        renderAccountRows();
 
         content.addView(Ui.separator(this, "Appearance"));
         RoundedLinearLayout appearanceCard = Ui.seslRowCard(this, this.dark);
@@ -224,14 +241,8 @@ public final class WidgetConfigActivity extends AppCompatActivity
         RoundedLinearLayout metersCard = Ui.seslRowCard(this, this.dark);
         this.metersHint = Ui.text(this, "", 13, Ui.secondaryText(this.dark));
         this.metersHint.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20),
-                Ui.dp(this, 4));
+                Ui.dp(this, 8));
         metersCard.addView(this.metersHint);
-        TextView reorderHint = Ui.text(this,
-                "Drag handles to choose which meters fill slots first. Empty selected meters "
-                        + "keep a blank dash on the widget.",
-                12, Ui.secondaryText(this.dark));
-        reorderHint.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 20), Ui.dp(this, 8));
-        metersCard.addView(reorderHint);
         this.metersList = new RecyclerView(this);
         this.metersList.setLayoutManager(new LinearLayoutManager(this));
         this.metersList.setNestedScrollingEnabled(false);
@@ -258,6 +269,13 @@ public final class WidgetConfigActivity extends AppCompatActivity
         this.percentSymbolSwitch = new SwitchCompat(this);
         this.percentSymbolSwitch.setChecked(saved.showPercentSymbol);
         contentCard.addView(buildSwitchRow("Show % symbol", this.percentSymbolSwitch, false));
+        View twoToneDivider = new View(this);
+        twoToneDivider.setBackgroundColor(Ui.divider(this.dark));
+        contentCard.addView(twoToneDivider, new LinearLayout.LayoutParams(dividerParams));
+        this.twoToneSwitch = new SwitchCompat(this);
+        this.twoToneSwitch.setChecked(saved.twoToneBars);
+        contentCard.addView(buildSwitchRow("One bar for 5-hour and weekly", this.twoToneSwitch, false));
+        this.twoToneSwitch.setOnCheckedChangeListener((button, checked) -> renderPreview());
         content.addView(contentCard);
 
         content.addView(Ui.separator(this, "Widget tap action"));
@@ -326,13 +344,24 @@ public final class WidgetConfigActivity extends AppCompatActivity
                     return;
                 }
                 this.widgetProviders = updated;
+                renderAccountRows();
+                refreshProviderSwitches();
                 if (this.meterAdapter != null) {
                     this.meterAdapter.notifyItemRangeChanged(0, this.meterOrder.size());
                 }
                 renderPreview();
             });
         }
+        refreshProviderSwitches();
         return card;
+    }
+
+    /** At the cap, the other providers' switches are disabled up front instead of snapping back. */
+    private void refreshProviderSwitches() {
+        for (java.util.Map.Entry<UsageProvider, SwitchCompat> entry : this.providerSwitches.entrySet()) {
+            entry.getValue().setEnabled(WidgetProviders.canTurnOn(this.widgetProviders,
+                    entry.getKey(), WidgetProviders.MAX_HOME));
+        }
     }
 
     private LinearLayout buildProviderRow(UsageProvider provider, SwitchCompat toggle,
@@ -468,7 +497,9 @@ public final class WidgetConfigActivity extends AppCompatActivity
                 false, false, false, false, false, false)
                 .withPercentSymbol(this.percentSymbolSwitch == null
                         || this.percentSymbolSwitch.isChecked())
-                .withVisibleMeters(WidgetMeters.serialize(orderedSelectedMeters()));
+                .withVisibleMeters(WidgetMeters.serialize(orderedSelectedMeters()))
+                .withTwoToneBars(this.twoToneSwitch != null && this.twoToneSwitch.isChecked())
+                .withAccounts(this.accounts);
     }
 
     private void loadMeterSelection(WidgetOptions saved, UsageSnapshot snapshot) {
@@ -702,14 +733,8 @@ public final class WidgetConfigActivity extends AppCompatActivity
         String visual = WidgetMeters.resolveHomeVisualStyle(options.layoutPreference(),
                 options.singleMetric(), rows, columns, height, width);
         int capacity = WidgetMeters.slotCapacity(visual, height);
-        int selected = this.selectedMeters.size();
         String message = "This size shows up to " + capacity + " meter"
                 + (capacity == 1 ? "" : "s") + ".";
-        if (selected > capacity) {
-            message += " " + (selected - capacity) + " extra selection"
-                    + (selected - capacity == 1 ? " is" : "s are")
-                    + " saved and appear when the widget is larger.";
-        }
         this.metersHint.setText(message);
     }
 

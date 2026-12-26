@@ -76,9 +76,13 @@ enum MacLiveUsage {
         frontApp: UsageProvider?,
         candidates: [UsageProvider]
     ) -> UsageProvider? {
-        if let frontApp, candidates.contains(frontApp) { return frontApp }
-        if let chosen, candidates.contains(chosen) { return chosen }
+        if let match = ProviderFamily.member(in: candidates, of: frontApp) { return match }
+        if let match = ProviderFamily.member(in: candidates, of: chosen) { return match }
         return candidates.first
+    }
+
+    static func shownChoice(_ storedID: String, in providers: [UsageProvider]) -> String {
+        ProviderFamily.member(in: providers, of: UsageProvider(rawValue: storedID))?.rawValue ?? storedID
     }
 
     static func chooseMeter(_ snapshot: UsageSnapshot?, window choice: MacLiveWindow) -> MacMeter? {

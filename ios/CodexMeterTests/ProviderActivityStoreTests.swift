@@ -65,7 +65,7 @@ final class ProviderActivityStoreTests: XCTestCase {
                      "signing in never announces resets the person already had")
         let added = try XCTUnwrap(store.savedResetsChanging(.claudeCode, stored: saved(1), current: saved(3), now: now))
         XCTAssertEqual(added.kind, ProviderEvents.newResetsKind)
-        XCTAssertTrue(added.title.hasPrefix("Claude Code: 2 "), added.title)
+        XCTAssertTrue(added.title.hasPrefix("Claude: 2 "), added.title)
         XCTAssertNil(store.savedResetsChanging(.claudeCode, stored: saved(3), current: saved(3), now: now + 60))
     }
 
@@ -103,8 +103,8 @@ final class ProviderActivityStoreTests: XCTestCase {
         let usedUp = snapshot(weeklyUsed: 100, resetsAt: reset, at: now)
         let first = store.usageBack(.grokBuild, snapshot: usedUp, now: now)
         let id = ProviderActivityStore.backIdentifier(.grokBuild, 1)
-        XCTAssertEqual(first, [.schedule(id: id, title: "Grok Build usage is back",
-                                         body: "Your weekly limit has reset. You can use Grok Build again.", at: reset)])
+        XCTAssertEqual(first, [.schedule(id: id, title: "Grok usage is back",
+                                         body: "Your weekly limit has reset. You can use Grok again.", at: reset)])
         XCTAssertEqual(store.usageBack(.grokBuild, snapshot: usedUp, now: now + 60), [], "armed once")
 
         let back = snapshot(weeklyUsed: 0, resetsAt: reset + 7 * day, at: reset + 60)
@@ -138,13 +138,16 @@ final class ProviderActivityStoreTests: XCTestCase {
         let legacy = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
         XCTAssertEqual(legacy.prioritySectionOrder, PrioritySectionKey.allCases)
         XCTAssertTrue(legacy.priorityHidden.isEmpty)
+        XCTAssertTrue(legacy.priorityMeters.isEmpty, "nothing is pinned by default")
 
         var custom = AppSettings()
         custom.priorityOrder = ["models", "bogus", "watch", "models"]
         custom.priorityHiddenSections = ["alerts", "nope"]
+        custom.priorityMeters = ["claude_code:weekly", "bogus", "codex:five_hour", "claude_code:weekly"]
         let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(custom))
         XCTAssertEqual(decoded.priorityOrder, ["models", "watch"])
         XCTAssertEqual(decoded.priorityHiddenSections, ["alerts"])
+        XCTAssertEqual(decoded.priorityMeters, ["claude_code:weekly", "codex:five_hour"])
         let order = decoded.prioritySectionOrder
         XCTAssertLessThan(try XCTUnwrap(order.firstIndex(of: .models)), try XCTUnwrap(order.firstIndex(of: .watch)))
         XCTAssertEqual(Set(decoded.prioritySectionOrder), Set(PrioritySectionKey.allCases))

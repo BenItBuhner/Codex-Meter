@@ -75,11 +75,11 @@ abstract class CodexComplicationService extends ComplicationDataSourceService {
     }
 
     protected String providerName(boolean preview) {
-        return preview ? "Codex" : WearPreferences.selectedProviderName(this);
+        return preview ? "ChatGPT" : WearPreferences.selectedProviderName(this);
     }
 
     protected static String shortProviderName(String name) {
-        if (name == null || name.isEmpty()) return "Codex";
+        if (name == null || name.isEmpty()) return "ChatGPT";
         int space = name.indexOf(' ');
         String first = space > 0 ? name.substring(0, space) : name;
         return first.length() <= 7 ? first : first.substring(0, 7);

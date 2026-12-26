@@ -16,7 +16,7 @@ mkdir -p "$STAGING_DIR" "$OUT_DIR"
 STATUS=0
 for appearance in light dark; do
   test="testLight"; [[ "$appearance" == dark ]] && test="testDark"
-  video="$OUT_DIR/mac-$appearance-accounts.mov"
+  video="$OUT_DIR/mac-$appearance-${WALK_NAME:-accounts}.mov"
   # -V caps the recording; it is stopped as soon as the test ends.
   screencapture -v -C -k -V 240 "$video" >/dev/null 2>&1 &
   REC=$!
@@ -25,8 +25,8 @@ for appearance in light dark; do
     -project CodexMeterMac.xcodeproj -scheme CodexMeterMac \
     -destination 'platform=macOS' \
     -derivedDataPath "$DERIVED_DATA" \
-    -resultBundlePath "MacAccounts-$appearance.xcresult" \
-    -only-testing:"CodexMeterMacUITests/MacAccountsWalkthroughTests/$test" \
+    -resultBundlePath "${WALK_RESULTS:-MacAccounts}-$appearance.xcresult" \
+    -only-testing:"CodexMeterMacUITests/${WALK_TEST:-MacAccountsWalkthroughTests}/$test" \
     "${SIGNING_ARGS[@]}"
   result=$?
   set -e
@@ -42,7 +42,7 @@ cp -f "$STAGING_DIR"/*.png "$OUT_DIR" 2>/dev/null || true
 if ! compgen -G "$OUT_DIR/*.png" >/dev/null; then
   # The UI test runner may not reach /tmp: take the stills from the result bundles instead.
   for appearance in light dark; do
-    xcrun xcresulttool export attachments --path "MacAccounts-$appearance.xcresult" --output-path "$OUT_DIR/attachments-$appearance" || true
+    xcrun xcresulttool export attachments --path "${WALK_RESULTS:-MacAccounts}-$appearance.xcresult" --output-path "$OUT_DIR/attachments-$appearance" || true
   done
 fi
 ls -la "$OUT_DIR"

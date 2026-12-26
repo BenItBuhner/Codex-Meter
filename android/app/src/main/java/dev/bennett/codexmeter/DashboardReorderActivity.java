@@ -42,7 +42,14 @@ public final class DashboardReorderActivity extends AppCompatActivity {
                 .putStringArrayListExtra(EXTRA_PRIORITY_SIZES, sizes);
     }
 
+    static final String EXTRA_METERS = "priority_meters";
+
+    static Intent meters(Context context) {
+        return new Intent(context, DashboardReorderActivity.class).putExtra(EXTRA_METERS, true);
+    }
+
     private boolean priority;
+    private boolean meters;
     private final List<SectionItem> items = new ArrayList<>();
     private UsageProvider provider = UsageProvider.CODEX;
     private RecyclerView recycler;
@@ -70,15 +77,17 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         this.dark = Ui.isDark(this);
         this.provider = UsageProvider.fromId(getIntent().getStringExtra(EXTRA_PROVIDER));
         this.priority = getIntent().getBooleanExtra(EXTRA_PRIORITY, false);
-        LinearLayout content = Ui.installPage(this, priority ? "Edit Priority" : "Edit dashboard", true).content;
+        this.meters = getIntent().getBooleanExtra(EXTRA_METERS, false);
+        LinearLayout content = Ui.installPage(this, meters ? PriorityMeters.TITLE
+                : priority ? "Edit Priority" : "Edit dashboard", true).content;
         androidx.swiperefreshlayout.widget.SwipeRefreshLayout refresh =
                 findViewById(R.id.dashboard_refresh);
         refresh.setEnabled(false);
 
-        TextView hint = Ui.text(this, priority
+        TextView hint = Ui.text(this, meters ? PriorityPage.METERS_INTRO : priority
                 ? "Choose what Priority shows, and drag the handles to change the order."
                 : provider == UsageProvider.CODEX
-                ? "Drag the handles to arrange your Codex cards and use the switches to hide the "
+                ? "Drag the handles to arrange your ChatGPT cards and use the switches to hide the "
                         + "ones you don't need. Model-specific limits such as GPT-5.3-Codex-Spark "
                         + "appear here automatically once OpenAI reports them for your account."
                 : "Drag the handles to arrange your " + provider.displayName + " cards and use "
@@ -91,6 +100,27 @@ public final class DashboardReorderActivity extends AppCompatActivity {
 
         buildItems();
 
+        if (meters) {
+            RoundedLinearLayout lookCard = Ui.cardGroup(this, dark);
+            LinearLayout row = Ui.horizontal(this, Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(Ui.dp(this, 64));
+            row.setPadding(Ui.dp(this, 22), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
+            row.addView(Ui.text(this, PriorityPage.CAROUSEL, 17.0f, Ui.mainText(dark)),
+                    new LinearLayout.LayoutParams(0, -2, 1.0f));
+            SwitchCompat carousel = new SwitchCompat(this);
+            carousel.setContentDescription(PriorityPage.CAROUSEL);
+            carousel.setChecked(PriorityPrefs.pinnedCarousel(this));
+            carousel.setOnCheckedChangeListener((b, on) -> PriorityPrefs.setPinnedCarousel(this, on));
+            row.addView(carousel);
+            row.setOnClickListener(v -> carousel.toggle());
+            lookCard.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            content.addView(lookCard);
+            TextView lookNote = Ui.text(this, PriorityPage.CAROUSEL_FOOTER, 12.0f, Ui.secondaryText(dark));
+            LinearLayout.LayoutParams lookNoteParams = new LinearLayout.LayoutParams(-1, -2);
+            lookNoteParams.setMargins(Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 20));
+            content.addView(lookNote, lookNoteParams);
+        }
+
         RoundedLinearLayout listCard = Ui.cardGroup(this, dark);
         recycler = new RecyclerView(this);
         recycler.setLayoutManager(new LinearLayoutManager(this));
@@ -102,8 +132,19 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         adapter.touchHelper = touchHelper;
         listCard.addView(recycler, new LinearLayout.LayoutParams(-1, -2));
         content.addView(listCard);
+        if (priority) {
+            android.widget.Button add = Ui.button(this, PriorityMeters.ADD, false, dark);
+            add.setOnClickListener(v -> {
+                DiagnosticLog.info(this, "user", "priority_meters_opened");
+                Ui.startSecondaryActivity(this, meters(this));
+            });
+            LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-1, -2);
+            addParams.setMargins(0, Ui.dp(this, 14), 0, 0);
+            content.addView(add, addParams);
+        }
 
-        TextView note = Ui.text(this, priority
+        TextView note = Ui.text(this, meters ? (items.isEmpty() ? PriorityPage.NO_METERS
+                : "Changes are saved instantly.") : priority
                 ? "Changes are saved instantly. A section shows only while it has something in it."
                 : provider == UsageProvider.CODEX
                 ? "Changes are saved instantly. Usage-credit balance and reset credits stay hidden "
@@ -127,6 +168,12 @@ public final class DashboardReorderActivity extends AppCompatActivity {
     }
 
     private void buildItems() {
+        if (meters) {
+            for (PriorityPage.MeterChoice choice : PriorityPage.meterChoices(this)) {
+                items.add(new SectionItem(choice.id, choice.title, choice.summary));
+            }
+            return;
+        }
         if (priority) {
             buildPriorityItems();
             return;
@@ -143,12 +190,12 @@ public final class DashboardReorderActivity extends AppCompatActivity {
                 DashboardSections.defaultOrder(limits));
         for (String key : ordered) {
             if (DashboardSections.FIVE_HOUR.equals(key)) {
-                items.add(new SectionItem(key, "5-hour limit", "Rolling 5-hour Codex window"));
+                items.add(new SectionItem(key, "5-hour limit", "Rolling 5-hour ChatGPT window"));
             } else if (DashboardSections.WEEKLY.equals(key)) {
-                items.add(new SectionItem(key, "Weekly limit", "Rolling 7-day Codex window"));
+                items.add(new SectionItem(key, "Weekly limit", "Rolling 7-day ChatGPT window"));
             } else if (DashboardSections.MONTHLY.equals(key)) {
                 items.add(new SectionItem(key, "Monthly limit",
-                        "Rolling ~30-day Codex window (free tier)"));
+                        "Rolling ~30-day ChatGPT window (free tier)"));
             } else if (DashboardSections.SPEND_CONTROL.equals(key)) {
                 items.add(new SectionItem(key, "Monthly credit limit",
                         "Workspace spend limit · shown only when OpenAI reports one"));
@@ -202,6 +249,9 @@ public final class DashboardReorderActivity extends AppCompatActivity {
                 && ProviderPreferences.loadSavedResets(this, provider) != null) {
             sections.add(DashboardSections.RESET_CREDITS);
         }
+        if (provider.hasFreeLimit()) {
+            sections.add(DashboardSections.FREE_LIMIT);
+        }
         List<String> ordered = DashboardSections.resolveOrder(
                 ProviderPreferences.getDashboardOrder(this, provider), sections);
         boolean cursor = provider == UsageProvider.GROK_BUILD;
@@ -223,6 +273,9 @@ public final class DashboardReorderActivity extends AppCompatActivity {
             } else if (DashboardSections.RESET_CREDITS.equals(key)) {
                 items.add(new SectionItem(key, "Reset credits",
                         "Hidden automatically when no resets are available"));
+            } else if (DashboardSections.FREE_LIMIT.equals(key)) {
+                items.add(new SectionItem(key, OpenCodeFree.CARD_TITLE,
+                        OpenCodeFree.EDIT_SUMMARY));
             } else {
                 items.add(new SectionItem(key, limitName(limits, key, "Additional limit"),
                         "Reported by " + provider.vendorName + " for your plan"));
@@ -250,6 +303,10 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         for (SectionItem item : items) {
             order.add(item.key);
         }
+        if (meters) {
+            PriorityPage.setMeterOrder(this, order);
+            return;
+        }
         if (priority) {
             PriorityPrefs.setSectionOrder(this, order);
             return;
@@ -258,6 +315,9 @@ public final class DashboardReorderActivity extends AppCompatActivity {
     }
 
     private boolean isSectionVisible(String key) {
+        if (meters) {
+            return PriorityPrefs.meters(this).contains(key);
+        }
         if (priority) {
             return PriorityPrefs.isSectionShown(this, key);
         }
@@ -265,6 +325,14 @@ public final class DashboardReorderActivity extends AppCompatActivity {
     }
 
     private void setSectionVisible(String key, boolean visible) {
+        if (meters) {
+            List<String> order = new ArrayList<>();
+            for (SectionItem item : items) {
+                order.add(item.key);
+            }
+            PriorityPage.setMeterPinned(this, key, visible, order);
+            return;
+        }
         if (priority) {
             DiagnosticLog.info(this, "user", "priority_section " + key + " " + visible);
             PriorityPrefs.setSectionShown(this, key, visible);
@@ -300,7 +368,7 @@ public final class DashboardReorderActivity extends AppCompatActivity {
             row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1.0f));
 
             SwitchCompat toggle = new SwitchCompat(DashboardReorderActivity.this);
-            toggle.setContentDescription(priority ? "Show on Priority" : "Show on dashboard");
+            toggle.setContentDescription(priority || meters ? "Show on Priority" : "Show on dashboard");
             LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(-2, -2);
             toggleParams.setMargins(Ui.dp(DashboardReorderActivity.this, 8), 0,
                     Ui.dp(DashboardReorderActivity.this, 4), 0);

@@ -15,7 +15,57 @@ public static class SignInDialog
         _ => "Credentials are encrypted with a key kept in your login keyring and never leave this computer.",
     };
 
-    public static Task<string?> RunAsync(AppState state, UsageProvider provider, Gtk.Window parent, KeyLocation? location = null) =>
+    public static async Task<string?> RunAsync(AppState state, UsageProvider provider, Gtk.Window parent, KeyLocation? location = null,
+        Action<Adw.AlertDialog>? kindOpened = null)
+    {
+        var kinds = UsageProvider.SignInKinds(provider).Where(state.Supports).ToList();
+        if (kinds.Count > 1)
+        {
+            if (await ChooseKindAsync(provider, kinds, parent, kindOpened) is not { } kind) return null;
+            return await RunKindAsync(state, kind, parent, location);
+        }
+        var member = UsageProvider.SignInMember(provider);
+        return await RunKindAsync(state, state.Supports(member) ? member : provider, parent, location);
+    }
+
+    public static Task<UsageProvider?> ChooseKindAsync(UsageProvider provider, IReadOnlyList<UsageProvider> kinds, Gtk.Window parent,
+        Action<Adw.AlertDialog>? opened = null)
+    {
+        var done = new TaskCompletionSource<UsageProvider?>();
+        UsageProvider? chosen = null;
+        var dialog = Adw.AlertDialog.New("Sign in to " + provider.DisplayName, null);
+        dialog.SetName("SignInKindDialog");
+        var list = Gtk.ListBox.New();
+        list.AddCssClass("boxed-list");
+        list.SetSelectionMode(Gtk.SelectionMode.None);
+        var rows = new Dictionary<Gtk.ListBoxRow, UsageProvider>();
+        foreach (var kind in kinds)
+        {
+            var row = Adw.ActionRow.New();
+            row.SetTitle(kind.BackendName);
+            row.SetSubtitle(kind.KindSummary);
+            row.SetActivatable(true);
+            row.SetName("SignInKind_" + kind.Id);
+            row.AddSuffix(Gtk.Image.NewFromIconName("go-next-symbolic"));
+            rows[row] = kind;
+            list.Append(row);
+        }
+        list.OnRowActivated += (_, args) =>
+        {
+            if (!rows.TryGetValue(args.Row, out chosen)) return;
+            dialog.ForceClose();
+        };
+        dialog.SetExtraChild(list);
+        dialog.AddResponse("cancel", "_Cancel");
+        dialog.SetCloseResponse("cancel");
+        dialog.OnResponse += (_, _) => done.TrySetResult(null);
+        dialog.OnClosed += (_, _) => done.TrySetResult(chosen);
+        dialog.Present(parent);
+        opened?.Invoke(dialog);
+        return done.Task;
+    }
+
+    private static Task<string?> RunKindAsync(AppState state, UsageProvider provider, Gtk.Window parent, KeyLocation? location) =>
         provider.SignIn switch
         {
             SignInStyle.ApiKey => ApiKeyAsync(state, provider, parent, location),
@@ -332,11 +382,11 @@ public static class SignInDialog
     private static async Task<string?> ApiKeyAsync(AppState state, UsageProvider provider, Gtk.Window parent, KeyLocation? location)
     {
         using var cancel = new CancellationTokenSource();
-        var sheet = new Sheet(provider.DisplayName + " API Key", "ApiKeyDialog");
+        var sheet = new Sheet(provider.BackendName + " API Key", "ApiKeyDialog");
         sheet.Body.Append(Intro(provider, $"Create a key on {provider.VendorName}'s site and paste it here. Codex Meter checks it before saving."));
         if (provider.KeyUrl.Length > 0)
         {
-            var get = Gtk.Button.NewWithLabel($"Get a {provider.DisplayName} Key");
+            var get = Gtk.Button.NewWithLabel($"Get a {provider.BackendName} Key");
             get.AddCssClass("flat");
             get.SetHalign(Gtk.Align.Start);
             get.OnClicked += (_, _) => _ = Browser.OpenAsync(new Uri(provider.KeyUrl));

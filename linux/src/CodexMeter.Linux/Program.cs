@@ -41,7 +41,7 @@ public sealed record LaunchOptions(bool Demo, string? ScreenshotDirectory, bool 
 
           --demo                 Sample data for every provider, nothing saved, no network.
           --demo-signed-out      Demo mode with no accounts connected.
-          --demo-accounts        Demo mode where Codex and Claude Code have a second account.
+          --demo-accounts        Demo mode where ChatGPT and Claude have a second account.
           --page PAGE            Open codex, claude_code, cursor, accounts or settings.
           --theme THEME          light, dark or system.
           --minimized            Start in the tray (used by "Start when you log in").

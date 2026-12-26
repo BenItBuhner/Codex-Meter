@@ -30,7 +30,9 @@ struct ClaudeDashboardView: View {
                         )
                     }
 
-                    if let usage = claude.usage {
+                    if model.showsAllAccounts(.claudeCode) {
+                        PooledAccountsSection(provider: .claudeCode)
+                    } else if let usage = claude.usage {
                         ClaudeStatusStrip(usage: usage, isCached: claude.isUsingCachedData)
                         ProviderDashboardCards(provider: .claudeCode, usage: usage)
                     } else {
@@ -46,7 +48,7 @@ struct ClaudeDashboardView: View {
             .padding(.vertical, 18)
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle("Claude Code")
+        .navigationTitle("Claude")
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if claude.phase != .signedOut {
@@ -181,10 +183,10 @@ private struct ClaudeSignedOutView: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 8) {
-                Text("Your Claude Code limits at a glance")
+                Text("Your Claude limits at a glance")
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
-                Text("Connect your Claude Pro, Max, Ultra, Team, or Enterprise account to see the 5-hour and weekly limits Claude Code reports, any model-only allocation such as Fable, and reset times.")
+                Text("Connect your Claude Pro, Max, Ultra, Team, or Enterprise account to see your 5-hour and weekly limits, any model-only allocation such as Fable, and reset times.")
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }

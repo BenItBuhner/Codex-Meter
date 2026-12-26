@@ -152,8 +152,15 @@ struct WidgetSnapshotStore: Sendable {
     static let snapshotFilename = SharedWidgetSnapshot.defaultFileName
     static let staleAfter: TimeInterval = 2 * 60 * 60
 
-    func load(provider: UsageProvider = .codex, now: Date = .now) -> WidgetDisplaySnapshot {
+    func load(provider: UsageProvider = .codex, account: String? = nil, now: Date = .now) -> WidgetDisplaySnapshot {
         var snapshot = loadShared(provider: provider, now: now)
+        if snapshot.mode != .demo,
+           let usage = accounts()?.usage(for: provider, choice: account, now: now) {
+            snapshot = WidgetDisplaySnapshot(
+                shared: SharedWidgetSnapshot(mode: .live, usage: usage, freshness: .fresh),
+                now: now
+            )
+        }
         snapshot.provider = provider
         return snapshot
     }
@@ -163,7 +170,30 @@ struct WidgetSnapshotStore: Sendable {
             guard provider.hasMeters, let shared = decoded(provider) else { return false }
             return shared.mode != .signedOut
         }
-        return signedIn.isEmpty ? [.codex] : signedIn
+        let payload = accounts()
+        let shown = ProviderFamily.shown(signedIn) { provider in
+            let member = payload?.shownMember(of: provider) ?? provider
+            return signedIn.contains(member) ? member : provider
+        }
+        return shown.isEmpty ? [.codex] : shown
+    }
+
+    func accounts() -> SharedWidgetAccounts? {
+        guard
+            let container = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: Self.appGroupIdentifier
+            ),
+            let data = try? Data(
+                contentsOf: container.appending(path: SharedWidgetAccounts.fileName),
+                options: [.mappedIfSafe, .uncached]
+            ),
+            data.count <= 1_024 * 1_024
+        else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let payload = try? decoder.decode(SharedWidgetAccounts.self, from: data),
+              payload.version == SharedWidgetAccounts.currentVersion else { return nil }
+        return payload
     }
 
     private func decoded(_ provider: UsageProvider) -> SharedWidgetSnapshot? {

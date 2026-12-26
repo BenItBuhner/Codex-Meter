@@ -9,6 +9,7 @@ struct DiagnosticsView: View {
     @State private var exportURL: URL?
     @State private var isExporting = false
     @State private var confirmingClear = false
+    @State private var copied = false
 
     var body: some View {
         List {
@@ -19,13 +20,24 @@ struct DiagnosticsView: View {
                         refreshStats()
                     }
             } footer: {
-                Text("Logs stay on this device as sanitized JSONL. Credentials, emails, JWTs, and OAuth query parameters are redacted. Nothing is uploaded.")
+                Text("Logs stay on this device as sanitized JSONL. Credentials, emails, JWTs, and OAuth query parameters are redacted. Refill alert decisions are always kept. Nothing is uploaded.")
             }
 
             Section("Stored logs") {
                 LabeledContent("Size", value: DiagnosticLog.formatBytes(stats.bytes))
                 LabeledContent("Files", value: "\(stats.files)")
-                Button("Export logs") {
+                ShareLink(item: DiagnosticLog.readableText(maxLines: 800), subject: Text("Codex Meter logs")) {
+                    Text("Share logs")
+                }
+                .disabled(!stats.hasLogs)
+                Button(copied ? "Logs copied" : "Copy logs") {
+                    #if os(iOS)
+                    UIPasteboard.general.string = DiagnosticLog.readableText(maxLines: 1500)
+                    #endif
+                    copied = true
+                }
+                .disabled(!stats.hasLogs)
+                Button("Save logs file") {
                     exportLogs()
                 }
                 .disabled(!stats.hasLogs)

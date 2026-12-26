@@ -40,8 +40,18 @@ public final class WearProvidersState {
         return find(providers, normalizeId(id));
     }
 
+    public static String mergedWith(String id) {
+        if ("grok".equals(id)) return "cursor";
+        if ("cursor".equals(id)) return "grok";
+        if ("opencode_free".equals(id)) return "opencode_go";
+        if ("opencode_go".equals(id)) return "opencode_free";
+        return "";
+    }
+
     public Entry resolve(String watchChoiceId) {
         Entry chosen = find(watchChoiceId);
+        if (chosen != null) return chosen;
+        chosen = find(mergedWith(normalizeId(watchChoiceId)));
         if (chosen != null) return chosen;
         chosen = find(phoneSelectedId);
         if (chosen != null) return chosen;

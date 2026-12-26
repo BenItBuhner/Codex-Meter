@@ -219,11 +219,18 @@ public final class UsagePaceDemoActivity extends Activity {
                 if (getIntent().getBooleanExtra("demo_accounts", false)) {
                     seedAccounts(now);
                 }
+                if (getIntent().getBooleanExtra("demo_pooling", false)) {
+                    seedPooling(now);
+                }
             }
             UsagePacePreferences.setEnabled(this, true);
             UsagePacePreferences.setSensitivity(this, UsagePace.BALANCED);
             PriorityPrefs.setViewEnabled(this, true);
             PriorityPrefs.setTabSelected(this, getIntent().getBooleanExtra("open_priority", false));
+            PriorityPrefs.setMeters(this, getIntent().getBooleanExtra("demo_pinned", false)
+                    ? Arrays.asList("codex:five_hour", "claude_code:five_hour", "codex:weekly", "cursor:monthly")
+                    : java.util.Collections.<String>emptyList());
+            PriorityPrefs.setPinnedCarousel(this, !getIntent().getBooleanExtra("demo_pinned_list", false));
             String newModels = getIntent().getStringExtra("demo_new_models");
             if (newModels != null && !newModels.isEmpty()) {
                 seedNewModels(newModels, now);
@@ -243,6 +250,19 @@ public final class UsagePaceDemoActivity extends Activity {
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
             if (accountsPage != null && !accountsPage.isEmpty()) {
                 next = ProviderAccountsActivity.intent(this, UsageProvider.fromId(accountsPage))
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            if (getIntent().getBooleanExtra("open_widget_accounts", false)) {
+                ProviderPreferences.setWidgetProviders(this, 42,
+                        Arrays.asList(UsageProvider.CODEX, UsageProvider.GROK_BUILD));
+                next = new Intent(this, WidgetConfigActivity.class).putExtra("appWidgetId", 42)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            if (getIntent().getBooleanExtra("open_lock_widget_accounts", false)) {
+                ProviderPreferences.setWidgetProviders(this, 43,
+                        Arrays.asList(UsageProvider.CODEX));
+                next = new Intent(this, LockWidgetConfigActivity.class)
+                        .putExtra("appWidgetId", 43)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
             }
             String openProvider = getIntent().getStringExtra("open_provider");
@@ -453,22 +473,25 @@ public final class UsagePaceDemoActivity extends Activity {
 
     private void seedProviders(long now) throws Exception {
         long nowSeconds = now / 1000L;
+        // demo_burn: Claude's week ends in 20 hours and Grok Build's month in 5 days, both with plenty left
+        boolean burn = getIntent().getBooleanExtra("demo_burn", false);
         String claude = "{\"plan_type\":\"max\",\"allowed\":true,\"limit_reached\":false,"
                 + "\"five_hour\":" + window(getIntent().getBooleanExtra("demo_claude_used_up", false)
                         ? 100 : 71, 18000, nowSeconds + 52 * 60) + ","
-                + "\"weekly\":" + window(34, 604800, nowSeconds + 5 * 86400) + ","
+                + "\"weekly\":" + (burn ? window(38, 604800, nowSeconds + 20 * 3600)
+                        : window(34, 604800, nowSeconds + 5 * 86400)) + ","
                 + "\"fetched_at\":" + (now - 600000) + "}";
         String cursor = "{\"plan_type\":\"pro\",\"allowed\":true,\"limit_reached\":false,"
                 + "\"monthly\":" + window(getIntent().getBooleanExtra("demo_cursor_used_up", false)
-                        ? 100 : 27, 2592000, nowSeconds + 11 * 86400) + ","
+                        ? 100 : burn ? 40 : 27, 2592000, nowSeconds + (burn ? 5 : 11) * 86400) + ","
                 + "\"fetched_at\":" + (now - 900000) + "}";
         seedProvider(UsageProvider.CLAUDE_CODE, claude);
         seedProvider(UsageProvider.GROK_BUILD, cursor);
         if (getIntent().getBooleanExtra("demo_more_tabs", false)) {
             seedProvider(UsageProvider.ANTIGRAVITY, cursor);
-            seedProvider(UsageProvider.GROK, cursor);
+            seedProvider(UsageProvider.COPILOT, cursor);
             ProviderPreferences.setEnabledProviders(this, Arrays.asList(UsageProvider.CLAUDE_CODE,
-                    UsageProvider.GROK_BUILD, UsageProvider.CODEX, UsageProvider.ANTIGRAVITY, UsageProvider.GROK));
+                    UsageProvider.GROK_BUILD, UsageProvider.CODEX, UsageProvider.ANTIGRAVITY, UsageProvider.COPILOT));
         } else {
             ProviderPreferences.setEnabledProviders(this, Arrays.asList(UsageProvider.CODEX,
                     UsageProvider.CLAUDE_CODE, UsageProvider.GROK_BUILD));
@@ -512,6 +535,47 @@ public final class UsagePaceDemoActivity extends Activity {
             throw new IllegalStateException("The work account wasn't set aside");
         }
         ProviderPreferences.setSelected(this, claude);
+    }
+
+    private void seedPooling(long now) throws Exception {
+        long nowSeconds = now / 1000L;
+        UsageProvider codex = UsageProvider.CODEX;
+        SecureTokenStore.save(this, new AuthTokens("debug-personal-access",
+                "debug-personal-refresh", "", Long.MAX_VALUE, "debug-chatgpt-personal",
+                "alex@personal.dev"));
+        SecureTokenStore.saveSignIn(this, codex, new AuthTokens("debug-team-access",
+                "debug-team-refresh", "", Long.MAX_VALUE, "debug-chatgpt-team",
+                "alex@studio.work"));
+        AppPreferences.saveSnapshot(this, UsageSnapshot.fromJson(new org.json.JSONObject(
+                "{\"plan_type\":\"team\",\"allowed\":true,\"limit_reached\":false,"
+                        + "\"five_hour\":" + window(82, 18000, nowSeconds + 2 * 3600) + ","
+                        + "\"weekly\":" + window(45, 604800, nowSeconds + 3 * 86400) + ","
+                        + "\"fetched_at\":" + now + "}")));
+        if (!ProviderAccountSlots.switchTo(this, codex, "id:debug-chatgpt-personal")) {
+            throw new IllegalStateException("The personal ChatGPT account wasn't set aside");
+        }
+        UsageProvider grok = UsageProvider.GROK;
+        SecureTokenStore.save(this, grok, new AuthTokens("debug-grok-access",
+                "debug-grok-refresh", "", Long.MAX_VALUE, "debug-grok-account",
+                "alex@personal.dev"));
+        ProviderPreferences.setEmail(this, grok, "alex@personal.dev");
+        ProviderPreferences.saveSnapshot(this, grok, UsageSnapshot.fromJson(new org.json.JSONObject(
+                "{\"plan_type\":\"SuperGrok\",\"allowed\":true,\"limit_reached\":false,"
+                        + "\"weekly\":" + window(58, 604800, nowSeconds + 4 * 86400) + ","
+                        + "\"monthly\":" + window(63, 2592000, nowSeconds + 19 * 86400) + ","
+                        + "\"fetched_at\":" + now + "}")));
+        ProviderPreferences.setEmail(this, UsageProvider.GROK_BUILD, "alex@studio.work");
+        ProviderPreferences.setShown(this, UsageProvider.GROK_BUILD);
+        ProviderPreferences.setFamilyViewAll(this, codex, false);
+        ProviderPreferences.setFamilyViewAll(this, grok, false);
+        String all = getIntent().getStringExtra("demo_view_all");
+        if (all != null) {
+            for (String id : all.split(",")) {
+                UsageProvider provider = UsageProvider.fromId(id.trim());
+                if (provider != null) ProviderPreferences.setFamilyViewAll(this, provider, true);
+            }
+        }
+        ProviderPreferences.setSelected(this, codex);
     }
 
     private void seedProvider(UsageProvider provider, String json) throws Exception {

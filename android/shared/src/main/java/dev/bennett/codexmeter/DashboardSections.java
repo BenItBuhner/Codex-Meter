@@ -13,6 +13,7 @@ public final class DashboardSections {
     public static final String USAGE_CREDITS = "usage_credits";
     public static final String USAGE_HISTORY = "usage_history";
     public static final String RESET_CREDITS = "reset_credits";
+    public static final String FREE_LIMIT = "free_limit";
     private static final String LIMIT_PREFIX = "limit:";
 
     private DashboardSections() {

@@ -121,22 +121,25 @@ public static class Cards
         var reset = UsageFormat.Reset(window, options.Reset, fetchedAt, now, options.Use24Hour);
         var complement = UsageFormat.Complement(window, options.Display);
         panel.Children.Add(Text(reset.Length > 0 ? $"{complement} · {reset}" : complement, "CaptionSecondaryTextStyle"));
-        if (options.ShowPace)
-        {
-            var pace = UsagePace.Describe(window, fetchedAt, now, options.Sensitivity, usageStart);
-            if (pace.Length > 0)
-            {
-                var accelerated = pace.StartsWith("At this pace", StringComparison.Ordinal);
-                panel.Children.Add(accelerated
-                    ? Status(pace, "CaptionTextBlockStyle", "\uE7BA", "SystemFillColorCautionBrush")
-                    : Status(pace, "CaptionSecondaryTextStyle", null, null));
-            }
-        }
+        var pace = options.ShowPace ? UsagePace.Describe(window, fetchedAt, now, options.Sensitivity, usageStart) : "";
+        var accelerated = pace.StartsWith("At this pace", StringComparison.Ordinal);
+        if (!accelerated && BurnAll.Surplus(window, fetchedAt, now) is { } surplus)
+            panel.Children.Add(Status(BurnAll.Line(surplus), "CaptionTextBlockStyle", "\uE945", "SystemFillColorSuccessBrush"));
+        else if (pace.Length > 0)
+            panel.Children.Add(accelerated
+                ? Status(pace, "CaptionTextBlockStyle", "\uE7BA", "SystemFillColorCautionBrush")
+                : Status(pace, "CaptionSecondaryTextStyle", null, null));
         if (limitReached || window.RemainingPercent == 0) panel.Children.Add(Status("Limit reached", "CriticalTextStyle", "\uE783", "SystemFillColorCriticalBrush"));
         var card = Card(panel, automationId);
         AutomationProperties.SetName(card, $"{title}: {UsageFormat.Percent(window, options.Display)}");
         return card;
     }
+
+    /// <summary>A provider page's usage card for one limit. Priority draws a pinned meter with the same call.</summary>
+    public static Border Meter(MeterCard meter, DateTimeOffset fetchedAt, MeterOptions options, UsageHistory? history = null,
+        string? automationId = null) =>
+        Meter(meter.Title, Glyph(meter.Window.WindowSeconds), meter.Window, fetchedAt, options, meter.LimitReached,
+            automationId ?? meter.Id, history?.UsageStart(meter.Window, fetchedAt));
 
     public static StackPanel Status(string text, string style, string? glyph, string? glyphBrush)
     {

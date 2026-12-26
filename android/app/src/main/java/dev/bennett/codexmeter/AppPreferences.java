@@ -32,6 +32,7 @@ public final class AppPreferences {
     static final String KEY_GLASS_TINT = "glass_tint_level";
     static final String KEY_GLASS_DUO_LAYOUT = "glass_duo_layout";
     static final String KEY_GLASS_DUO_MODE = "glass_duo_mode";
+    static final String KEY_GLASS_IOS_VERSION = "glass_ios_version";
     static final String KEY_HAPTICS = "haptics";
     private static final String KEY_ERROR = "last_error";
     private static final String KEY_ERROR_AT = "last_error_at";
@@ -50,7 +51,7 @@ public final class AppPreferences {
     private static final String KEY_RESET_ERROR = "reset_credits_error";
     private static final String KEY_RESET_ERROR_AT = "reset_credits_error_at";
     private static final String KEY_SCHEDULER_ERROR = "scheduler_error";
-    private static final String KEY_SNAPSHOT = "last_snapshot";
+    static final String KEY_SNAPSHOT = "last_snapshot";
     private static final String KEY_HISTORY_FIVE_HOUR = "usage_history_five_hour";
     private static final String KEY_HISTORY_WEEKLY = "usage_history_weekly";
     private static final String KEY_HISTORY_MONTHLY = "usage_history_monthly";
@@ -207,7 +208,7 @@ public final class AppPreferences {
         try {
             return prefs(context).edit().putString(KEY_RESET_CREDITS, resetCreditsSnapshot.toJson().toString()).remove(KEY_RESET_ERROR).remove(KEY_RESET_ERROR_AT).commit();
         } catch (Exception e) {
-            setResetCreditsError(context, "Could not cache Codex reset credits.");
+            setResetCreditsError(context, "Could not cache ChatGPT reset credits.");
             return false;
         }
     }
@@ -484,7 +485,11 @@ public final class AppPreferences {
         String design = DesignIds.normalize(saved, prefs.getBoolean(KEY_ONE_UI_9_DESIGN, false),
                 isOneUi95Available());
         if (saved != null && !saved.equals(design) && DesignIds.isLiquidGlass(saved)) {
-            prefs.edit().putString(KEY_APP_DESIGN, design).apply();
+            SharedPreferences.Editor edit = prefs.edit().putString(KEY_APP_DESIGN, design);
+            if (DesignIds.LIQUID_GLASS_IOS_27.equals(saved) && !prefs.contains(KEY_GLASS_IOS_VERSION)) {
+                edit.putString(KEY_GLASS_IOS_VERSION, dev.bennett.codexmeter.glass.GlassLook.IOS_27);
+            }
+            edit.apply();
         }
         return design;
     }
@@ -577,6 +582,17 @@ public final class AppPreferences {
             return mode;
         }
         return prefs.getBoolean(KEY_GLASS_DUO_LAYOUT, true) ? "wide" : "off";
+    }
+
+    /** Liquid Glass's iOS look: "ios26.4" (the default) or "ios27" */
+    public static String getGlassIosVersion(Context context) {
+        return dev.bennett.codexmeter.glass.GlassLook.version(
+                prefs(context).getString(KEY_GLASS_IOS_VERSION, null));
+    }
+
+    public static void setGlassIosVersion(Context context, String version) {
+        prefs(context).edit().putString(KEY_GLASS_IOS_VERSION,
+                dev.bennett.codexmeter.glass.GlassLook.version(version)).apply();
     }
 
     public static void setGlassDuoMode(Context context, String mode) {
@@ -681,7 +697,9 @@ public final class AppPreferences {
                 .withPercentSymbol(settings.getBoolean(prefix + "show_percent_symbol",
                         widgetOptionsLoadDefaultWidgetOptions.showPercentSymbol))
                 .withVisibleMeters(settings.getString(prefix + "visible_meters",
-                        widgetOptionsLoadDefaultWidgetOptions.visibleMeters)));
+                        widgetOptionsLoadDefaultWidgetOptions.visibleMeters)))
+                .withTwoToneBars(settings.getBoolean(prefix + "two_tone_bars", false))
+                .withAccounts(settings.getString(prefix + "accounts", ""));
     }
 
     public static String getWidgetTapAction(Context context, int appWidgetId) {
@@ -732,6 +750,8 @@ public final class AppPreferences {
                 .putBoolean(prefix + "show_reset_credits", widgetOptions.showResetCredits)
                 .putBoolean(prefix + "show_reset_action", widgetOptions.showResetAction)
                 .putBoolean(prefix + "show_percent_symbol", widgetOptions.showPercentSymbol)
+                .putBoolean(prefix + "two_tone_bars", widgetOptions.twoToneBars)
+                .putString(prefix + "accounts", widgetOptions.accounts)
                 .apply();
     }
 
@@ -755,7 +775,7 @@ public final class AppPreferences {
                 "graphic_scale", "theme", "accent", "opacity", "reset_mode", "display_mode",
                 "metric_mode", "visible_meters", "show_title", "show_plan", "show_updated",
                 "show_refresh", "show_reset_credits", "show_reset_action", "show_percent_symbol",
-                "tap_action"}) {
+                "tap_action", "two_tone_bars", "accounts"}) {
             editor.remove(prefix + key);
         }
         editor.apply();
@@ -772,7 +792,8 @@ public final class AppPreferences {
                 settings.getBoolean(prefix + "show_reset_credits", false),
                 settings.getBoolean(prefix + "show_reset_action", false),
                 settings.getBoolean(prefix + "show_countdown", true),
-                settings.getString(prefix + "visible_meters", ""));
+                settings.getString(prefix + "visible_meters", ""))
+                .withAccounts(settings.getString(prefix + "accounts", ""));
     }
 
     public static void saveLockWidgetOptions(Context context, int widgetId, LockWidgetOptions lockWidgetOptions) {
@@ -784,6 +805,7 @@ public final class AppPreferences {
                     .putBoolean(prefix + "show_reset_action", lockWidgetOptions.showResetAction)
                     .putBoolean(prefix + "show_countdown", lockWidgetOptions.showCountdown)
                     .putString(prefix + "visible_meters", lockWidgetOptions.visibleMeters)
+                    .putString(prefix + "accounts", lockWidgetOptions.accounts)
                     .apply();
         }
     }
@@ -796,6 +818,7 @@ public final class AppPreferences {
                 .remove(prefix + "show_reset_action")
                 .remove(prefix + "show_countdown")
                 .remove(prefix + "visible_meters")
+                .remove(prefix + "accounts")
                 .apply();
     }
 

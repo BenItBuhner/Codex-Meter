@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI battery list geometry: a 26dp pill with clipped progress. -->
+<!-- One UI battery list geometry: a 26dp pill with clipped progress. Two-tone bars overlap the
+     5-hour and weekly fills at the same size: the larger in the secondary layer behind, the
+     smaller in the progress layer in front. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
             <corners android:radius="13dp" />
             <solid android:color="#30000000" />
         </shape>
+    </item>
+    <item android:id="@android:id/secondaryProgress">
+        <clip android:clipOrientation="horizontal" android:gravity="start">
+            <shape android:shape="rectangle">
+                <corners android:radius="13dp" />
+                <solid android:color="#ff81c0fe" />
+            </shape>
+        </clip>
     </item>
     <item android:id="@android:id/progress">
         <clip android:clipOrientation="horizontal" android:gravity="start">

@@ -50,6 +50,11 @@ public sealed class DiagnosticLog(string? directory)
 
     public bool Enabled { get; set; }
 
+    public static DiagnosticLog? Shared { get; set; }
+
+    public static void Decision(string evt, params (string Key, object? Value)[] fields) =>
+        Shared?.Write("refill", evt + string.Concat(fields.Select(f => $" {f.Key}={f.Value}")), always: true);
+
     private string? Folder => directory is null ? null : Path.Combine(directory, "diagnostic-logs");
 
     private IEnumerable<string> Files()
@@ -78,9 +83,9 @@ public sealed class DiagnosticLog(string? directory)
 
     public bool HasLogs => Bytes > 0;
 
-    public void Write(string category, string message, string level = "info")
+    public void Write(string category, string message, string level = "info", bool always = false)
     {
-        if (!Enabled || Folder is not { } folder) return;
+        if ((!Enabled && !always) || Folder is not { } folder) return;
         var line = JsonSerializer.Serialize(new Dictionary<string, object>
         {
             ["time"] = DateTimeOffset.UtcNow.ToString("O"),
@@ -131,6 +136,34 @@ public sealed class DiagnosticLog(string? directory)
             }
         }
         return text.ToString();
+    }
+
+    public string ReadableText(string appDescription, int maxLines)
+    {
+        var lines = new List<string>();
+        lock (gate)
+        {
+            foreach (var file in Files())
+            {
+                try { lines.AddRange(File.ReadAllLines(file, Encoding.UTF8).Where(l => l.Length > 0).Select(ReadableLine)); }
+                catch (IOException) { }
+            }
+        }
+        var text = new StringBuilder(DiagnosticSanitizer.Redact(appDescription)).Append(" logs\n");
+        foreach (var line in lines.Skip(Math.Max(0, lines.Count - maxLines))) text.Append(line).Append('\n');
+        return text.ToString();
+    }
+
+    public static string ReadableLine(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var o = doc.RootElement;
+            string Get(string name) => o.TryGetProperty(name, out var v) ? v.ToString() : "";
+            return $"{Get("time")} {Get("level")} {Get("category")} {Get("message")}";
+        }
+        catch (JsonException) { return json; }
     }
 
     public void Clear()

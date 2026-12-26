@@ -233,6 +233,8 @@ public sealed class App
                 EnabledProviders = connected.Count > 0 ? connected : s.EnabledProviders,
                 ProviderOrder = connected.Concat(s.ProviderOrder).Distinct().ToList(),
             });
+            if (DemoData.PinnedMeters is { } pinned)
+                settings.Update(s => s with { PriorityMeters = pinned, PriorityPinnedCarousel = !DemoData.PinnedList });
             var now = DateTimeOffset.UtcNow;
             foreach (var provider in hub.Providers.Where(p => connected.Contains(p.Id)))
                 await demoHistory.SetAsync(provider.Id, DemoData.History(provider, now));
@@ -311,7 +313,7 @@ public sealed class App
         about.SetApplicationIcon(AppPaths.AppId);
         about.SetVersion(SettingsPage.VersionText().Replace("Version ", ""));
         about.SetDeveloperName("Codex Meter contributors");
-        about.SetComments("See your Codex, Claude Code and Grok Build usage limits at a glance. Unofficial; not affiliated with OpenAI, Anthropic or SpaceX.");
+        about.SetComments("See your ChatGPT, Claude and Grok usage limits at a glance. Unofficial; not affiliated with OpenAI, Anthropic or SpaceX.");
         about.SetWebsite("https://github.com/BenItBuhner/Codex-Meter");
         about.SetIssueUrl("https://github.com/BenItBuhner/Codex-Meter/issues");
         about.SetLicenseType(Gtk.License.Custom);

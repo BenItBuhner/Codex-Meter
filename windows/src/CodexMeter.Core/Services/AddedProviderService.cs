@@ -25,11 +25,11 @@ public sealed class AddedProviderService(UsageProvider provider, ProviderClient 
             var redirect = $"http://localhost:{server.Port}{CallbackPath}";
             attempt.Extra["redirect_uri"] = redirect;
             var url = Client.LoopbackAuthUrl(redirect, attempt)
-                ?? throw new ProviderException($"No browser sign-in for {Provider.DisplayName}.");
+                ?? throw new ProviderException($"No browser sign-in for {Provider.BackendName}.");
             return await RunLoopbackAsync(server, CallbackPath, attempt.State, new Uri(url), prompt.OpenBrowser,
                 code => Client.FinishLoopbackAsync(attempt, code, Context, cancellationToken), cancellationToken).ConfigureAwait(false);
         }
-        throw new ProviderException($"{Provider.DisplayName} connects with an API key.");
+        throw new ProviderException($"{Provider.BackendName} connects with an API key.");
     }
 
     private async Task<AuthTokens> RunDeviceAsync(SignInAttempt attempt, SignInPrompt prompt, CancellationToken cancellationToken)
@@ -71,7 +71,7 @@ public sealed class AddedProviderService(UsageProvider provider, ProviderClient 
     private async Task<AuthTokens> RunPasteAsync(SignInAttempt attempt, Uri page, SignInPrompt prompt, CancellationToken cancellationToken)
     {
         if (prompt.RequestPaste is not { } request)
-            throw new ProviderException($"Signing in to {Provider.DisplayName} needs a pasted token, which this window can't ask for.");
+            throw new ProviderException($"Signing in to {Provider.BackendName} needs a pasted token, which this window can't ask for.");
         var pasted = await request(page, Client.PasteHint, cancellationToken).ConfigureAwait(false);
         if (pasted is null) throw new OperationCanceledException(cancellationToken);
         return await Client.FinishPasteAsync(attempt, pasted, Context, cancellationToken).ConfigureAwait(false);
@@ -101,7 +101,7 @@ public sealed class AddedProviderService(UsageProvider provider, ProviderClient 
 
         var snapshot = fetched.Snapshot;
         if (snapshot.PlanType.Length == 0
-            && (await Context.Cache.LoadAsync(Provider.Id).ConfigureAwait(false))?.Usage?.PlanType is { Length: > 0 } previous)
+            && (await CachedAsync().ConfigureAwait(false))?.Usage?.PlanType is { Length: > 0 } previous)
             snapshot = snapshot with { PlanType = previous };
         if (tokens.Email.Length == 0 && fetched.Email.Length > 0)
             await SaveTokensAsync(tokens with { Email = fetched.Email }).ConfigureAwait(false);
@@ -125,7 +125,7 @@ public sealed class AddedProviderService(UsageProvider provider, ProviderClient 
     {
         var refreshed = await Client.RefreshAsync(previous, Context, cancellationToken).ConfigureAwait(false);
         if (!refreshed.IsUsable)
-            throw new ProviderUnauthorizedException($"Your {Provider.DisplayName} sign-in expired. Sign in again from Accounts.");
+            throw new ProviderUnauthorizedException($"Your {Provider.BackendName} sign-in expired. Sign in again from Accounts.");
         await SaveTokensAsync(refreshed).ConfigureAwait(false);
         return refreshed;
     }

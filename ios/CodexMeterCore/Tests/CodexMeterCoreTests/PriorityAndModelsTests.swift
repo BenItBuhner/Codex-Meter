@@ -38,7 +38,7 @@ final class PriorityAndModelsTests: XCTestCase {
         let grokBuild = UsageSnapshot(
             planType: "Pro", allowed: true, limitReached: false,
             fiveHour: nil, weekly: nil,
-            monthly: window(used: 40, seconds: 30 * 86_400, resetsIn: 2 * 86_400),
+            monthly: window(used: 80, seconds: 30 * 86_400, resetsIn: 2 * 86_400),
             fetchedAt: now
         )
         let credit = RateLimitResetCredit(id: "c1", resetType: "rate_limit", status: RateLimitResetCredit.availableStatus,
@@ -54,15 +54,15 @@ final class PriorityAndModelsTests: XCTestCase {
     func testPriorityListsOnlyWhatNeedsAttentionLikeAndroid() {
         let report = build(mixed)
         XCTAssertEqual(report.sections.map(\.key), [.watch, .usedUp, .comingUp])
-        XCTAssertEqual(report.watch.map(\.title), ["Codex · 5-hour"])
+        XCTAssertEqual(report.watch.map(\.title), ["ChatGPT · 5-hour"])
         XCTAssertTrue(report.watch[0].detail.hasPrefix("10% left · at this pace, runs out in"), report.watch[0].detail)
         XCTAssertEqual(report.watch[0].remainingPercent, 10)
-        XCTAssertEqual(report.usedUp.map(\.title), ["Claude Code · 5-hour"])
+        XCTAssertEqual(report.usedUp.map(\.title), ["Claude · 5-hour"])
         XCTAssertEqual(report.usedUp[0].detail, "Resets 5:33 AM")
-        XCTAssertEqual(report.comingUp.map(\.title), ["Codex · 1 reset credit", "Grok Build · Monthly limit"],
+        XCTAssertEqual(report.comingUp.map(\.title), ["ChatGPT · 1 reset credit", "Grok · Monthly limit"],
                        "soonest first")
         XCTAssertEqual(report.comingUp[0].detail, "Expires in 1d 0h")
-        XCTAssertEqual(report.comingUp[1].detail, "Renews in 2d 0h · 60% left")
+        XCTAssertEqual(report.comingUp[1].detail, "Renews in 2d 0h · 20% left")
         XCTAssertEqual(report.attentionCount, 2)
         XCTAssertFalse(report.isEmpty)
     }
@@ -103,15 +103,42 @@ final class PriorityAndModelsTests: XCTestCase {
     func testSectionOrderKeepsUnknownSectionsInTheirDefaultPlace() {
         XCTAssertEqual(PrioritySectionKey.order(saved: []), PrioritySectionKey.allCases)
         XCTAssertEqual(PrioritySectionKey.order(saved: ["models", "alerts"]).map(\.rawValue),
-                       ["models", "news", "watch", "used_up", "ready", "coming_up", "alerts"],
-                       "a missing section goes back at its default index, as on Android")
+                       ["meters", "burn", "models", "alerts", "news", "watch", "used_up", "ready", "coming_up"],
+                       "a missing section goes right after the one before it by default, as on Android")
         XCTAssertEqual(PrioritySectionKey.order(saved: ["watch", "bogus", "watch", "news"]).map(\.rawValue),
-                       ["alerts", "watch", "news", "used_up", "ready", "coming_up", "models"],
+                       ["meters", "burn", "alerts", "watch", "used_up", "ready", "coming_up", "models", "news"],
                        "unknown keys and repeats are dropped")
         XCTAssertEqual(PrioritySectionKey.allCases.map(\.label), [
-            "Outages and slowdowns", "Recent activity", "Limits to watch", "Used up",
+            "Pinned", "Burn all", "Outages and slowdowns", "Recent activity", "Limits to watch", "Used up",
             "Saved resets you can use", "Coming up", "New models",
         ])
+    }
+
+    func testBurnAllNeedsALongWindowNearItsResetWithMuchLeft() {
+        // weekly: half used after six days, one day left: about 8% a day, so ~42% would go unused
+        XCTAssertEqual(BurnAll.surplus(window(used: 50, seconds: 604_800, resetsIn: 86_400), fetchedAt: now, now: now), 41)
+        XCTAssertNil(BurnAll.surplus(window(used: 50, seconds: 604_800, resetsIn: 3 * 86_400), fetchedAt: now, now: now),
+                     "too much of the week left")
+        XCTAssertNil(BurnAll.surplus(window(used: 80, seconds: 604_800, resetsIn: 86_400), fetchedAt: now, now: now),
+                     "not enough left over")
+        XCTAssertNil(BurnAll.surplus(window(used: 0, seconds: 18_000, resetsIn: 600), fetchedAt: now, now: now),
+                     "a 5-hour window never counts")
+        XCTAssertNil(BurnAll.surplus(window(used: 10, seconds: 604_800, resetsIn: -60), fetchedAt: now, now: now))
+        XCTAssertEqual(BurnAll.line(41), "Surplus to burn · ~41% unused")
+    }
+
+    func testLimitsInSurplusGoToBurnAllMostUnusedFirst() {
+        let claude = UsageSnapshot(planType: "Pro", allowed: true, limitReached: false, fiveHour: nil,
+                                   weekly: window(used: 38, seconds: 604_800, resetsIn: 20 * 3_600), fetchedAt: now)
+        let codex = UsageSnapshot(planType: "plus", allowed: true, limitReached: false, fiveHour: nil,
+                                  weekly: window(used: 60, seconds: 604_800, resetsIn: 20 * 3_600), fetchedAt: now)
+        let report = build([PriorityInput(provider: .codex, usage: codex), PriorityInput(provider: .claudeCode, usage: claude)])
+        let burn = report.items(.burn)
+        XCTAssertEqual(burn.map(\.provider), [.claudeCode, .codex])
+        XCTAssertEqual(burn.first?.surplus, 56)
+        XCTAssertTrue(burn[0].detail.hasPrefix("62% left · Surplus to burn · ~56% unused · resets "), burn[0].detail)
+        XCTAssertTrue(report.watch.isEmpty, "a surplus is never a limit to watch")
+        XCTAssertEqual(report.sections.first?.key, .burn)
     }
 
     func testOutagesComeFirstMostSevereFirstThenSlowdowns() {
@@ -142,7 +169,7 @@ final class PriorityAndModelsTests: XCTestCase {
         let report = build([PriorityInput(provider: .codex, usage: nil)], events: [refill, stranger, old])
         let news = report.items(.news)
         XCTAssertEqual(news.map(\.title), ["Weekly refilled early"])
-        XCTAssertEqual(news.first?.detail, "Codex · 32m ago")
+        XCTAssertEqual(news.first?.detail, "ChatGPT · 32m ago")
         XCTAssertEqual(news.first?.dismissKey, "event:" + refill.key)
         XCTAssertFalse(report.sections[0].offersDismissAll, "Dismiss all only for more than one row")
     }
@@ -164,13 +191,13 @@ final class PriorityAndModelsTests: XCTestCase {
                                  savedResets: resets)
         }
         let ready = build([input(usedUp, usable: true)]).items(.ready)
-        XCTAssertEqual(ready.map(\.title), ["Claude Code · 2 Full resets"])
+        XCTAssertEqual(ready.map(\.title), ["Claude · 2 Full resets"])
         XCTAssertEqual(ready.first?.detail, "Ready to use")
         XCTAssertTrue(build([input(usedUp, usable: false)]).items(.ready).isEmpty, "a reset that can't be used now")
         XCTAssertTrue(build([input(fine, usable: true)]).items(.ready).isEmpty, "nothing used up")
         let codexCredits = ResetCreditsSnapshot(availableCount: 2, credits: [], fetchedAt: now)
         let codex = build([PriorityInput(provider: .codex, usage: usedUp, credits: codexCredits)]).items(.ready)
-        XCTAssertEqual(codex.map(\.title), ["Codex · 2 reset credits"])
+        XCTAssertEqual(codex.map(\.title), ["ChatGPT · 2 reset credits"])
     }
 
     func testUsedUpOrderAndResetClockFormats() {
@@ -185,7 +212,7 @@ final class PriorityAndModelsTests: XCTestCase {
             PriorityInput(provider: .codex, usage: later),
             PriorityInput(provider: .claudeCode, usage: soon),
         ])
-        XCTAssertEqual(report.usedUp.map(\.title), ["Claude Code · 5-hour", "Codex · Weekly", "Grok Build · Weekly"])
+        XCTAssertEqual(report.usedUp.map(\.title), ["Claude · 5-hour", "ChatGPT · Weekly", "Grok · Weekly"])
         XCTAssertEqual(report.usedUp.last?.detail, "Reset time unknown")
         let posix = Locale(identifier: "en_US_POSIX")
         XCTAssertEqual(PriorityReport.resetClock(now.addingTimeInterval(86_400), now: now, calendar: utc, locale: posix),
@@ -214,6 +241,112 @@ final class PriorityAndModelsTests: XCTestCase {
         let report = build([PriorityInput(provider: .grokBuild, usage: usedUpMonthly)])
         XCTAssertTrue(report.comingUp.isEmpty, "a used-up monthly limit is under Used up, not Coming up")
         XCTAssertEqual(report.usedUp.count, 1)
+    }
+
+    // MARK: Pinned meters
+
+    private var metered: [PriorityInput] {
+        let codex = UsageSnapshot(
+            planType: "plus", allowed: true, limitReached: false,
+            fiveHour: window(used: 37, seconds: 18_000, resetsIn: 4 * 3_600),
+            weekly: window(used: 61, seconds: 604_800, resetsIn: 6 * 86_400),
+            additionalLimits: [UsageLimit(id: "Spark", name: "Spark",
+                                          primary: window(used: 10, seconds: 18_000, resetsIn: 3_600),
+                                          secondary: window(used: 20, seconds: 604_800, resetsIn: 86_400))],
+            fetchedAt: now
+        )
+        let claude = UsageSnapshot(
+            planType: "Max", allowed: true, limitReached: false,
+            fiveHour: window(used: 71, seconds: 18_000, resetsIn: 3_600),
+            weekly: window(used: 34, seconds: 604_800, resetsIn: 5 * 86_400), fetchedAt: now
+        )
+        return [PriorityInput(provider: .codex, usage: codex), PriorityInput(provider: .claudeCode, usage: claude),
+                PriorityInput(provider: .grokBuild, usage: nil)]
+    }
+
+    func testMeterIdsSplitOnTheFirstColonAndStorageDropsJunk() {
+        let id = PriorityMeters.id(provider: .claudeCode, key: "limit:opus")
+        XCTAssertEqual(id, "claude_code:limit:opus")
+        XCTAssertEqual(PriorityMeters.providerID(id), "claude_code")
+        XCTAssertEqual(PriorityMeters.meterKey(id), "limit:opus")
+        XCTAssertEqual(PriorityMeters.sanitized(["claude_code:weekly", " codex:five_hour", "claude_code:weekly", "junk", "",
+                                                 "codex:x", "codex:usage_history", ":weekly", "codex:limit:"]),
+                       ["claude_code:weekly", "codex:five_hour"])
+    }
+
+    func testNothingIsPinnedByDefaultAndPinnedMetersLeadThePage() {
+        XCTAssertNil(build(metered).sections.first { $0.key == .meters }, "optional: no section until a meter is pinned")
+        XCTAssertEqual(PrioritySectionKey.allCases.first, .meters)
+
+        let report = PriorityReport.build(metered, meters: ["claude_code:weekly", "codex:five_hour"], now: now,
+                                          calendar: utc, locale: Locale(identifier: "en_US_POSIX"))
+        XCTAssertEqual(report.sections.first?.key, .meters)
+        let rows = report.items(.meters)
+        XCTAssertEqual(rows.map(\.title), ["Claude · Weekly", "ChatGPT · 5-hour"])
+        XCTAssertEqual(rows.map(\.remainingPercent), [66, 63])
+        XCTAssertTrue(rows[0].detail.hasPrefix("66% left · Resets "), rows[0].detail)
+        XCTAssertEqual(rows[0].provider, .claudeCode, "a tap opens the provider the meter belongs to")
+        XCTAssertEqual(report.sizes[.meters], 2)
+        XCTAssertEqual(report.attentionCount, build(metered).attentionCount, "a pinned meter is not an alert")
+    }
+
+    func testMetersSectionHidesAndReordersLikeAnyOther() {
+        let pinned = ["codex:weekly"]
+        let hidden = PriorityReport.build(mixed, meters: pinned, hidden: [.meters], now: now)
+        XCTAssertNil(hidden.sections.first { $0.key == .meters })
+        XCTAssertTrue(hidden.filtered)
+        XCTAssertEqual(hidden.sizes[.meters], 1, "Edit still counts it")
+        let moved = PriorityReport.build(mixed, meters: pinned,
+                                         order: PrioritySectionKey.order(saved: ["watch", "meters"]), now: now)
+        XCTAssertEqual(moved.sections.first?.key, .watch, "the saved order leads")
+        XCTAssertTrue(moved.sections.contains { $0.key == .meters })
+    }
+
+    func testSignedOutOrUnreportedMetersAreSkippedAndModelLimitsShowBothWindows() {
+        let report = PriorityReport.build(metered, meters: ["cursor:weekly", "kimi:weekly", "codex:monthly",
+                                                            "codex:limit:spark"], now: now)
+        XCTAssertEqual(report.items(.meters).map(\.title), ["ChatGPT · Spark · 5-hour", "ChatGPT · Spark · Weekly"])
+        XCTAssertEqual(report.items(.meters).map(\.remainingPercent), [90, 80])
+    }
+
+    func testPinnedMetersGroupIntoOneRunPerProviderInPinnedOrder() {
+        let report = PriorityReport.build(metered, meters: ["codex:weekly", "codex:limit:spark", "claude_code:weekly",
+                                                            "cursor:weekly", "codex:five_hour"], now: now)
+        XCTAssertEqual(report.items(.meters).map(\.meterKey),
+                       ["weekly", "limit:spark", "limit:spark", "weekly", "five_hour"])
+        let runs = PriorityMeters.runs(report.items(.meters))
+        XCTAssertEqual(runs.map(\.provider), [.codex, .claudeCode, .codex], "one header per run, not per provider")
+        XCTAssertEqual(runs.map(\.keys), [["weekly", "limit:spark"], ["weekly"], ["five_hour"]],
+                       "a two-window limit is one card group")
+        XCTAssertEqual(Set(runs.map(\.id)).count, 3)
+        XCTAssertEqual(PriorityMeters.runs(report.watch), [], "only pinned meters carry a key")
+    }
+
+    func testPickerOffersWhatSignedInProvidersReportPinnedFirst() {
+        XCTAssertEqual(PriorityMeters.keys(metered[0].usage), ["five_hour", "weekly", "limit:spark"])
+        XCTAssertEqual(PriorityMeters.keys(nil), [])
+        let choices = PriorityMeters.choices(metered, saved: ["claude_code:weekly", "kimi:weekly"])
+        XCTAssertEqual(choices.map(\.id), ["claude_code:weekly", "codex:five_hour", "codex:weekly", "codex:limit:spark",
+                                           "claude_code:five_hour"])
+        XCTAssertEqual(choices.map(\.pinned), [true, false, false, false, false])
+        XCTAssertEqual(choices[0].title, "Claude · Weekly")
+        XCTAssertEqual(choices[0].summary, "66% left")
+        XCTAssertEqual(choices[3].title, "ChatGPT · Spark")
+    }
+
+    func testPinningAndReorderingKeepMetersThatAreNotShown() {
+        var ids = PriorityMeters.setPinned([], id: "codex:weekly", pinned: true)
+        ids = PriorityMeters.setPinned(ids, id: "claude_code:weekly", pinned: true)
+        ids = PriorityMeters.setPinned(ids, id: "codex:weekly", pinned: true)
+        XCTAssertEqual(ids, ["codex:weekly", "claude_code:weekly"])
+        XCTAssertEqual(PriorityMeters.setPinned(ids, id: "codex:weekly", pinned: false), ["claude_code:weekly"])
+        XCTAssertEqual(PriorityMeters.setPinned(ids, id: "nonsense", pinned: true), ids)
+
+        let saved = ["codex:weekly", "kimi:weekly", "claude_code:weekly", "codex:five_hour"]
+        XCTAssertEqual(PriorityMeters.reorder(saved, shownOrder: ["codex:five_hour", "zai:weekly", "claude_code:weekly",
+                                                                  "codex:weekly"]),
+                       ["codex:five_hour", "kimi:weekly", "claude_code:weekly", "codex:weekly"])
+        XCTAssertEqual(PriorityMeters.reorder(saved, shownOrder: []), saved)
     }
 
     // MARK: New models
@@ -246,7 +379,7 @@ final class PriorityAndModelsTests: XCTestCase {
 
         let items = ModelDiscovery.items(third.state, signedIn: [.grokBuild, .claudeCode], now: now.addingTimeInterval(120))
         XCTAssertEqual(items.map(\.title), ["Anthropic: Claude Opus 6"])
-        XCTAssertEqual(items.first?.detail, "For Claude Code")
+        XCTAssertEqual(items.first?.detail, "For Claude")
         XCTAssertEqual(items.first?.dismissKey, "model:anthropic/claude-opus-6")
         let dismissed = ModelDiscovery.dismiss(third.state, keys: items.compactMap(\.dismissKey) + ["event:x"])
         XCTAssertTrue(ModelDiscovery.items(dismissed, signedIn: [.claudeCode], now: now.addingTimeInterval(120)).isEmpty,
@@ -256,7 +389,7 @@ final class PriorityAndModelsTests: XCTestCase {
         let legacy = try JSONDecoder().decode(ModelDiscoveryState.self, from: Data(#"{"baseline":true,"models":{}}"#.utf8))
         XCTAssertTrue(legacy.baseline && legacy.dismissed.isEmpty, "state saved before dismissing still loads")
         XCTAssertTrue(ModelDiscovery.items(third.state, signedIn: [.grokBuild], now: now).isEmpty, "Grok Build adds no makers")
-        XCTAssertTrue(ModelDiscovery.note(items).hasPrefix("Shown for Claude Code."))
+        XCTAssertTrue(ModelDiscovery.note(items).hasPrefix("Shown for Claude."))
 
         let partial = ModelDiscovery.observe(third.state, catalog: [], now: now)
         XCTAssertEqual(partial.state, third.state, "a partial fetch changes nothing")

@@ -68,7 +68,7 @@ public static class AppMappings
     }
 
     public static IReadOnlyList<AppRule> Shown(IEnumerable<AppRule> rules, IReadOnlyCollection<UsageProvider> signedIn) =>
-        rules.Where(r => !r.BuiltIn || r.Edited || signedIn.Contains(r.Provider)).ToList();
+        rules.Where(r => !r.BuiltIn || r.Edited || ProviderFamily.ContainsFamily(signedIn, r.Provider)).ToList();
 
     public static AppSettings Set(AppSettings settings, string app, UsageProvider provider, string? replacing = null)
     {

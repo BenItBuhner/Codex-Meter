@@ -43,7 +43,7 @@ xcrun simctl status_bar "$UDID" override \
   --batteryState charged \
   --batteryLevel 100
 
-VIDEO="$GALLERY_DIR/ios-${APPEARANCE:-light}-accounts.mp4"
+VIDEO="$GALLERY_DIR/ios-${APPEARANCE:-light}-${WALK_NAME:-accounts}.mp4"
 RECORD_PID=""
 XCODEBUILD_PID=""
 
@@ -69,9 +69,9 @@ trap cleanup EXIT
 xcodebuild -project CodexMeter.xcodeproj -scheme CodexMeter \
   -destination "platform=iOS Simulator,id=$UDID" \
   -derivedDataPath "$DERIVED_DATA" \
-  -resultBundlePath AccountsResults-${APPEARANCE:-light}.xcresult \
+  -resultBundlePath "${WALK_RESULTS:-AccountsResults}-${APPEARANCE:-light}.xcresult" \
   -parallel-testing-enabled NO \
-  -only-testing:CodexMeterUITests/AccountsWalkthroughTests \
+  -only-testing:CodexMeterUITests/${WALK_TEST:-AccountsWalkthroughTests} \
   -test-timeouts-enabled YES \
   -default-test-execution-time-allowance 540 \
   -maximum-test-execution-time-allowance 540 \

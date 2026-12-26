@@ -51,13 +51,10 @@ public final class LockWidgetsActivity extends AppCompatActivity {
         List<SamsungLockWidgetSupport.LockInstance> widgets =
                 SamsungLockWidgetSupport.placedWidgets(this);
         if (widgets.isEmpty()) {
-            note("No Codex Meter widgets on your lock screen yet. Touch and hold the lock "
-                    + "screen, tap Edit, then Widgets, and add Gauge or Gauges from Codex Meter. "
-                    + "They come back here to be set up.", 14.0f);
+            note("No widgets yet. Add one from the lock screen: touch and hold, Edit, Widgets.",
+                    14.0f);
             return;
         }
-        note("Tap a widget to choose its providers and meters. Until you do, it shows the "
-                + "providers you're signed in to, in your tab order.", 14.0f);
         RoundedLinearLayout card = Ui.cardGroup(this, this.dark);
         boolean first = true;
         for (SamsungLockWidgetSupport.LockInstance widget : widgets) {

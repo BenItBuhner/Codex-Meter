@@ -211,6 +211,10 @@ final class GrokBuildUsageParserTests: XCTestCase {
         XCTAssertEqual(UsageProvider.visibleSelection(.claudeCode, enabled: two), .codex)
         XCTAssertEqual(UsageProvider.visibleSelection(.grokBuild, enabled: two), .grokBuild)
 
+        XCTAssertTrue(UsageProvider.runsInBackground(.codex, enabled: two))
+        XCTAssertFalse(UsageProvider.runsInBackground(.claudeCode, enabled: two), "a disabled provider never polls or notifies")
+        XCTAssertEqual(UsageProvider.backgroundProviders([.claudeCode, .grokBuild, .grok], enabled: two), [.grokBuild])
+
         XCTAssertEqual(UsageProvider.order(from: nil), UsageProvider.allCases)
         let custom = UsageProvider.order(from: ["cursor", "bogus", "CURSOR", " codex "])
         XCTAssertEqual(Array(custom.prefix(4)), [.grokBuild, .codex, .claudeCode, .copilot])

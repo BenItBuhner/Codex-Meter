@@ -6,8 +6,8 @@
   <summary>See your coding-agent usage limits</summary>
   <description>
     <p>
-      Codex Meter shows the usage limits of your coding agents at a glance: Codex 5-hour and weekly
-      windows and banked resets, Claude Code's 5-hour, weekly and per-model limits, and Grok Build's
+      Codex Meter shows the usage limits of your coding agents at a glance: ChatGPT 5-hour and weekly
+      windows and banked resets, Claude's 5-hour, weekly and per-model limits, and Grok Build's
       included usage and extra spend.
     </p>
     <ul>
@@ -35,7 +35,7 @@
   </supports>
   <screenshots>
     <screenshot type="default">
-      <caption>The Codex dashboard</caption>
+      <caption>The ChatGPT dashboard</caption>
       <image>https://raw.githubusercontent.com/BenItBuhner/Codex-Meter/alpha/linux/screenshots/light-01-codex.png</image>
     </screenshot>
   </screenshots>

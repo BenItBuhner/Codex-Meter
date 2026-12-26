@@ -61,6 +61,11 @@ public final class WidgetOptions {
     public final String surfaceStyle;
     public final String theme;
     public final String visibleMeters;
+    /**
+     * Stacked bar widgets: a provider with both a 5-hour and a weekly limit shows both in one
+     * bar, both fills at the same size: the larger behind in a shade, the smaller in front.
+     */
+    public boolean twoToneBars;
 
     public WidgetOptions(String layout, String theme, String accent, int opacity, String resetMode, String displayMode) {
         this(layout, "auto", SURFACE_MATERIAL, "auto", theme, accent, opacity, resetMode, displayMode, "both", false, true, true, true, false, false);
@@ -125,7 +130,27 @@ public final class WidgetOptions {
                 this.graphicScale, this.theme, this.accent, this.opacity, this.resetMode,
                 this.displayMode, this.metricMode, this.showTitle, this.showPlan,
                 this.showUpdated, this.showRefresh, this.showResetCredits,
-                this.showResetAction, show, this.visibleMeters);
+                this.showResetAction, show, this.visibleMeters).keepTwoTone(this.twoToneBars).keepAccounts(this.accounts);
+    }
+
+    public String accounts = "";
+
+    public WidgetOptions withAccounts(String choices) {
+        return withVisibleMeters(this.visibleMeters).keepAccounts(choices);
+    }
+
+    private WidgetOptions keepAccounts(String choices) {
+        this.accounts = choices == null ? "" : choices;
+        return this;
+    }
+
+    public WidgetOptions withTwoToneBars(boolean on) {
+        return withVisibleMeters(this.visibleMeters).keepTwoTone(on);
+    }
+
+    private WidgetOptions keepTwoTone(boolean on) {
+        this.twoToneBars = on;
+        return this;
     }
 
     public WidgetOptions withVisibleMeters(String metersCsv) {
@@ -134,7 +159,7 @@ public final class WidgetOptions {
                 this.displayMode, this.metricMode, this.showTitle, this.showPlan,
                 this.showUpdated, this.showRefresh, this.showResetCredits,
                 this.showResetAction, this.showPercentSymbol,
-                metersCsv == null ? "" : metersCsv);
+                metersCsv == null ? "" : metersCsv).keepTwoTone(this.twoToneBars).keepAccounts(this.accounts);
     }
 
     public static WidgetOptions defaults() {

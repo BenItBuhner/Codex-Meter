@@ -50,7 +50,7 @@ public final class OnboardingExpressiveTest {
         row(providers, "continue").onPress.run();
 
         GlassModel.Page signIn = activity.expressivePage();
-        assertEquals("Connect Codex", signIn.title);
+        assertEquals("Connect ChatGPT", signIn.title);
         assertEquals(OnboardingFlow.FIRST_SIGN_IN_STEP, AppPreferences.getOnboardingStep(app));
         assertEquals(1, AppPreferences.getOnboardingProviders(app).size());
         row(signIn, "skip").onPress.run();

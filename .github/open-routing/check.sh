@@ -239,7 +239,7 @@ for DESIGN in "${DESIGNS[@]}"; do
   harness live --es id claude_code
   adb shell cmd statusbar expand-notifications; sleep 2
   shot "$DESIGN-06-claude-live-notification" 0
-  tap_notification "Claude Code"; sleep 5
+  tap_notification "Claude"; sleep 5
   shot "$DESIGN-07-claude-notification-opened" 0
   expect "Claude Code notification tap" claude_code "$(selected)"
   expect "Lands on the dashboard" "*MainActivity*" "$(top_activity)"
@@ -250,7 +250,7 @@ for DESIGN in "${DESIGNS[@]}"; do
   harness live --es id codex
   adb shell cmd statusbar expand-notifications; sleep 2
   shot "$DESIGN-08-codex-live-notification" 0
-  tap_notification "Codex"; sleep 5
+  tap_notification "ChatGPT"; sleep 5
   shot "$DESIGN-09-codex-notification-opened" 0
   expect "Codex notification tap" codex "$(selected)"
   harness stop_live

@@ -278,7 +278,7 @@ final class ModelsAndFormattingTests: XCTestCase {
         )
         XCTAssertEqual(
             ResetConsumeResult(outcome: .nothingToReset, windowsReset: 0).userMessage,
-            "There is no used Codex allowance to reset right now."
+            "There is no used ChatGPT allowance to reset right now."
         )
         XCTAssertEqual(ResetConsumeOutcome(code: "future_code"), .unknown("future_code"))
     }

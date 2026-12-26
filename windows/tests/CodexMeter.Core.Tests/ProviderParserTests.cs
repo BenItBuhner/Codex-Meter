@@ -29,9 +29,7 @@ public class ProviderParserTests
         foreach (var provider in all) Assert.False(provider.Inferred, provider.Id);
         Assert.Equal("Devin session", UsageProvider.Devin.SignInSummary);
         Assert.Equal("Windsurf token", UsageProvider.Windsurf.SignInSummary);
-        Assert.Equal("Included usage · Weekly", UsageProvider.GrokBuild.MeterTitle("Weekly"));
-        Assert.Equal("Weekly", UsageProvider.Copilot.MeterTitle("Weekly"));
-        Assert.Equal("Included usage and extra spend", UsageProvider.GrokBuild.Meters);
+        Assert.Equal("Weekly limit and extra spend", UsageProvider.GrokBuild.Meters);
         Assert.False(UsageProvider.Copilot.IsBuiltIn);
         Assert.True(UsageProvider.GrokBuild.IsBuiltIn);
         Assert.Equal("Add API key", UsageProvider.Zai.SignInLabel);
@@ -89,7 +87,7 @@ public class ProviderParserTests
         Assert.DoesNotContain(UsageProvider.Codex, picker);
         Assert.Equal(UsageProvider.ClaudeCode, picker[0]);
         Assert.Equal(Core.Services.AntigravityOAuth.Configured, picker.Contains(UsageProvider.Antigravity));
-        Assert.Equal(UsageProvider.All.Count - (Core.Services.AntigravityOAuth.Configured ? 2 : 3), picker.Count);
+        Assert.Equal(UsageProvider.All.Count - (Core.Services.AntigravityOAuth.Configured ? 3 : 4), picker.Count);
         Assert.Equal([UsageProvider.Copilot], UsageProvider.PickerProviders([], "github"));
         Assert.Equal([UsageProvider.Kimi], UsageProvider.PickerProviders([], "  KIMI "));
         var cognition = UsageProvider.PickerProviders([], "cognition");

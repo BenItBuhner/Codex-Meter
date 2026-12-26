@@ -57,6 +57,8 @@ public final class SettingsActivity extends AppCompatActivity {
     private static final String PAGE_UPDATES = "updates";
     private static final String PAGE_TRANSFER = "transfer";
     private static final String PAGE_PRIVACY = "privacy";
+    private static final int SHARE_LOG_LINES = 800;
+    private static final int COPY_LOG_LINES = 1500;
     private static final String PAGE_DIAGNOSTICS = "diagnostics";
 
     static Intent diagnosticsIntent(Context context) {
@@ -370,6 +372,28 @@ public final class SettingsActivity extends AppCompatActivity {
                 launchDiagnosticExport();
                 return true;
             });
+            findPreference("share_diagnostic_logs").setOnPreferenceClickListener(preference -> {
+                String text = DiagnosticLog.readableText(requireContext(), SHARE_LOG_LINES);
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, "Codex Meter logs")
+                        .putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(send, "Share logs"));
+                } catch (RuntimeException exception) {
+                    Toast.makeText(requireContext(), "No app can receive the logs.", Toast.LENGTH_LONG).show();
+                }
+                return true;
+            });
+            findPreference("copy_diagnostic_logs").setOnPreferenceClickListener(preference -> {
+                android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                        requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Codex Meter logs",
+                            DiagnosticLog.readableText(requireContext(), COPY_LOG_LINES)));
+                    Toast.makeText(requireContext(), "Logs copied.", Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            });
             findPreference("clear_diagnostic_logs").setOnPreferenceClickListener(preference -> {
                 new AppDialog(requireContext())
                         .setTitle("Clear diagnostic logs?")
@@ -402,6 +426,8 @@ public final class SettingsActivity extends AppCompatActivity {
                     + " · " + DiagnosticLog.formatBytes(stats.bytes)
                     + (stats.files == 1 ? " in 1 file" : " across " + stats.files + " files"));
             findPreference("export_diagnostic_logs").setEnabled(stats.hasLogs());
+            findPreference("share_diagnostic_logs").setEnabled(stats.hasLogs());
+            findPreference("copy_diagnostic_logs").setEnabled(stats.hasLogs());
             findPreference("clear_diagnostic_logs").setEnabled(stats.hasLogs());
         }
 
@@ -445,7 +471,7 @@ public final class SettingsActivity extends AppCompatActivity {
 
         static String providersSummary(Context context) {
             int connected = 0;
-            for (UsageProvider provider : UsageProvider.values()) {
+            for (UsageProvider provider : ProviderPreferences.getOrder(context)) {
                 if (ProviderAccounts.isSignedIn(context, provider)) connected++;
             }
             int on = ProviderPreferences.getEnabled(context).size();
@@ -505,7 +531,7 @@ public final class SettingsActivity extends AppCompatActivity {
             List<String> parts = new ArrayList<>();
             if (SecureTokenStore.isSignedIn(context, UsageProvider.CODEX)) {
                 ResetCreditsSnapshot credits = AppPreferences.loadResetCredits(context);
-                parts.add("Codex " + (credits == null ? "not checked"
+                parts.add("ChatGPT " + (credits == null ? "not checked"
                         : credits.availableCount <= 0 ? "none"
                         : String.valueOf(credits.availableCount)));
             }
@@ -513,10 +539,10 @@ public final class SettingsActivity extends AppCompatActivity {
                 ClaudeSavedResets saved = ProviderPreferences.loadSavedResets(context,
                         UsageProvider.CLAUDE_CODE);
                 int count = saved == null ? -1 : saved.availableCount(now);
-                parts.add("Claude Code " + (saved == null ? "not checked"
+                parts.add("Claude " + (saved == null ? "not checked"
                         : count <= 0 ? "none" : String.valueOf(count)));
             }
-            return parts.isEmpty() ? "For Codex and Claude Code"
+            return parts.isEmpty() ? "For ChatGPT and Claude"
                     : android.text.TextUtils.join(" · ", parts);
         }
 
@@ -575,7 +601,7 @@ public final class SettingsActivity extends AppCompatActivity {
             add.setKey("account_add");
             add.setTitle("Add account");
             if (accounts.getPreferenceCount() == 0) {
-                add.setSummary("Codex, Claude Code, Grok Build, Copilot and more");
+                add.setSummary("ChatGPT, Claude, Grok, Copilot and more");
             }
             add.setIcon(tinted(context, R.drawable.ic_oui_add, dark));
             add.setOnPreferenceClickListener(preference -> {
@@ -670,12 +696,16 @@ public final class SettingsActivity extends AppCompatActivity {
             if (!AppPreferences.isOneUi95Available()) {
                 hideDesign(design, DesignIds.ONE_UI_9_5);
             }
-            design.setValue(AppPreferences.getDesign(requireContext()));
+            design.setValue(designPickerId(requireContext()));
             design.setSummary(designLabel(requireContext()));
             design.setOnPreferenceChangeListener((preference, value) -> {
                 String choice = String.valueOf(value);
-                if (choice.equals(AppPreferences.getDesign(requireContext()))) {
+                if (choice.equals(designPickerId(requireContext()))) {
                     return false;
+                }
+                String glassVersion = DesignIds.glassVersionFor(choice);
+                if (glassVersion != null) {
+                    AppPreferences.setGlassIosVersion(requireContext(), glassVersion);
                 }
                 AppPreferences.setDesign(requireContext(), choice);
                 WidgetRenderer.updateAll(requireContext());
@@ -703,7 +733,12 @@ public final class SettingsActivity extends AppCompatActivity {
         }
 
         static String designLabel(Context context) {
-            return DesignIds.label(AppPreferences.getDesign(context));
+            return DesignIds.pickerLabel(designPickerId(context));
+        }
+
+        static String designPickerId(Context context) {
+            return DesignIds.pickerId(AppPreferences.getDesign(context),
+                    AppPreferences.getGlassIosVersion(context));
         }
 
         private void bindGlassLook() {
@@ -1049,7 +1084,7 @@ public final class SettingsActivity extends AppCompatActivity {
                 } else {
                     ResetCreditsSnapshot credits = AppPreferences.loadResetCredits(context);
                     status.setSummary(!signedIn ? "Sign in to view reset credits"
-                            : credits == null ? "Not checked yet. Refresh the Codex tab."
+                            : credits == null ? "Not checked yet. Refresh the ChatGPT tab."
                             : resetStatus(context, credits.availableCount,
                                     credits.nextExpiryMillis(now), now));
                 }
@@ -1060,7 +1095,7 @@ public final class SettingsActivity extends AppCompatActivity {
             check.setOnPreferenceClickListener(preference -> {
                 Context context = requireContext().getApplicationContext();
                 if (!SecureTokenStore.isSignedIn(context, UsageProvider.CLAUDE_CODE)) {
-                    Toast.makeText(context, "Sign in to Claude Code first.",
+                    Toast.makeText(context, "Sign in to Claude first.",
                             Toast.LENGTH_SHORT).show();
                     return true;
                 }
@@ -1075,7 +1110,7 @@ public final class SettingsActivity extends AppCompatActivity {
                         preference.setSummary(CHECK_SUMMARY);
                         updateResetStatus();
                         new AppDialog(requireContext())
-                                .setTitle("Claude Code resets")
+                                .setTitle("Claude resets")
                                 .setMessage(report)
                                 .setPositiveButton("Close", null)
                                 .setNeutralButton("Copy", (dialog, which) -> {
@@ -1084,7 +1119,7 @@ public final class SettingsActivity extends AppCompatActivity {
                                                     .getSystemService(Context.CLIPBOARD_SERVICE);
                                     if (clipboard != null) {
                                         clipboard.setPrimaryClip(android.content.ClipData
-                                                .newPlainText("Claude Code resets", report));
+                                                .newPlainText("Claude resets", report));
                                     }
                                 })
                                 .show();
@@ -1105,7 +1140,7 @@ public final class SettingsActivity extends AppCompatActivity {
                     UsageProvider.CLAUDE_CODE);
             if (ClaudeSavedResets.needsClaudeCodeSignIn(ProviderPreferences.getGrantedScope(
                     context, UsageProvider.CLAUDE_CODE))) {
-                return "Sign out of Claude Code and sign in again to turn on resets";
+                return "Sign out of Claude and sign in again to turn on resets";
             }
             if (saved == null) {
                 return "Not checked yet. Tap Check with Anthropic below.";
@@ -1938,7 +1973,7 @@ public final class SettingsActivity extends AppCompatActivity {
                 Preference none = new Preference(context);
                 none.setIconSpaceReserved(false);
                 none.setTitle("No accounts connected");
-                none.setSummary("Sign in to Codex, Claude Code or another service first.");
+                none.setSummary("Sign in to ChatGPT, Claude or another service first.");
                 none.setSelectable(false);
                 apps.addPreference(none);
                 return;
@@ -1972,18 +2007,26 @@ public final class SettingsActivity extends AppCompatActivity {
         static List<String> appsFor(Context context, UsageProvider provider) {
             List<String> packages = new ArrayList<>();
             java.util.Map<String, String> added = AppSessionPreferences.getAdded(context);
-            for (AppSessionRules.KnownApp app : AppSessionRules.knownApps(provider)) {
-                String addedTo = added.get(app.packageName);
-                if (addedTo == null || provider.id.equals(addedTo)) {
-                    packages.add(app.packageName);
+            for (UsageProvider member : ProviderFamily.family(provider)) {
+                for (AppSessionRules.KnownApp app : AppSessionRules.knownApps(member)) {
+                    String addedTo = added.get(app.packageName);
+                    if (addedTo == null || member.id.equals(addedTo)) {
+                        packages.add(app.packageName);
+                    }
                 }
             }
             for (java.util.Map.Entry<String, String> entry : added.entrySet()) {
-                if (provider.id.equals(entry.getValue()) && !packages.contains(entry.getKey())) {
+                if (ProviderFamily.same(provider, UsageProvider.fromId(entry.getValue()))
+                        && isProviderId(entry.getValue())
+                        && !packages.contains(entry.getKey())) {
                     packages.add(entry.getKey());
                 }
             }
             return packages;
+        }
+
+        private static boolean isProviderId(String id) {
+            return id != null && UsageProvider.fromId(id).id.equals(id);
         }
 
         private static boolean isInstalled(Context context, String packageName) {
