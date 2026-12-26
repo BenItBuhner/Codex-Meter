@@ -40,6 +40,17 @@
         <item>weekly</item>
     </string-array>
 
+    <string-array name="now_bar_keep_entries">
+        <item>Until next reset</item>
+        <item>Until weekly reset</item>
+        <item>Always on</item>
+    </string-array>
+    <string-array name="now_bar_keep_values">
+        <item>reset</item>
+        <item>weekly</item>
+        <item>always</item>
+    </string-array>
+
     <array name="widget_support_cell_sizes">
         <item>2x1</item>
         <item>2x2</item>
