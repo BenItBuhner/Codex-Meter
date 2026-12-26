@@ -20,6 +20,33 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         gallery.save(String(format: "mac-%@-%02d-%@", appearance, step, name), app: app, test: self, fullScreen: true)
     }
 
+    private func menuItem(_ prefix: String, in app: XCUIApplication) -> XCUIElement {
+        app.menuItems.containing(NSPredicate(format: "title BEGINSWITH %@ OR label BEGINSWITH %@", prefix, prefix)).firstMatch
+    }
+
+    private func openClaudeAccounts(in app: XCUIApplication) {
+        MacUITestSupport.openSettings(in: app)
+        let providers = app.descendants(matching: .any).matching(identifier: "settings-providers").firstMatch
+        if !providers.waitForExistence(timeout: 6) {
+            app.activate()
+            MacUITestSupport.openSettings(in: app)
+        }
+        XCTAssertTrue(providers.waitForExistence(timeout: 8), "Providers row in Settings")
+        MacUITestSupport.click(providers)
+        let claude = app.descendants(matching: .any).matching(identifier: "provider-claude_code").firstMatch
+        XCTAssertTrue(claude.waitForExistence(timeout: 8), "Claude row in Providers")
+        MacUITestSupport.click(claude)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "provider-add-account").firstMatch.waitForExistence(timeout: 8),
+            "Add account in Claude settings"
+        )
+    }
+
+    private func closeSettings(in app: XCUIApplication) {
+        app.typeKey("w", modifierFlags: .command)
+        MacUITestSupport.settle(1.0)
+    }
+
     private func walk(appearance: String) throws {
         let app = MacUITestSupport.launch(MacUITestSupport.demo, appearance: appearance)
         MacUITestSupport.settle(2.0)
@@ -30,26 +57,36 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         let menu = app.descendants(matching: .any).matching(identifier: "account-menu").firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 8))
         MacUITestSupport.click(menu)
-        let add = app.menuItems["Add account"].firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertTrue(menuItem("demo@local", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(app.menuItems["Add account"].exists)
         capture("account-menu-one", app, appearance: appearance)
-        MacUITestSupport.click(add)
+        app.typeKey(.escape, modifierFlags: [])
+        MacUITestSupport.settle(0.8)
+
+        openClaudeAccounts(in: app)
+        capture("provider-accounts-one", app, appearance: appearance)
+        MacUITestSupport.click(app.descendants(matching: .any).matching(identifier: "provider-add-account").firstMatch)
         MacUITestSupport.settle(2.0)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
+        capture("work-account-added", app, appearance: appearance)
+        closeSettings(in: app)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
         capture("work-account-shown", app, appearance: appearance)
 
         MacUITestSupport.click(menu)
-        XCTAssertTrue(app.menuItems.containing(NSPredicate(format: "title BEGINSWITH 'work@demo.local' OR label BEGINSWITH 'work@demo.local'")).firstMatch.waitForExistence(timeout: 5))
-        let personal = app.menuItems.containing(NSPredicate(format: "title BEGINSWITH 'demo@local' OR label BEGINSWITH 'demo@local'")).firstMatch
+        XCTAssertTrue(menuItem("work@demo.local", in: app).waitForExistence(timeout: 5))
+        let personal = menuItem("demo@local", in: app)
         XCTAssertTrue(personal.waitForExistence(timeout: 5))
         capture("account-menu-two", app, appearance: appearance)
         MacUITestSupport.click(personal)
         MacUITestSupport.settle(2.0)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Max'")).firstMatch.waitForExistence(timeout: 5))
         capture("personal-again", app, appearance: appearance)
 
-        MacUITestSupport.click(menu)
-        MacUITestSupport.click(app.menuItems["Manage accounts"].firstMatch)
+        openClaudeAccounts(in: app)
         let work = app.descendants(matching: .any).matching(identifier: "account-row-1").firstMatch
         XCTAssertTrue(work.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "account-row-0").firstMatch.exists)
         capture("manage-accounts", app, appearance: appearance)
         MacUITestSupport.click(work)
         MacUITestSupport.settle(1.0)
@@ -60,17 +97,19 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         XCTAssertTrue(signOut.waitForExistence(timeout: 5))
         capture("right-click-sign-out", app, appearance: appearance)
         MacUITestSupport.click(signOut)
-        let confirm = app.windows.buttons["Sign out"].firstMatch
+        let confirm = app.sheets.buttons["Sign out"].firstMatch.exists ? app.sheets.buttons["Sign out"].firstMatch
+            : app.dialogs.buttons["Sign out"].firstMatch.exists ? app.dialogs.buttons["Sign out"].firstMatch
+            : app.windows.buttons["Sign out"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         capture("sign-out-confirm", app, appearance: appearance)
         MacUITestSupport.click(confirm)
         XCTAssertTrue(work.waitForNonExistence(timeout: 8))
         capture("signed-out-work", app, appearance: appearance)
 
-        MacUITestSupport.click(app.windows.buttons["Done"].firstMatch)
-        MacUITestSupport.settle(1.0)
+        closeSettings(in: app)
         MacUITestSupport.click(menu)
-        XCTAssertTrue(app.menuItems["Add account"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(menuItem("demo@local", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(menuItem("work@demo.local", in: app).exists)
         capture("account-menu-after", app, appearance: appearance)
         app.typeKey(.escape, modifierFlags: [])
         MacUITestSupport.settle(0.8)

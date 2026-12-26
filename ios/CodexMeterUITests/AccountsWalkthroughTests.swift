@@ -15,6 +15,40 @@ final class AccountsWalkthroughTests: XCTestCase {
         gallery.save(String(format: "accounts-%02d-%@", step, name), test: self)
     }
 
+    private func openClaudeAccounts(in app: XCUIApplication) {
+        UITestSupport.tap(app.buttons["Settings"])
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        UITestSupport.scrollForm(untilExists: app.buttons["settings-providers"], in: app)
+        UITestSupport.tap(app.buttons["settings-providers"])
+        XCTAssertTrue(app.navigationBars["Providers"].waitForExistence(timeout: 5))
+        UITestSupport.tap(app.buttons["provider-claude_code"])
+        XCTAssertTrue(app.navigationBars["Claude"].waitForExistence(timeout: 5))
+    }
+
+    private func backToDashboard(in app: XCUIApplication) {
+        let bar = app.navigationBars["Claude"]
+        if bar.buttons["BackButton"].exists {
+            UITestSupport.tap(bar.buttons["BackButton"])
+        } else {
+            UITestSupport.tap(bar.buttons["Providers"])
+        }
+        XCTAssertTrue(app.navigationBars["Providers"].waitForExistence(timeout: 5))
+        let providersBar = app.navigationBars["Providers"]
+        if providersBar.buttons["BackButton"].exists {
+            UITestSupport.tap(providersBar.buttons["BackButton"])
+        } else {
+            UITestSupport.tap(providersBar.buttons["Settings"])
+        }
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        UITestSupport.tap(app.buttons["Done"])
+        XCTAssertTrue(app.navigationBars["Claude"].waitForExistence(timeout: 5))
+    }
+
+    private func dismissMenu(in app: XCUIApplication) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        UITestSupport.settle(0.8)
+    }
+
     func testAddSwitchAndSignOutOfASecondAccount() throws {
         let app = UITestSupport.launch(arguments: ["-ui-testing-demo", "-ui-testing-reset-settings"])
         XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 10))
@@ -29,25 +63,34 @@ final class AccountsWalkthroughTests: XCTestCase {
 
         let menu = app.buttons["account-menu"]
         UITestSupport.tap(menu)
-        XCTAssertTrue(app.buttons["Add account"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Manage accounts"].exists)
+        let personalItem = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'demo@local'")).firstMatch
+        XCTAssertTrue(personalItem.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Add account"].exists)
         capture("account-menu-one")
-        UITestSupport.tap(app.buttons["Add account"])
-        XCTAssertTrue(app.staticTexts["Team (Demo)"].waitForExistence(timeout: 8)
-            || app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 3))
+        dismissMenu(in: app)
+
+        openClaudeAccounts(in: app)
+        let add = app.buttons["provider-add-account"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        capture("provider-accounts-one")
+        UITestSupport.tap(add)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
+        capture("work-account-added")
+
+        backToDashboard(in: app)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
         capture("work-account-shown")
 
         UITestSupport.tap(menu)
-        let personal = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'demo@local'")).firstMatch
-        XCTAssertTrue(personal.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'work@demo.local'")).firstMatch.exists)
+        let workItem = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'work@demo.local'")).firstMatch
+        XCTAssertTrue(workItem.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'demo@local'")).firstMatch.exists)
         capture("account-menu-two")
-        UITestSupport.tap(personal)
+        UITestSupport.tap(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'demo@local'")).firstMatch)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Max'")).firstMatch.waitForExistence(timeout: 5))
         capture("personal-again")
 
-        UITestSupport.tap(menu)
-        UITestSupport.tap(app.buttons["Manage accounts"])
+        openClaudeAccounts(in: app)
         let work = app.buttons["account-row-1"]
         XCTAssertTrue(work.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["account-row-0"].exists)
@@ -71,14 +114,12 @@ final class AccountsWalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons["account-row-1"].waitForNonExistence(timeout: 5))
         capture("signed-out-work")
 
-        UITestSupport.tap(app.buttons["Done"])
-        XCTAssertTrue(app.navigationBars["Claude"].waitForExistence(timeout: 5))
+        backToDashboard(in: app)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Max'")).firstMatch.waitForExistence(timeout: 5))
         UITestSupport.tap(menu)
-        XCTAssertTrue(app.buttons["Add account"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'demo@local'")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'work@demo.local'")).firstMatch.exists)
         capture("account-menu-after")
-        app.tap()
-        UITestSupport.settle(1.0)
+        dismissMenu(in: app)
     }
 }
