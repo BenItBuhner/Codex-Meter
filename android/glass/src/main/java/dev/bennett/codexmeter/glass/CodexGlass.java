@@ -19,6 +19,7 @@ import static com.benitbuhner.glasse.kit.Kit.Text;
 import static com.benitbuhner.glasse.kit.KitMore.GlassSheet;
 import static com.benitbuhner.glasse.kit.KitMore.Presence;
 import static com.benitbuhner.glasse.kit.KitControls.ActivityIndicator;
+import static com.benitbuhner.glasse.kit.KitControls.ProgressBar;
 import static com.benitbuhner.glasse.kit.KitControls.TextFieldRow;
 import static com.benitbuhner.glasse.kit.KitPresent.GlassActionSheet;
 import static com.benitbuhner.glasse.kit.KitPopup.GlassPopupMenu;
