@@ -100,28 +100,14 @@ public class AppTests
     {
         using var app = new AppSession("--page", "accounts");
         Assert.Equal("Providers", app.TextOf("AccountsTitle"));
-        ExpandAccount(app, "cursor").AsButton().Invoke();
+        var cursor = app.Find("Account_cursor");
+        if (cursor.Patterns.ExpandCollapse.TryGetPattern(out var expand)) expand.Expand(); else cursor.Click();
+        app.Find("SignOut_cursor").AsButton().Invoke();
         app.Find("PrimaryButton").AsButton().Invoke();
         app.WaitUntil(() => app.TryFind("Account_cursor", TimeSpan.FromMilliseconds(300)) is null, "Grok stayed connected.");
         app.WaitUntil(() => app.TryFind("Nav_cursor", TimeSpan.FromMilliseconds(300)) is null, "Grok stayed in the sidebar.");
         app.Find("AddAccountButton").AsButton().Invoke();
         Assert.NotNull(app.Find("Pick_cursor"));
-    }
-
-    // The accounts list re-renders as it loads, so an expander found mid-render can be replaced
-    // collapsed; expand again until its sign-out button shows.
-    private static AutomationElement ExpandAccount(AppSession app, string providerId)
-    {
-        var signOutId = "SignOut_" + providerId;
-        for (var attempt = 0; attempt < 3; attempt++)
-        {
-            var account = app.Find("Account_" + providerId);
-            if (account.Patterns.ExpandCollapse.TryGetPattern(out var expand)) expand.Expand();
-            else account.Click();
-            var signOut = app.TryFind(signOutId, TimeSpan.FromSeconds(5));
-            if (signOut is not null) return signOut;
-        }
-        return app.Find(signOutId);
     }
 
     [Fact]
