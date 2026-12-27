@@ -110,5 +110,6 @@ if ! compgen -G "$GALLERY_DIR/*.png" >/dev/null; then
   echo "::warning::No gallery stills were written; the recording is still available"
 fi
 if [[ "$STATUS" -ne 0 ]]; then
-  echo "::warning::Gallery tour finished with xcodebuild status $STATUS; publishing whatever was captured"
+  echo "::error::Gallery tour finished with xcodebuild status $STATUS; publishing whatever was captured"
+  exit "$STATUS"
 fi
