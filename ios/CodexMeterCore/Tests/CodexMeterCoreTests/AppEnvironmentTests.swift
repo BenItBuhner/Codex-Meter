@@ -6,10 +6,10 @@ final class AppEnvironmentTests: XCTestCase {
         "CODEX_METER_TEST_\(kind)_\(UUID().uuidString.replacingOccurrences(of: "-", with: ""))"
     }
 
-    private func with(_ name: String, _ value: String?, _ body: () throws -> Void) rethrows {
+    private func with(_ name: String, _ value: String?, _ body: () -> Void) {
         if let value { setenv(name, value, 1) } else { unsetenv(name) }
         defer { unsetenv(name) }
-        try body()
+        body()
     }
 
     func testRequiredValueThatIsMissingFailsFast() {
