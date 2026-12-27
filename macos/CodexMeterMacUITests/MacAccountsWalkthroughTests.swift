@@ -33,10 +33,14 @@ final class MacAccountsWalkthroughTests: XCTestCase {
     }
 
     private func openClaudeAccounts(in app: XCUIApplication) {
+        app.typeKey(.escape, modifierFlags: [])
+        MacUITestSupport.settle(0.4)
         MacUITestSupport.openSettings(in: app)
         let providers = app.descendants(matching: .any).matching(identifier: "settings-providers").firstMatch
         if !providers.waitForExistence(timeout: 6) {
             app.activate()
+            app.typeKey(.escape, modifierFlags: [])
+            MacUITestSupport.settle(0.4)
             MacUITestSupport.openSettings(in: app)
         }
         XCTAssertTrue(providers.waitForExistence(timeout: 8), "Providers row in Settings")
@@ -69,6 +73,7 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         XCTAssertFalse(app.menuItems["Add account"].exists)
         capture("account-menu-one", app, appearance: appearance)
         app.typeKey(.escape, modifierFlags: [])
+        _ = menuItem("demo@local", in: app).waitForNonExistence(timeout: 5)
         MacUITestSupport.settle(0.8)
 
         openClaudeAccounts(in: app)
