@@ -31,8 +31,9 @@ case "$PLATFORM" in
   ios)
     [[ -n "$DEVICE" ]] || { echo "::error::A simulator name is required for ios" >&2; exit 1; }
     # First measured 2026-11-17: median 1832 ms (1.7-2.0 s, one 11.5 s outlier), footprint
-    # 45.6 MB on an iPhone 17 Pro simulator.
-    MAX_FIRST_FRAME_MS="${MAX_FIRST_FRAME_MS:-3000}"
+    # 45.6 MB on an iPhone 17 Pro simulator. A slow runner measured a 3,050 ms median on
+    # 2026-12-01 (the same commit re-ran at 2,378 ms), so the ceiling leaves room for runner noise.
+    MAX_FIRST_FRAME_MS="${MAX_FIRST_FRAME_MS:-3500}"
     MAX_FOOTPRINT_MB="${MAX_FOOTPRINT_MB:-70}"
     TITLE="iPhone (simulator)"
     xcrun simctl boot "$DEVICE" 2>/dev/null || true
