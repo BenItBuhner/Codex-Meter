@@ -110,7 +110,12 @@ final class DemoGalleryTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["ChatGPT reset"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
         capture("07-reset-sheet")
-        UITestSupport.tap(app.buttons["Use reset"])
+        let useResetInSheet = app.buttons["Use reset"]
+        if !useResetInSheet.isHittable {
+            app.swipeUp()
+            UITestSupport.settle(0.6)
+        }
+        UITestSupport.tap(useResetInSheet)
         XCTAssertTrue(app.alerts["Use one ChatGPT reset?"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.6)
         capture("08-reset-confirm")
@@ -257,13 +262,11 @@ final class DemoGalleryTests: XCTestCase {
         UITestSupport.tap(app.buttons["Done"])
         XCTAssertTrue(app.navigationBars["ChatGPT"].waitForExistence(timeout: 5))
 
-        UITestSupport.scrollDashboardToBottom(in: app)
-        UITestSupport.settle(0.8)
         let useReset = app.buttons["Use 1 reset"]
-        if !(useReset.waitForExistence(timeout: 5) && UITestSupport.isFullyVisible(useReset, in: app)) {
-            UITestSupport.scrollDashboard(untilVisible: useReset, in: app, maxAttempts: 6)
-            UITestSupport.settle(0.6)
+        for _ in 0..<30 where !(useReset.exists && UITestSupport.isFullyVisible(useReset, in: app)) {
+            app.swipeUp()
         }
+        UITestSupport.settle(0.8)
         if useReset.exists, UITestSupport.isFullyVisible(useReset, in: app) {
             capture("16e-demo-reset-credits-ax5")
         } else {
