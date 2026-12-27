@@ -149,6 +149,7 @@ public sealed class FamilyAndPoolTests(UiHost host)
             Adw.AlertDialog? dialog = null;
             var run = SignInDialog.RunAsync(state, Build, window.Window, kindOpened: d => dialog = d);
             await UiHost.Until(() => dialog is not null);
+            await UiHost.Settle();
             Assert.Equal("Sign in to Grok", dialog!.GetHeading());
             var kinds = Tree.All(dialog).OfType<Adw.ActionRow>().ToList();
             Assert.Equal(["Grok Build", "Grok"], kinds.Select(r => r.GetTitle()));
