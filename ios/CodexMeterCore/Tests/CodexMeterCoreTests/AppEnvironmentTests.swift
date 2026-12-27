@@ -6,10 +6,11 @@ final class AppEnvironmentTests: XCTestCase {
         "CODEX_METER_TEST_\(kind)_\(UUID().uuidString.replacingOccurrences(of: "-", with: ""))"
     }
 
-    private func with(_ name: String, _ value: String?, _ body: () -> Void) {
+    @discardableResult
+    private func with<T>(_ name: String, _ value: String?, _ body: () throws -> T) rethrows -> T {
         if let value { setenv(name, value, 1) } else { unsetenv(name) }
         defer { unsetenv(name) }
-        body()
+        return try body()
     }
 
     func testRequiredValueThatIsMissingFailsFast() {
@@ -22,16 +23,14 @@ final class AppEnvironmentTests: XCTestCase {
 
     func testRequiredValueThatIsBlankFailsFast() {
         let key = name("BLANK")
-        with(key, "   ") {
-            XCTAssertThrowsError(try AppEnvironment.required(key))
+        XCTAssertThrowsError(try with(key, "   ") { try AppEnvironment.required(key) }) { error in
+            XCTAssertEqual(error as? AppEnvironmentError, .missing(key))
         }
     }
 
     func testRequiredValueIsTrimmed() {
         let key = name("REQUIRED")
-        with(key, "  value  ") {
-            XCTAssertEqual(try? AppEnvironment.required(key), "value")
-        }
+        XCTAssertEqual(try? with(key, "  value  ") { try AppEnvironment.required(key) }, "value")
     }
 
     func testFlagsAreOnOnlyForOne() {
@@ -51,24 +50,22 @@ final class AppEnvironmentTests: XCTestCase {
     func testHttpsURLsAreValidated() {
         let key = name("URL")
         XCTAssertNil(try? AppEnvironment.httpsURL(key))
-        with(key, "https://example.com/feed") {
-            XCTAssertEqual(try? AppEnvironment.httpsURL(key), URL(string: "https://example.com/feed"))
-        }
-        with(key, "http://example.com/feed") {
-            XCTAssertThrowsError(try AppEnvironment.httpsURL(key))
-        }
-        with(key, "not a url") {
-            XCTAssertThrowsError(try AppEnvironment.httpsURL(key))
-        }
+        XCTAssertEqual(
+            try? with(key, "https://example.com/feed") { try AppEnvironment.httpsURL(key) },
+            URL(string: "https://example.com/feed")
+        )
+        XCTAssertThrowsError(try with(key, "http://example.com/feed") { try AppEnvironment.httpsURL(key) })
+        XCTAssertThrowsError(try with(key, "not a url") { try AppEnvironment.httpsURL(key) })
     }
 
     func testAbsolutePathsAreValidated() {
         let key = name("PATH")
         XCTAssertEqual(try? AppEnvironment.absolutePath(key), "")
-        with(key, "/tmp/codex-meter") { XCTAssertEqual(try? AppEnvironment.absolutePath(key), "/tmp/codex-meter") }
-        with(key, "relative/path") {
-            XCTAssertThrowsError(try AppEnvironment.absolutePath(key))
-        }
+        XCTAssertEqual(
+            try? with(key, "/tmp/codex-meter") { try AppEnvironment.absolutePath(key) },
+            "/tmp/codex-meter"
+        )
+        XCTAssertThrowsError(try with(key, "relative/path") { try AppEnvironment.absolutePath(key) })
     }
 
     func testSandboxIsReadFromTheContainerVariable() {
