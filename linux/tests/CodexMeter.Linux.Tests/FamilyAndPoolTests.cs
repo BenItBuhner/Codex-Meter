@@ -153,7 +153,7 @@ public sealed class FamilyAndPoolTests(UiHost host)
             var kinds = Tree.All(dialog).OfType<Adw.ActionRow>().ToList();
             Assert.Equal(["Grok Build", "Grok"], kinds.Select(r => r.GetTitle()));
             Assert.Equal(["Formerly Cursor", "xAI sign-in"], kinds.Select(r => r.GetSubtitle()));
-            dialog.Close();
+            dialog.ForceClose();
             Assert.Null(await run);
             Assert.False(state[Build].SignedIn || state[Grok].SignedIn);
             Assert.Equal(1, UsageProvider.PickerProviders(state.SignedIn, "grok").Count(p => p.DisplayName == "Grok"));
