@@ -37,24 +37,23 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         MacUITestSupport.settle(0.4)
         MacUITestSupport.openSettings(in: app)
         let providers = app.descendants(matching: .any).matching(identifier: "settings-providers").firstMatch
-        if !providers.waitForExistence(timeout: 4) {
+        let addAccount = app.descendants(matching: .any).matching(identifier: "provider-add-account").firstMatch
+        if !providers.waitForExistence(timeout: 4) && !addAccount.exists {
             app.activate()
             MacUITestSupport.openSettings(in: app)
         }
-        // The Settings window restores the page it was on when it was closed; go back to its root.
-        for _ in 0..<3 where !providers.exists {
-            app.typeKey("[", modifierFlags: .command)
-            MacUITestSupport.settle(0.6)
+        // The Settings window restores the page it was on when it was closed, so it may open on Claude.
+        if !addAccount.exists {
+            _ = providers.waitForExistence(timeout: 8)
+            if !addAccount.exists {
+                XCTAssertTrue(providers.exists, "Providers row in Settings")
+                MacUITestSupport.click(providers)
+                let claude = app.descendants(matching: .any).matching(identifier: "provider-claude_code").firstMatch
+                XCTAssertTrue(claude.waitForExistence(timeout: 8), "Claude row in Providers")
+                MacUITestSupport.click(claude)
+            }
         }
-        XCTAssertTrue(providers.waitForExistence(timeout: 8), "Providers row in Settings")
-        MacUITestSupport.click(providers)
-        let claude = app.descendants(matching: .any).matching(identifier: "provider-claude_code").firstMatch
-        XCTAssertTrue(claude.waitForExistence(timeout: 8), "Claude row in Providers")
-        MacUITestSupport.click(claude)
-        XCTAssertTrue(
-            app.descendants(matching: .any).matching(identifier: "provider-add-account").firstMatch.waitForExistence(timeout: 8),
-            "Add account in Claude settings"
-        )
+        XCTAssertTrue(addAccount.waitForExistence(timeout: 8), "Add account in Claude settings")
     }
 
     private func closeSettings(in app: XCUIApplication) {
