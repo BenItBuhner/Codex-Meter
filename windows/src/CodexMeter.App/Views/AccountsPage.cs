@@ -78,6 +78,12 @@ public sealed class AccountsPage : PageBase
 
     private async void Render()
     {
+        try { await RenderAsync(); }
+        catch (Exception error) { App.Log("Accounts page failed to load: " + error.Message); }
+    }
+
+    private async Task RenderAsync()
+    {
         var ticket = ++renderTicket;
         var loaded = new Dictionary<string, IReadOnlyList<ProviderAccount>>();
         foreach (var candidate in State.SidebarCandidates)
