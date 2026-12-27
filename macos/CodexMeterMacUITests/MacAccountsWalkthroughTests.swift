@@ -37,11 +37,14 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         MacUITestSupport.settle(0.4)
         MacUITestSupport.openSettings(in: app)
         let providers = app.descendants(matching: .any).matching(identifier: "settings-providers").firstMatch
-        if !providers.waitForExistence(timeout: 6) {
+        if !providers.waitForExistence(timeout: 4) {
             app.activate()
-            app.typeKey(.escape, modifierFlags: [])
-            MacUITestSupport.settle(0.4)
             MacUITestSupport.openSettings(in: app)
+        }
+        // The Settings window restores the page it was on when it was closed; go back to its root.
+        for _ in 0..<3 where !providers.exists {
+            app.typeKey("[", modifierFlags: .command)
+            MacUITestSupport.settle(0.6)
         }
         XCTAssertTrue(providers.waitForExistence(timeout: 8), "Providers row in Settings")
         MacUITestSupport.click(providers)
