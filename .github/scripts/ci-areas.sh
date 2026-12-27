@@ -67,7 +67,7 @@ classify_ios() {
   case "$1" in
     .github/workflows/ios-ci.yml|.github/scripts/ci-areas*.sh) R=ALL WHY="iOS CI definition $1" ;;
     *.md|ios/LICENSE) R="" ;;
-    ios/CodexMeterWatch/*|ios/CodexMeterWatchWidgets/*|ios/ci/record-watch-gallery.sh|ios/ci/check-watch-e2e.sh|ios/ci/ocr.swift) R=watch ;;
+    ios/CodexMeterWatch/*|ios/CodexMeterWatchWidgets/*|ios/ci/record-watch-gallery.sh) R=watch ;;
     ios/ci/record-demo-gallery.sh) R=gallery ;;
     ios/ci/record-ipad-gallery.sh) R=ipad ;;
     ios/CodexMeterTests/*) R=app ;;
