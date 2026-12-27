@@ -1,24 +1,23 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using CodexMeter.Core.Services;
 using CodexMeter.Core.Updates;
 
 namespace CodexMeter.Linux.Services;
 
 public sealed class LinuxUpdateInstaller : IUpdateInstaller
 {
-    private readonly string appImage = AppConfig.Text("APPIMAGE");
+    private readonly string? appImage = Environment.GetEnvironmentVariable("APPIMAGE");
 
     public LinuxUpdateInstaller()
     {
         var arch = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64";
         var kind = PackageKind.Unmanaged;
-        if (AppConfig.Text("FLATPAK_ID").Length > 0)
+        if (Environment.GetEnvironmentVariable("FLATPAK_ID") is { Length: > 0 })
             CannotInstallReason = "This copy is a Flatpak: it updates through your software center.";
-        else if (appImage.Length > 0 && File.Exists(appImage))
+        else if (appImage is { Length: > 0 } path && File.Exists(path))
         {
             kind = PackageKind.AppImage;
-            if (!CanWrite(Path.GetDirectoryName(appImage)!))
+            if (!CanWrite(Path.GetDirectoryName(path)!))
                 CannotInstallReason = "Codex Meter can't write to the AppImage's folder. Download the new AppImage from the release page.";
         }
         else if (AppContext.BaseDirectory.StartsWith("/usr/lib/codex-meter", StringComparison.Ordinal) && File.Exists("/usr/bin/dpkg"))
@@ -40,7 +39,7 @@ public sealed class LinuxUpdateInstaller : IUpdateInstaller
         {
             case PackageKind.AppImage:
                 ReplaceAppImage(update);
-                Relaunch(appImage);
+                Relaunch(appImage!);
                 return InstallOutcome.QuitToFinish;
             case PackageKind.Deb:
                 return await InstallDebAsync(update, cancellationToken);
@@ -51,7 +50,7 @@ public sealed class LinuxUpdateInstaller : IUpdateInstaller
 
     private void ReplaceAppImage(DownloadedUpdate update)
     {
-        var target = appImage;
+        var target = appImage!;
         var directory = Path.GetDirectoryName(target)!;
         var temp = Path.Combine(directory, $".{Path.GetFileName(target)}.update-{Environment.ProcessId}");
         File.Move(update.Path, temp, overwrite: true);

@@ -872,9 +872,9 @@ public static class AntigravityOAuth
 
     private static (string, string) Read()
     {
-        var id = AppConfig.Text("CODEX_METER_ANTIGRAVITY_CLIENT_ID");
-        var secret = AppConfig.Text("CODEX_METER_ANTIGRAVITY_CLIENT_SECRET");
-        if (id.Length > 0 && secret.Length > 0) return (id, secret);
+        var id = Environment.GetEnvironmentVariable("CODEX_METER_ANTIGRAVITY_CLIENT_ID") ?? "";
+        var secret = Environment.GetEnvironmentVariable("CODEX_METER_ANTIGRAVITY_CLIENT_SECRET") ?? "";
+        if (id.Length > 0 && secret.Length > 0) return (id.Trim(), secret.Trim());
         var metadata = typeof(AntigravityOAuth).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
             .OfType<System.Reflection.AssemblyMetadataAttribute>().ToDictionary(a => a.Key, a => a.Value ?? "");
         return (metadata.GetValueOrDefault("AntigravityClientId", "").Trim(), metadata.GetValueOrDefault("AntigravityClientSecret", "").Trim());
