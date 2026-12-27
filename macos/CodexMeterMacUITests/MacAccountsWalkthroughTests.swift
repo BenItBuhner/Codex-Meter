@@ -24,6 +24,12 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         app.menuItems.containing(NSPredicate(format: "title BEGINSWITH %@ OR label BEGINSWITH %@", prefix, prefix)).firstMatch
     }
 
+    private func text(_ needle: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", needle, needle))
+            .firstMatch
+    }
+
     private func openClaudeAccounts(in app: XCUIApplication) {
         MacUITestSupport.openSettings(in: app)
         let providers = app.descendants(matching: .any).matching(identifier: "settings-providers").firstMatch
@@ -67,10 +73,10 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         capture("provider-accounts-one", app, appearance: appearance)
         MacUITestSupport.click(app.descendants(matching: .any).matching(identifier: "provider-add-account").firstMatch)
         MacUITestSupport.settle(2.0)
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(text("Team", in: app).waitForExistence(timeout: 8))
         capture("work-account-added", app, appearance: appearance)
         closeSettings(in: app)
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(text("Team", in: app).waitForExistence(timeout: 8))
         capture("work-account-shown", app, appearance: appearance)
 
         MacUITestSupport.click(menu)
@@ -80,7 +86,7 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         capture("account-menu-two", app, appearance: appearance)
         MacUITestSupport.click(personal)
         MacUITestSupport.settle(2.0)
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Max'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(text("Max", in: app).waitForExistence(timeout: 5))
         capture("personal-again", app, appearance: appearance)
 
         openClaudeAccounts(in: app)

@@ -23,7 +23,9 @@ final class AccountsWalkthroughTests: XCTestCase {
         UITestSupport.tap(app.buttons["settings-providers"])
         XCTAssertTrue(app.navigationBars["Providers"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.8)
-        UITestSupport.tap(app.buttons["provider-claude_code"])
+        let claude = app.descendants(matching: .any).matching(identifier: "provider-claude_code").firstMatch
+        XCTAssertTrue(claude.waitForExistence(timeout: 8), "Claude row in Providers")
+        claude.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons["provider-add-account"].waitForExistence(timeout: 8)
             || app.buttons["provider-sign-in"].waitForExistence(timeout: 2), "Claude settings page")
     }
@@ -108,9 +110,8 @@ final class AccountsWalkthroughTests: XCTestCase {
         XCTAssertTrue(swipeSignOut.waitForExistence(timeout: 5))
         capture("swipe-sign-out")
         UITestSupport.tap(swipeSignOut)
-        let confirm = app.sheets.buttons["Sign out"].firstMatch.exists
-            ? app.sheets.buttons["Sign out"].firstMatch
-            : app.buttons.matching(identifier: "Sign out").element(boundBy: 0)
+        let sheetSignOut = app.sheets.buttons["Sign out"].firstMatch
+        let confirm = sheetSignOut.waitForExistence(timeout: 3) ? sheetSignOut : app.alerts.buttons["Sign out"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         capture("sign-out-confirm")
         UITestSupport.tap(confirm)
