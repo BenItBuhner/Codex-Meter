@@ -44,6 +44,7 @@ check gate "all" .github/scripts/ci-reuse.sh
 check gate "all"
 
 check ios "watch" ios/CodexMeterWatch/WatchApp.swift
+check ios "watch" ios/ci/check-watch-e2e.sh ios/ci/ocr.swift
 check ios "app" ios/CodexMeterTests/AuthenticationTests.swift
 check ios "app gallery ipad" ios/CodexMeter/Views/Dashboard.swift ios/CodexMeterUITests/IPadLayoutTests.swift
 check ios "ipad" ios/ci/record-ipad-gallery.sh
