@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using CodexMeter.Core.Formatting;
 using CodexMeter.Core.Providers;
+using CodexMeter.Core.Services;
 
 namespace CodexMeter.Linux.Services;
 
@@ -53,7 +54,7 @@ public sealed class ForegroundApp : IDisposable
 
     public static ForegroundApp? TryStart()
     {
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY"))) return null;
+        if (AppConfig.Text("DISPLAY").Length == 0) return null;
         IntPtr connection;
         try
         {
