@@ -11,9 +11,9 @@ public static class AppPaths
 
     private static string Xdg(string variable, string fallback)
     {
-        var value = AppConfig.Text(variable);
+        var value = Environment.GetEnvironmentVariable(variable);
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return Path.Combine(value.Length == 0 || !Path.IsPathRooted(value) ? Path.Combine(home, fallback) : value,
+        return Path.Combine(string.IsNullOrWhiteSpace(value) || !Path.IsPathRooted(value) ? Path.Combine(home, fallback) : value,
             "codex-meter");
     }
 
@@ -27,9 +27,9 @@ public static class AppPaths
     {
         get
         {
-            var value = AppConfig.Text("XDG_CONFIG_HOME");
+            var value = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            return Path.Combine(value.Length == 0 ? Path.Combine(home, ".config") : value, "autostart");
+            return Path.Combine(string.IsNullOrWhiteSpace(value) ? Path.Combine(home, ".config") : value, "autostart");
         }
     }
 
@@ -256,8 +256,8 @@ public static class Autostart
     {
         get
         {
-            var appImage = AppConfig.Text("APPIMAGE");
-            var path = appImage.Length > 0 ? appImage : Environment.ProcessPath ?? "codex-meter";
+            var appImage = Environment.GetEnvironmentVariable("APPIMAGE");
+            var path = !string.IsNullOrEmpty(appImage) ? appImage : Environment.ProcessPath ?? "codex-meter";
             return Quote(path) + " --minimized";
         }
     }
@@ -302,8 +302,8 @@ public static class Browser
 
     public static Task OpenAsync(Uri url)
     {
-        var appDir = AppConfig.Text("CODEX_METER_APPDIR");
-        if (appDir.Length > 0 && OpenOutsideAppImage(url, appDir)) return Task.CompletedTask;
+        var appDir = Environment.GetEnvironmentVariable("CODEX_METER_APPDIR");
+        if (!string.IsNullOrEmpty(appDir) && OpenOutsideAppImage(url, appDir)) return Task.CompletedTask;
         try
         {
             Gio.AppInfoHelper.LaunchDefaultForUri(url.AbsoluteUri, null);

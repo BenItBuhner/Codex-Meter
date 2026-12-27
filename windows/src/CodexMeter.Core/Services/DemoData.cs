@@ -7,15 +7,15 @@ namespace CodexMeter.Core.Services;
 public static class DemoData
 {
     /// <summary>Walk-throughs: a weekly limit near its reset with much left over (Burn all).</summary>
-    public static bool Burn => AppConfig.Flag("CODEXMETER_DEMO_BURN");
+    public static bool Burn => Environment.GetEnvironmentVariable("CODEXMETER_DEMO_BURN") == "1";
 
     /// <summary>Walk-throughs: meters pinned to Priority, or null to leave the default.</summary>
-    public static List<string>? PinnedMeters => AppConfig.Flag("CODEXMETER_DEMO_PINNED")
+    public static List<string>? PinnedMeters => Environment.GetEnvironmentVariable("CODEXMETER_DEMO_PINNED") == "1"
         ? ["codex:five_hour", "claude_code:five_hour", "codex:weekly", "cursor:weekly"]
         : null;
 
     /// <summary>Walk-throughs: show pinned meters as cards instead of the shelf.</summary>
-    public static bool PinnedList => AppConfig.Flag("CODEXMETER_DEMO_PINNED_LIST");
+    public static bool PinnedList => Environment.GetEnvironmentVariable("CODEXMETER_DEMO_PINNED_LIST") == "1";
 
     public static UsageSnapshot Snapshot(UsageProvider provider, DateTimeOffset now)
     {
