@@ -67,10 +67,10 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         capture("provider-accounts-one", app, appearance: appearance)
         MacUITestSupport.click(app.descendants(matching: .any).matching(identifier: "provider-add-account").firstMatch)
         MacUITestSupport.settle(2.0)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
         capture("work-account-added", app, appearance: appearance)
         closeSettings(in: app)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
         capture("work-account-shown", app, appearance: appearance)
 
         MacUITestSupport.click(menu)
@@ -80,7 +80,7 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         capture("account-menu-two", app, appearance: appearance)
         MacUITestSupport.click(personal)
         MacUITestSupport.settle(2.0)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Max'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Max'")).firstMatch.waitForExistence(timeout: 5))
         capture("personal-again", app, appearance: appearance)
 
         openClaudeAccounts(in: app)

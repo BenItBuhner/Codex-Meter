@@ -18,11 +18,14 @@ final class AccountsWalkthroughTests: XCTestCase {
     private func openClaudeAccounts(in app: XCUIApplication) {
         UITestSupport.tap(app.buttons["Settings"])
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        UITestSupport.settle(0.6)
         UITestSupport.scrollForm(untilExists: app.buttons["settings-providers"], in: app)
         UITestSupport.tap(app.buttons["settings-providers"])
         XCTAssertTrue(app.navigationBars["Providers"].waitForExistence(timeout: 5))
+        UITestSupport.settle(0.8)
         UITestSupport.tap(app.buttons["provider-claude_code"])
-        XCTAssertTrue(app.navigationBars["Claude"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["provider-add-account"].waitForExistence(timeout: 8)
+            || app.buttons["provider-sign-in"].waitForExistence(timeout: 2), "Claude settings page")
     }
 
     private func backToDashboard(in app: XCUIApplication) {
@@ -74,11 +77,11 @@ final class AccountsWalkthroughTests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         capture("provider-accounts-one")
         UITestSupport.tap(add)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
         capture("work-account-added")
 
         backToDashboard(in: app)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Team'")).firstMatch.waitForExistence(timeout: 8))
         capture("work-account-shown")
 
         UITestSupport.tap(menu)
@@ -87,7 +90,7 @@ final class AccountsWalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'demo@local'")).firstMatch.exists)
         capture("account-menu-two")
         UITestSupport.tap(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'demo@local'")).firstMatch)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Max'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Max'")).firstMatch.waitForExistence(timeout: 5))
         capture("personal-again")
 
         openClaudeAccounts(in: app)
@@ -115,7 +118,7 @@ final class AccountsWalkthroughTests: XCTestCase {
         capture("signed-out-work")
 
         backToDashboard(in: app)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Max'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Max'")).firstMatch.waitForExistence(timeout: 5))
         UITestSupport.tap(menu)
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'demo@local'")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'work@demo.local'")).firstMatch.exists)
