@@ -24,10 +24,12 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         app.menuItems.containing(NSPredicate(format: "title BEGINSWITH %@ OR label BEGINSWITH %@", prefix, prefix)).firstMatch
     }
 
-    private func text(_ needle: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", needle, needle))
-            .firstMatch
+    private func staticText(_ needle: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", needle, needle)).firstMatch
+    }
+
+    private func button(_ needle: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", needle, needle)).firstMatch
     }
 
     private func openClaudeAccounts(in app: XCUIApplication) {
@@ -73,10 +75,10 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         capture("provider-accounts-one", app, appearance: appearance)
         MacUITestSupport.click(app.descendants(matching: .any).matching(identifier: "provider-add-account").firstMatch)
         MacUITestSupport.settle(2.0)
-        XCTAssertTrue(text("Team", in: app).waitForExistence(timeout: 8))
+        XCTAssertTrue(button("Team", in: app).waitForExistence(timeout: 8))
         capture("work-account-added", app, appearance: appearance)
         closeSettings(in: app)
-        XCTAssertTrue(text("Team", in: app).waitForExistence(timeout: 8))
+        XCTAssertTrue(staticText("Team", in: app).waitForExistence(timeout: 8))
         capture("work-account-shown", app, appearance: appearance)
 
         MacUITestSupport.click(menu)
@@ -86,7 +88,7 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         capture("account-menu-two", app, appearance: appearance)
         MacUITestSupport.click(personal)
         MacUITestSupport.settle(2.0)
-        XCTAssertTrue(text("Max", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(staticText("Max", in: app).waitForExistence(timeout: 5))
         capture("personal-again", app, appearance: appearance)
 
         openClaudeAccounts(in: app)
@@ -103,8 +105,10 @@ final class MacAccountsWalkthroughTests: XCTestCase {
         XCTAssertTrue(signOut.waitForExistence(timeout: 5))
         capture("right-click-sign-out", app, appearance: appearance)
         MacUITestSupport.click(signOut)
-        let confirm = app.sheets.buttons["Sign out"].firstMatch.exists ? app.sheets.buttons["Sign out"].firstMatch
-            : app.dialogs.buttons["Sign out"].firstMatch.exists ? app.dialogs.buttons["Sign out"].firstMatch
+        let sheetSignOut = app.sheets.buttons["Sign out"].firstMatch
+        let dialogSignOut = app.dialogs.buttons["Sign out"].firstMatch
+        let confirm = sheetSignOut.waitForExistence(timeout: 3) ? sheetSignOut
+            : dialogSignOut.waitForExistence(timeout: 2) ? dialogSignOut
             : app.windows.buttons["Sign out"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         capture("sign-out-confirm", app, appearance: appearance)

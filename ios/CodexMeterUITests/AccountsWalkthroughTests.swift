@@ -17,6 +17,10 @@ final class AccountsWalkthroughTests: XCTestCase {
 
     private func openClaudeAccounts(in app: XCUIApplication) {
         UITestSupport.tap(app.buttons["Settings"])
+        if !app.navigationBars["Settings"].waitForExistence(timeout: 5) {
+            UITestSupport.settle(0.8)
+            UITestSupport.tap(app.buttons["Settings"])
+        }
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         UITestSupport.settle(0.6)
         UITestSupport.scrollForm(untilExists: app.buttons["settings-providers"], in: app)
@@ -51,6 +55,8 @@ final class AccountsWalkthroughTests: XCTestCase {
 
     private func dismissMenu(in app: XCUIApplication) {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        let item = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'demo@local'")).firstMatch
+        _ = item.waitForNonExistence(timeout: 5)
         UITestSupport.settle(0.8)
     }
 
