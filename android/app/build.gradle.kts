@@ -42,23 +42,12 @@ android {
         providers.gradleProperty("demoVersionName").orNull?.let {
             versionName = it
         }
-        fun escapeBuildConfig(value: String): String =
-            value.replace("\\", "\\\\").replace("\"", "\\\"")
-        fun configValue(name: String, raw: String?): String {
-            val value = raw?.trim().orEmpty()
-            if (value.any { it.code < 0x20 || it.code == 0x7f }) {
-                throw GradleException("$name contains a control character; check the value passed to the build.")
-            }
-            return value
-        }
-        val updateApiUrl = configValue("demoUpdateUrl", providers.gradleProperty("demoUpdateUrl").orNull)
-            .ifEmpty { "https://api.github.com/repos/BenItBuhner/Codex-Meter/releases?per_page=30" } // pragma: allowlist secret
-        if (!updateApiUrl.startsWith("https://")) {
-            throw GradleException("demoUpdateUrl must be an https URL.")
-        }
-        buildConfigField("String", "UPDATE_API_URL", "\"${escapeBuildConfig(updateApiUrl)}\"")
-        fun buildSecret(name: String): String = escapeBuildConfig(
-            configValue(name, providers.gradleProperty(name).orNull ?: System.getenv(name)))
+        val updateApiUrl = providers.gradleProperty("demoUpdateUrl").orNull
+            ?: "https://api.github.com/repos/BenItBuhner/Codex-Meter/releases?per_page=30" // pragma: allowlist secret
+        buildConfigField("String", "UPDATE_API_URL",
+            "\"${updateApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        fun buildSecret(name: String): String = (providers.gradleProperty(name).orNull
+            ?: System.getenv(name) ?: "").replace("\\", "\\\\").replace("\"", "\\\"")
         buildConfigField("String", "ANTIGRAVITY_CLIENT_ID",
             "\"${buildSecret("ANTIGRAVITY_CLIENT_ID")}\"")
         buildConfigField("String", "ANTIGRAVITY_CLIENT_SECRET",
