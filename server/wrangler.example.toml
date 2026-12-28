@@ -1,0 +1,19 @@
+name = "codex-meter-connect"
+main = "src/workers.ts"
+compatibility_date = "2026-01-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "meter.example.com", custom_domain = true }]
+
+[vars]
+PUBLIC_ORIGIN = "https://meter.example.com"
+CLERK_ISSUER = ""
+CLERK_PUBLISHABLE_KEY = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "codex-meter-connect"
+database_id = ""
+
+[triggers]
+crons = ["17 4 * * *"]

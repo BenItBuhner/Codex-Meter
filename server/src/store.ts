@@ -1,5 +1,5 @@
 // Storage behind one small interface. MemoryStore serves tests and the local demo;
-// D1/Postgres adapters implement the same methods (stage 5).
+// The hosted Worker uses D1Store.
 
 export type Platform = 'android' | 'ios' | 'macos' | 'windows' | 'linux';
 
@@ -75,13 +75,14 @@ export interface Grant {
 
 export interface Store {
   putDevice(d: Device): Promise<void>;
+  touchDevice(d: Device): Promise<boolean>;
   deviceByTokenHash(h: string): Promise<Device | null>;
   devices(userId: string): Promise<Device[]>;
   deleteDevice(userId: string, id: string): Promise<boolean>;
 
   accountByRef(userId: string, ref: string): Promise<Account | null>;
   accounts(userId: string): Promise<Account[]>;
-  putAccount(a: Account): Promise<void>;
+  putAccount(a: Account): Promise<Account>;
   /** Compare-and-set the fetcher lease; returns false when someone else won. */
   casFetcher(accountId: string, expected: string | null, next: string | null, now: number): Promise<boolean>;
 
@@ -89,7 +90,7 @@ export interface Store {
   holdings(accountId: string): Promise<Holding[]>;
   deleteHoldingsFor(deviceId: string): Promise<void>;
 
-  putSnapshot(s: Snapshot): Promise<void>;
+  putSnapshot(s: Snapshot): Promise<boolean>;
   latest(accountId: string): Promise<Snapshot | null>;
   /** History points bucketed by time (5 min); first write per bucket wins. */
   putHistory(accountId: string, bucket: number, bodySealed: string): Promise<boolean>;
@@ -100,6 +101,8 @@ export interface Store {
   commandsFor(deviceId: string): Promise<Command[]>;
 
   putGrant(g: Grant): Promise<void>;
+  touchGrant(g: Grant): Promise<boolean>;
+  setGrantScopes(g: Grant): Promise<boolean>;
   grantByTokenHash(h: string): Promise<Grant | null>;
   grants(userId: string): Promise<Grant[]>;
   deleteGrant(userId: string, id: string): Promise<boolean>;
@@ -120,6 +123,12 @@ export class MemoryStore implements Store {
   private kv = new Map<string, { value: string; expires: number }>();
 
   async putDevice(x: Device) { this.d.set(x.id, { ...x }); }
+  async touchDevice(d: Device) {
+    const stored = this.d.get(d.id);
+    if (!stored || stored.userId !== d.userId) return false;
+    stored.lastSeen = d.lastSeen;
+    return true;
+  }
   async deviceByTokenHash(t: string) { for (const x of this.d.values()) if (x.tokenHash === t) return { ...x }; return null; }
   async devices(u: string) { return [...this.d.values()].filter((x) => x.userId === u).map((x) => ({ ...x })); }
   async deleteDevice(u: string, id: string) {
@@ -132,7 +141,12 @@ export class MemoryStore implements Store {
 
   async accountByRef(u: string, ref: string) { for (const x of this.a.values()) if (x.userId === u && x.ref === ref) return { ...x }; return null; }
   async accounts(u: string) { return [...this.a.values()].filter((x) => x.userId === u).map((x) => ({ ...x })); }
-  async putAccount(x: Account) { this.a.set(x.id, { ...x }); }
+  async putAccount(x: Account) {
+    const current = [...this.a.values()].find(a => a.userId === x.userId && a.ref === x.ref);
+    if (current && x.labelSealed) current.labelSealed = x.labelSealed;
+    if (!current) this.a.set(x.id, { ...x });
+    return { ...(current ?? x) };
+  }
   async casFetcher(id: string, expected: string | null, next: string | null, now: number) {
     const x = this.a.get(id);
     if (!x || x.fetcherDeviceId !== expected) return false;
@@ -147,9 +161,11 @@ export class MemoryStore implements Store {
   async deleteHoldingsFor(dev: string) { for (const [k, x] of this.h) if (x.deviceId === dev) this.h.delete(k); }
 
   async putSnapshot(x: Snapshot) {
-    this.s.set(x.accountId, { ...x });
     const acct = this.a.get(x.accountId);
-    if (acct) acct.lastUpload = x.takenAt;
+    if (acct?.fetcherDeviceId !== x.deviceId || !this.h.get(`${x.accountId}/${x.deviceId}`)?.healthy) return false;
+    this.s.set(x.accountId, { ...x });
+    acct.lastUpload = x.takenAt;
+    return true;
   }
   async latest(id: string) { const x = this.s.get(id); return x ? { ...x } : null; }
   async putHistory(id: string, bucket: number, body: string) {
@@ -169,6 +185,18 @@ export class MemoryStore implements Store {
   async commandsFor(dev: string) { return [...this.c.values()].filter((x) => x.targetDeviceId === dev).map((x) => ({ ...x })); }
 
   async putGrant(x: Grant) { this.g.set(x.id, { ...x, scopes: [...x.scopes] }); }
+  async touchGrant(g: Grant) {
+    const stored = this.g.get(g.id);
+    if (!stored || stored.userId !== g.userId) return false;
+    stored.lastUsed = g.lastUsed;
+    return true;
+  }
+  async setGrantScopes(g: Grant) {
+    const stored = this.g.get(g.id);
+    if (!stored || stored.userId !== g.userId) return false;
+    stored.scopes = [...g.scopes];
+    return true;
+  }
   async grantByTokenHash(t: string) { for (const x of this.g.values()) if (x.tokenHash === t) return { ...x, scopes: [...x.scopes] }; return null; }
   async grants(u: string) { return [...this.g.values()].filter((x) => x.userId === u).map((x) => ({ ...x, scopes: [...x.scopes] })); }
   async deleteGrant(u: string, id: string) { const x = this.g.get(id); if (!x || x.userId !== u) return false; this.g.delete(id); return true; }

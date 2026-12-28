@@ -57,7 +57,7 @@ export function createApp(o: AppOptions) {
     if (p === '/mcp') {
       const t = bearer(req);
       const grant = t.startsWith('cmm_') ? await o.store.grantByTokenHash(await sha256(t)) : null;
-      if (!grant) return new Response(JSON.stringify({ error: 'invalid_token' }), { status: 401, headers: { 'content-type': 'application/json', 'www-authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"` } });
+      if (!grant || now() >= grant.created + 90 * 86400_000) return new Response(JSON.stringify({ error: 'invalid_token' }), { status: 401, headers: { 'content-type': 'application/json', 'www-authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"` } });
       if (m === 'POST') return mcp.handle(req, grant);
       if (m === 'DELETE') return new Response(null, { status: 204 });
       return new Response(null, { status: 405, headers: { allow: 'POST, DELETE' } });
@@ -81,7 +81,8 @@ export function createApp(o: AppOptions) {
       const b = m === 'POST' ? await body<{ held?: HeldAccount[] }>(req) : {};
       if (b === null) return problem(400, 'bad_request', 'Body must be JSON.');
       const held = Array.isArray(b.held) ? b.held.slice(0, 64).filter((x) => typeof x?.ref === 'string' && typeof x?.provider === 'string').map((x) => ({ ref: x.ref.slice(0, 64), provider: x.provider.slice(0, 24).toLowerCase(), labelSealed: x.labelSealed?.slice(0, 512), healthy: x.healthy !== false, cadenceMs: Math.max(60_000, Math.min(3_600_000, Number(x.cadenceMs) || 300_000)) })) : undefined;
-      return json(await sync.checkIn(dev, held));
+      const state = await sync.checkIn(dev, held);
+      return state ? json(state) : problem(401, 'device_signed_out', 'This device is signed out of sync.');
     }
 
     const acct = /^\/v1\/accounts\/([A-Za-z0-9_-]{1,64})\/(snapshot|history|commands)$/.exec(p);
@@ -131,7 +132,7 @@ export function createApp(o: AppOptions) {
       const end = now() + Math.min(Number(url.searchParams.get('wait')) * 1000 || longPollMs, longPollMs);
       for (;;) {
         dev.lastSeen = now();
-        await o.store.putDevice(dev);
+        if (!await o.store.touchDevice(dev)) return problem(401, 'device_signed_out', 'This device is signed out of sync.');
         const commands = await sync.pendingFor(dev.id);
         if (commands.length || now() >= end) return json({ commands });
         await sync.signal.wait(Math.min(end - now(), 1000));
@@ -153,7 +154,7 @@ export function createApp(o: AppOptions) {
         const b = await body<{ scopes?: string[] }>(req);
         if (!Array.isArray(b?.scopes)) return problem(400, 'bad_request', 'scopes must be a list.');
         g.scopes = cleanScopes(b!.scopes);
-        await o.store.putGrant(g);
+        if (!await o.store.setGrantScopes(g)) return problem(404, 'unknown_agent', 'Unknown agent.');
         return json({ id: g.id, scopes: g.scopes });
       }
     }
