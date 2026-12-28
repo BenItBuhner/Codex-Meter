@@ -7,6 +7,11 @@ import java.util.List;
 import java.util.Locale;
 
 public final class ProviderCatalog {
+    // Status-only sources never enter the usage picker, account store or refresh queue.
+    static List<ProviderStatusSources.Source> statusOnly() {
+        return java.util.Collections.singletonList(ProviderStatusSources.T3_CONNECT);
+    }
+
     public enum SignIn {
         BROWSER,
         LOOPBACK,

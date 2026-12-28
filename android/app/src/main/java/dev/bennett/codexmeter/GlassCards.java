@@ -76,7 +76,7 @@ final class GlassCards {
             d.cards.add(update(a, update));
         }
         PriorityPage page = PriorityPage.build(a);
-        if (!page.signedInAnywhere()) {
+        if (!page.signedInAnywhere() && page.alerts.isEmpty()) {
             Card empty = new Card(Card.Kind.MESSAGE);
             empty.title = "Sign in to a provider to see the limits to watch here.";
             d.cards.add(empty);

@@ -42,6 +42,14 @@ public final class ProviderPreferences {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    static boolean watchesStatus(Context context, ProviderStatusSources.Source source) {
+        return prefs(context).getBoolean("watch_status_" + source.id, false);
+    }
+
+    static void setWatchStatus(Context context, ProviderStatusSources.Source source, boolean enabled) {
+        prefs(context).edit().putBoolean("watch_status_" + source.id, enabled).apply();
+    }
+
     public static UsageProvider getSelected(Context context) {
         return UsageProvider.visibleSelection(
                 shown(context, UsageProvider.fromId(prefs(context).getString(KEY_SELECTED, null))),

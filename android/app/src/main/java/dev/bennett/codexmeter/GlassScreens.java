@@ -384,6 +384,21 @@ final class GlassScreens {
         @Override
         void shown() {
             items = null;
+            for (ProviderStatusSources.Source source : ProviderCatalog.statusOnly()) {
+                refreshStatus(source);
+            }
+        }
+
+        private void refreshStatus(ProviderStatusSources.Source source) {
+            Context app = activity().getApplicationContext();
+            if (ProviderPreferences.watchesStatus(app, source)) {
+                screens.executor.execute(() -> {
+                    if (ProviderPreferences.watchesStatus(app, source)) {
+                        ProviderStatusStore.refreshSource(app, source, true);
+                        screens.app.post(this::changed);
+                    }
+                });
+            }
         }
 
         private List<UsageProvider> items() {
@@ -442,6 +457,19 @@ final class GlassScreens {
             };
             add.rows.add(addRow);
             page.sections.add(add);
+            Section status = section("Outage status");
+            for (ProviderStatusSources.Source source : ProviderCatalog.statusOnly()) {
+                Row watch = row(Row.Kind.SWITCH, source.id, source.displayName,
+                        ProviderStatusStore.statusSummary(c, source));
+                watch.checked = ProviderPreferences.watchesStatus(c, source);
+                watch.onToggle = on -> {
+                    ProviderPreferences.setWatchStatus(c, source, on);
+                    refreshStatus(source);
+                    changed();
+                };
+                status.rows.add(watch);
+            }
+            page.sections.add(status);
             return page;
         }
     }

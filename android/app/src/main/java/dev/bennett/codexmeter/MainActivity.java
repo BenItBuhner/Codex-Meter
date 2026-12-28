@@ -918,6 +918,11 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             try {
                 this.lookups.execute(() -> {
                     boolean changed = false;
+                    for (ProviderStatusSources.Source source : ProviderCatalog.statusOnly()) {
+                        if (ProviderPreferences.watchesStatus(app, source)) {
+                            changed |= ProviderStatusStore.refreshSource(app, source, true);
+                        }
+                    }
                     for (UsageProvider p : watched) {
                         if (ProviderStatusSources.forProvider(p) != null) {
                             changed |= ProviderStatusStore.refreshIfDue(app, p, true);
@@ -953,6 +958,15 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             facts.add(new PriorityView.ProviderFacts(p.displayName, status,
                     ModelSpeedStore.slowdowns(this, p, now)));
         }
+        for (ProviderStatusSources.Source source : ProviderCatalog.statusOnly()) {
+            if (ProviderPreferences.watchesStatus(this, source)) {
+                ProviderStatus status = ProviderStatusStore.loadSource(this, source);
+                if (status != null && now - status.checkedAtMillis <= StatusPollPolicy.MAX_BACKOFF_MS) {
+                    facts.add(new PriorityView.ProviderFacts(source.displayName, status,
+                            java.util.Collections.emptyList()));
+                }
+            }
+        }
         return PriorityView.build(facts);
     }
 
@@ -963,7 +977,7 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
             Ui.addSpacer(this.content, 20);
         }
         PriorityPage page = PriorityPage.build(this);
-        if (!page.signedInAnywhere()) {
+        if (!page.signedInAnywhere() && page.alerts.isEmpty()) {
             TextView empty = Ui.text(this,
                     "Sign in to a provider to see the limits to watch here.",
                     14.0f, Ui.secondaryText(this.dark));

@@ -22,15 +22,19 @@ public final class ProviderStatusStore {
     }
 
     public static ProviderStatus load(Context context, UsageProvider provider) {
-        if (ProviderStatusSources.forProvider(provider) == null) {
+        return loadSource(context, ProviderStatusSources.forProvider(provider));
+    }
+
+    static ProviderStatus loadSource(Context context, ProviderStatusSources.Source source) {
+        if (source == null) {
             return null;
         }
-        String raw = prefs(context).getString("status_" + provider.id, null);
+        String raw = prefs(context).getString("status_" + source.id, null);
         if (raw == null) {
             return null;
         }
         try {
-            return ParsedCache.get("status/" + provider.id, raw,
+            return ParsedCache.get("status/" + source.id, raw,
                     text -> ProviderStatus.fromJson(new JSONObject(text)));
         } catch (Exception e) {
             return null;
@@ -38,7 +42,10 @@ public final class ProviderStatusStore {
     }
 
     public static boolean refreshIfDue(Context context, UsageProvider provider, boolean foreground) {
-        ProviderStatusSources.Source source = ProviderStatusSources.forProvider(provider);
+        return refreshSource(context, ProviderStatusSources.forProvider(provider), foreground);
+    }
+
+    static boolean refreshSource(Context context, ProviderStatusSources.Source source, boolean foreground) {
         if (source == null) {
             return false;
         }
@@ -50,7 +57,7 @@ public final class ProviderStatusStore {
         long retryAfter = p.getLong(key + "_retry_after", 0L);
         if (!StatusPollPolicy.shouldFetch(now, last, failures, retryAfter, foreground,
                 ThreadLocalRandom.current().nextDouble())) {
-            return reparse(context, provider, p.getString(key + "_body", null),
+            return reparse(context, source, p.getString(key + "_body", null),
                     p.getLong(key + "_fetched", now));
         }
         p.edit().putLong(key + "_attempt", now).apply();
@@ -102,29 +109,47 @@ public final class ProviderStatusStore {
             }
         }
         if (body == null) {
-            ProviderStatus previous = load(context, provider);
+            ProviderStatus previous = loadSource(context, source);
             if (previous != null && now - previous.checkedAtMillis < StatusPollPolicy.MAX_BACKOFF_MS) {
                 return false;
             }
-            return store(context, provider, ProviderStatus.unknown(provider.id, source.pageUrl, now));
+            return store(context, source, ProviderStatus.unknown(source.id, source.pageUrl, now));
         }
-        return reparse(context, provider, body, now);
+        return reparse(context, source, body, now);
     }
 
-    private static boolean reparse(Context context, UsageProvider provider, String body, long checkedAt) {
+    private static boolean reparse(Context context, ProviderStatusSources.Source source, String body, long checkedAt) {
         if (body == null) {
             return false;
         }
-        ProviderStatus status = ProviderStatusSources.parse(provider, body, checkedAt);
-        return status != null && store(context, provider, status);
+        ProviderStatus status = ProviderStatusSources.parseSource(source, body, checkedAt);
+        return status != null && store(context, source, status);
     }
 
-    private static boolean store(Context context, UsageProvider provider, ProviderStatus status) {
-        ProviderStatus previous = load(context, provider);
-        prefs(context).edit().putString("status_" + provider.id, status.toJson().toString()).apply();
+    private static boolean store(Context context, ProviderStatusSources.Source source, ProviderStatus status) {
+        ProviderStatus previous = loadSource(context, source);
+        prefs(context).edit().putString("status_" + source.id, status.toJson().toString()).apply();
         return previous == null || previous.state != status.state
-                || !previous.headline(provider.displayName).equals(status.headline(provider.displayName))
+                || !previous.headline(source.displayName).equals(status.headline(source.displayName))
                 || !previous.detail().equals(status.detail());
+    }
+
+    static String statusSummary(Context context, ProviderStatusSources.Source source) {
+        if (!ProviderPreferences.watchesStatus(context, source)) {
+            return "Outage status only. No sign-in required.";
+        }
+        ProviderStatus status = loadSource(context, source);
+        if (status == null || status.state == ProviderStatus.State.UNKNOWN) {
+            return "Status unknown";
+        }
+        // Never present an old successful check as a current all-clear.
+        long maxAge = status.state == ProviderStatus.State.OPERATIONAL
+                ? java.util.concurrent.TimeUnit.MINUTES.toMillis(3) : StatusPollPolicy.MAX_BACKOFF_MS;
+        if (System.currentTimeMillis() - status.checkedAtMillis > maxAge) {
+            return "Status unknown";
+        }
+        String label = status.headline(source.displayName);
+        return status.detail().isEmpty() ? label : label + " - " + status.detail();
     }
 
     private static String read(InputStream in) throws java.io.IOException {
