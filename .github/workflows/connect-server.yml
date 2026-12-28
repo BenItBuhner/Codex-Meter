@@ -26,5 +26,5 @@ jobs:
       - name: Exercise the Worker with an isolated D1 binding
         working-directory: server
         run: |
-          npm install --no-save --ignore-scripts --no-audit --no-fund miniflare@5.20261217.1
+          npm install --no-save --ignore-scripts --no-audit --no-fund miniflare@4.20260730.0
           node --test test/worker.integration.ts
