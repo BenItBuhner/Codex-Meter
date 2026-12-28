@@ -23,3 +23,8 @@ jobs:
       - name: Run the sync, OAuth, MCP and D1 suites
         working-directory: server
         run: node --experimental-strip-types --test test/*.test.ts
+      - name: Exercise the Worker with an isolated D1 binding
+        working-directory: server
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund miniflare@5.20261217.1
+          node --test test/worker.integration.ts

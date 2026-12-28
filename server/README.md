@@ -21,4 +21,4 @@ The core is one `fetch(Request) => Response` handler (`src/app.ts`). Hosts: `src
 4. Supply a separate random signing secret of at least 32 bytes via `wrangler secret put SYNC_SECRET`. Keep it stable across deployments. Never supply a provider token.
 5. Run `wrangler deploy`. Verify that `/healthz` returns 200, that OAuth discovery advertises the configured host and that anonymous POSTs to `/mcp` return 401. Then verify device enrollment, consent, usage and revocation with a test account.
 
-The daily trigger removes expired authorization codes and grants, old commands and history older than 90 days. CI runs the migration against SQLite and exercises independent handlers sharing one database. Live Clerk and D1 verification is separate.
+The daily trigger removes expired authorization codes and grants, old commands and history older than 90 days. CI runs the migration against SQLite and exercises independent handlers sharing one database. A separate Miniflare test runs the Worker against an emulated D1 binding. Live Clerk and hosted D1 verification is separate.

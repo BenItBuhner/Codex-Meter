@@ -1,4 +1,4 @@
--- Only sealed bodies, opaque account references and token hashes reach these tables.
+-- Snapshots contain sealed bodies and readable meter summaries for MCP. Device and agent tokens are hashed.
 CREATE TABLE devices (id TEXT PRIMARY KEY, owner TEXT NOT NULL, digest TEXT NOT NULL UNIQUE, data TEXT NOT NULL);
 CREATE INDEX devices_owner ON devices(owner);
 CREATE TABLE accounts (id TEXT PRIMARY KEY, owner TEXT NOT NULL, ref TEXT NOT NULL, data TEXT NOT NULL, UNIQUE(owner, ref));

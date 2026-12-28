@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { Miniflare } from 'miniflare';
+import { D1Store } from '../src/d1.ts';
+import { setup, summary, connectAgent } from './helpers.ts';
+
+test('Worker serves OAuth discovery and reads a device upload via MCP using the D1 binding', async t => {
+  const origin = 'https://meter.example.com';
+  const mf = new Miniflare({
+    modules: ['workers', 'app', 'd1', 'identity', 'sync', 'oauth', 'mcp', 'scopes', 'util', 'store', 'assets']
+      .map(name => {
+        const path = 'src/' + name + '.ts';
+        return { type: 'ESModule' as const, path, contents: stripTypeScriptTypes(readFileSync(path, 'utf8')) };
+      }),
+    compatibilityDate: '2026-01-01',
+    d1Databases: ['DB'],
+    bindings: { PUBLIC_ORIGIN: origin, CLERK_ISSUER: 'https://issuer.example.com',
+      CLERK_PUBLISHABLE_KEY: 'example', SYNC_SECRET: 'x'.repeat(32) },
+  });
+  t.after(() => mf.dispose());
+  const db = await mf.getD1Database('DB');
+  const sql = readFileSync('migrations/0001_connect.sql', 'utf8').replace(/^--.*$/gm, '');
+  await db.batch(sql.split(';').map(s => s.trim()).filter(Boolean).map(s => db.prepare(s)));
+  // Seed through the test-only verifier. Only the production Worker serves requests below.
+  const seed = setup(new D1Store(db));
+  const device = await seed.device('user_a', 'android');
+  const { token } = await connectAgent(seed, 'user_a');
+  const post = async (path: string, bearer: string, body: unknown, method = 'POST') =>
+    mf.dispatchFetch(origin + path, { method, headers: { authorization: 'Bearer ' + bearer,
+      'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const discovery = await mf.dispatchFetch(origin + '/.well-known/oauth-authorization-server');
+  assert.equal((await discovery.json()).issuer, origin);
+  assert.equal((await post('/v1/devices', 'dev:user_a', { platform: 'android' })).status, 401);
+  assert.equal((await post('/mcp', '', {})).status, 401);
+  const state = await post('/v1/state', device.token, { held: [{ ref: 'acctA', provider: 'claude', healthy: true }] });
+  assert.equal((await state.json()).accounts[0].youAreFetcher, true);
+  const upload = await post('/v1/accounts/acctA/snapshot', device.token,
+    { bodySealed: 'opaque', summary: summary(37) }, 'PUT');
+  assert.equal(upload.status, 200);
+  const usage = await post('/mcp', token, { jsonrpc: '2.0', id: 1, method: 'tools/call',
+    params: { name: 'get_usage', arguments: {} } });
+  assert.equal((await usage.json()).result.structuredContent.accounts[0].limits[0].usedPercent, 37);
+  const request = await post('/v1/accounts/acctA/commands', device.token, { kind: 'refresh' });
+  const { id } = await request.json();
+  const live = await mf.dispatchFetch(origin + '/v1/live?wait=1', { headers: { authorization: 'Bearer ' + device.token } });
+  assert.equal((await live.json()).commands[0].id, id);
+  assert.equal((await post('/v1/commands/' + id + '/result', device.token, { ok: true })).status, 200);
+  assert.equal((await seed.call('GET', '/v1/commands/' + id, device.token)).data.state, 'done');
+});
