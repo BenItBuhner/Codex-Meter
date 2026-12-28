@@ -62,16 +62,16 @@ export class Sync {
   async checkIn(device: Device, held: HeldAccount[] | undefined) {
     const now = this.now();
     device.lastSeen = now;
-    await this.store.putDevice(device);
+    if (!await this.store.touchDevice(device)) return null;
     if (held) {
       for (const x of held) {
         let a = await this.store.accountByRef(device.userId, x.ref);
         if (!a) {
           a = { id: randomToken(12), userId: device.userId, provider: x.provider, ref: x.ref, labelSealed: x.labelSealed ?? '', fetcherDeviceId: null, fetcherSince: 0, lastUpload: 0 };
-          await this.store.putAccount(a);
+          a = await this.store.putAccount(a);
         } else if (x.labelSealed && x.labelSealed !== a.labelSealed) {
           a.labelSealed = x.labelSealed;
-          await this.store.putAccount(a);
+          a = await this.store.putAccount(a);
         }
         const prev = (await this.store.holdings(a.id)).find((h) => h.deviceId === device.id);
         await this.store.putHolding({ accountId: a.id, deviceId: device.id, healthy: x.healthy, lastOk: x.healthy ? now : prev?.lastOk ?? 0, cadenceMs: x.cadenceMs ?? DEFAULT_CADENCE_MS });
@@ -134,7 +134,8 @@ export class Sync {
       }
     }
     const t = Math.min(takenAt, this.now());
-    await this.store.putSnapshot({ accountId: a.id, takenAt: t, deviceId: device.id, bodySealed, summary: sanitizeSummary(summary) });
+    const saved = await this.store.putSnapshot({ accountId: a.id, takenAt: t, deviceId: device.id, bodySealed, summary: sanitizeSummary(summary) });
+    if (!saved) return { ok: false as const, status: 409, code: 'not_fetcher' };
     await this.store.putHistory(a.id, bucketOf(t), bodySealed);
     const h = (await this.store.holdings(a.id)).find((x) => x.deviceId === device.id);
     if (h) await this.store.putHolding({ ...h, healthy: true, lastOk: this.now() });

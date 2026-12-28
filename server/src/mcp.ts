@@ -69,7 +69,7 @@ export class Mcp {
     const find = (id: unknown) => accounts.find((x) => x.id === id);
     const devices = new Map((await this.store.devices(grant.userId)).map((d) => [d.id, d]));
     grant.lastUsed = this.now();
-    await this.store.putGrant(grant);
+    if (!await this.store.touchGrant(grant)) return text('This connection has been revoked.', true);
 
     if (name === 'list_accounts') {
       const out = [];

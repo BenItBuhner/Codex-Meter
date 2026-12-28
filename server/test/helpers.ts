@@ -1,12 +1,12 @@
 import { createApp } from '../src/app.ts';
-import { MemoryStore } from '../src/store.ts';
+import { MemoryStore, type Store } from '../src/store.ts';
 import { DevVerifier } from '../src/identity.ts';
 import { b64url, sha256 } from '../src/util.ts';
 
-export function setup() {
+export function setup(store: Store = new MemoryStore()) {
   let offset = 0;
   const now = () => Date.now() + offset;
-  const app = createApp({ store: new MemoryStore(), verifier: new DevVerifier(), secret: 'test-secret', devAuth: true, now, longPollMs: 2000, commandWaitMs: 3000 });
+  const app = createApp({ store, verifier: new DevVerifier(), secret: 'test-secret', devAuth: true, now, longPollMs: 2000, commandWaitMs: 3000 });
   const call = async (method: string, path: string, token?: string, body?: unknown, form?: Record<string, string>) => {
     const headers: Record<string, string> = {};
     if (token) headers.authorization = `Bearer ${token}`;

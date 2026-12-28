@@ -1,0 +1,25 @@
+name: Connect server
+on:
+  push:
+    branches: ['feature/connect-*', 'claude/project-thread-mk69fh']
+    paths: ['server/**', '.github/workflows/connect-server.yml']
+  pull_request:
+    branches: ['claude/project-thread-mk69fh']
+    paths: ['server/**', '.github/workflows/connect-server.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Run the sync, OAuth, MCP and D1 suites
+        working-directory: server
+        run: node --experimental-strip-types --test test/*.test.ts
