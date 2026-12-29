@@ -746,9 +746,10 @@ cloud_scenes() {
   adb shell screenrecord --time-limit 40 /sdcard/cloud.mp4 &
   local rec=$!
   sleep 2
-  at 0.5 0.19; sleep 3
-  at 0.5 0.41; sleep 3
-  at 0.5 0.23; sleep 3
+  # Centers of the account, Connected agents and first agent rows on the gallery AVD.
+  at 0.5 0.25; sleep 3
+  at 0.5 0.36; sleep 3
+  at 0.5 0.25; sleep 3
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell pkill -INT screenrecord || true
