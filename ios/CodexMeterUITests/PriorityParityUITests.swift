@@ -79,9 +79,17 @@ final class PriorityParityUITests: XCTestCase {
     func testWhatsNewClosesWithASwipeDown() throws {
         let app = UITestSupport.launch(arguments: ["-ui-testing-whats-new"])
         let title = app.staticTexts["whats-new-title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 8))
-        title.swipeDown(velocity: .fast)
-        XCTAssertTrue(app.buttons["whats-new-continue"].waitForNonExistence(timeout: 5))
+        let button = app.buttons["whats-new-continue"]
+        XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 8))
+
+        // Drag across most of the sheet so dismissal depends on distance even
+        // when the simulator delivers the gesture with little release velocity.
+        let start = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+        let end = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+        start.press(forDuration: 0.05, thenDragTo: end)
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(button.exists)
     }
 
     func testAboutCreditsMatchAndroid() throws {

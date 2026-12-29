@@ -722,6 +722,60 @@ if [[ "$SCENES" == pooling ]]; then
   exit 0
 fi
 
+# Codex Meter account (sync and agents, feature branch): Settings with the account row, the
+# signed-out and signed-in account pages, Connected agents and one agent's permissions, then a
+# recording that opens Settings and walks into the account and agent pages by tapping.
+cloud_scenes() {
+  for THEME in light dark; do
+    demo --es demo_cloud signed_out --es open_cloud settings
+    shot "$THEME-70-settings-signed-out" 6
+    demo --es demo_cloud signed_out --es open_cloud account
+    shot "$THEME-71-account-signed-out" 6
+    demo --es demo_cloud signed_in --es open_cloud settings
+    shot "$THEME-72-settings-signed-in" 6
+    demo --es demo_cloud signed_in --es open_cloud account
+    shot "$THEME-73-account" 6
+    demo --es demo_cloud synced --es open_cloud account
+    shot "$THEME-74-synced" 6
+    demo --es demo_cloud signed_in --es open_cloud agents
+    shot "$THEME-75-agents" 6
+    demo --es demo_cloud signed_in --es open_cloud agent:claude_desktop
+    shot "$THEME-76-agent" 6
+  done
+  THEME=light
+  demo --es demo_cloud synced --es open_cloud settings
+  sleep 6
+  adb shell screenrecord --time-limit 40 /sdcard/cloud.mp4 &
+  local rec=$!
+  sleep 2
+  if [[ "$DESIGN" == material_3_expressive ]]; then
+    tap_desc "This phone"
+    wait_for "Connected agents"
+    tap_desc "Connected agents"
+    wait_for "Claude Desktop"
+    tap_desc "Claude Desktop"
+    wait_for "Disconnect"
+    sleep 2
+  else
+    # Liquid Glass draws the rows without native views on the gallery AVD.
+    at 0.5 0.25; sleep 3
+    at 0.5 0.36; sleep 3
+    at 0.5 0.25; sleep 3
+  fi
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  adb shell pkill -INT screenrecord || true
+  wait "$rec" 2>/dev/null || true
+  sleep 2
+  adb pull /sdcard/cloud.mp4 "$OUT/cloud-light.mp4" >/dev/null && echo "Saved cloud-light.mp4"
+}
+
+if [[ "$SCENES" == cloud ]]; then
+  cloud_scenes
+  adb logcat -d -b crash > "$OUT/crash-log.txt" || true
+  exit 0
+fi
+
 if [[ "$SCENES" == accounts ]]; then
   accounts_scenes
   adb logcat -d -b crash > "$OUT/crash-log.txt" || true
