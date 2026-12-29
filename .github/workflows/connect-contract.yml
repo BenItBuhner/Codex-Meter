@@ -1,0 +1,41 @@
+name: Android Connect contract
+on:
+  pull_request:
+    branches: [alpha]
+    paths:
+      - '.github/workflows/connect-contract.yml'
+      - 'android/ci/connect/**'
+      - 'android/app/src/main/java/dev/bennett/codexmeter/Connect*.java'
+      - 'android/shared/src/main/java/dev/bennett/codexmeter/Usage*.java'
+permissions:
+  contents: read
+jobs:
+  paired-phones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # Use the deployed protocol without bringing server source into the release branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b8a5ef758e1271b4abaf56a8205e4f8cf749d220
+          path: protocol
+          sparse-checkout: server
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify two Android clients, failover, history and read-only MCP
+        run: |
+          ./android/run-tests.sh
+          cp="android/build/tests:android/build/test-libs/json-20260814.jar"
+          javac -Xlint:all -Werror -cp "$cp" -d android/build/tests \
+            android/app/src/main/java/dev/bennett/codexmeter/ConnectMeters.java android/ci/connect/PairedPhones.java
+          java -cp "$cp" dev.bennett.codexmeter.PairedPhones
