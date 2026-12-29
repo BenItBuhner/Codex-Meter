@@ -17,9 +17,10 @@ test('Clerk session tokens are checked against the JWKS, issuer and expiry', asy
   };
   const t = Math.floor(Date.now() / 1000);
   assert.equal(await v.verify(await sign({ sub: 'user_1', iss, exp: t + 60, azp: 'https://app.example' })), 'user_1');
-  assert.equal(await v.verify(await sign({ sub: 'user_1', iss, exp: t - 60 })), null);
-  assert.equal(await v.verify(await sign({ sub: 'user_1', iss: 'https://evil', exp: t + 60 })), null);
+  assert.equal(await v.verify(await sign({ sub: 'user_1', iss, exp: t - 60, azp: 'https://app.example' })), null);
+  assert.equal(await v.verify(await sign({ sub: 'user_1', iss: 'https://evil', exp: t + 60, azp: 'https://app.example' })), null);
   assert.equal(await v.verify(await sign({ sub: 'user_1', iss, exp: t + 60, azp: 'https://evil' })), null);
-  const good = await sign({ sub: 'user_1', iss, exp: t + 60 });
+  assert.equal(await v.verify(await sign({ sub: 'user_1', iss, exp: t + 60 })), null);
+  const good = await sign({ sub: 'user_1', iss, exp: t + 60, azp: 'https://app.example' });
   assert.equal(await v.verify(good.slice(0, -4) + 'AAAA'), null);
 });

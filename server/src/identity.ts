@@ -51,7 +51,7 @@ export class ClerkVerifier implements IdentityVerifier {
       if (typeof claims.exp !== 'number' || claims.exp < t - 5) return null;
       if (typeof claims.nbf === 'number' && claims.nbf > t + 5) return null;
       if (claims.iss !== this.issuer.replace(/\/$/, '')) return null;
-      if (this.authorizedParties.length && claims.azp && !this.authorizedParties.includes(claims.azp)) return null;
+      if (this.authorizedParties.length && !this.authorizedParties.includes(claims.azp)) return null;
       return typeof claims.sub === 'string' && claims.sub.startsWith('user_') ? claims.sub : null;
     } catch {
       return null; // malformed token: treated as unauthenticated

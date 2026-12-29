@@ -9,7 +9,7 @@ import { setup, summary, connectAgent } from './helpers.ts';
 test('Worker serves OAuth discovery and reads a device upload via MCP using the D1 binding', async t => {
   const origin = 'https://meter.example.com';
   const mf = new Miniflare({
-    modules: ['workers', 'app', 'd1', 'identity', 'sync', 'oauth', 'mcp', 'scopes', 'util', 'store', 'assets']
+    modules: ['workers', 'enroll', 'app', 'd1', 'identity', 'sync', 'oauth', 'mcp', 'scopes', 'util', 'store', 'assets']
       .map(name => {
         const path = 'src/' + name + '.ts';
         return { type: 'ESModule' as const, path, contents: stripTypeScriptTypes(readFileSync(path, 'utf8')) };
