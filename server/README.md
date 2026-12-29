@@ -22,3 +22,11 @@ The core is one `fetch(Request) => Response` handler (`src/app.ts`). Hosts: `src
 5. Run `wrangler deploy`. Verify that `/healthz` returns 200, that OAuth discovery advertises the configured host and that anonymous POSTs to `/mcp` return 401. Then verify device enrollment, consent, usage and revocation with a test account.
 
 The daily trigger removes expired authorization codes and grants, old commands and history older than 90 days. CI runs the migration against SQLite and exercises independent handlers sharing one database. A separate Miniflare test runs the Worker against an emulated D1 binding. Live Clerk and hosted D1 verification is separate.
+
+## Android enrollment preview
+
+Build the Android app with `-PCONNECT_ORIGIN=https://meter.example.com`, substituting the Worker's exact public origin. An empty property keeps the existing prototype. Use the Glass or Expressive account screen. No provider sign-in is required for this check.
+
+1. Start sign-in on the phone and confirm the account in the browser. Clerk must allow the Worker origin. The fixed Android callback carries a one-time code and state. The app keeps the verifier and the resulting device token encrypted using Android Keystore.
+2. Open Connected agents and copy the MCP address. Authorize a test client, return to the app and check the granted permissions. This preview manages access only. It sends no usage data and executes no remote commands.
+3. Disconnect the client and verify its next MCP request receives HTTP 401. Sign out on the phone and check that the device disappears. On network failure the previous state stays visible so the operation can be retried.

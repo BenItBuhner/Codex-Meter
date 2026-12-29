@@ -17,7 +17,7 @@ test('Worker serves OAuth discovery and reads a device upload via MCP using the 
     compatibilityDate: '2026-01-01',
     d1Databases: ['DB'],
     bindings: { PUBLIC_ORIGIN: origin, CLERK_ISSUER: 'https://issuer.example.com',
-      CLERK_PUBLISHABLE_KEY: 'example', SYNC_SECRET: 'x'.repeat(32) },
+      CLERK_PUBLISHABLE_KEY: 'pk_test_fixture', SYNC_SECRET: 'x'.repeat(32) },
   });
   t.after(() => mf.dispose());
   const db = await mf.getD1Database('DB');
@@ -30,6 +30,15 @@ test('Worker serves OAuth discovery and reads a device upload via MCP using the 
   const post = async (path: string, bearer: string, body: unknown, method = 'POST') =>
     mf.dispatchFetch(origin + path, { method, headers: { authorization: 'Bearer ' + bearer,
       'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const query = new URLSearchParams({ state: 'a'.repeat(43), challenge: 'b'.repeat(43) });
+  const enrollment = await mf.dispatchFetch(origin + '/connect/android?' + query);
+  assert.equal(enrollment.status, 200);
+  assert.equal(enrollment.headers.get('cache-control'), 'no-store');
+  assert.equal(enrollment.headers.get('referrer-policy'), 'no-referrer');
+  const rejected = await mf.dispatchFetch(origin + '/connect/android', {
+    method: 'POST', headers: { origin }, body: new URLSearchParams({ ...Object.fromEntries(query), session: 'dev:user_a' }),
+  });
+  assert.equal(rejected.status, 401);
   const discovery = await mf.dispatchFetch(origin + '/.well-known/oauth-authorization-server');
   assert.equal((await discovery.json()).issuer, origin);
   assert.equal((await post('/v1/devices', 'dev:user_a', { platform: 'android' })).status, 401);

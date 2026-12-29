@@ -30,6 +30,8 @@ final class ConnectClient {
     private static final String ALIAS = "codex_meter_connect_v1";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final java.util.concurrent.atomic.AtomicBoolean REFRESHING =
+            new java.util.concurrent.atomic.AtomicBoolean();
 
     private ConnectClient() {}
 
@@ -140,7 +142,7 @@ final class ConnectClient {
     }
 
     static void refresh(Activity a, Runnable done) {
-        if (linked(a)) update(a, null, false, done);
+        if (linked(a) && REFRESHING.compareAndSet(false, true)) update(a, null, false, done);
     }
 
     static void update(Activity a, String removeAgent, boolean signOut, Runnable done) {
@@ -173,6 +175,8 @@ final class ConnectClient {
                 a.runOnUiThread(() -> { if (!a.isDestroyed() && !a.isFinishing()) a.recreate(); });
             } catch (Exception unavailable) {
                 message(a, "Could not reach Connect. Check your connection and try again.");
+            } finally {
+                if (removeAgent == null && !signOut) REFRESHING.set(false);
             }
         });
     }
@@ -216,7 +220,9 @@ final class ConnectClient {
             }
             int status = connection.getResponseCode();
             if (status == 401 && token != null) throw new SignedOut();
-            if (status == 204 || (status == 404 && "DELETE".equals(method))) return new JSONObject();
+            if (status == 204 || (status == 404 && "DELETE".equals(method) && path.startsWith("/v1/agents/"))) {
+                return new JSONObject();
+            }
             if (status != 200 && status != 201) throw new IOException();
             try (InputStream in = connection.getInputStream()) {
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();

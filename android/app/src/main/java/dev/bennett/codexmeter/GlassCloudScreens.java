@@ -72,9 +72,15 @@ final class GlassCloudScreens {
         }
 
         @Override
+        void shown() {
+            ConnectClient.refresh(activity(), this::changed);
+        }
+
+        @Override
         void resumed() {
             changed();
             ConnectClient.refresh(activity(), this::changed);
+        }
         }
 
         @Override
@@ -197,7 +203,9 @@ final class GlassCloudScreens {
             signOut.destructive = true;
             signOut.onPress = () -> new AppDialog(c)
                     .setTitle("Sign out of Codex Meter?")
-                    .setMessage("This phone stops syncing. Your provider accounts stay signed in here.")
+                    .setMessage(ConnectClient.linked(c)
+                            ? "This removes the phone from Connect. Your provider accounts stay signed in here."
+                            : "This phone stops syncing. Your provider accounts stay signed in here.")
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Sign out", (dialog, which) -> {
                         if (ConnectClient.linked(c)) {
@@ -220,9 +228,15 @@ final class GlassCloudScreens {
         }
 
         @Override
+        void shown() {
+            ConnectClient.refresh(activity(), this::changed);
+        }
+
+        @Override
         void resumed() {
             changed();
             ConnectClient.refresh(activity(), this::changed);
+        }
         }
 
         @Override
