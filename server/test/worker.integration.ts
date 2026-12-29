@@ -8,7 +8,14 @@ import { setup, summary, connectAgent } from './helpers.ts';
 
 test('Worker serves OAuth discovery and reads a device upload via MCP using the D1 binding', async t => {
   const origin = 'https://meter.example.com';
+  const keys = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const jwk = await crypto.subtle.exportKey('jwk', keys.publicKey);
   const mf = new Miniflare({
+    outboundService(request) {
+      assert.equal(request.url, 'https://issuer.example.com/.well-known/jwks.json');
+      return Response.json({ keys: [{ ...jwk, kid: 'test' }] });
+    },
     modules: ['workers', 'enroll', 'app', 'd1', 'identity', 'sync', 'oauth', 'mcp', 'scopes', 'util', 'store', 'assets']
       .map(name => {
         const path = 'src/' + name + '.ts';
@@ -39,6 +46,17 @@ test('Worker serves OAuth discovery and reads a device upload via MCP using the 
     method: 'POST', headers: { origin }, body: new URLSearchParams({ ...Object.fromEntries(query), session: 'dev:user_a' }),
   });
   assert.equal(rejected.status, 401);
+  // Exercise the actual Worker fetch receiver and Web Crypto, including the JWKS round trip.
+  const part = (obj: object) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+  const unsigned = part({ alg: 'RS256', kid: 'test' }) + '.' + part({ sub: 'user_phone', azp: origin,
+    iss: 'https://issuer.example.com', exp: Math.floor(Date.now() / 1000) + 60 });
+  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', keys.privateKey, Buffer.from(unsigned));
+  const session = unsigned + '.' + Buffer.from(signature).toString('base64url');
+  const approval = await mf.dispatchFetch(origin + '/connect/android', {
+    method: 'POST', headers: { origin }, redirect: 'manual',
+    body: new URLSearchParams({ ...Object.fromEntries(query), session }),
+  });
+  assert.equal(approval.status, 303);
   const discovery = await mf.dispatchFetch(origin + '/.well-known/oauth-authorization-server');
   assert.equal((await discovery.json()).issuer, origin);
   assert.equal((await post('/v1/devices', 'dev:user_a', { platform: 'android' })).status, 401);

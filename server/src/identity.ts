@@ -17,7 +17,7 @@ export class ClerkVerifier implements IdentityVerifier {
   private now: () => number;
   /** issuer is the Clerk instance URL, e.g. https://clerk.codexmeter.app */
   constructor(issuer: string, authorizedParties: string[] = [], fetcher: typeof fetch = fetch, now: () => number = Date.now) {
-    this.issuer = issuer; this.authorizedParties = authorizedParties; this.fetcher = fetcher; this.now = now;
+    this.issuer = issuer; this.authorizedParties = authorizedParties; this.fetcher = fetcher.bind(globalThis); this.now = now;
   }
 
   private async key(kid: string): Promise<CryptoKey | null> {
