@@ -30,6 +30,14 @@ final class GlassCloudScreens {
     static final String GREEN = "#34c759";
     static final String PURPLE = "#af52de";
 
+    // Glass pushes link IDs directly. Expressive dispatches presses through the row callback.
+    private static void link(AppCompatActivity activity, Row row, String target) {
+        row.link = PREFIX + target;
+        if (AppPreferences.isMaterialExpressiveDesign(activity)) {
+            row.onPress = () -> Ui.startSecondaryActivity(activity, GlassScreens.intentFor(activity, row.link));
+        }
+    }
+
     /** The account row at the top of Settings, like the Apple Account row. */
     static Section settingsRow(AppCompatActivity c) {
         CloudSync.State s = CloudSync.load(c);
@@ -41,7 +49,7 @@ final class GlassCloudScreens {
                 Math.round(120 * c.getResources().getDisplayMetrics().density));
         r.roundImage = true;
         r.imageSize = 52;
-        r.link = PREFIX + "cloud";
+        link(c, r, "cloud");
         top.rows.add(r);
         return top;
     }
@@ -136,7 +144,7 @@ final class GlassCloudScreens {
             a.icon = "agent";
             a.color = PURPLE;
             a.value = s.agents.isEmpty() ? "None" : String.valueOf(s.agents.size());
-            a.link = PREFIX + "cloud_agents";
+            link(c, a, "cloud_agents");
             agents.rows.add(a);
             page.sections.add(agents);
 
@@ -193,7 +201,7 @@ final class GlassCloudScreens {
                     r.icon = "agent";
                     r.color = PURPLE;
                     r.value = a.resets ? "Can use resets" : a.refresh ? "Read & refresh" : "Read only";
-                    r.link = PREFIX + "cloud_agent:" + a.id;
+                    link(c, r, "cloud_agent:" + a.id);
                     list.rows.add(r);
                 }
                 page.sections.add(list);

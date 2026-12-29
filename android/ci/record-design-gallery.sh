@@ -746,10 +746,20 @@ cloud_scenes() {
   adb shell screenrecord --time-limit 40 /sdcard/cloud.mp4 &
   local rec=$!
   sleep 2
-  # Centers of the account, Connected agents and first agent rows on the gallery AVD.
-  at 0.5 0.25; sleep 3
-  at 0.5 0.36; sleep 3
-  at 0.5 0.25; sleep 3
+  if [[ "$DESIGN" == material_3_expressive ]]; then
+    tap_desc "This phone"
+    wait_for "Connected agents"
+    tap_desc "Connected agents"
+    wait_for "Claude Desktop"
+    tap_desc "Claude Desktop"
+    wait_for "Disconnect"
+    sleep 2
+  else
+    # Liquid Glass draws the rows without native views on the gallery AVD.
+    at 0.5 0.25; sleep 3
+    at 0.5 0.36; sleep 3
+    at 0.5 0.25; sleep 3
+  fi
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell pkill -INT screenrecord || true
