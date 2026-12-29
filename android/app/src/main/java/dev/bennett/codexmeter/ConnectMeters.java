@@ -131,6 +131,20 @@ final class ConnectMeters {
         return null;
     }
 
+    JSONArray history(Transport transport, String ref, long now) throws Exception {
+        if (!ref.matches("[A-Za-z0-9_-]{43}")) throw new IOException();
+        long start = now - 6 * 3600000L;
+        JSONArray points = transport.call("GET", "/v1/accounts/" + ref + "/history?from=" + start, null)
+                .getJSONArray("points");
+        JSONArray out = new JSONArray();
+        for (int i = points.length() - 1; i >= 0; i--) {
+            JSONObject point = open(ref, points.getJSONObject(i).getString("bodySealed"));
+            long at = point.getLong("at");
+            if (at >= start && at <= now + 60000L) out.put(point);
+        }
+        return out;
+    }
+
     JSONArray exchange(Transport transport, String salt) throws Exception {
         if (local.size() > 64) throw new IOException();
         JSONArray held = new JSONArray();
@@ -159,9 +173,9 @@ final class ConnectMeters {
                         .put("bodySealed", seal(ref, r, salt));
                 JSONObject result = transport.call("PUT", "/v1/accounts/" + ref + "/snapshot", upload);
                 if (!result.optBoolean("ok")) throw new IOException();
-                readings.put(new JSONObject().put("provider", r.provider).put("at", r.at).put("summary", r.summary));
+                readings.put(new JSONObject().put("ref", ref).put("provider", r.provider).put("at", r.at).put("summary", r.summary));
             } else if (snap != null && snap.optString("bodySealed").startsWith("cm1.")) {
-                readings.put(open(ref, snap.getString("bodySealed")));
+                readings.put(open(ref, snap.getString("bodySealed")).put("ref", ref));
             }
         }
         return readings;

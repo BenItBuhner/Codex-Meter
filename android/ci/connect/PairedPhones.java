@@ -58,9 +58,11 @@ public final class PairedPhones {
         second.exchange(two, salt);
         expect(55);
         String ref = first.reference("codex", "fixture");
-        JSONArray points = call(0, "GET", "/v1/accounts/" + ref + "/history", null).getJSONArray("points");
+        JSONArray points = first.history(one, ref, clock(0));
         if (points.length() != 2) throw new AssertionError("Expected two history buckets");
-        for (int i = 0; i < points.length(); i++) first.open(ref, points.getJSONObject(i).getString("bodySealed"));
+        if (points.getJSONObject(0).getLong("at") <= points.getJSONObject(1).getLong("at")) {
+            throw new AssertionError("History must be newest first");
+        }
         System.out.println("Verified two encrypted history buckets and device takeover");
     }
 

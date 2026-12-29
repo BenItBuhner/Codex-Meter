@@ -492,6 +492,7 @@ public final class ProviderAccountSlots {
     }
 
     static void afterChange(Context app, UsageProvider provider) {
+        ConnectClient.usageChanged(app);
         WidgetRenderer.updateAll(app);
         PhoneWearSync.pushProviders(app);
         app.sendBroadcast(new Intent(AppConstants.ACTION_USAGE_UPDATED).setPackage(app.getPackageName()),

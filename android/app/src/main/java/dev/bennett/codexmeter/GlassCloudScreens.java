@@ -80,6 +80,7 @@ final class GlassCloudScreens {
         @Override
         void shown() {
             ConnectClient.refresh(activity(), this::changed);
+            ConnectClient.refreshReadings(activity(), this::changed);
         }
 
         @Override
@@ -240,10 +241,15 @@ final class GlassCloudScreens {
                 for (UsageProvider provider : UsageProvider.values()) {
                     if (provider.id.equals(id)) title = provider.backendName;
                 }
-                meters.rows.add(row(Row.Kind.INFO, "reading_" + i, title,
-                        detail + " · " + CloudSync.ago(r.optLong("at"), System.currentTimeMillis())));
+                String ref = r.optString("ref");
+                String heading = title;
+                Row item = row(ref.isEmpty() ? Row.Kind.INFO : Row.Kind.LINK, "reading_" + i, title,
+                        detail + " · " + CloudSync.ago(r.optLong("at"), System.currentTimeMillis()));
+                if (!ref.isEmpty()) item.onPress = () -> ConnectClient.history(c, ref, heading);
+                meters.rows.add(item);
             }
             if (meters.rows.isEmpty()) meters.rows.add(GlassScreens.text("empty_sync", "No account readings yet."));
+            else if (ConnectClient.linked(c)) meters.footer = "Tap a reading to see the last 6 hours.";
             page.sections.add(meters);
         }
     }

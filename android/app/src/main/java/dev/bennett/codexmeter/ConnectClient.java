@@ -230,6 +230,52 @@ final class ConnectClient {
         done.run();
     }
 
+    static void refreshReadings(Activity a, Runnable done) {
+        if (!sharing(a)) return;
+        IO.execute(() -> {
+            if (sharing(a) && System.currentTimeMillis() >= prefs(a).getLong("nextSync", 0)) {
+                sync(a, null, done, false);
+            }
+        });
+    }
+
+    static void history(androidx.appcompat.app.AppCompatActivity a, String ref, String title) {
+        IO.execute(() -> {
+            try {
+                JSONObject setup = read(a, "meters");
+                String token = read(a, "device").getString("token");
+                ConnectMeters meters = new ConnectMeters(Base64.getUrlDecoder().decode(setup.getString("key")));
+                JSONArray history = meters.history((method, path, data) -> request(method, path, token, data),
+                        ref, System.currentTimeMillis());
+                java.text.DateFormat time = android.text.format.DateFormat.getTimeFormat(a);
+                StringBuilder lines = new StringBuilder();
+                for (int i = 0; i < history.length(); i++) {
+                    JSONObject reading = history.getJSONObject(i);
+                    if (i > 0) lines.append("\n\n");
+                    lines.append(time.format(new java.util.Date(reading.getLong("at"))));
+                    JSONArray windows = reading.getJSONObject("summary").getJSONArray("windows");
+                    for (int j = 0; j < windows.length(); j++) {
+                        JSONObject window = windows.getJSONObject(j);
+                        lines.append("\n").append(window.getString("name")).append("  ")
+                                .append(window.getInt("usedPercent")).append("%");
+                    }
+                }
+                a.runOnUiThread(() -> {
+                    if (!a.isDestroyed() && !a.isFinishing() && linked(a)) {
+                        new AppDialog(a).setTitle(title + " · Last 6 hours")
+                                .setMessage(lines.length() == 0 ? "No recent readings." : lines.toString())
+                                .setPositiveButton("Done", null).show();
+                    }
+                });
+            } catch (SignedOut revoked) {
+                clear(a);
+                message(a, "This phone has been signed out.");
+            } catch (Exception unavailable) {
+                message(a, "Could not load synced history. Try again later.");
+            }
+        });
+    }
+
     static void startSync(Activity a, char[] phrase, Runnable done) {
         String device = prefs(a).getString("device", null);
         if (device == null) {
@@ -238,7 +284,7 @@ final class ConnectClient {
         }
         IO.execute(() -> {
             try {
-                if (!device.equals(prefs(a).getString("device", null))) return;
+                if (!device.equals(prefs(a).getString("device", null)) || (phrase != null && paired(a))) return;
                 sync(a, phrase, done, true);
             } finally {
                 if (phrase != null) java.util.Arrays.fill(phrase, '\0');
@@ -250,8 +296,10 @@ final class ConnectClient {
         SharedPreferences p = prefs(c);
         try {
             String token = read(c, "device").getString("token");
+            boolean firstPair = false;
             if (phrase != null) {
                 JSONObject first = ConnectMeters.firstSnapshot(request("GET", "/v1/state", token, null));
+                firstPair = first == null;
                 byte[] salt = new byte[16];
                 RANDOM.nextBytes(salt);
                 String body = first == null ? "" : first.getJSONObject("snapshot").getString("bodySealed");
@@ -277,6 +325,11 @@ final class ConnectClient {
                     }
                 }
             }
+            if (firstPair && meters.local.values().stream().noneMatch(r -> r.healthy)) {
+                p.edit().remove("sharing").remove("meters").apply();
+                message((Activity) c, "Refresh a signed-in provider before setting up sync.");
+                return;
+            }
             JSONArray readings = meters.exchange((method, path, data) -> {
                 if (!sharing(c)) throw new IOException();
                 return request(method, path, token, data);
@@ -288,6 +341,7 @@ final class ConnectClient {
             clear(c);
             if (manual) message((Activity) c, "This phone has been signed out.");
         } catch (Exception unavailable) {
+            if (phrase != null && !p.contains("synced")) p.edit().remove("sharing").remove("meters").apply();
             int failures = Math.min(7, p.getInt("failures", 0) + 1);
             p.edit().putBoolean("syncError", true).putInt("failures", failures)
                     .putLong("nextSync", System.currentTimeMillis() + Math.min(3600000L, 30000L << failures)).apply();
