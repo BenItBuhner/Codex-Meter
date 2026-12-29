@@ -678,7 +678,7 @@ public final class UsagePaceDemoActivity extends Activity {
 
     /** Codex Meter account demo: a phone, a PC that fetches ChatGPT, an offline Mac, two agents. */
     private void seedCloud(String mode) {
-        if (!"signed_in".equals(mode)) {
+        if (!"signed_in".equals(mode) && !"synced".equals(mode)) {
             CloudSync.signOut(this);
             return;
         }
@@ -687,7 +687,22 @@ public final class UsagePaceDemoActivity extends Activity {
         s.signedIn = true;
         s.name = "This phone";
         s.method = "Codex Meter";
-        s.syncOn = false;
+        s.syncOn = "synced".equals(mode);
+        if (s.syncOn) {
+            try {
+                ConnectMeters meters = new ConnectMeters(new byte[32]);
+                meters.add(UsageProvider.CODEX, "example", new UsageSnapshot("", true, false,
+                        new UsageWindow(37, 18000, 0, 0), new UsageWindow(52, 604800, 0, 0), now), true);
+                org.json.JSONArray values = new org.json.JSONArray();
+                for (ConnectMeters.Reading r : meters.local.values()) {
+                    values.put(new org.json.JSONObject().put("provider", r.provider)
+                            .put("at", r.at).put("summary", r.summary));
+                }
+                getSharedPreferences("cloud_sync", MODE_PRIVATE).edit().putString("examples", values.toString()).apply();
+            } catch (Exception failure) {
+                throw new IllegalStateException("Could not seed sample readings", failure);
+            }
+        }
         s.agents.add(new CloudSync.Agent("claude_desktop", "Claude Desktop", now - 3 * 86_400_000L, now - 5 * 60_000L, true, false));
         s.agents.add(new CloudSync.Agent("cursor", "Cursor", now - 9 * 86_400_000L, now - 26 * 3_600_000L, false, false));
         CloudSync.save(this, s);

@@ -282,6 +282,7 @@ public final class ProviderAccountSlots {
         for (String key : keys) {
             if (refreshOne(app, provider, key)) updated++;
         }
+        if (updated > 0) ConnectClient.usageChanged(app);
         return updated;
     }
 

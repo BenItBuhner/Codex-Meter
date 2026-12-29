@@ -64,7 +64,7 @@ final class CloudSync {
 
     static final class State {
         boolean signedIn;
-        boolean syncOn = true;
+        boolean syncOn;
         String name = "";
         String method = "";
         final List<Device> devices = new ArrayList<>();
@@ -98,7 +98,7 @@ final class CloudSync {
         try {
             JSONObject o = new JSONObject(raw);
             s.signedIn = o.optBoolean("signedIn");
-            s.syncOn = o.optBoolean("syncOn", true);
+            s.syncOn = o.optBoolean("syncOn", false);
             s.name = o.optString("name");
             s.method = o.optString("method");
             JSONArray devices = o.optJSONArray("devices");

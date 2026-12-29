@@ -19,16 +19,15 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import javax.net.ssl.HttpsURLConnection;
 
-/** Device enrollment and MCP management only. Never reads provider accounts. */
+/** Device enrollment, agent management and opt-in sync. No remote commands. */
 final class ConnectClient {
     static final String ORIGIN = BuildConfig.CONNECT_ORIGIN;
     private static final String ALIAS = "codex_meter_connect_v1";
-    private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+    private static final java.util.concurrent.ScheduledExecutorService IO = Executors.newSingleThreadScheduledExecutor();
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final java.util.concurrent.atomic.AtomicBoolean REFRESHING =
             new java.util.concurrent.atomic.AtomicBoolean();
@@ -184,6 +183,122 @@ final class ConnectClient {
     private static void clear(Context c) {
         prefs(c).edit().clear().apply();
         CloudSync.signOut(c);
+    }
+
+    static boolean sharing(Context c) {
+        return linked(c) && prefs(c).getBoolean("sharing", false);
+    }
+
+    static boolean paired(Context c) {
+        return prefs(c).contains("meters");
+    }
+
+    static String syncStatus(Context c) {
+        if (!sharing(c)) return paired(c) ? "Paused. Previously shared readings remain available" : "Off";
+        if (prefs(c).getBoolean("syncError", false)) return "Sync failed. Showing the last saved readings";
+        long at = prefs(c).getLong("synced", 0);
+        return at == 0 ? "Waiting for sync" : "Synced " + CloudSync.ago(at, System.currentTimeMillis());
+    }
+
+    static JSONArray readings(Context c) {
+        try {
+            return new JSONArray(linked(c) ? prefs(c).getString("readings", "[]")
+                    : c.getSharedPreferences("cloud_sync", Context.MODE_PRIVATE).getString("examples", "[]"));
+        } catch (org.json.JSONException damaged) {
+            return new JSONArray();
+        }
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean QUEUED =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
+    static void usageChanged(Context c) {
+        if (!sharing(c) || !QUEUED.compareAndSet(false, true)) return;
+        Context app = c.getApplicationContext();
+        long delay = Math.max(3000L, Math.min(3600000L,
+                prefs(app).getLong("nextSync", 0) - System.currentTimeMillis()));
+        IO.schedule(() -> {
+            QUEUED.set(false);
+            if (sharing(app) && System.currentTimeMillis() >= prefs(app).getLong("nextSync", 0)) {
+                sync(app, null, null, false);
+            }
+        }, delay, java.util.concurrent.TimeUnit.MILLISECONDS);
+    }
+
+    static void pause(Activity a, Runnable done) {
+        prefs(a).edit().putBoolean("sharing", false).apply();
+        done.run();
+    }
+
+    static void startSync(Activity a, char[] phrase, Runnable done) {
+        String device = prefs(a).getString("device", null);
+        if (device == null) {
+            message(a, "Sign in to connect this phone.");
+            return;
+        }
+        IO.execute(() -> {
+            try {
+                if (!device.equals(prefs(a).getString("device", null))) return;
+                sync(a, phrase, done, true);
+            } finally {
+                if (phrase != null) java.util.Arrays.fill(phrase, '\0');
+            }
+        });
+    }
+
+    private static void sync(Context c, char[] phrase, Runnable done, boolean manual) {
+        SharedPreferences p = prefs(c);
+        try {
+            String token = read(c, "device").getString("token");
+            if (phrase != null) {
+                JSONObject first = ConnectMeters.firstSnapshot(request("GET", "/v1/state", token, null));
+                byte[] salt = new byte[16];
+                RANDOM.nextBytes(salt);
+                String body = first == null ? "" : first.getJSONObject("snapshot").getString("bodySealed");
+                if (first != null) salt = Base64.getUrlDecoder().decode(body.split("[.]")[1]);
+                byte[] key = ConnectMeters.unlock(phrase, salt);
+                if (first != null) new ConnectMeters(key).open(first.getString("ref"), body);
+                JSONObject data = new JSONObject().put("origin", ORIGIN).put("salt", encode(salt)).put("key", encode(key));
+                if (!p.edit().putString("meters", SecureTokenStore.seal(ALIAS, data.toString())).commit()) {
+                    throw new IOException();
+                }
+            }
+            JSONObject setup = read(c, "meters");
+            if (manual) p.edit().putBoolean("sharing", true).apply();
+            ConnectMeters meters = new ConnectMeters(Base64.getUrlDecoder().decode(setup.getString("key")));
+            for (UsageProvider provider : UsageProvider.values()) {
+                if (!sharing(c)) return;
+                if (!ProviderPreferences.isEnabled(c, provider) || DemoMode.isOn(c, provider)) continue;
+                synchronized (ProviderAccountSlots.refreshLock(provider)) {
+                    for (ProviderAccountSlots.Account a : ProviderAccountSlots.accounts(c, provider)) {
+                        UsageSnapshot snapshot = a.active ? ProviderPreferences.loadSnapshot(c, provider) : a.snapshot;
+                        meters.add(provider, a.key, snapshot, !a.needsSignIn && (!a.active
+                                || ProviderPreferences.getLastError(c, provider).isEmpty()));
+                    }
+                }
+            }
+            JSONArray readings = meters.exchange((method, path, data) -> {
+                if (!sharing(c)) throw new IOException();
+                return request(method, path, token, data);
+            }, setup.getString("salt"));
+            long now = System.currentTimeMillis();
+            p.edit().putString("readings", readings.toString()).putLong("synced", now)
+                    .putLong("nextSync", now + 60000L).remove("syncError").remove("failures").apply();
+        } catch (SignedOut revoked) {
+            clear(c);
+            if (manual) message((Activity) c, "This phone has been signed out.");
+        } catch (Exception unavailable) {
+            int failures = Math.min(7, p.getInt("failures", 0) + 1);
+            p.edit().putBoolean("syncError", true).putInt("failures", failures)
+                    .putLong("nextSync", System.currentTimeMillis() + Math.min(3600000L, 30000L << failures)).apply();
+            if (manual) message((Activity) c, phrase == null ? "Could not sync. Try again later."
+                    : "Check your sync passphrase and connection, then try again.");
+        } finally {
+            if (done != null) {
+                Activity a = (Activity) c;
+                a.runOnUiThread(() -> { if (!a.isDestroyed() && !a.isFinishing()) done.run(); });
+            }
+        }
     }
 
     static CloudSync.Agent agent(JSONObject data) throws Exception {

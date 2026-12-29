@@ -137,7 +137,7 @@ final class GlassCloudScreens {
             me.rows.add(who);
             page.sections.add(me);
 
-            me.footer = "This phone manages agent access. Usage sync is off.";
+            me.footer = "This phone manages access for connected agents.";
 
             Section agents = section(null);
             Row a = row(Row.Kind.LINK, "cloud_agents", "Connected agents", null);
@@ -148,13 +148,38 @@ final class GlassCloudScreens {
             agents.rows.add(a);
             page.sections.add(agents);
 
+            Section sync = section("Usage sync");
+            boolean example = !ConnectClient.linked(c) && s.syncOn;
+            boolean sharing = example || ConnectClient.sharing(c);
+            boolean paired = example || ConnectClient.paired(c);
+            Row action = row(Row.Kind.ACTION, "sync_usage", sharing ? "Sync now"
+                    : paired ? "Resume sync" : "Set up usage sync", null);
+            action.onPress = () -> {
+                if (!ConnectClient.linked(c)) {
+                    Toast.makeText(c, "Sign in on this phone to sync usage.", Toast.LENGTH_SHORT).show();
+                } else if (paired) {
+                    ConnectClient.startSync(c, null, this::changed);
+                } else {
+                    setup(c);
+                }
+            };
+            sync.rows.add(action);
+            if (sharing) {
+                Row pause = row(Row.Kind.ACTION, "pause_usage", "Pause sync", null);
+                pause.onPress = () -> ConnectClient.pause(c, this::changed);
+                sync.rows.add(pause);
+            }
+            sync.footer = (example ? "Sample readings" : ConnectClient.syncStatus(c)) + ". Provider credentials stay on this phone.";
+            page.sections.add(sync);
+            if (paired) addReadings(c, page);
+
             Section out = section(null);
             Row signOut = row(Row.Kind.ACTION, "cloud_sign_out", "Sign out", null);
             signOut.destructive = true;
             signOut.onPress = () -> new AppDialog(c)
                     .setTitle("Sign out of Codex Meter?")
                     .setMessage(ConnectClient.linked(c)
-                            ? "This removes the phone from Connect. Your provider accounts stay signed in here."
+                            ? "This removes the phone and its local sync key. Keep your passphrase. Shared readings remain available to connected agents."
                             : "This phone stops syncing. Your provider accounts stay signed in here.")
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Sign out", (dialog, which) -> {
@@ -169,6 +194,57 @@ final class GlassCloudScreens {
             out.rows.add(signOut);
             page.sections.add(out);
             return page;
+        }
+
+        private void setup(AppCompatActivity c) {
+            android.widget.EditText field = new android.widget.EditText(c);
+            field.setHint("Sync passphrase");
+            field.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            field.setSaveEnabled(false);
+            field.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+            new AppDialog(c).setTitle("Share usage with Connect?")
+                    .setMessage("Connect and authorized agents can read provider names, percentages and reset times for enabled accounts. Pausing stops new uploads. Existing readings remain available.\n\nUse a unique passphrase of at least 20 characters. Save it and enter it on each phone to unlock synced readings. It cannot be recovered.")
+                    .setView(field).setNegativeButton("Cancel", null)
+                    .setPositiveButton("Enable sync", (dialog, which) -> {
+                        android.text.Editable input = field.getText();
+                        if (input.length() < 20 || android.text.TextUtils.getTrimmedLength(input) < 20) {
+                            Toast.makeText(c, "Use at least 20 characters.", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        char[] phrase = new char[input.length()];
+                        input.getChars(0, input.length(), phrase, 0);
+                        input.clear();
+                        ConnectClient.startSync(c, phrase, this::changed);
+                    }).show();
+        }
+
+        private void addReadings(AppCompatActivity c, GlassModel.Page page) {
+            org.json.JSONArray readings = ConnectClient.readings(c);
+            Section meters = section("Synced usage");
+            for (int i = 0; i < readings.length(); i++) {
+                org.json.JSONObject r = readings.optJSONObject(i);
+                if (r == null || r.optJSONObject("summary") == null) continue;
+                org.json.JSONArray windows = r.optJSONObject("summary").optJSONArray("windows");
+                if (windows == null) continue;
+                StringBuilder detail = new StringBuilder();
+                for (int j = 0; j < windows.length(); j++) {
+                    org.json.JSONObject w = windows.optJSONObject(j);
+                    if (w == null) continue;
+                    if (detail.length() > 0) detail.append(" · ");
+                    detail.append(w.optString("name")).append(" ").append(w.optInt("usedPercent")).append("%");
+                }
+                String id = r.optString("provider");
+                String title = "chatgpt".equals(id) ? "ChatGPT" : "claude".equals(id) ? "Claude"
+                        : "grok_build".equals(id) ? "Grok Build" : id;
+                for (UsageProvider provider : UsageProvider.values()) {
+                    if (provider.id.equals(id)) title = provider.backendName;
+                }
+                meters.rows.add(row(Row.Kind.INFO, "reading_" + i, title,
+                        detail + " · " + CloudSync.ago(r.optLong("at"), System.currentTimeMillis())));
+            }
+            if (meters.rows.isEmpty()) meters.rows.add(GlassScreens.text("empty_sync", "No account readings yet."));
+            page.sections.add(meters);
         }
     }
 

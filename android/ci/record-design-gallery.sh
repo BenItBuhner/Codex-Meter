@@ -735,13 +735,15 @@ cloud_scenes() {
     shot "$THEME-72-settings-signed-in" 6
     demo --es demo_cloud signed_in --es open_cloud account
     shot "$THEME-73-account" 6
+    demo --es demo_cloud synced --es open_cloud account
+    shot "$THEME-74-synced" 6
     demo --es demo_cloud signed_in --es open_cloud agents
     shot "$THEME-75-agents" 6
     demo --es demo_cloud signed_in --es open_cloud agent:claude_desktop
     shot "$THEME-76-agent" 6
   done
   THEME=light
-  demo --es demo_cloud signed_in --es open_cloud settings
+  demo --es demo_cloud synced --es open_cloud settings
   sleep 6
   adb shell screenrecord --time-limit 40 /sdcard/cloud.mp4 &
   local rec=$!

@@ -107,6 +107,7 @@ public final class UsageApi {
                 if (!AppPreferences.saveSnapshot(context, usageSnapshot)) {
                     throw new Exception("Usage was received, but it could not be saved on this device.");
                 }
+                ConnectClient.usageChanged(context);
                 UsageHistoryRecorder.record(context, usageSnapshot);
                 PhoneWearSync.pushUsage(context, usageSnapshot);
                 NowBarManager.onUsageUpdated(context, usageSnapshot);
