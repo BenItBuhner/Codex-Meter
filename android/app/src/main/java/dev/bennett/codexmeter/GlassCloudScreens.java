@@ -81,7 +81,6 @@ final class GlassCloudScreens {
             changed();
             ConnectClient.refresh(activity(), this::changed);
         }
-        }
 
         @Override
         GlassModel.Page page() {
@@ -236,7 +235,6 @@ final class GlassCloudScreens {
         void resumed() {
             changed();
             ConnectClient.refresh(activity(), this::changed);
-        }
         }
 
         @Override
