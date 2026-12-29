@@ -90,6 +90,27 @@ public final class UsagePaceDemoActivity extends Activity {
             finish();
             return;
         }
+        String cloud = getIntent().getStringExtra("demo_cloud");
+        if (cloud != null && !cloud.isEmpty()) {
+            seedCloud(cloud);
+            try {
+                AppPreferences.completeOnboarding(this);
+                AppPreferences.markWhatsNewSeen(this);
+                DemoMode.enter(this);
+            } catch (Exception exception) {
+                throw new IllegalStateException("Could not seed demo providers", exception);
+            }
+            String open = getIntent().getStringExtra("open_cloud");
+            if (open != null && !open.isEmpty()) {
+                Intent page = open.equals("agents") ? CloudAccountActivity.agents(this)
+                        : open.startsWith("agent:") ? CloudAccountActivity.agent(this, open.substring(6))
+                        : open.equals("settings") ? new Intent(this, SettingsActivity.class)
+                        : CloudAccountActivity.intent(this);
+                startActivity(page.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK));
+                finish();
+                return;
+            }
+        }
         String accountsPage = getIntent().getStringExtra("open_provider_accounts");
         String screen = getIntent().getStringExtra("open_activity");
         if (screen != null && !screen.isEmpty()) {
@@ -653,5 +674,22 @@ public final class UsagePaceDemoActivity extends Activity {
         }
         ResetAlertPreferences.recordRefillWait(this, UsageProvider.CODEX, "weekly",
                 now + TimeUnit.HOURS.toMillis(20), now);
+    }
+
+    /** Codex Meter account demo: a phone, a PC that fetches ChatGPT, an offline Mac, two agents. */
+    private void seedCloud(String mode) {
+        if (!"signed_in".equals(mode)) {
+            CloudSync.signOut(this);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        CloudSync.State s = new CloudSync.State();
+        s.signedIn = true;
+        s.name = "This phone";
+        s.method = "Codex Meter";
+        s.syncOn = false;
+        s.agents.add(new CloudSync.Agent("claude_desktop", "Claude Desktop", now - 3 * 86_400_000L, now - 5 * 60_000L, true, false));
+        s.agents.add(new CloudSync.Agent("cursor", "Cursor", now - 9 * 86_400_000L, now - 26 * 3_600_000L, false, false));
+        CloudSync.save(this, s);
     }
 }

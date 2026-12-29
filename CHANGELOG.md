@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.0-alpha.57 ? 2026-12-29
+
+### Added
+
+- **Connect your agents.** Sign in to Codex Meter from Settings to copy the MCP address, review permissions and disconnect agents. This preview uses development sign-in and does not sync usage or perform resets. Android, Liquid Glass, Material 3 Expressive.
+
 ## 2.9.0-alpha.56 — 2026-12-19
 
 ### Added
