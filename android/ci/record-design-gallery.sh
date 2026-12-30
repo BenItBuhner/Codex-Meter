@@ -267,6 +267,23 @@ perf_scenes() {
   THEME=light
   demo
   sleep 8
+  # A boot-time launcher ANR can cover the dashboard even with hide_error_dialogs.
+  # Only dismiss that specific system prompt, never a Codex Meter ANR.
+  local x y focus end=$((SECONDS + 15))
+  focus="$(adb shell dumpsys window | grep -F 'mCurrentFocus=' || true)"
+  if [[ "$focus" == *nexuslauncher* || "$focus" == *"Pixel Launcher"* ]]; then
+    read -r x y _ _ <<<"$(center_of "Wait")"
+    [[ -n "$x" ]] || return 1
+    adb shell input tap "$x" "$y"
+  fi
+  until adb shell dumpsys window | grep -F 'mCurrentFocus=' | grep -F "$PKG/" | grep -F MainActivity; do
+    if (( SECONDS >= end )); then
+      echo "Dashboard did not gain focus: $focus" >&2
+      shot perf-unexpected-screen 0
+      return 1
+    fi
+    sleep 0.25
+  done
   adb logcat -c || true
   adb shell screenrecord --time-limit 180 /sdcard/perf.mp4 &
   local rec=$!
