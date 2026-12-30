@@ -478,6 +478,11 @@ public final class SettingsActivity extends AppCompatActivity {
             return on + " on · " + (connected == 0 ? "none signed in" : connected + " signed in");
         }
 
+        static String lockWidgetSummary(int count) {
+            return count == 0 ? "None placed · choose providers for One UI lock widgets"
+                    : (count == 1 ? "1 widget" : count + " widgets") + " · choose providers and meters";
+        }
+
         private void updateRootSummaries() {
             if (!PAGE_ROOT.equals(page) || getContext() == null) return;
             Context context = requireContext();
@@ -499,11 +504,10 @@ public final class SettingsActivity extends AppCompatActivity {
                             : "Off");
             findPreference("settings_now_bar").setSummary(nowBarRootSummary(context));
 
-            int lockWidgets = SamsungLockWidgetSupport.placedWidgets(requireContext()).size();
-            findPreference("settings_lock_widgets").setSummary(lockWidgets == 0
-                    ? "None placed · choose providers for One UI lock widgets"
-                    : (lockWidgets == 1 ? "1 widget" : lockWidgets + " widgets")
-                            + " · choose providers and meters");
+            if (GlassApp.of(context) == null) {
+                findPreference("settings_lock_widgets").setSummary(lockWidgetSummary(
+                        SamsungLockWidgetSupport.placedWidgets(context).size()));
+            }
 
             GitHubRelease availableUpdate = UpdatePreferences.availableUpdate(requireContext());
             String channelSuffix = UpdateChannel.isAlpha(

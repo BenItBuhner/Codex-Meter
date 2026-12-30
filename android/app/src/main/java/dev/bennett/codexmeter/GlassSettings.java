@@ -189,6 +189,14 @@ final class GlassSettings {
             r.title = "";
         }
         r.summary = text(pref.getSummary());
+        if ("settings_lock_widgets".equals(key)) {
+            GlassApp glass = GlassApp.of(activity);
+            if (glass != null) {
+                java.util.List<SamsungLockWidgetSupport.LockInstance> widgets = glass.lockWidgets();
+                r.summary = widgets == null ? "Loading lock screen widgets…"
+                        : SettingsActivity.SettingsFragment.lockWidgetSummary(widgets.size());
+            }
+        }
         if (r.kind == Row.Kind.CHOICE && r.summary != null && r.selected >= 0 && r.entries != null
                 && r.selected < r.entries.length && r.summary.equals(r.entries[r.selected])) {
             r.summary = null;

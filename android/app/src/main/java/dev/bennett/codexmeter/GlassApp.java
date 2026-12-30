@@ -59,6 +59,30 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     private boolean pending;
     private GlassLoop loop;
     private GlassSnapshot snapshot;
+    private boolean checkingWidgets;
+    private List<SamsungLockWidgetSupport.LockInstance> widgets;
+    private long widgetsChecked;
+
+    // Settings summary and detail share the same scan. Keep the last result while the
+    // widget service answers the per-component Binder queries on a worker.
+    List<SamsungLockWidgetSupport.LockInstance> lockWidgets() {
+        if (!checkingWidgets && !screens.executor.isShutdown()
+                && (widgets == null || android.os.SystemClock.uptimeMillis() - widgetsChecked >= 5000L)) {
+            checkingWidgets = true;
+            Context app = activity.getApplicationContext();
+            screens.executor.execute(() -> {
+                List<SamsungLockWidgetSupport.LockInstance> result = SamsungLockWidgetSupport.placedWidgets(app);
+                ui.post(() -> {
+                    if (activity.isDestroyed() || activity.isFinishing()) return;
+                    widgets = result;
+                    widgetsChecked = android.os.SystemClock.uptimeMillis();
+                    checkingWidgets = false;
+                    if (settingsActive()) changedSoon();
+                });
+            });
+        }
+        return widgets;
+    }
 
     interface Touch {
         boolean dispatch(MotionEvent ev);

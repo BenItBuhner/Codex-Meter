@@ -189,6 +189,7 @@ public final class GlassModel {
         public byte[] image;
         public boolean roundImage;
         public double imageSize = 30;
+        public boolean reserveImageSpace;
         public double imageHeight = 180;
         public boolean imageFill;
         public boolean plainIcon;

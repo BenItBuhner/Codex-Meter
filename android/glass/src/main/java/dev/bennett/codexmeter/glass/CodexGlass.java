@@ -1605,6 +1605,9 @@ public final class CodexGlass {
     }
 
     private static Object leading(GlassModel.Row r, KTheme t) {
+        if (r.reserveImageSpace && r.image == null) {
+            return Box(P.of("w", r.imageSize, "h", r.imageSize));
+        }
         if (r.image != null && r.kind != GlassModel.Row.Kind.IMAGE) {
             double s = r.imageSize;
             return Img(P.of("src", GlassImages.of(r.image), "w", s, "h", s, "r", r.roundImage ? s / 2 : s * 0.225));
@@ -1650,7 +1653,7 @@ public final class CodexGlass {
     }
 
     private static double rowHeight(GlassModel.Row r) {
-        double min = r.image != null && r.imageSize > 36 ? r.imageSize + 24 : 0;
+        double min = (r.image != null || r.reserveImageSpace) && r.imageSize > 36 ? r.imageSize + 24 : 0;
         if (r.summary == null || r.summary.isEmpty()) {
             return Math.max(52, min);
         }
