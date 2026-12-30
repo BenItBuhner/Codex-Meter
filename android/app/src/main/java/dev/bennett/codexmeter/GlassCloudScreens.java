@@ -66,7 +66,7 @@ final class GlassCloudScreens {
         if (state.signedIn) {
             String name = state.name;
             initial = name == null || name.isEmpty() ? "?"
-                    : name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase(java.util.Locale.ROOT);
+                    : new String(Character.toChars(Character.toUpperCase(name.codePointAt(0))));
         }
         if (image == null || px != imagePx || night != imageNight || !java.util.Objects.equals(initial, imageInitial)) {
             image = initial == null ? GlassScreens.png(c, R.mipmap.ic_launcher, px) : avatar(px, initial);
