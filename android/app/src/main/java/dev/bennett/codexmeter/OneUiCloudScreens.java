@@ -4,7 +4,9 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.text.Editable;
 import android.text.InputType;
@@ -31,7 +33,7 @@ final class OneUiCloudScreens {
     private OneUiCloudScreens() {}
 
     private static String avatarName;
-    private static byte[] avatarPng;
+    private static Bitmap avatarBitmap;
 
     static String title(CloudAccountActivity a, String page, String agentId) {
         if ("agents".equals(page)) {
@@ -328,20 +330,31 @@ final class OneUiCloudScreens {
 
     private static void applyAvatar(Context c, CardItemView row, String name) {
         String key = name == null ? "" : name;
-        if (avatarPng == null || !key.equals(avatarName)) {
+        if (avatarBitmap == null || !key.equals(avatarName)) {
             avatarName = key;
-            avatarPng = GlassCloudScreens.avatar(c, key);
+            avatarBitmap = avatarBitmap(key, Math.round(120 * c.getResources().getDisplayMetrics().density));
         }
-        if (avatarPng == null) {
-            return;
-        }
-        Bitmap bitmap = BitmapFactory.decodeByteArray(avatarPng, 0, avatarPng.length);
-        if (bitmap == null) {
-            return;
-        }
-        row.setIcon(new BitmapDrawable(c.getResources(), bitmap));
+        row.setIcon(new BitmapDrawable(c.getResources(), avatarBitmap));
         row.setIconSize(Ui.dp(c, 44));
         Ui.makeAvatar(row.getIconImageView());
+    }
+
+    private static Bitmap avatarBitmap(String name, int px) {
+        Bitmap bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint background = new Paint(Paint.ANTI_ALIAS_FLAG);
+        background.setShader(new android.graphics.LinearGradient(0, 0, 0, px, 0xff8e8e93,
+                0xff636366, android.graphics.Shader.TileMode.CLAMP));
+        canvas.drawCircle(px / 2f, px / 2f, px / 2f, background);
+        Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+        text.setColor(0xffffffff);
+        text.setTextSize(px * 0.46f);
+        text.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        text.setTextAlign(Paint.Align.CENTER);
+        String initial = name.isEmpty() ? "?"
+                : new String(Character.toChars(Character.toUpperCase(name.codePointAt(0))));
+        canvas.drawText(initial, px / 2f, px / 2f - (text.descent() + text.ascent()) / 2f, text);
+        return bitmap;
     }
 
     private static void markDestructive(CardItemView row, boolean dark) {
