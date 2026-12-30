@@ -1,7 +1,38 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup } from './helpers.ts';
+import { enrollmentPage } from '../src/enroll.ts';
+import { createApp } from '../src/app.ts';
+import { MemoryStore } from '../src/store.ts';
+import { DevVerifier } from '../src/identity.ts';
 import { randomToken, sha256 } from '../src/util.ts';
+
+function assertClerkCore3(html: string) {
+  assert.match(html, /@clerk\/ui@1\/dist\/ui\.browser\.js/);
+  assert.match(html, /@clerk\/clerk-js@6\/dist\/clerk\.browser\.js/);
+  assert.match(html, /Clerk\.load\(\{ ui: \{ ClerkUI: window\.__internal_ClerkUICtor \} \}\)/);
+  assert.doesNotMatch(html, /@clerk\/clerk-js@5/);
+}
+
+test('sign-in and consent pages load Clerk Core 3 with its UI bundle', async () => {
+  const query = new URLSearchParams({ state: randomToken(), challenge: randomToken() });
+  const page = enrollmentPage(new URL('https://sync.test/connect/android?' + query), 'pk_test_fixture');
+  assert.equal(page.status, 200);
+  assertClerkCore3(await page.text());
+
+  const app = createApp({ store: new MemoryStore(), verifier: new DevVerifier(), secret: 'test-secret',
+    clerkPublishableKey: 'pk_test_fixture' });
+  const reg = await app.fetch(new Request('https://sync.test/oauth/register', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ client_name: 'Test agent', redirect_uris: ['http://localhost:9999/cb'] }),
+  }));
+  const { client_id } = await reg.json() as { client_id: string };
+  const authorize = new URLSearchParams({ response_type: 'code', client_id, redirect_uri: 'http://localhost:9999/cb',
+    code_challenge: randomToken(), code_challenge_method: 'S256', state: 'xyz', scope: 'usage:read' });
+  const consent = await app.fetch(new Request('https://sync.test/oauth/authorize?' + authorize));
+  assert.equal(consent.status, 200);
+  assertClerkCore3(await consent.text());
+});
 
 test('only the initiating Android app can redeem an approved device once', async () => {
   const t = setup();

@@ -42,6 +42,10 @@ test('Worker serves OAuth discovery and reads a device upload via MCP using the 
   assert.equal(enrollment.status, 200);
   assert.equal(enrollment.headers.get('cache-control'), 'no-store');
   assert.equal(enrollment.headers.get('referrer-policy'), 'no-referrer');
+  const enrollmentHtml = await enrollment.text();
+  assert.match(enrollmentHtml, /@clerk\/ui@1\/dist\/ui\.browser\.js/);
+  assert.match(enrollmentHtml, /@clerk\/clerk-js@6\/dist\/clerk\.browser\.js/);
+  assert.doesNotMatch(enrollmentHtml, /@clerk\/clerk-js@5/);
   const rejected = await mf.dispatchFetch(origin + '/connect/android', {
     method: 'POST', headers: { origin }, body: new URLSearchParams({ ...Object.fromEntries(query), session: 'dev:user_a' }),
   });

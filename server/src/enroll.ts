@@ -21,11 +21,12 @@ button{background:#165ad7;color:white;font:inherit;padding:.8rem 1rem;border:0;b
 <form method="post" action="/connect/android" hidden>
 <input type="hidden" name="state" value="${state}"><input type="hidden" name="challenge" value="${challenge}">
 <input type="hidden" name="session"><button>Connect this phone</button></form>
-<script crossorigin="anonymous" data-clerk-publishable-key="${key}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js"></script>
+<script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@clerk/ui@1/dist/ui.browser.js"></script>
+<script defer crossorigin="anonymous" data-clerk-publishable-key="${key}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>
 <script>
 const message = document.getElementById('message'), form = document.forms[0];
 async function start() {
-  await Clerk.load();
+  await Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
   message.textContent = '';
   if (!Clerk.session) {
     Clerk.mountSignIn(document.getElementById('login'), {
@@ -48,7 +49,9 @@ async function start() {
     } catch { message.textContent = 'Sign in again from your phone.'; }
   };
 }
-start().catch(() => { message.textContent = 'Could not load sign-in. Try again from your phone.'; });
+window.addEventListener('load', () => {
+  start().catch(() => { message.textContent = 'Could not load sign-in. Try again from your phone.'; });
+});
 </script></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
     'referrer-policy': 'no-referrer', 'content-security-policy': "frame-ancestors 'none'; base-uri 'none'" } });
 }

@@ -129,14 +129,15 @@ function consentHtml(o: { client: string; params: Record<string, string>; asked:
   const devName = devUser ? String(o.params.dev_name || devUser).slice(0, 40) : '';
   const account = o.clerkKey
     ? `<div id="clerk"></div><p id="status" role="status">Loading sign-in?</p>
-<script crossorigin="anonymous" data-clerk-publishable-key="${esc(o.clerkKey)}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js"></script>
+<script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@clerk/ui@1/dist/ui.browser.js"></script>
+<script defer crossorigin="anonymous" data-clerk-publishable-key="${esc(o.clerkKey)}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded', async () => {
+window.addEventListener('load', async () => {
   const status = document.getElementById('status');
   const form = document.getElementById('consent');
   const allow = form.querySelector('.allow');
   try {
-    await Clerk.load();
+    await Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
     status.textContent = '';
     if (!Clerk.session) {
       const back = location.origin + location.pathname + location.search;
