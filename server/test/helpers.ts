@@ -11,7 +11,7 @@ export function setup(store: Store = new MemoryStore()) {
     const headers: Record<string, string> = {};
     if (token) headers.authorization = `Bearer ${token}`;
     let payload: BodyInit | undefined;
-    if (form) payload = new URLSearchParams(form);
+    if (form) { headers.origin = 'https://sync.test'; payload = new URLSearchParams(form); }
     else if (body !== undefined) { headers['content-type'] = 'application/json'; payload = JSON.stringify(body); }
     const res = await app.fetch(new Request(`https://sync.test${path}`, { method, headers, body: payload, redirect: 'manual' }));
     const text = await res.text();

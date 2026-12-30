@@ -8,8 +8,15 @@ import { setup, summary, connectAgent } from './helpers.ts';
 
 test('Worker serves OAuth discovery and reads a device upload via MCP using the D1 binding', async t => {
   const origin = 'https://meter.example.com';
+  const keys = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const jwk = await crypto.subtle.exportKey('jwk', keys.publicKey);
   const mf = new Miniflare({
-    modules: ['workers', 'app', 'd1', 'identity', 'sync', 'oauth', 'mcp', 'scopes', 'util', 'store', 'assets']
+    outboundService(request) {
+      assert.equal(request.url, 'https://issuer.example.com/.well-known/jwks.json');
+      return Response.json({ keys: [{ ...jwk, kid: 'test' }] });
+    },
+    modules: ['workers', 'enroll', 'app', 'd1', 'identity', 'sync', 'oauth', 'mcp', 'scopes', 'util', 'store', 'assets']
       .map(name => {
         const path = 'src/' + name + '.ts';
         return { type: 'ESModule' as const, path, contents: stripTypeScriptTypes(readFileSync(path, 'utf8')) };
@@ -17,7 +24,7 @@ test('Worker serves OAuth discovery and reads a device upload via MCP using the 
     compatibilityDate: '2026-01-01',
     d1Databases: ['DB'],
     bindings: { PUBLIC_ORIGIN: origin, CLERK_ISSUER: 'https://issuer.example.com',
-      CLERK_PUBLISHABLE_KEY: 'example', SYNC_SECRET: 'x'.repeat(32) },
+      CLERK_PUBLISHABLE_KEY: 'pk_test_fixture', SYNC_SECRET: 'x'.repeat(32) },
   });
   t.after(() => mf.dispose());
   const db = await mf.getD1Database('DB');
@@ -30,6 +37,30 @@ test('Worker serves OAuth discovery and reads a device upload via MCP using the 
   const post = async (path: string, bearer: string, body: unknown, method = 'POST') =>
     mf.dispatchFetch(origin + path, { method, headers: { authorization: 'Bearer ' + bearer,
       'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const query = new URLSearchParams({ state: 'a'.repeat(43), challenge: 'b'.repeat(43) });
+  const enrollment = await mf.dispatchFetch(origin + '/connect/android?' + query);
+  assert.equal(enrollment.status, 200);
+  assert.equal(enrollment.headers.get('cache-control'), 'no-store');
+  assert.equal(enrollment.headers.get('referrer-policy'), 'no-referrer');
+  const enrollmentHtml = await enrollment.text();
+  assert.match(enrollmentHtml, /@clerk\/ui@1\/dist\/ui\.browser\.js/);
+  assert.match(enrollmentHtml, /@clerk\/clerk-js@6\/dist\/clerk\.browser\.js/);
+  assert.doesNotMatch(enrollmentHtml, /@clerk\/clerk-js@5/);
+  const rejected = await mf.dispatchFetch(origin + '/connect/android', {
+    method: 'POST', headers: { origin }, body: new URLSearchParams({ ...Object.fromEntries(query), session: 'dev:user_a' }),
+  });
+  assert.equal(rejected.status, 401);
+  // Exercise the actual Worker fetch receiver and Web Crypto, including the JWKS round trip.
+  const part = (obj: object) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+  const unsigned = part({ alg: 'RS256', kid: 'test' }) + '.' + part({ sub: 'user_phone', azp: origin,
+    iss: 'https://issuer.example.com', exp: Math.floor(Date.now() / 1000) + 60 });
+  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', keys.privateKey, Buffer.from(unsigned));
+  const session = unsigned + '.' + Buffer.from(signature).toString('base64url');
+  const approval = await mf.dispatchFetch(origin + '/connect/android', {
+    method: 'POST', headers: { origin }, redirect: 'manual',
+    body: new URLSearchParams({ ...Object.fromEntries(query), session }),
+  });
+  assert.equal(approval.status, 303);
   const discovery = await mf.dispatchFetch(origin + '/.well-known/oauth-authorization-server');
   assert.equal((await discovery.json()).issuer, origin);
   assert.equal((await post('/v1/devices', 'dev:user_a', { platform: 'android' })).status, 401);

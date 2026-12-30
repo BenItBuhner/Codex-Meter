@@ -1,6 +1,7 @@
 // The whole server as one fetch handler: (Request) => Response. Hosts wrap it (node.ts, workers.ts, vercel.ts).
 import type { Device, Store } from './store.ts';
 import type { IdentityVerifier } from './identity.ts';
+import { enrollmentPage, approve, redeem } from './enroll.ts';
 import { Sync, type HeldAccount } from './sync.ts';
 import { OAuth } from './oauth.ts';
 import { Mcp } from './mcp.ts';
@@ -63,15 +64,27 @@ export function createApp(o: AppOptions) {
       return new Response(null, { status: 405, headers: { allow: 'POST, DELETE' } });
     }
 
-    if (p === '/v1/devices' && m === 'POST') {
-      const userId = await o.verifier.verify(bearer(req));
+    if (p === '/connect/android' && m === 'GET') return enrollmentPage(url, o.clerkPublishableKey);
+    if (p === '/connect/android' && m === 'POST') {
+      if (req.headers.get('origin') !== origin) return problem(403, 'invalid_origin', 'Start again on your phone.');
+      const form = await req.formData();
+      const owner = await o.verifier.verify(String(form.get('session') ?? ''));
+      if (!owner) return problem(401, 'sign_in_required', 'Sign in again.');
+      return approve(o.store, owner, form, now());
+    }
+    if ((p === '/v1/devices' || p === '/v1/android/exchange') && m === 'POST') {
+      const exchange = p === '/v1/android/exchange';
+      const input = await body<{ platform?: string; nameSealed?: string; code?: string; verifier?: string }>(req);
+      const userId = exchange ? await redeem(o.store, input?.code, input?.verifier, now()) : await o.verifier.verify(bearer(req));
       if (!userId) return problem(401, 'sign_in_required', 'Sign in again.');
-      const b = await body<{ platform?: string; nameSealed?: string }>(req);
+      const b = exchange ? { platform: 'android', nameSealed: '' } : input;
       if (!b || !PLATFORMS.includes(b.platform as never)) return problem(400, 'bad_request', 'platform must be one of ' + PLATFORMS.join(', '));
       const token = `cmd_${randomToken()}`;
       const d: Device = { id: randomToken(9), userId, platform: b.platform as Device['platform'], nameSealed: String(b.nameSealed ?? '').slice(0, 512), tokenHash: await sha256(token), lastSeen: now(), created: now() };
       await o.store.putDevice(d);
-      return json({ deviceId: d.id, token }, 201);
+      const response = json({ deviceId: d.id, token }, 201);
+      response.headers.set('cache-control', 'no-store');
+      return response;
     }
 
     const dev = await device(req);

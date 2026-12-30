@@ -17,7 +17,7 @@ export class ClerkVerifier implements IdentityVerifier {
   private now: () => number;
   /** issuer is the Clerk instance URL, e.g. https://clerk.codexmeter.app */
   constructor(issuer: string, authorizedParties: string[] = [], fetcher: typeof fetch = fetch, now: () => number = Date.now) {
-    this.issuer = issuer; this.authorizedParties = authorizedParties; this.fetcher = fetcher; this.now = now;
+    this.issuer = issuer; this.authorizedParties = authorizedParties; this.fetcher = fetcher.bind(globalThis); this.now = now;
   }
 
   private async key(kid: string): Promise<CryptoKey | null> {
@@ -51,7 +51,7 @@ export class ClerkVerifier implements IdentityVerifier {
       if (typeof claims.exp !== 'number' || claims.exp < t - 5) return null;
       if (typeof claims.nbf === 'number' && claims.nbf > t + 5) return null;
       if (claims.iss !== this.issuer.replace(/\/$/, '')) return null;
-      if (this.authorizedParties.length && claims.azp && !this.authorizedParties.includes(claims.azp)) return null;
+      if (this.authorizedParties.length && !this.authorizedParties.includes(claims.azp)) return null;
       return typeof claims.sub === 'string' && claims.sub.startsWith('user_') ? claims.sub : null;
     } catch {
       return null; // malformed token: treated as unauthenticated

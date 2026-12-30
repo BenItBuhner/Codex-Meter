@@ -2,10 +2,10 @@ name: Connect server
 on:
   push:
     branches: ['feature/connect-*', 'claude/project-thread-mk69fh']
-    paths: ['server/**', '.github/workflows/connect-server.yml']
+    paths: ['android/**', 'server/**', '.github/workflows/connect-server.yml']
   pull_request:
     branches: ['claude/project-thread-mk69fh']
-    paths: ['server/**', '.github/workflows/connect-server.yml']
+    paths: ['android/**', 'server/**', '.github/workflows/connect-server.yml']
 permissions:
   contents: read
 jobs:
@@ -28,3 +28,41 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund miniflare@4.20260730.0
           node --test test/worker.integration.ts
+
+      - name: Bundle the tested Worker without deployment credentials
+        working-directory: server
+        run: npx --yes esbuild@0.28.2 src/workers.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/connect.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: connect-worker
+          path: server/dist/connect.mjs
+          if-no-files-found: error
+          retention-days: 3
+
+  android-enrollment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install Android SDK platforms
+        run: |
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "platforms;android-37.1" "build-tools;36.0.0"
+      - name: Check resources and JVM behavior
+        run: ./run-tests.sh
+      - name: Compile and test the configured Android client
+        run: ./gradlew --console=plain -PCONNECT_ORIGIN=https://meter.techlitnow.com :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: connect-android-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 3

@@ -37,7 +37,8 @@ final class GlassCloudScreens {
         Section top = section(null);
         Row r = row(Row.Kind.LINK, "settings_cloud_account",
                 s.signedIn ? s.name : "Sign in to Codex Meter",
-                s.signedIn ? "Sync, devices and agents" : "See every account's usage on all your devices");
+                ConnectClient.ORIGIN.isEmpty() ? (s.signedIn ? "Sync, devices and agents" : "See every account's usage on all your devices")
+                        : "Manage connected agents");
         r.image = s.signedIn ? avatar(c, s.name) : GlassScreens.png(c, R.mipmap.ic_launcher,
                 Math.round(120 * c.getResources().getDisplayMetrics().density));
         r.roundImage = true;
@@ -71,8 +72,14 @@ final class GlassCloudScreens {
         }
 
         @Override
+        void shown() {
+            ConnectClient.refresh(activity(), this::changed);
+        }
+
+        @Override
         void resumed() {
             changed();
+            ConnectClient.refresh(activity(), this::changed);
         }
 
         @Override
@@ -80,6 +87,15 @@ final class GlassCloudScreens {
             AppCompatActivity c = activity();
             CloudSync.State s = CloudSync.load(c);
             GlassModel.Page page = new GlassModel.Page(PREFIX + "cloud", "Codex Meter account");
+            if (!ConnectClient.ORIGIN.isEmpty() && !s.signedIn) {
+                Section start = section(null);
+                Row login = row(Row.Kind.BUTTON, "cloud_login", "Sign in to Codex Meter", null);
+                login.onPress = () -> ConnectClient.begin(c);
+                start.rows.add(login);
+                start.footer = "Continue with Google or email in your browser to manage MCP agents. Usage sync is off.";
+                page.sections.add(start);
+                return page;
+            }
             return s.signedIn ? signedIn(c, s, page) : signedOut(c, page);
         }
 
@@ -148,6 +164,11 @@ final class GlassCloudScreens {
             sync.rows.add(on);
             sync.footer = s.syncOn ? "Only usage numbers leave this phone, encrypted so only your devices can read them."
                     : "This phone keeps its own usage and stops seeing your other devices.";
+            if (ConnectClient.linked(c)) {
+                sync.rows.clear();
+                sync.rows.add(GlassScreens.text("connect_status", "This phone is connected for agent management. Usage sync is off."));
+                sync.footer = null;
+            }
             page.sections.add(sync);
 
             if (s.syncOn) {
@@ -181,9 +202,15 @@ final class GlassCloudScreens {
             signOut.destructive = true;
             signOut.onPress = () -> new AppDialog(c)
                     .setTitle("Sign out of Codex Meter?")
-                    .setMessage("This phone stops syncing. Your provider accounts stay signed in here.")
+                    .setMessage(ConnectClient.linked(c)
+                            ? "This removes the phone from Connect. Your provider accounts stay signed in here."
+                            : "This phone stops syncing. Your provider accounts stay signed in here.")
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Sign out", (dialog, which) -> {
+                        if (ConnectClient.linked(c)) {
+                            ConnectClient.update(c, null, true, this::changed);
+                            return;
+                        }
                         CloudSync.signOut(c);
                         changed();
                     })
@@ -200,8 +227,14 @@ final class GlassCloudScreens {
         }
 
         @Override
+        void shown() {
+            ConnectClient.refresh(activity(), this::changed);
+        }
+
+        @Override
         void resumed() {
             changed();
+            ConnectClient.refresh(activity(), this::changed);
         }
 
         @Override
@@ -213,7 +246,7 @@ final class GlassCloudScreens {
             if (!s.agents.isEmpty()) {
                 Section list = section(null);
                 for (CloudSync.Agent a : s.agents) {
-                    Row r = row(Row.Kind.LINK, "agent:" + a.id, a.name, "Used " + CloudSync.ago(a.lastUsed, now).toLowerCase(java.util.Locale.ROOT));
+                    Row r = row(Row.Kind.LINK, "agent:" + a.id, a.name, a.lastUsed == 0 ? "Never used" : "Used " + CloudSync.ago(a.lastUsed, now).toLowerCase(java.util.Locale.ROOT));
                     r.icon = "agent";
                     r.color = PURPLE;
                     r.value = a.resets ? "Can use resets" : a.refresh ? "Read & refresh" : "Read only";
@@ -224,13 +257,14 @@ final class GlassCloudScreens {
             }
             Section add = section("Connect an agent");
             Row url = row(Row.Kind.INFO, "agent_url", "MCP server", null);
-            url.value = CloudSync.MCP_URL.replace("https://", "");
+            String address = ConnectClient.linked(c) ? ConnectClient.ORIGIN + "/mcp" : CloudSync.MCP_URL;
+            url.value = address.replace("https://", "");
             add.rows.add(url);
             Row copy = row(Row.Kind.ACTION, "agent_copy", "Copy address", null);
             copy.onPress = () -> {
                 ClipboardManager clipboard = c.getSystemService(ClipboardManager.class);
                 if (clipboard != null) {
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Codex Meter MCP", CloudSync.MCP_URL));
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Codex Meter MCP", address));
                 }
                 Toast.makeText(c, "Copied", Toast.LENGTH_SHORT).show();
             };
@@ -296,6 +330,13 @@ final class GlassCloudScreens {
             access.rows.add(resets);
             access.footer = a.resets ? "The agent can spend a saved reset on any account."
                     : "When the agent tries a reset, it's told reset credits are turned off. Nothing is spent.";
+            if (ConnectClient.linked(c)) {
+                access.rows.clear();
+                access.rows.add(read);
+                access.rows.add(row(Row.Kind.INFO, "permission_refresh", "Refresh usage", a.refresh ? "Allowed" : "Off"));
+                access.rows.add(row(Row.Kind.INFO, "permission_reset", "Use reset credits", a.resets ? "Allowed" : "Off"));
+                access.footer = "Disconnect and authorize the agent again to change its permissions.";
+            }
             page.sections.add(access);
 
             Section info = section(null);
@@ -303,7 +344,7 @@ final class GlassCloudScreens {
             connected.value = DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(a.connected));
             info.rows.add(connected);
             Row used = row(Row.Kind.INFO, "agent_used", "Last used", null);
-            used.value = CloudSync.ago(a.lastUsed, System.currentTimeMillis());
+            used.value = a.lastUsed == 0 ? "Never" : CloudSync.ago(a.lastUsed, System.currentTimeMillis());
             info.rows.add(used);
             page.sections.add(info);
 
@@ -311,6 +352,10 @@ final class GlassCloudScreens {
             Row disconnect = row(Row.Kind.ACTION, "agent_disconnect", "Disconnect", null);
             disconnect.destructive = true;
             disconnect.onPress = () -> {
+                if (ConnectClient.linked(c)) {
+                    ConnectClient.update(c, id, false, () -> screens.app.pop());
+                    return;
+                }
                 s.agents.remove(a);
                 CloudSync.save(c, s);
                 screens.app.pop();

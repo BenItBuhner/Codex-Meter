@@ -128,7 +128,45 @@ function consentHtml(o: { client: string; params: Record<string, string>; asked:
   const devUser = o.devAuth && !o.clerkKey && o.params.dev_user ? o.params.dev_user : '';
   const devName = devUser ? String(o.params.dev_name || devUser).slice(0, 40) : '';
   const account = o.clerkKey
-    ? `<div id="clerk"></div><script async crossorigin="anonymous" data-clerk-publishable-key="${esc(o.clerkKey)}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js" onload="(async()=>{await Clerk.load();if(!Clerk.user){Clerk.mountSignIn(document.getElementById('clerk'));return}document.getElementById('session').value=await Clerk.session.getToken();document.getElementById('who').textContent=Clerk.user.firstName||Clerk.user.username||'Your account'})()"></script>`
+    ? `<div id="clerk"></div><p id="status" role="status">Loading sign-in?</p>
+<script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@clerk/ui@1/dist/ui.browser.js"></script>
+<script defer crossorigin="anonymous" data-clerk-publishable-key="${esc(o.clerkKey)}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>
+<script>
+window.addEventListener('load', async () => {
+  const status = document.getElementById('status');
+  const form = document.getElementById('consent');
+  const allow = form.querySelector('.allow');
+  try {
+    await Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+    status.textContent = '';
+    if (!Clerk.session) {
+      const back = location.origin + location.pathname + location.search;
+      Clerk.mountSignIn(document.getElementById('clerk'), { routing: 'hash', forceRedirectUrl: back, signUpForceRedirectUrl: back });
+      return;
+    }
+    const id = Clerk.session.id;
+    document.getElementById('who').textContent = Clerk.user.primaryEmailAddress?.emailAddress || Clerk.user.firstName || 'Your account';
+    form.onsubmit = async event => {
+      if (event.submitter !== allow) return;
+      event.preventDefault();
+      allow.disabled = true;
+      try {
+        if (Clerk.session?.id !== id) throw Error();
+        const token = await Clerk.session.getToken();
+        if (!token || Clerk.session?.id !== id) throw Error();
+        document.getElementById('session').value = token;
+        const decision = document.createElement('input');
+        decision.type = 'hidden';
+        decision.name = 'decision';
+        decision.value = 'allow';
+        form.appendChild(decision);
+        form.submit();
+      } catch { status.textContent = 'Sign in again to continue.'; }
+    };
+    allow.disabled = false;
+  } catch { status.textContent = 'Could not load sign-in. Reload to try again.'; }
+});
+</script>`
     : '';
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Connect ${esc(o.client)} to Codex Meter</title>
 <style>
@@ -161,11 +199,11 @@ button{font:inherit;font-weight:600;border:0;border-radius:14px;height:50px;curs
 <img class="icon light" alt="" src="${ICON_LIGHT}"><img class="icon dark" alt="" src="${ICON_DARK}">
 <h1>${esc(o.client)} wants to see your usage</h1>
 <p class="lead">It reads usage limits from Codex Meter. Your sign-ins stay on your devices.</p>
-<form method="post" action="/oauth/authorize">${hidden}<input type="hidden" id="session" name="session" value="${devUser ? esc(`dev:${devUser}`) : ''}">
-${account}${o.clerkKey || devUser ? `<div class="group"><div class="who"><div class="avatar">${esc(devName.slice(0, 1).toUpperCase() || '·')}</div><div><span id="who">${esc(devName)}</span><small>Codex Meter account</small></div></div></div><div class="footer"></div>` : ''}
+${account}<form id="consent" method="post" action="/oauth/authorize">${hidden}<input type="hidden" id="session" name="session" value="${devUser ? esc(`dev:${devUser}`) : ''}">
+${o.clerkKey || devUser ? `<div class="group"><div class="who"><div class="avatar">${esc(devName.slice(0, 1).toUpperCase() || 'Â·')}</div><div><span id="who">${esc(devName)}</span><small>Codex Meter account</small></div></div></div><div class="footer"></div>` : ''}
 <div class="header">Allow</div>
 <div class="group">${rows}</div>
 <div class="footer">Without reset credits, the agent is told they're off and nothing is spent. Change this anytime in Settings, Connected agents.</div>
-<div class="actions"><button class="allow" name="decision" value="allow">Allow</button><button class="cancel" name="decision" value="deny">Cancel</button></div>
+<div class="actions"><button class="allow" name="decision" value="allow"${o.clerkKey ? ' disabled' : ''}>Allow</button><button class="cancel" name="decision" value="deny">Cancel</button></div>
 </form></main></body></html>`;
 }

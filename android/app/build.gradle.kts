@@ -48,6 +48,9 @@ android {
             "\"${updateApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         fun buildSecret(name: String): String = (providers.gradleProperty(name).orNull
             ?: System.getenv(name) ?: "").replace("\\", "\\\\").replace("\"", "\\\"")
+        val connectOrigin = providers.gradleProperty("CONNECT_ORIGIN").orNull ?: ""
+        require(connectOrigin.isEmpty() || connectOrigin.matches(Regex("https://[a-z0-9-]+([.][a-z0-9-]+)+")))
+        buildConfigField("String", "CONNECT_ORIGIN", "\"$connectOrigin\"")
         buildConfigField("String", "ANTIGRAVITY_CLIENT_ID",
             "\"${buildSecret("ANTIGRAVITY_CLIENT_ID")}\"")
         buildConfigField("String", "ANTIGRAVITY_CLIENT_SECRET",
