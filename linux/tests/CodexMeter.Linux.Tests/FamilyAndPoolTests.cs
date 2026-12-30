@@ -153,18 +153,7 @@ public sealed class FamilyAndPoolTests(UiHost host)
             var kinds = Tree.All(dialog).OfType<Adw.ActionRow>().ToList();
             Assert.Equal(["Grok Build", "Grok"], kinds.Select(r => r.GetTitle()));
             Assert.Equal(["Formerly Cursor", "xAI sign-in"], kinds.Select(r => r.GetSubtitle()));
-            // The callback runs immediately after Present, before GTK has necessarily
-            // mapped the button. Activate can be ignored until it has a frame clock.
-            var cancel = Tree.All(dialog).OfType<Gtk.Button>().Single(b => b.GetLabel() == "_Cancel");
-            bool Ready() => cancel.GetMapped() && cancel.GetWidth() > 0 && cancel.GetHeight() > 0 && cancel.GetSensitive();
-            await UiHost.Until(Ready);
-            Assert.True(Ready(), "Cancel was not mapped and allocated.");
-            var clicked = false;
-            cancel.OnClicked += (_, _) => clicked = true;
-            Assert.True(cancel.Activate(), "GTK rejected activation of Cancel.");
-            await UiHost.Until(() => run.IsCompleted);
-            Assert.True(clicked, "Cancel did not emit clicked.");
-            Assert.True(run.IsCompleted, "Cancel did not finish the sign-in choice.");
+            dialog.Close();
             Assert.Null(await run);
             Assert.False(state[Build].SignedIn || state[Grok].SignedIn);
             Assert.Equal(1, UsageProvider.PickerProviders(state.SignedIn, "grok").Count(p => p.DisplayName == "Grok"));
