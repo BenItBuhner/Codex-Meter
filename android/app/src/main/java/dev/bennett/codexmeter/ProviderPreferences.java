@@ -308,7 +308,6 @@ public final class ProviderPreferences {
         if (saved) ResetNotificationManager.onProviderUsageUpdated(context, provider, snapshot);
         if (saved) UsageRefillAlerts.onUsageSaved(context, provider, snapshot);
         if (saved) ProviderAlerts.onUsageSaved(context, provider, previous, snapshot);
-        if (saved) ConnectClient.usageChanged(context);
         if (saved) PhoneWearSync.pushProviders(context);
         return saved;
     }

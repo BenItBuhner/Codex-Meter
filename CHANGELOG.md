@@ -1,12 +1,5 @@
 # Changelog
 
-## 2.9.0-alpha.57 — 2026-12-29
-
-### Added
-
-- **Connect your agents.** Sign in from Settings to copy the MCP address, review permissions and disconnect agents. This preview uses development sign-in and cannot run remote commands. Android, Liquid Glass, Material 3 Expressive.
-- **Usage sync is optional.** Share meter readings from enabled accounts with authorized agents and use the same sync passphrase on another phone to see your latest readings. Android, Liquid Glass, Material 3 Expressive.
-
 ## 2.9.0-alpha.56 — 2026-12-19
 
 ### Added

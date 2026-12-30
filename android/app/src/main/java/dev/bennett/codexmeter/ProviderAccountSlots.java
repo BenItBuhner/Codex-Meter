@@ -282,7 +282,6 @@ public final class ProviderAccountSlots {
         for (String key : keys) {
             if (refreshOne(app, provider, key)) updated++;
         }
-        if (updated > 0) ConnectClient.usageChanged(app);
         return updated;
     }
 
@@ -492,7 +491,6 @@ public final class ProviderAccountSlots {
     }
 
     static void afterChange(Context app, UsageProvider provider) {
-        ConnectClient.usageChanged(app);
         WidgetRenderer.updateAll(app);
         PhoneWearSync.pushProviders(app);
         app.sendBroadcast(new Intent(AppConstants.ACTION_USAGE_UPDATED).setPackage(app.getPackageName()),
