@@ -363,6 +363,12 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     }
 
     @Override
+    public boolean settingsActive() {
+        // openSettings and openPage always publish a fresh change with a pending nav.
+        return landing != null || nav != null || CodexGlass.SETTINGS.equals(glasse.getHost().app);
+    }
+
+    @Override
     public Runnable subscribe(Runnable onChange) {
         listeners.add(onChange);
         return () -> listeners.remove(onChange);
@@ -392,6 +398,7 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
         } else {
             main().glassSelectProvider(UsageProvider.fromId(id));
         }
+        if (BuildConfig.DEBUG) android.util.Log.i("GlassNavigation", "tab " + selectedTab());
     }
 
     @Override
@@ -455,6 +462,7 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
         menu.add(new MenuEntry("Settings", "gearshape", false, () -> {
             DiagnosticLog.info(activity, "user", "settings_opened");
             openSettings("root", false);
+            if (BuildConfig.DEBUG) android.util.Log.i("GlassNavigation", "menu settings");
         }));
         return menu;
     }
@@ -512,6 +520,10 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     @Override
     public void shown(String page) {
         shownPage = page;
+        // Never log page arguments (for example a connected agent's ID).
+        if (BuildConfig.DEBUG && page != null && page.matches("(x:)?[a-z_]+")) {
+            android.util.Log.i("GlassNavigation", "page " + page);
+        }
         GlassScreens.Screen screen = screens.screen(page);
         if (screen != null) {
             screen.shown();

@@ -25,6 +25,13 @@ final class FakeSource implements GlassSource {
     GlassModel.Dialog dialog;
     String dialogScreen;
     int refreshes;
+    boolean settingsVisible = true;
+    int pageReads;
+
+    @Override
+    public boolean settingsActive() {
+        return settingsVisible;
+    }
     int moves;
     final List<String> tabOrderView() {
         return tabOrder;
@@ -429,6 +436,7 @@ final class FakeSource implements GlassSource {
 
     @Override
     public GlassModel.Page page(String id) {
+        pageReads++;
         switch (id) {
             case "root": {
                 GlassModel.Page p = new GlassModel.Page("root", "Settings");
