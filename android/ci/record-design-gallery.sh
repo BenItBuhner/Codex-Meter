@@ -235,6 +235,7 @@ tap_scroll() {
 # Main-thread stalls logged by the debug build's MainThreadWatch since the last call, as
 # "<count> stalls, <total> ms, worst <ms> ms".
 stall_report() {
+  adb logcat -d -v raw -s GlassBuild:I GlassNavigation:I > "$OUT/builds-$1.txt"
   adb logcat -d -s MainThreadWatch:W > "$OUT/stalls-$1.txt" || true
   python3 - "$OUT/stalls-$1.txt" "$1" <<'PY' | tee -a "$OUT/perf-summary.txt"
 import re, sys
@@ -296,6 +297,8 @@ perf_scenes() {
     at "$k" 0.922; sleep 2.5
   done
   glass_event "tab claude_code"
+  glass_event "tab cursor"
+  glass_event "tab priority"
   glass_event "tab codex"
   shot perf-01-tabs 0
   stall_report tabs
@@ -328,6 +331,8 @@ perf_scenes() {
     at "$k" 0.922; sleep 2.5
   done
   glass_event "tab claude_code"
+  glass_event "tab cursor"
+  glass_event "tab priority"
   glass_event "tab codex"
   stall_report warm-tabs
   adb shell am start -W -n "$PKG/.MainActivity" --es glass_settings_page x:update >/dev/null

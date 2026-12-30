@@ -272,8 +272,15 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         if (routeToOnboarding(intent)) {
             return;
         }
-        handleLaunchIntent(intent);
-        rebuild();
+        if (this.glass != null) {
+            this.glass.refreshTogether(() -> {
+                handleLaunchIntent(intent);
+                rebuild();
+            });
+        } else {
+            handleLaunchIntent(intent);
+            rebuild();
+        }
     }
 
     @Override
@@ -287,11 +294,13 @@ public final class MainActivity extends AppCompatActivity implements GlassApp.Ho
         checkProviderStatus();
         UsageRefillAlerts.askForPermissionIfNeeded(this);
         if (this.glass != null) {
-            this.glass.onResume();
-            this.glass.applyTheme();
-            applyEnabledProviders();
-            handleLaunchIntent(getIntent());
-            rebuild();
+            this.glass.refreshTogether(() -> {
+                this.glass.onResume();
+                this.glass.applyTheme();
+                applyEnabledProviders();
+                handleLaunchIntent(getIntent());
+                rebuild();
+            });
             return;
         }
         String appTheme = AppPreferences.getAppTheme(this);

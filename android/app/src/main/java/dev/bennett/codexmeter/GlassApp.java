@@ -58,6 +58,7 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     private GlassModel.Dialog model;
     private String dialogScreen;
     private boolean pending;
+    private boolean batching;
     private GlassLoop loop;
     private GlassSnapshot snapshot;
     private boolean checkingWidgets;
@@ -336,9 +337,23 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
                 || (GlassScreens.PREFIX + "update").equals(page));
     }
 
+    // A single lifecycle callback can change the theme, provider, and navigation.
+    // Notify both screens once with the final state, before returning to Android.
+    void refreshTogether(Runnable updates) {
+        boolean outer = batching;
+        batching = true;
+        try {
+            updates.run();
+        } finally {
+            batching = outer;
+        }
+        if (!outer) changed();
+    }
+
     @Override
     public void changed() {
         menuCache = null;
+        if (batching) return;
         for (Runnable listener : listeners) {
             listener.run();
         }
