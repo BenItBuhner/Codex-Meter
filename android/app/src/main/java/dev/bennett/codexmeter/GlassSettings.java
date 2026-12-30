@@ -34,6 +34,7 @@ final class GlassSettings {
     }
 
     private final androidx.appcompat.app.AppCompatActivity activity;
+    private final GlassCloudScreens cloud = new GlassCloudScreens();
     private final Map<String, SettingsActivity.SettingsFragment> fragments = new HashMap<>();
 
     GlassSettings(androidx.appcompat.app.AppCompatActivity activity) {
@@ -93,7 +94,7 @@ final class GlassSettings {
             }
         }
         if (SettingsActivity.PAGE_ROOT.equals(page)) {
-            out.sections.add(0, GlassCloudScreens.settingsRow(activity));
+            out.sections.add(0, cloud.settingsRow(activity));
         }
         return out;
     }
