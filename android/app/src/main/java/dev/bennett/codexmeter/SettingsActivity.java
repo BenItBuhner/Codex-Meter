@@ -321,6 +321,19 @@ public final class SettingsActivity extends AppCompatActivity {
         }
 
         private void bindRoot() {
+            Preference cloudAccount = findPreference("settings_cloud_account");
+            if (cloudAccount != null) {
+                boolean glassDesign = AppPreferences.isLiquidGlassDesign(requireContext())
+                        || AppPreferences.isMaterialExpressiveDesign(requireContext());
+                cloudAccount.setVisible(!glassDesign);
+                if (!glassDesign) {
+                    cloudAccount.setOnPreferenceClickListener(preference -> {
+                        Ui.startSecondaryActivity(requireActivity(),
+                                CloudAccountActivity.intent(requireContext()));
+                        return true;
+                    });
+                }
+            }
             findPreference("settings_providers").setOnPreferenceClickListener(preference -> {
                 Ui.startSecondaryActivity(requireActivity(), ProvidersActivity.class);
                 return true;
@@ -481,6 +494,12 @@ public final class SettingsActivity extends AppCompatActivity {
         private void updateRootSummaries() {
             if (!PAGE_ROOT.equals(page) || getContext() == null) return;
             Context context = requireContext();
+            Preference cloudAccount = findPreference("settings_cloud_account");
+            if (cloudAccount != null) {
+                CloudSync.State cloud = CloudSync.load(context);
+                cloudAccount.setTitle(cloud.signedIn && cloud.name != null && !cloud.name.isEmpty()
+                        ? cloud.name : "Sign in to Codex Meter");
+            }
             findPreference("settings_providers").setSummary(providersSummary(context));
             String theme = AppPreferences.getAppTheme(context);
             String themeLabel = WidgetOptions.THEME_SYSTEM.equals(theme)
