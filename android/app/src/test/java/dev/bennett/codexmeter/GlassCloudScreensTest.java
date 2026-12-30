@@ -14,6 +14,17 @@ import org.robolectric.RuntimeEnvironment;
 
 @RunWith(RobolectricTestRunner.class)
 public final class GlassCloudScreensTest {
+    @Test public void pendingPortraitIsSharedAndLateResultsCannotUndoSignOut() {
+        GlassCloudScreens.Portrait portrait = new GlassCloudScreens.Portrait();
+        org.junit.Assert.assertTrue(portrait.request("A", 180, 0));
+        assertFalse(portrait.request("A", 180, 0));
+        org.junit.Assert.assertTrue(portrait.request(null, 180, 0));
+        assertFalse(portrait.complete(1, new byte[] {1}));
+        org.junit.Assert.assertTrue(portrait.complete(2, new byte[] {2}));
+        assertFalse(portrait.request(null, 180, 0));
+        org.junit.Assert.assertTrue(portrait.request(null, 240, 0));
+    }
+
     @Test public void rebuildingPagesReusesEncodedImagesUntilThePortraitChanges() {
         Context app = RuntimeEnvironment.getApplication();
         GlassCloudScreens screen = new GlassCloudScreens();

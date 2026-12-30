@@ -25,10 +25,7 @@ import static dev.bennett.codexmeter.GlassScreens.section;
 /** Liquid Glass pages for the Codex Meter account: sign-in, devices, and connected agents. */
 final class GlassCloudScreens {
     private final CloudSync.Preview preview = new CloudSync.Preview();
-    private String imageInitial;
-    private int imagePx;
-    private int imageNight;
-    private byte[] image;
+    private final Portrait localPortrait = new Portrait();
 
     static final String BLUE = "#007aff";
     static final String GREEN = "#34c759";
@@ -50,6 +47,7 @@ final class GlassCloudScreens {
                 s.signedIn ? s.name : "Sign in to Codex Meter",
                 "Manage connected agents");
         r.image = portrait(c, s);
+        r.reserveImageSpace = true;
         r.roundImage = true;
         r.imageSize = 52;
         link(c, r, "cloud");
@@ -57,24 +55,52 @@ final class GlassCloudScreens {
         return top;
     }
 
-    // GlassImages keys decoded images by byte-array identity. Keep just the current portrait
-    // per screen so model rebuilds avoid both PNG compression and Skia decoding.
+    private static String initial(CloudSync.State state) {
+        if (!state.signedIn) return null;
+        String name = state.name;
+        return name == null || name.isEmpty() ? "?"
+                : new String(Character.toChars(Character.toUpperCase(name.codePointAt(0))));
+    }
+
     byte[] portrait(Context c, CloudSync.State state) {
+        GlassApp glass = GlassApp.of(c);
         int px = Math.round(60 * c.getResources().getDisplayMetrics().density);
         int night = c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
-        String initial = null;
-        if (state.signedIn) {
-            String name = state.name;
-            initial = name == null || name.isEmpty() ? "?"
-                    : new String(Character.toChars(Character.toUpperCase(name.codePointAt(0))));
+        Portrait cache = glass == null ? localPortrait : glass.portrait;
+        String letter = initial(state);
+        if (cache.request(letter, px, night)) {
+            if (glass == null) cache.complete(cache.version, Portrait.render(c, letter, px));
+            else glass.loadPortrait(cache.version, letter, px);
         }
-        if (image == null || px != imagePx || night != imageNight || !java.util.Objects.equals(initial, imageInitial)) {
-            image = initial == null ? GlassScreens.png(c, R.mipmap.ic_launcher, px) : avatar(px, initial);
+        return cache.image;
+    }
+
+    // Share the same byte array between Settings and Account. Never publish a late
+    // result for a previous account, even if the user signs out during encoding.
+    static final class Portrait {
+        private String imageInitial;
+        private int imagePx, imageNight, version;
+        private byte[] image;
+
+        boolean request(String initial, int px, int night) {
+            if (px == imagePx && night == imageNight && java.util.Objects.equals(initial, imageInitial)) return false;
+            version++;
+            image = null;
             imagePx = px;
             imageNight = night;
             imageInitial = initial;
+            return true;
         }
-        return image;
+
+        boolean complete(int requested, byte[] result) {
+            if (requested != version) return false;
+            image = result;
+            return true;
+        }
+
+        static byte[] render(Context c, String initial, int px) {
+            return initial == null ? GlassScreens.png(c, R.mipmap.ic_launcher, px) : avatar(px, initial);
+        }
     }
 
     private static byte[] avatar(int px, String initial) {
@@ -125,6 +151,7 @@ final class GlassCloudScreens {
             Row card = row(Row.Kind.INFO, "cloud_hero", "Connect your agents",
                     "Review which AI apps can access Codex Meter and disconnect them at any time.");
             card.image = profile.portrait(c, s);
+            card.reserveImageSpace = true;
             card.imageSize = 60;
             hero.rows.add(card);
             page.sections.add(hero);
@@ -156,6 +183,7 @@ final class GlassCloudScreens {
             Section me = section(null);
             Row who = row(Row.Kind.INFO, "cloud_me", s.name, "Signed in with " + s.method);
             who.image = profile.portrait(c, s);
+            who.reserveImageSpace = true;
             who.roundImage = true;
             who.imageSize = 60;
             me.rows.add(who);

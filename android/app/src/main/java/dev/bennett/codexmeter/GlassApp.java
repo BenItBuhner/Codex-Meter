@@ -40,6 +40,7 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     private final String landing;
     private final GlassSettings settings;
     private final GlassScreens screens;
+    final GlassCloudScreens.Portrait portrait = new GlassCloudScreens.Portrait();
     private final GlasseHost glasse;
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -62,6 +63,18 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     private boolean checkingWidgets;
     private List<SamsungLockWidgetSupport.LockInstance> widgets;
     private long widgetsChecked;
+
+    void loadPortrait(int version, String initial, int px) {
+        if (screens.executor.isShutdown()) return;
+        Context app = activity.getApplicationContext();
+        screens.executor.execute(() -> {
+            byte[] image = GlassCloudScreens.Portrait.render(app, initial, px);
+            ui.post(() -> {
+                if (activity.isDestroyed() || activity.isFinishing()) return;
+                if (portrait.complete(version, image) && settingsActive()) changedSoon();
+            });
+        });
+    }
 
     // Settings summary and detail share the same scan. Keep the last result while the
     // widget service answers the per-component Binder queries on a worker.

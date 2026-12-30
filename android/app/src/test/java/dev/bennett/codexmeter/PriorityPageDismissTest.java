@@ -47,6 +47,19 @@ public final class PriorityPageDismissTest {
     }
 
     @Test
+    public void dashboardCatalogIsReusedAndIndependentOfMutableEdits() {
+        ModelDiscovery.State state = new ModelDiscovery.State();
+        state.dismissed.add("first");
+        ModelDiscoveryStore.seedForDemo(app, state);
+        ModelDiscovery.State cached = ModelDiscoveryStore.peek(app);
+        state.dismissed.add("second");
+        assertFalse(cached.dismissed.contains("second"));
+        org.junit.Assert.assertSame(cached, ModelDiscoveryStore.peek(app));
+        ModelDiscoveryStore.seedForDemo(app, state);
+        assertTrue(ModelDiscoveryStore.peek(app).dismissed.contains("second"));
+    }
+
+    @Test
     public void dismissingAModelIsSavedAndLeavesEventsAlone() {
         ModelDiscovery.State state = new ModelDiscovery.State();
         ModelDiscovery.Entry model = new ModelDiscovery.Entry(ModelDiscovery.Source.OPENROUTER, "openai/gpt-6");
