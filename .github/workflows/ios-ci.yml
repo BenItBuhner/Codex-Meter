@@ -426,7 +426,7 @@ jobs:
           retention-days: 3
 
   watch-build-and-gallery:
-    name: Apple Watch build and gallery
+    name: Apple Watch build, gallery and checks
     needs: [gate-first, changes]
     # Runs after the wait, or straight away on manual runs (no wait job), when its area changed.
     if: ${{ !cancelled() && needs.gate-first.result != 'failure' && needs.changes.outputs.watch == 'true' }}
@@ -451,6 +451,12 @@ jobs:
           set -euo pipefail
           ./ci/record-watch-gallery.sh "$PWD/watch-gallery" DerivedDataWatch
 
+      - name: Check the watch app end to end
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./ci/check-watch-e2e.sh "$PWD/watch-e2e" DerivedDataWatch
+
       - name: Summarize watch gallery
         if: success() || failure()
         shell: bash
@@ -464,6 +470,13 @@ jobs:
               ls -1 watch-gallery
               echo '```'
             fi
+            if [[ -f watch-e2e/checks.txt ]]; then
+              echo
+              echo "## Apple Watch checks"
+              echo '```'
+              cat watch-e2e/checks.txt
+              echo '```'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload watch gallery
@@ -472,5 +485,14 @@ jobs:
         with:
           name: watch-gallery
           path: ios/watch-gallery/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload the watch checks
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: watch-e2e
+          path: ios/watch-e2e/
           if-no-files-found: warn
           retention-days: 14
