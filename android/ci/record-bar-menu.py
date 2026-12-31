@@ -131,7 +131,7 @@ for design in DESIGNS:
         tap(more)
         opened = changed_from(base); save(f"{design}-1-menu-open", opened)
         assert diff(base, opened) > 0.01, "the ··· menu did not open"
-        if find("Appearance") and find("Settings"):
+        if find("Providers") and find("Settings"):
             # One UI, Expressive and Classic show Settings as its own bar button: it opened Settings directly.
             sh("input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
             back = png(); save(f"{design}-2-back", back)
