@@ -804,6 +804,15 @@ cloud_scenes() {
     tap_desc "Claude Desktop"
     wait_for "Disconnect"
     sleep 2
+  elif [[ "$DESIGN" == one_ui_* || "$DESIGN" == classic ]]; then
+    tap_desc "This phone"
+    wait_for "2 agents"
+    # One UI has a section heading and an actionable row with the same title.
+    # The row's summary identifies it without relying on screen coordinates.
+    tap_desc "2 agents"
+    wait_for "Claude Desktop"
+    tap_desc "Claude Desktop"
+    wait_for "Disconnect"
   else
     # Liquid Glass draws the rows without native views on the gallery AVD.
     at 0.5 0.25; sleep 3

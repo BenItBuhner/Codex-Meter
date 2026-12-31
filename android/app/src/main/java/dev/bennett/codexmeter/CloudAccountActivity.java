@@ -54,7 +54,6 @@ public final class CloudAccountActivity extends AppCompatActivity {
         if (refresh != null) {
             refresh.setEnabled(false);
         }
-        render();
     }
 
     @Override

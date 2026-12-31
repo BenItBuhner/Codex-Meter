@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.0-alpha.58 — 2026-12-30
+
+### Fixed
+
+- **Smoother navigation.** Switching tabs and refreshing usage no longer rebuild the hidden Settings account card. Android, Liquid Glass.
+- **Faster Settings.** Account images, About artwork and lock screen widget checks now run in the background. Android, Liquid Glass.
+
+### Added
+
+- **Connect on One UI.** Sign in from Settings, manage connected agents and choose whether to sync usage. Android, One UI.
+- **Connect preview.** Sign-in still uses a development service. Agents can read shared usage but cannot run remote commands. Android.
+
 ## 2.9.0-alpha.57 — 2026-12-29
 
 ### Added

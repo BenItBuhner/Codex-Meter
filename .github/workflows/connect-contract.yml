@@ -1,5 +1,6 @@
 name: Android Connect contract
 on:
+  workflow_dispatch:
   pull_request:
     branches: [alpha]
     paths:
@@ -20,7 +21,7 @@ jobs:
       # Use the deployed protocol without bringing server source into the release branch.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: b8a5ef758e1271b4abaf56a8205e4f8cf749d220
+          ref: 8ff104d1154180f51cb0af6ea3a3abe9a19b0bc4
           path: protocol
           sparse-checkout: server
           persist-credentials: false
@@ -39,3 +40,30 @@ jobs:
           javac -Xlint:all -Werror -cp "$cp" -d android/build/tests \
             android/app/src/main/java/dev/bennett/codexmeter/ConnectMeters.java android/ci/connect/PairedPhones.java
           java -cp "$cp" dev.bennett.codexmeter.PairedPhones
+
+  sign-in-page:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the public Android sign-in page renders in a fresh browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Use a synthetic request and never submit the form or log the DOM.
+          state=$(openssl rand -hex 22 | cut -c1-43)
+          challenge=$(openssl rand -hex 22 | cut -c1-43)
+          url="https://meter.techlitnow.com/connect/android?state=$state&challenge=$challenge"
+          chrome=$(command -v google-chrome)
+          "$chrome" --headless --disable-gpu --user-data-dir="$RUNNER_TEMP/profile" \
+            --virtual-time-budget=20000 --dump-dom "$url" > "$RUNNER_TEMP/signin.html" 2>"$RUNNER_TEMP/browser.log"
+          python3 - "$RUNNER_TEMP/signin.html" <<'PY'
+          from pathlib import Path
+          import sys
+          dom = Path(sys.argv[1]).read_text()
+          google = 'Continue with Google' in dom or 'Sign in with Google' in dom
+          email = 'identifier-field' in dom or 'type="email"' in dom
+          print(f"Google option: {google}, email input: {email}, load error: {'Could not load sign-in.' in dom.split('<script')[0]}")
+          if not (google and email):
+              raise SystemExit("Sign-in controls did not render")
+          PY

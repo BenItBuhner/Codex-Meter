@@ -500,7 +500,7 @@ public final class SettingsActivity extends AppCompatActivity {
             if (!PAGE_ROOT.equals(page) || getContext() == null) return;
             Context context = requireContext();
             Preference cloudAccount = findPreference("settings_cloud_account");
-            if (cloudAccount != null) {
+            if (cloudAccount != null && cloudAccount.isVisible()) {
                 CloudSync.State cloud = CloudSync.load(context);
                 cloudAccount.setTitle(cloud.signedIn && cloud.name != null && !cloud.name.isEmpty()
                         ? cloud.name : "Sign in to Codex Meter");
