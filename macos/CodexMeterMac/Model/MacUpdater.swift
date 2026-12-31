@@ -1,4 +1,5 @@
 import AppKit
+import CodexMeterCore
 import CryptoKit
 import Foundation
 import Observation
@@ -422,7 +423,7 @@ final class MacUpdater {
 
     var swapBlockedReason: String? {
         let bundle = Bundle.main.bundleURL
-        if ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil {
+        if AppEnvironment.isSandboxed {
             return "This build runs in the App Sandbox, so the update opens as a disk image to drag into Applications."
         }
         guard bundle.pathExtension == "app" else { return "Codex Meter isn't running from an app bundle." }
