@@ -5,9 +5,13 @@ import android.content.SharedPreferences;
 import dev.bennett.codexmeter.wear.PhoneWearSync;
 
 public final class NowBarPreferences {
+    public static final String KEEP_ALWAYS = "always";
+    public static final String KEEP_RESET = "reset";
+    public static final String KEEP_WEEKLY = "weekly";
     private static final String KEY_AUTO_ENABLED = "auto_enabled";
     private static final String KEY_ACCELERATED_ENABLED = "accelerated_enabled";
     private static final String KEY_DISPLAY_MODE = "display_mode";
+    private static final String KEY_KEEP = "keep_mode";
     private static final String KEY_METRIC = "metric";
     private static final String KEY_PERCENT_MODE = "percent_mode";
     private static final String KEY_SUPPRESS_UNTIL = "suppress_until";
@@ -19,6 +23,20 @@ public final class NowBarPreferences {
 
     private static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    public static String normalizeKeepMode(String mode) {
+        if (KEEP_WEEKLY.equals(mode) || KEEP_ALWAYS.equals(mode)) return mode;
+        return KEEP_RESET;
+    }
+
+    public static String getKeepMode(Context context) {
+        return normalizeKeepMode(prefs(context).getString(KEY_KEEP, KEEP_RESET));
+    }
+
+    public static void setKeepMode(Context context, String mode) {
+        prefs(context).edit().putString(KEY_KEEP, normalizeKeepMode(mode)).apply();
+        PhoneWearSync.pushSettings(context);
     }
 
     public static boolean isAutoStartEnabled(Context context) {

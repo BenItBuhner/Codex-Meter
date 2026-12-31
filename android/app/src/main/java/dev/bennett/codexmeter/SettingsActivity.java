@@ -175,6 +175,7 @@ public final class SettingsActivity extends AppCompatActivity {
         private SwitchPreferenceCompat nowBarAutoStartPreference;
         private SwitchPreferenceCompat nowBarAcceleratedPreference;
         private ListPreference nowBarDisplayModePreference;
+        private ListPreference nowBarKeepPreference;
         private ListPreference nowBarPercentModePreference;
         private ListPreference usagePaceSensitivityPreference;
         private Preference nowBarPermissionPreference;
@@ -1806,6 +1807,23 @@ public final class SettingsActivity extends AppCompatActivity {
                 return started;
             });
 
+            nowBarKeepPreference = findPreference("now_bar_keep_ui");
+            nowBarKeepPreference.setPersistent(false);
+            nowBarKeepPreference.setValue(NowBarPreferences.getKeepMode(requireContext()));
+            nowBarKeepPreference.setOnPreferenceChangeListener((preference, value) -> {
+                String mode = NowBarPreferences.normalizeKeepMode(String.valueOf(value));
+                NowBarPreferences.setKeepMode(requireContext(), mode);
+                nowBarKeepPreference.setValue(mode);
+                if (NowBarManager.isActive(requireContext())
+                        && !NowBarManager.applyKeepModeChange(requireContext())) {
+                    Toast.makeText(requireContext(),
+                            "Could not change how long the monitor stays on, so it was stopped.",
+                            Toast.LENGTH_LONG).show();
+                }
+                updateNowBarSummary();
+                return true;
+            });
+
             nowBarAutoStartPreference = findPreference("now_bar_auto_start_ui");
             nowBarAutoStartPreference.setPersistent(false);
             nowBarAutoStartPreference.setChecked(
@@ -2270,17 +2288,25 @@ public final class SettingsActivity extends AppCompatActivity {
                         ? "promoted as a Live Update"
                         : "active, but not promoted by the system")
                         : "active";
-                nowBarMonitorPreference.setSummary(kind + " " + state + " · ends "
-                        + UsageFormat.absolute(requireContext(), NowBarManager.activeUntil(requireContext()),
-                        System.currentTimeMillis()));
+                String keep = NowBarPreferences.getKeepMode(requireContext());
+                String ends = NowBarPreferences.KEEP_ALWAYS.equals(keep)
+                        ? "stays on until you turn it off"
+                        : "ends " + UsageFormat.absolute(requireContext(),
+                        NowBarManager.activeUntil(requireContext()),
+                        System.currentTimeMillis());
+                nowBarMonitorPreference.setSummary(kind + " " + state + " · " + ends);
             } else if (NowBarPreferences.isAutoStartEnabled(requireContext())
                     || (UsagePacePreferences.areWarningsEnabled(requireContext())
                     && NowBarPreferences.isAcceleratedStartEnabled(requireContext()))) {
                 nowBarMonitorPreference.setSummary(
                         "Waiting for a low allowance or accelerated usage trigger");
             } else {
-                nowBarMonitorPreference.setSummary(
-                        "Show remaining usage until the next available usage reset");
+                String keep = NowBarPreferences.getKeepMode(requireContext());
+                nowBarMonitorPreference.setSummary(NowBarPreferences.KEEP_ALWAYS.equals(keep)
+                        ? "Show remaining usage until you turn it off"
+                        : NowBarPreferences.KEEP_WEEKLY.equals(keep)
+                        ? "Show remaining usage until the weekly reset"
+                        : "Show remaining usage until the next available usage reset");
             }
             SwitchPreferenceCompat appSessions = findPreference("now_bar_app_sessions");
             if (appSessions != null) {
@@ -2305,6 +2331,9 @@ public final class SettingsActivity extends AppCompatActivity {
             if (nowBarPercentModePreference != null) {
                 nowBarPercentModePreference.setValue(
                         NowBarPreferences.getPercentMode(requireContext()));
+            }
+            if (nowBarKeepPreference != null) {
+                nowBarKeepPreference.setValue(NowBarPreferences.getKeepMode(requireContext()));
             }
             if (nowBarPermissionPreference != null) {
                 String summary;

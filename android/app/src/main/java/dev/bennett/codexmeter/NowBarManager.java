@@ -79,7 +79,8 @@ public final class NowBarManager {
             return false;
         }
         long now = System.currentTimeMillis();
-        long until = requestedUntil > now ? requestedUntil : snapshot.nextResetMillis(now);
+        long until = requestedUntil > now ? requestedUntil
+                : keepUntil(NowBarPreferences.getKeepMode(context), snapshot, now);
         if (until <= now) return false;
         NowBarPreferences.clearSuppression(context);
         boolean fromLowAutoStart = START_LOW.equals(reason);
@@ -323,6 +324,38 @@ public final class NowBarManager {
         return next > now ? next : now + TimeUnit.HOURS.toMillis(1);
     }
 
+    static long keepUntil(String keepMode, UsageSnapshot snapshot, long now) {
+        if (NowBarPreferences.KEEP_ALWAYS.equals(keepMode)) {
+            return now + TimeUnit.DAYS.toMillis(3650);
+        }
+        if (NowBarPreferences.KEEP_WEEKLY.equals(keepMode)) {
+            UsageWindow longWindow = snapshot.longWindow();
+            long reset = longWindow == null ? 0L
+                    : longWindow.effectiveResetAtMillis(snapshot.fetchedAtMillis);
+            if (reset > now) return reset;
+        }
+        return snapshot.nextResetMillis(now);
+    }
+
+    public static synchronized boolean applyKeepModeChange(Context context) {
+        if (!hasStoredActiveState(context) || isPreview(context) || isAppSession(context)
+                || START_ACCELERATED.equals(sessionStartReason(context))) {
+            return true;
+        }
+        UsageSnapshot snapshot = loadActiveSnapshot(context);
+        if (snapshot == null) return true;
+        long now = System.currentTimeMillis();
+        long until = keepUntil(NowBarPreferences.getKeepMode(context), snapshot, now);
+        if (until <= now) {
+            stop(context, false);
+            return true;
+        }
+        state(context).edit().putLong(KEY_UNTIL, until).apply();
+        if (post(context, snapshot, until, false)) return true;
+        stop(context, false);
+        return false;
+    }
+
     public static synchronized void onPaceSettingsChanged(Context context) {
         if (START_ACCELERATED.equals(sessionStartReason(context))) {
             onProviderUsageUpdated(context, activeProvider(context),
@@ -455,13 +488,21 @@ public final class NowBarManager {
         boolean wasActive = hasStoredActiveState(context);
         boolean wasAppSession = isAppSession(context);
         String appPackage = wasAppSession ? state(context).getString(KEY_APP_PACKAGE, null) : null;
+        long suppressUntil = until;
+        if (suppressAutoRestart && wasActive && !wasAppSession
+                && until > System.currentTimeMillis()) {
+            UsageSnapshot snapshot = loadActiveSnapshot(context);
+            long next = snapshot == null ? 0L
+                    : snapshot.nextResetMillis(System.currentTimeMillis());
+            if (next > 0L && next < suppressUntil) suppressUntil = next;
+        }
         DiagnosticLog.info(context, "now_bar", "stop_requested",
                 "was_active", wasActive,
                 "suppress_auto_restart", suppressAutoRestart);
         state(context).edit().clear().apply();
         if (suppressAutoRestart && wasActive && !wasAppSession
-                && until > System.currentTimeMillis()) {
-            NowBarPreferences.markSuppressedUntil(context, until);
+                && suppressUntil > System.currentTimeMillis()) {
+            NowBarPreferences.markSuppressedUntil(context, suppressUntil);
         }
         NotificationManager manager = manager(context);
         if (manager != null) {
