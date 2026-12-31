@@ -38,6 +38,8 @@ public final class GlassModel {
         public String color;
         public double remaining;
         public boolean fast;
+        /** the wave holds still (reduced motion) */
+        public boolean still;
         /** a meter with allowance to spare before its reset (Burn all): the pace line turns green */
         public boolean surplus;
         public final List<Card> items = new ArrayList<>();

@@ -41,6 +41,7 @@ import com.benitbuhner.glasse.ui.Haptic;
 import com.benitbuhner.glasse.ui.Host;
 import com.benitbuhner.glasse.ui.RailButton;
 import com.benitbuhner.glasse.ui.TabView;
+import com.benitbuhner.glasse.kit.BoxDraw;
 import com.benitbuhner.glasse.kit.Comp;
 import com.benitbuhner.glasse.core.GlassStyles;
 import com.benitbuhner.glasse.kit.El;
@@ -61,6 +62,8 @@ import com.benitbuhner.glasse.kit.PopupItem;
 import com.benitbuhner.glasse.kit.R;
 import com.benitbuhner.glasse.kit.Ref;
 import com.benitbuhner.glasse.kit.State;
+import com.benitbuhner.glasse.core.Clock;
+import com.benitbuhner.glasse.core.Ticker;
 import com.benitbuhner.glasse.kit.TopTab;
 import com.benitbuhner.glasse.port.Sk;
 import com.benitbuhner.glasse.ui.Env;
@@ -74,6 +77,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import kotlin.Unit;
+import kotlin.jvm.functions.Function0;
 
 public final class CodexGlass {
     private CodexGlass() {}
@@ -684,7 +688,7 @@ public final class CodexGlass {
     private static El card(GlassModel.Card c, KTheme t, String key) {
         switch (c.kind) {
             case METER:
-                return meter(c, t, key);
+                return R.h(WaveMeter, P.of("key", key, "card", c, "theme", t));
             case CAROUSEL:
                 return carousel(c, t, key);
             case BALANCE:
@@ -836,6 +840,57 @@ public final class CodexGlass {
                                         Sk.paint(Sk.color(nd.props.s("color")))))));
     }
 
+    /**
+     * A usage window, with One UI's wave card behind it: the card fills from the left to what's
+     * left, and the fill's edge ripples (WaveEdge), calm, or fast and spiky when usage is
+     * accelerated, exactly as One UI's card does, in Liquid Glass's own colors. Still when Android
+     * asks for reduced motion.
+     */
+    private static final Comp WaveMeter = p -> {
+        GlassModel.Card c = (GlassModel.Card) p.get("card");
+        KTheme t = (KTheme) p.get("theme");
+        boolean still = c.still;
+        boolean fast = c.fast;
+        State<Float> phase = R.useState(0f);
+        R.useEffect(R.deps(still, fast), () -> {
+            if (still) {
+                return () -> U;
+            }
+            Function0<Unit> stop = Ticker.tick(dt -> {
+                phase.set(WaveEdge.phaseAt((long) Clock.now(), fast));
+                return true;
+            });
+            return () -> {
+                stop.invoke();
+                return U;
+            };
+        });
+        return meter(c, t, p.s("key"), phase.get());
+    };
+
+    /** An iPhone system color in its dark-mode tone, as iOS switches them. */
+    private static String iosAccent(String color, boolean dark) {
+        if (color == null) {
+            return dark ? "#0a84ff" : "#007aff";
+        }
+        if (!dark) {
+            return color;
+        }
+        switch (color) {
+            case "#00c7be": return "#63e6e2";
+            case "#5856d6": return "#5e5ce6";
+            case "#007aff": return "#0a84ff";
+            default: return color;
+        }
+    }
+
+    /** A color at a share of its opacity. */
+    private static float[] alpha(String hex, double share) {
+        float[] rgba = Sk.color(hex).clone();
+        rgba[3] = (float) (rgba[3] * share);
+        return rgba;
+    }
+
     static final double SHELF_GAP = 12;
     static final double SHELF_PAD = 16;
 
@@ -888,17 +943,45 @@ public final class CodexGlass {
                 note != null ? Text(P.of("size", 13, "lines", 1, "mt", 10, "color", noteColor), note) : null);
     }
 
-    private static El meter(GlassModel.Card c, KTheme t, String key) {
+    private static El meter(GlassModel.Card c, KTheme t, String key, float phase) {
         boolean dark = "dark".equals(t.scheme);
-        String fill = c.remaining <= 0.1 ? (dark ? "#ff453a" : "#ff3b30")
-                : c.remaining <= 0.25 ? (dark ? "#ff9f0a" : "#ff9500")
-                : (dark ? "#30d158" : "#34c759");
         String warn = c.surplus ? (dark ? "#30d158" : "#248a3d") : dark ? "#ff9f0a" : "#c93400";
         boolean tinted = c.fast || c.surplus;
         double v = Math.max(0, Math.min(1, c.remaining));
         boolean pace = c.pace != null && !c.pace.isEmpty();
+        boolean fast = c.fast;
+        // The iPhone app's colors: the card's accent (orange when usage is accelerated) over a
+        // track of that accent at 16%, as the iPhone ring draws it, with the fill strong enough to
+        // read as the meter while the text on it stays legible.
+        String accent = fast ? (dark ? "#ff9f0a" : "#ff9500") : iosAccent(c.color, dark);
+        float[] waveFill = alpha(accent, dark ? 0.62 : 0.55);
+        float[] waveTrack = alpha(accent, 0.16);
+        BoxDraw wave = (cv, w, h) -> {
+            {
+                cv.drawRect(org.jetbrains.skia.Rect.makeXYWH(0f, 0f, (float) w, (float) h), Sk.paint(waveTrack));
+            }
+            if (v <= 0) {
+                return;
+            }
+            float edge = (float) (w * v);
+            float hh = (float) h;
+            StringBuilder d = new StringBuilder("M 0 0 L ").append(edge).append(" 0 ");
+            {
+                // reduced motion keeps the wave's shape, just without moving it
+                int steps = WaveEdge.steps(fast);
+                for (int i = 1; i <= steps; i++) {
+                    d.append("L ").append(WaveEdge.x(edge, i, hh, phase, 0f, fast, 1f)).append(' ')
+                            .append(WaveEdge.y(i, hh, fast)).append(' ');
+                }
+            }
+            d.append("L 0 ").append(hh).append(" Z");
+            org.jetbrains.skia.Path path = Sk.INSTANCE.svg(d.toString());
+            if (path != null) {
+                cv.drawPath(path, Sk.paint(waveFill));
+            }
+        };
         return ListSection(P.of("key", key),
-                ListPad(P.of("padY", 16),
+                Box(P.of("padY", 16, "padX", 16, "draw", wave, "v", v, "ph", phase),
                         Row(P.of("gap", 10),
                                 Box(P.of("w", 30, "h", 30, "r", 8, "bg", tile(c.color), "align", "center",
                                         "justify", "center"),
@@ -912,7 +995,6 @@ public final class CodexGlass {
                                         "color", t.pal.label), c.value),
                                 Text(P.of("flex", 1, "size", 17, "ls", -0.34, "mb", 5, "color", t.pal.label2),
                                         "left")),
-                        ProgressBar(P.of("mt", 12, "h", 8, "value", v, "color", fill)),
                         pace ? Row(P.of("mt", 14, "gap", 8, "align", "center"),
                                 Icon(P.of("name", c.surplus ? "flame" : c.fast ? "bolt" : "waveform", "size", 15,
                                         "color", tinted ? warn : t.pal.label2)),
