@@ -42,6 +42,25 @@ final class PriorityParityUITests: XCTestCase {
         XCTAssertTrue(section("priority-alerts", in: app).exists, "other sections stay")
     }
 
+    private func flipEditToggle(_ identifier: String, in app: XCUIApplication) {
+        let toggle = app.switches[identifier].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        let expected = (toggle.value as? String) == "1" ? "0" : "1"
+        let flipped = app.switches
+            .matching(NSPredicate(format: "identifier == %@ AND value == %@", identifier, expected))
+            .firstMatch
+        for _ in 0..<3 {
+            let inner = toggle.switches.firstMatch
+            if inner.exists, inner.isHittable, inner.frame.width < toggle.frame.width {
+                inner.tap()
+            } else {
+                toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.5)).tap()
+            }
+            if flipped.waitForExistence(timeout: 2) { return }
+        }
+        XCTFail("\(identifier) did not turn \(expected)")
+    }
+
     func testEditHidesAndRestoresASection() throws {
         let app = openPriority()
         XCTAssertTrue(section("priority-alerts", in: app).waitForExistence(timeout: 8))
@@ -52,14 +71,8 @@ final class PriorityParityUITests: XCTestCase {
         let toggle = app.switches["priority-edit-alerts"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertEqual(toggle.value as? String, "1")
-        let inner = toggle.switches.firstMatch
-        if inner.exists, inner.frame.width < toggle.frame.width {
-            inner.tap()
-        } else {
-            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.5)).tap()
-        }
-        let off = expectation(for: NSPredicate(format: "value == '0'"), evaluatedWith: toggle)
-        wait(for: [off], timeout: 5)
+        flipEditToggle("priority-edit-alerts", in: app)
+        XCTAssertEqual(app.switches["priority-edit-alerts"].firstMatch.value as? String, "0")
         UITestSupport.tap(app.buttons["priority-edit-done"])
         XCTAssertTrue(section("priority-alerts", in: app).waitForNonExistence(timeout: 5))
         XCTAssertTrue(section("priority-news", in: app).exists)
@@ -68,9 +81,10 @@ final class PriorityParityUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Edit Priority"].waitForExistence(timeout: 5))
         // Burn all made the section list one row longer: the reset button can start below the fold
         let reset = app.buttons["Reset to default order"].firstMatch
-        for _ in 0..<4 where !(reset.exists && reset.isHittable) {
+        for _ in 0..<8 where !(reset.exists && reset.isHittable) {
             app.swipeUp()
         }
+        XCTAssertTrue(reset.exists && reset.isHittable, "Reset to default order never scrolled into view")
         UITestSupport.tap(reset)
         UITestSupport.tap(app.buttons["priority-edit-done"])
         XCTAssertTrue(section("priority-alerts", in: app).waitForExistence(timeout: 5), "Reset shows it again")
