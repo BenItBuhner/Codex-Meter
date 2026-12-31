@@ -75,6 +75,48 @@ public final class ProvidersActivity extends AppCompatActivity {
         LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-1, -2);
         addParams.setMargins(0, Ui.dp(this, 24), 0, 0);
         content.addView(addCard, addParams);
+
+        for (ProviderStatusSources.Source source : ProviderCatalog.statusOnly()) {
+            Ui.addSpacer(content, 24);
+            content.addView(statusCard(source));
+        }
+    }
+
+    private View statusCard(ProviderStatusSources.Source source) {
+        RoundedLinearLayout card = Ui.cardGroup(this, dark);
+        LinearLayout row = Ui.horizontal(this, Gravity.CENTER_VERTICAL);
+        row.setPadding(Ui.dp(this, 22), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.addView(Ui.text(this, source.displayName, 17, Ui.mainText(dark)));
+        TextView summary = Ui.text(this, "", 13, Ui.secondaryText(dark));
+        labels.addView(summary);
+        row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+        SwitchCompat toggle = new SwitchCompat(this);
+        toggle.setContentDescription(source.displayName);
+        toggle.setChecked(ProviderPreferences.watchesStatus(this, source));
+        toggle.setOnCheckedChangeListener((button, on) -> {
+            ProviderPreferences.setWatchStatus(this, source, on);
+            updateStatus(source, summary);
+        });
+        row.addView(toggle);
+        row.setOnClickListener(v -> toggle.toggle());
+        card.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        updateStatus(source, summary);
+        return card;
+    }
+
+    private void updateStatus(ProviderStatusSources.Source source, TextView summary) {
+        Context app = getApplicationContext();
+        summary.setText(ProviderStatusStore.statusSummary(app, source));
+        if (ProviderPreferences.watchesStatus(app, source)) {
+            MainActivity.housekeeping(() -> {
+                if (ProviderPreferences.watchesStatus(app, source)) {
+                    ProviderStatusStore.refreshSource(app, source, true);
+                    summary.post(() -> summary.setText(ProviderStatusStore.statusSummary(app, source)));
+                }
+            });
+        }
     }
 
     @Override

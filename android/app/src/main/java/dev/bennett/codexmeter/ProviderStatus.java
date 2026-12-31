@@ -120,6 +120,43 @@ public final class ProviderStatus {
         return state == State.UNKNOWN ? "Couldn't read the official status page." : "";
     }
 
+    static ProviderStatus parseT3Connect(String id, String body, String pageUrl, long now) {
+        try {
+            JSONObject root = new JSONObject(body);
+            JSONObject connect = root.getJSONObject("connect");
+            JSONArray incidents = root.getJSONArray("incidents");
+            // The server applies its health-check freshness and maintainer confirmation rules.
+            State state = connectState(connect.getString("state"));
+            List<Issue> issues = new ArrayList<>();
+            if (state.isProblem()) {
+                for (int i = 0; i < incidents.length(); i++) {
+                    JSONObject incident = incidents.optJSONObject(i);
+                    if (incident == null || !"connect".equals(incident.optString("service"))) {
+                        continue;
+                    }
+                    State level = connectState(incident.optString("level"));
+                    if (level.isProblem()) {
+                        issues.add(new Issue("T3 Connect", level, incident.optString("title", ""),
+                                pageUrl, parseIso(incident.optString("since", connect.optString("since")))));
+                    }
+                }
+                sortWorstFirst(issues);
+            }
+            return new ProviderStatus(id, state, issues, pageUrl, now);
+        } catch (JSONException | NullPointerException e) {
+            return unknown(id, pageUrl, now);
+        }
+    }
+
+    private static State connectState(String state) {
+        switch (state) {
+            case "working": return State.OPERATIONAL;
+            case "problems": return State.DEGRADED;
+            case "down": return State.MAJOR_OUTAGE;
+            default: return State.UNKNOWN;
+        }
+    }
+
     public static ProviderStatus parseSummary(String providerId, String body, List<String> componentNames,
             String pageUrl, long now) {
         JSONObject root;

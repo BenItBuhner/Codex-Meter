@@ -12,6 +12,7 @@ public final class ProviderStatusSelfTest {
 
     public static void main(String[] args) throws Exception {
         realFeedsReadOperational();
+        t3Connect();
         claudeApiOutageIsNotClaudeCode();
         claudeCodeIncidentNamesTheComponent();
         resolvedAndUnlinkedIncidentsAreIgnored();
@@ -54,6 +55,44 @@ public final class ProviderStatusSelfTest {
         check(grok.state == ProviderStatus.State.NO_ACTIVE_INCIDENTS,
                 "RSS with only resolved items says no active incidents, was " + grok.state);
         check(grok.headline("Grok").equals("Grok: no active incidents reported"), grok.headline("Grok"));
+    }
+
+    private static void t3Connect() throws Exception {
+        ProviderStatusSources.Source source = ProviderStatusSources.T3_CONNECT;
+        check(ProviderCatalog.statusOnly().contains(source), "T3 is available without a usage account");
+        check(source.feedUrl.equals("https://status.t3.codes/status.json"), "official T3 feed");
+        String unknown = "{\"connect\":{\"state\":\"unknown\",\"since\":null,\"checkedAt\":null},\"incidents\":[]}";
+        String working = "{\"connect\":{\"state\":\"working\",\"since\":null,"
+                + "\"checkedAt\":\"2026-12-28T03:15:00.000Z\"},\"incidents\":[]}";
+        String other = "{\"service\":\"other\",\"level\":\"down\",\"title\":\"Downloads\","
+                + "\"since\":\"2026-12-28T03:00:00Z\"}";
+        ProviderStatus up = ProviderStatusSources.parseSource(source, working, NOW);
+        check(up.state == ProviderStatus.State.OPERATIONAL && !up.shouldShowCard(), "T3 working");
+        ProviderStatus unrelated = ProviderStatusSources.parseSource(source,
+                working.replace("[]", "[" + other + "]"), NOW);
+        check(unrelated.state == ProviderStatus.State.OPERATIONAL && unrelated.issues.isEmpty(),
+                "download outage does not affect Connect");
+        for (String bad : Arrays.asList(unknown, unknown.replace("unknown", "future"),
+                unknown.replace("[]", "[" + other + "]"), "{", "{}", "{\"connect\":null}", null)) {
+            ProviderStatus s = ProviderStatusSources.parseSource(source, bad, NOW);
+            check(s.state == ProviderStatus.State.UNKNOWN && !s.shouldShowCard(), "T3 unknown: " + bad);
+        }
+        for (String level : Arrays.asList("problems", "down")) {
+            String incident = "{\"service\":\"connect\",\"level\":\"" + level
+                    + "\",\"title\":\"Connection errors\",\"since\":\"2026-12-28T03:00:00Z\"}";
+            String body = "{\"connect\":{\"state\":\"" + level
+                    + "\",\"since\":\"2026-12-28T03:00:00Z\",\"checkedAt\":null},"
+                    + "\"incidents\":[" + other + "," + incident + "]}";
+            ProviderStatus s = ProviderStatusSources.parseSource(source, body, NOW);
+            ProviderStatus.State expected = level.equals("down")
+                    ? ProviderStatus.State.MAJOR_OUTAGE : ProviderStatus.State.DEGRADED;
+            check(s.state == expected && s.shouldShowCard(), "T3 " + level);
+            check(s.issues.size() == 1 && s.detail().equals("Connection errors"), "only Connect details");
+            check(s.issues.get(0).startedAtMillis > 0L, "T3 incident start time");
+            ProviderStatus saved = ProviderStatus.fromJson(s.toJson());
+            check(saved.providerId.equals(source.id) && saved.state == expected
+                    && saved.checkedAtMillis == NOW && saved.pageUrl.equals(source.pageUrl), "T3 cache");
+        }
     }
 
     private static String claudeWith(String apiStatus, String codeStatus, String incidents) {
