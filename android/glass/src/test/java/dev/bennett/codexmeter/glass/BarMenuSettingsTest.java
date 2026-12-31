@@ -41,6 +41,27 @@ public class BarMenuSettingsTest {
         return c;
     }
 
+    @Test
+    public void dashboardChangesSkipHiddenSettingsAndReopeningReadsFreshData() {
+        FakeSource src = new FakeSource();
+        Capture c = open(src, "codex", "light");
+        src.settingsVisible = false;
+        int before = src.pageReads;
+        src.selectTab("claude_code");
+        src.changed();
+        c.run(700);
+        assertEquals(before, src.pageReads);
+        src.settingsVisible = true;
+        src.onSettings.run();
+        src.changed();
+        c.run(900);
+        assertTrue(src.pageReads > before);
+        int visible = src.pageReads;
+        src.changed();
+        c.run(700);
+        assertEquals(visible + 1, src.pageReads);
+    }
+
     static BufferedImage shot(Capture c, String name) throws Exception {
         File f = File.createTempFile("menu", ".png");
         c.shot(f.getPath());

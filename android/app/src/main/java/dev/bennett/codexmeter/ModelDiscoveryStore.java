@@ -35,18 +35,27 @@ public final class ModelDiscoveryStore {
         return out;
     }
 
-    private static String readRaw;
-    private static ModelDiscovery.State readState;
+    // Keep the card snapshot independent from the mutable refresh state. A dashboard
+    // read need not wait for a worker serializing the next catalog under LOCK.
+    private static final class Snapshot {
+        final String raw;
+        final ModelDiscovery.State state;
 
-    private static ModelDiscovery.State peek(Context context) {
-        synchronized (LOCK) {
-            String raw = prefs(context).getString(KEY_STATE, null);
-            if (readState == null || raw == null || !raw.equals(readRaw)) {
-                readState = ModelDiscovery.State.fromJson(raw);
-                readRaw = raw;
-            }
-            return readState;
+        Snapshot(String raw) {
+            this.raw = raw;
+            state = ModelDiscovery.State.fromJson(raw);
         }
+    }
+
+    private static volatile Snapshot snapshot;
+
+    static ModelDiscovery.State peek(Context context) {
+        String raw = prefs(context).getString(KEY_STATE, null);
+        Snapshot cached = snapshot;
+        if (cached != null && java.util.Objects.equals(raw, cached.raw)) return cached.state;
+        Snapshot parsed = new Snapshot(raw);
+        snapshot = parsed;
+        return parsed.state;
     }
 
     static ModelDiscovery.State load(Context context) {
@@ -99,6 +108,7 @@ public final class ModelDiscoveryStore {
             return false;
         }
         SharedPreferences p = prefs(context);
+        if (appOpen) peek(context);
         long now = System.currentTimeMillis();
         long lastOpen = RefreshEngagement.lastOpenAt(context);
         long interval = ModelDiscovery.intervalMs(RefreshEngagement.score(context, now),
@@ -131,7 +141,9 @@ public final class ModelDiscoveryStore {
                 } else {
                     ModelDiscovery.markAllNotified(state);
                 }
-                save(context, state);
+                String raw = state.toJson();
+                snapshot = new Snapshot(raw);
+                p.edit().putString(KEY_STATE, raw).apply();
             }
             if (!digest.isEmpty()) {
                 ModelDiscoveryNotifier.show(context, digest);

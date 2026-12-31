@@ -235,6 +235,7 @@ tap_scroll() {
 # Main-thread stalls logged by the debug build's MainThreadWatch since the last call, as
 # "<count> stalls, <total> ms, worst <ms> ms".
 stall_report() {
+  adb logcat -d -v raw -s GlassBuild:I GlassNavigation:I > "$OUT/builds-$1.txt"
   adb logcat -d -s MainThreadWatch:W > "$OUT/stalls-$1.txt" || true
   python3 - "$OUT/stalls-$1.txt" "$1" <<'PY' | tee -a "$OUT/perf-summary.txt"
 import re, sys
@@ -245,6 +246,20 @@ PY
   adb logcat -c || true
 }
 
+# Glass uses a single surface. Verify navigation in the app instead of timing the launcher
+# when a menu or row moves. Each stall_report clears the preceding navigation events.
+glass_event() {
+  local end=$((SECONDS + 12)) events
+  while (( SECONDS < end )); do
+    events="$(adb logcat -d -v raw -s GlassNavigation:I | tr -d '\r')"
+    if grep -Fxq "$1" <<< "$events"; then return 0; fi
+    sleep 0.2
+  done
+  echo "Expected $1, saw $events" >&2
+  shot perf-unexpected-screen 0
+  return 1
+}
+
 # Liquid Glass navigation pass for main-thread stalls: the tabs, Settings and each of its pages and back, the
 # dashboard tabs, back home, and the update screen from the dashboard banner. Recorded on video, with each step's
 # main-thread stalls (MainThreadWatch, debug builds) in perf-summary.txt. (gfxinfo sees no frames:
@@ -253,6 +268,23 @@ perf_scenes() {
   THEME=light
   demo
   sleep 8
+  # A boot-time launcher ANR can cover the dashboard even with hide_error_dialogs.
+  # Only dismiss that specific system prompt, never a Codex Meter ANR.
+  local x y focus end=$((SECONDS + 15))
+  focus="$(adb shell dumpsys window | grep -F 'mCurrentFocus=' || true)"
+  if [[ "$focus" == *nexuslauncher* || "$focus" == *"Pixel Launcher"* ]]; then
+    read -r x y _ _ <<<"$(center_of "Wait")"
+    [[ -n "$x" ]] || return 1
+    adb shell input tap "$x" "$y"
+  fi
+  until adb shell dumpsys window | grep -F 'mCurrentFocus=' | grep -F "$PKG/" | grep -F MainActivity; do
+    if (( SECONDS >= end )); then
+      echo "Dashboard did not gain focus: $focus" >&2
+      shot perf-unexpected-screen 0
+      return 1
+    fi
+    sleep 0.25
+  done
   adb logcat -c || true
   adb shell screenrecord --time-limit 180 /sdcard/perf.mp4 &
   local rec=$!
@@ -264,32 +296,48 @@ perf_scenes() {
   for k in 0.39 0.61 0.84 0.16 0.39; do
     at "$k" 0.922; sleep 2.5
   done
+  glass_event "tab claude_code"
+  glass_event "tab cursor"
+  glass_event "tab priority"
+  glass_event "tab codex"
   shot perf-01-tabs 0
   stall_report tabs
-  at 0.906 0.091; sleep 3
+  at 0.906 0.091; sleep 1
+  at 0.52 0.205
+  glass_event "menu settings"
+  sleep 2
   shot perf-02-settings 0
   stall_report open-settings
-  # Accounts is part of Providers now, so every row below it sits one row (0.058) higher.
-  for row in "Providers:0.242" "Notifications:0.407" "Lock-screen-widgets:0.464" \
-      "Refresh-and-dashboard:0.571" "Appearance:0.687" "Updates:0.793"; do
-    at 0.4 "${row#*:}"; sleep 2.5
+  # Navigate within the running singleTask activity. Row positions depend on the account
+  # and visible providers. The same push and Back transitions run for every destination.
+  for row in "Account:x:cloud" "Providers:x:tabs" "Notifications:notifications" \
+      "Lock-screen-widgets:x:lock_widgets" "Refresh-and-dashboard:refresh_usage" \
+      "Appearance:appearance" "Updates:updates" "Privacy:privacy" "About:x:about"; do
+    adb shell am start -W -n "$PKG/.MainActivity" --es glass_settings_page "${row#*:}" >/dev/null
+    glass_event "page ${row#*:}"
+    sleep 2
     shot "perf-03-${row%%:*}" 0
-    adb shell input keyevent KEYCODE_BACK; sleep 2
+    adb shell input keyevent KEYCODE_BACK
+    glass_event "page root"
+    sleep 2
     stall_report "page-${row%%:*}"
   done
   for k in 1 2; do adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 400; sleep 1; done
   shot perf-04-settings-bottom 0
-  for row in "Privacy:0.747" "About:0.828"; do
-    at 0.4 "${row#*:}"; sleep 2.5
-    shot "perf-05-${row%%:*}" 0
-    adb shell input keyevent KEYCODE_BACK; sleep 2
-    stall_report "page-${row%%:*}"
-  done
   adb shell input keyevent KEYCODE_BACK; sleep 3
   shot perf-06-back-home 0
   stall_report back-home
-  # The update flow: the dashboard's "Review update" banner (demo data offers 2.8.0), then back.
-  at 0.5 0.37; sleep 4
+  for k in 0.61 0.84 0.16 0.39; do
+    at "$k" 0.922; sleep 2.5
+  done
+  glass_event "tab claude_code"
+  glass_event "tab cursor"
+  glass_event "tab priority"
+  glass_event "tab codex"
+  stall_report warm-tabs
+  adb shell am start -W -n "$PKG/.MainActivity" --es glass_settings_page x:update >/dev/null
+  glass_event "page x:update"
+  sleep 3
   shot perf-07-update 0
   adb shell input keyevent KEYCODE_BACK; sleep 3
   shot perf-08-home-again 0
@@ -756,6 +804,15 @@ cloud_scenes() {
     tap_desc "Claude Desktop"
     wait_for "Disconnect"
     sleep 2
+  elif [[ "$DESIGN" == one_ui_* || "$DESIGN" == classic ]]; then
+    tap_desc "This phone"
+    wait_for "2 agents"
+    # One UI has a section heading and an actionable row with the same title.
+    # The row's summary identifies it without relying on screen coordinates.
+    tap_desc "2 agents"
+    wait_for "Claude Desktop"
+    tap_desc "Claude Desktop"
+    wait_for "Disconnect"
   else
     # Liquid Glass draws the rows without native views on the gallery AVD.
     at 0.5 0.25; sleep 3

@@ -24,7 +24,8 @@ import static dev.bennett.codexmeter.GlassScreens.section;
 
 /** Liquid Glass pages for the Codex Meter account: sign-in, devices, and connected agents. */
 final class GlassCloudScreens {
-    private GlassCloudScreens() {}
+    private final CloudSync.Preview preview = new CloudSync.Preview();
+    private final Portrait localPortrait = new Portrait();
 
     static final String BLUE = "#007aff";
     static final String GREEN = "#34c759";
@@ -39,14 +40,14 @@ final class GlassCloudScreens {
     }
 
     /** The account row at the top of Settings, like the Apple Account row. */
-    static Section settingsRow(AppCompatActivity c) {
-        CloudSync.State s = CloudSync.load(c);
+    Section settingsRow(AppCompatActivity c) {
+        CloudSync.State s = preview.read(c);
         Section top = section(null);
         Row r = row(Row.Kind.LINK, "settings_cloud_account",
                 s.signedIn ? s.name : "Sign in to Codex Meter",
                 "Manage connected agents");
-        r.image = s.signedIn ? avatar(c, s.name) : GlassScreens.png(c, R.mipmap.ic_launcher,
-                Math.round(120 * c.getResources().getDisplayMetrics().density));
+        r.image = portrait(c, s);
+        r.reserveImageSpace = true;
         r.roundImage = true;
         r.imageSize = 52;
         link(c, r, "cloud");
@@ -54,8 +55,55 @@ final class GlassCloudScreens {
         return top;
     }
 
-    static byte[] avatar(Context c, String name) {
-        int px = Math.round(120 * c.getResources().getDisplayMetrics().density);
+    private static String initial(CloudSync.State state) {
+        if (!state.signedIn) return null;
+        String name = state.name;
+        return name == null || name.isEmpty() ? "?"
+                : new String(Character.toChars(Character.toUpperCase(name.codePointAt(0))));
+    }
+
+    byte[] portrait(Context c, CloudSync.State state) {
+        GlassApp glass = GlassApp.of(c);
+        int px = Math.round(60 * c.getResources().getDisplayMetrics().density);
+        int night = c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        Portrait cache = glass == null ? localPortrait : glass.portrait;
+        String letter = initial(state);
+        if (cache.request(letter, px, night)) {
+            if (glass == null) cache.complete(cache.version, Portrait.render(c, letter, px));
+            else glass.loadPortrait(cache.version, letter, px);
+        }
+        return cache.image;
+    }
+
+    // Share the same byte array between Settings and Account. Never publish a late
+    // result for a previous account, even if the user signs out during encoding.
+    static final class Portrait {
+        private String imageInitial;
+        private int imagePx, imageNight, version;
+        private byte[] image;
+
+        boolean request(String initial, int px, int night) {
+            if (px == imagePx && night == imageNight && java.util.Objects.equals(initial, imageInitial)) return false;
+            version++;
+            image = null;
+            imagePx = px;
+            imageNight = night;
+            imageInitial = initial;
+            return true;
+        }
+
+        boolean complete(int requested, byte[] result) {
+            if (requested != version) return false;
+            image = result;
+            return true;
+        }
+
+        static byte[] render(Context c, String initial, int px) {
+            return initial == null ? GlassScreens.png(c, R.mipmap.ic_launcher, px) : avatar(px, initial);
+        }
+    }
+
+    private static byte[] avatar(int px, String initial) {
         Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(b);
         Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -67,12 +115,13 @@ final class GlassCloudScreens {
         t.setTextSize(px * 0.46f);
         t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         t.setTextAlign(Paint.Align.CENTER);
-        String initial = name == null || name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
         canvas.drawText(initial, px / 2f, px / 2f - (t.descent() + t.ascent()) / 2f, t);
         return GlassScreens.png(b);
     }
 
     static final class Account extends GlassScreens.Screen {
+        private final GlassCloudScreens profile = new GlassCloudScreens();
+
         Account(GlassScreens screens) {
             super(screens);
         }
@@ -92,16 +141,17 @@ final class GlassCloudScreens {
         @Override
         GlassModel.Page page() {
             AppCompatActivity c = activity();
-            CloudSync.State s = CloudSync.load(c);
+            CloudSync.State s = profile.preview.read(c);
             GlassModel.Page page = new GlassModel.Page(PREFIX + "cloud", "Codex Meter account");
-            return s.signedIn ? signedIn(c, s, page) : signedOut(c, page);
+            return s.signedIn ? signedIn(c, s, page) : signedOut(c, s, page);
         }
 
-        private GlassModel.Page signedOut(AppCompatActivity c, GlassModel.Page page) {
+        private GlassModel.Page signedOut(AppCompatActivity c, CloudSync.State s, GlassModel.Page page) {
             Section hero = section(null);
             Row card = row(Row.Kind.INFO, "cloud_hero", "Connect your agents",
                     "Review which AI apps can access Codex Meter and disconnect them at any time.");
-            card.image = GlassScreens.png(c, R.mipmap.ic_launcher, Math.round(120 * c.getResources().getDisplayMetrics().density));
+            card.image = profile.portrait(c, s);
+            card.reserveImageSpace = true;
             card.imageSize = 60;
             hero.rows.add(card);
             page.sections.add(hero);
@@ -132,7 +182,8 @@ final class GlassCloudScreens {
         private GlassModel.Page signedIn(AppCompatActivity c, CloudSync.State s, GlassModel.Page page) {
             Section me = section(null);
             Row who = row(Row.Kind.INFO, "cloud_me", s.name, "Signed in with " + s.method);
-            who.image = avatar(c, s.name);
+            who.image = profile.portrait(c, s);
+            who.reserveImageSpace = true;
             who.roundImage = true;
             who.imageSize = 60;
             me.rows.add(who);

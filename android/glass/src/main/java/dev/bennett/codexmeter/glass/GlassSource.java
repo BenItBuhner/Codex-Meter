@@ -5,6 +5,11 @@ import java.util.List;
 public interface GlassSource {
     Runnable subscribe(Runnable onChange);
 
+    /** Standalone Settings hosts are always active. */
+    default boolean settingsActive() {
+        return true;
+    }
+
     List<GlassModel.Tab> tabs();
 
     String selectedTab();

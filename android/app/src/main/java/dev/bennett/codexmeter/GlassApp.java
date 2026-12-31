@@ -40,6 +40,7 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     private final String landing;
     private final GlassSettings settings;
     private final GlassScreens screens;
+    final GlassCloudScreens.Portrait portrait = new GlassCloudScreens.Portrait();
     private final GlasseHost glasse;
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -57,8 +58,45 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     private GlassModel.Dialog model;
     private String dialogScreen;
     private boolean pending;
+    private boolean batching;
     private GlassLoop loop;
     private GlassSnapshot snapshot;
+    private boolean checkingWidgets;
+    private List<SamsungLockWidgetSupport.LockInstance> widgets;
+    private long widgetsChecked;
+
+    void loadPortrait(int version, String initial, int px) {
+        if (screens.executor.isShutdown()) return;
+        Context app = activity.getApplicationContext();
+        screens.executor.execute(() -> {
+            byte[] image = GlassCloudScreens.Portrait.render(app, initial, px);
+            ui.post(() -> {
+                if (activity.isDestroyed() || activity.isFinishing()) return;
+                if (portrait.complete(version, image) && settingsActive()) changedSoon();
+            });
+        });
+    }
+
+    // Settings summary and detail share the same scan. Keep the last result while the
+    // widget service answers the per-component Binder queries on a worker.
+    List<SamsungLockWidgetSupport.LockInstance> lockWidgets() {
+        if (!checkingWidgets && !screens.executor.isShutdown()
+                && (widgets == null || android.os.SystemClock.uptimeMillis() - widgetsChecked >= 5000L)) {
+            checkingWidgets = true;
+            Context app = activity.getApplicationContext();
+            screens.executor.execute(() -> {
+                List<SamsungLockWidgetSupport.LockInstance> result = SamsungLockWidgetSupport.placedWidgets(app);
+                ui.post(() -> {
+                    if (activity.isDestroyed() || activity.isFinishing()) return;
+                    widgets = result;
+                    widgetsChecked = android.os.SystemClock.uptimeMillis();
+                    checkingWidgets = false;
+                    if (settingsActive()) changedSoon();
+                });
+            });
+        }
+        return widgets;
+    }
 
     interface Touch {
         boolean dispatch(MotionEvent ev);
@@ -299,9 +337,23 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
                 || (GlassScreens.PREFIX + "update").equals(page));
     }
 
+    // A single lifecycle callback can change the theme, provider, and navigation.
+    // Notify both screens once with the final state, before returning to Android.
+    void refreshTogether(Runnable updates) {
+        boolean outer = batching;
+        batching = true;
+        try {
+            updates.run();
+        } finally {
+            batching = outer;
+        }
+        if (!outer) changed();
+    }
+
     @Override
     public void changed() {
         menuCache = null;
+        if (batching) return;
         for (Runnable listener : listeners) {
             listener.run();
         }
@@ -363,6 +415,12 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     }
 
     @Override
+    public boolean settingsActive() {
+        // openSettings and openPage always publish a fresh change with a pending nav.
+        return landing != null || nav != null || CodexGlass.SETTINGS.equals(glasse.getHost().app);
+    }
+
+    @Override
     public Runnable subscribe(Runnable onChange) {
         listeners.add(onChange);
         return () -> listeners.remove(onChange);
@@ -392,6 +450,7 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
         } else {
             main().glassSelectProvider(UsageProvider.fromId(id));
         }
+        if (BuildConfig.DEBUG) android.util.Log.i("GlassNavigation", "tab " + selectedTab());
     }
 
     @Override
@@ -455,6 +514,7 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
         menu.add(new MenuEntry("Settings", "gearshape", false, () -> {
             DiagnosticLog.info(activity, "user", "settings_opened");
             openSettings("root", false);
+            if (BuildConfig.DEBUG) android.util.Log.i("GlassNavigation", "menu settings");
         }));
         return menu;
     }
@@ -512,6 +572,10 @@ final class GlassApp implements GlassSource, GlassScreens.Host {
     @Override
     public void shown(String page) {
         shownPage = page;
+        // Never log page arguments (for example a connected agent's ID).
+        if (BuildConfig.DEBUG && page != null && page.matches("(x:)?[a-z_]+")) {
+            android.util.Log.i("GlassNavigation", "page " + page);
+        }
         GlassScreens.Screen screen = screens.screen(page);
         if (screen != null) {
             screen.shown();

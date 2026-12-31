@@ -635,7 +635,13 @@ final class GlassScreens {
         GlassModel.Page page() {
             Context c = activity();
             GlassModel.Page page = new GlassModel.Page(PREFIX + "lock_widgets", "Lock screen widgets");
-            List<SamsungLockWidgetSupport.LockInstance> widgets = SamsungLockWidgetSupport.placedWidgets(c);
+            GlassApp glass = GlassApp.of(c);
+            List<SamsungLockWidgetSupport.LockInstance> widgets = glass == null
+                    ? SamsungLockWidgetSupport.placedWidgets(c) : glass.lockWidgets();
+            if (widgets == null) {
+                page.intro = "Loading lock screen widgets…";
+                return page;
+            }
             if (widgets.isEmpty()) {
                 page.intro = "No widgets yet. Add one from the lock screen: touch and hold, Edit, Widgets.";
                 return page;
@@ -666,6 +672,7 @@ final class GlassScreens {
         private byte[] josh;
         private byte[] robert;
         private byte[] filip;
+        private boolean imagesRequested;
 
         About(GlassScreens screens) {
             super(screens);
@@ -674,13 +681,27 @@ final class GlassScreens {
         @Override
         GlassModel.Page page() {
             AppCompatActivity c = activity();
-            int px = Math.round(120 * c.getResources().getDisplayMetrics().density);
-            if (icon == null) {
-                icon = png(c, R.mipmap.ic_launcher, px);
-                benit = png(c, R.drawable.benit_github_avatar, px);
-                josh = png(c, R.drawable.codex_profile_avatar, px);
-                robert = png(c, R.drawable.robertg761_github_avatar, px);
-                filip = png(c, R.drawable.filip_bukovina_github_avatar, px);
+            if (!imagesRequested && !screens.executor.isShutdown()) {
+                imagesRequested = true;
+                Context appContext = c.getApplicationContext();
+                float density = c.getResources().getDisplayMetrics().density;
+                screens.executor.execute(() -> {
+                    int px = Math.round(44 * density);
+                    byte[] logo = png(appContext, R.mipmap.ic_launcher, Math.round(60 * density));
+                    byte[] creator = png(appContext, R.drawable.benit_github_avatar, px);
+                    byte[] designer = png(appContext, R.drawable.codex_profile_avatar, px);
+                    byte[] robertAvatar = png(appContext, R.drawable.robertg761_github_avatar, px);
+                    byte[] filipAvatar = png(appContext, R.drawable.filip_bukovina_github_avatar, px);
+                    screens.app.post(() -> {
+                        if (c.isFinishing() || c.isDestroyed()) return;
+                        icon = logo;
+                        benit = creator;
+                        josh = designer;
+                        robert = robertAvatar;
+                        filip = filipAvatar;
+                        changed();
+                    });
+                });
             }
             GlassModel.Page page = new GlassModel.Page(PREFIX + "about", "About");
             page.actions.add(new GlassModel.Action("GitHub", "github", false,
@@ -693,6 +714,7 @@ final class GlassScreens {
             Row card = row(Row.Kind.INFO, "app", "Codex Meter",
                     c.getString(R.string.about_version, Ui.versionName(c)));
             card.image = icon;
+            card.reserveImageSpace = true;
             card.imageSize = 60;
             card.onPress = this::onVersionTap;
             app.rows.add(card);
@@ -738,6 +760,7 @@ final class GlassScreens {
         private Row person(String key, String name, String role, byte[] avatar, String url) {
             Row r = row(Row.Kind.LINK, key, name, role);
             r.image = avatar;
+            r.reserveImageSpace = true;
             r.roundImage = true;
             r.imageSize = 44;
             r.onPress = () -> screens.openUrl(url, "No browser can open the link.");

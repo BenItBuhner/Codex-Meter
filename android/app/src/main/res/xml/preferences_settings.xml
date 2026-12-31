@@ -4,6 +4,12 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <Preference
+        android:key="settings_cloud_account"
+        android:title="Sign in to Codex Meter"
+        android:summary="Manage connected agents"
+        app:iconSpaceReserved="false" />
+
     <PreferenceCategory android:title="Usage">
         <Preference
             android:key="settings_providers"

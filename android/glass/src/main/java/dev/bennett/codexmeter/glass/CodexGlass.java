@@ -320,10 +320,13 @@ public final class CodexGlass {
                                 "label", intro.button, "onPress", intro.onDone))));
     };
 
-    private static int useSource(KitScreen kit, GlassSource src) {
+    private static int useSource(KitScreen kit, GlassSource src, boolean settings) {
         State<Integer> version = R.useState(0);
         R.useEffect(R.deps(src), () -> {
             Runnable off = src.subscribe(() -> {
+                if (settings && !src.settingsActive()) {
+                    return;
+                }
                 version.update(v -> v + 1);
                 kit.scene.env.wake.invoke();
             });
@@ -339,7 +342,7 @@ public final class CodexGlass {
         KitScreen kit = props.g("kit");
         GlassSource src = props.g("src");
         KTheme t = Kit.useTheme();
-        int version = useSource(kit, src);
+        int version = useSource(kit, src, false);
         State<Boolean> past = R.useState(false);
         State<Boolean> min = R.useState(false);
         State<Boolean> more = R.useState(false);
@@ -966,7 +969,7 @@ public final class CodexGlass {
         KitScreen kit = props.g("kit");
         GlassSource src = props.g("src");
         KTheme t = Kit.useTheme();
-        int version = useSource(kit, src);
+        int version = useSource(kit, src, true);
         String start = props.s("start");
         State<List<String>> stack = R.useState(Collections.singletonList(start != null ? start : ROOT));
         State<Boolean> past = R.useState(false);
@@ -1040,7 +1043,13 @@ public final class CodexGlass {
             }
         }
 
-        String navTitle = R.useMemo(R.deps(version, top), () -> titleOf(src, top));
+        String navTitle = R.useMemo(R.deps(version, top), () -> {
+            if (top.startsWith(CHOICE)) {
+                GlassModel.Row choice = choiceRow(src, top);
+                return choice == null ? "" : choice.title;
+            }
+            return topPage == null ? "" : topPage.title;
+        });
         double labelsWidth = 0;
         if (topPage != null) {
             if (reorderable(topPage)) {
@@ -1062,6 +1071,7 @@ public final class CodexGlass {
             });
             els.add(Box(P.of("key", id, "fill", true),
                     R.h(CodexGlass.SettingsPageMemo, P.of("id", id, "src", src, "v", version, "onScroll", onScroll,
+                            "topPage", id.equals(top) ? topPage : null,
                             "past", id.equals(top) && past.get(),
                             "editing", id.equals(editing.get()),
                             "push", push, "query", ROOT.equals(id) ? query.get() : ""))));
@@ -1247,15 +1257,6 @@ public final class CodexGlass {
         return title.length() * 9.5 / 2 <= width / 2 - side;
     }
 
-    private static String titleOf(GlassSource src, String id) {
-        if (id.startsWith(CHOICE)) {
-            GlassModel.Row row = choiceRow(src, id);
-            return row == null ? "" : row.title;
-        }
-        GlassModel.Page page = src.page(id);
-        return page == null ? "" : page.title;
-    }
-
     private static GlassModel.Row choiceRow(GlassSource src, String id) {
         String rest = id.substring(CHOICE.length());
         int split = rest.indexOf(':');
@@ -1315,7 +1316,8 @@ public final class CodexGlass {
             }
             return Page(P.of("onScroll", p.get("onScroll"), "tail", 60, "maxW", READABLE_W), body);
         }
-        GlassModel.Page page = src.page(id);
+        GlassModel.Page current = p.g("topPage");
+        GlassModel.Page page = current != null ? current : src.page(id);
         if (page == null) {
             return Page(P.of("onScroll", p.get("onScroll"), "maxW", READABLE_W));
         }
@@ -1603,6 +1605,9 @@ public final class CodexGlass {
     }
 
     private static Object leading(GlassModel.Row r, KTheme t) {
+        if (r.reserveImageSpace && r.image == null) {
+            return Box(P.of("w", r.imageSize, "h", r.imageSize));
+        }
         if (r.image != null && r.kind != GlassModel.Row.Kind.IMAGE) {
             double s = r.imageSize;
             return Img(P.of("src", GlassImages.of(r.image), "w", s, "h", s, "r", r.roundImage ? s / 2 : s * 0.225));
@@ -1648,7 +1653,7 @@ public final class CodexGlass {
     }
 
     private static double rowHeight(GlassModel.Row r) {
-        double min = r.image != null && r.imageSize > 36 ? r.imageSize + 24 : 0;
+        double min = (r.image != null || r.reserveImageSpace) && r.imageSize > 36 ? r.imageSize + 24 : 0;
         if (r.summary == null || r.summary.isEmpty()) {
             return Math.max(52, min);
         }

@@ -51,11 +51,14 @@ public final class ModelSpeedStore {
         }
         long fetched = prefs(context).getLong("fetched_" + model, 0L);
         try {
-            ModelSpeed speed = ParsedCache.get("speed/" + model, body, raw -> ModelSpeed.parse(raw, fetched));
-            return speed == null || speed.fetchedAtMillis == fetched ? speed : ModelSpeed.parse(body, fetched);
+            return cachedSpeed(model, body, fetched);
         } catch (Exception e) {
             return null;
         }
+    }
+
+    static ModelSpeed cachedSpeed(String model, String body, long fetched) throws Exception {
+        return ParsedCache.get("speed/" + model, body, fetched, raw -> ModelSpeed.parse(raw, fetched));
     }
 
     static List<double[]> history(Context context, String model) {
@@ -120,7 +123,8 @@ public final class ModelSpeedStore {
             }
             try {
                 String body = get(ModelSpeed.endpointsUrl(c.id));
-                ModelSpeed speed = body == null ? null : ModelSpeed.parse(body, now);
+                // Populate the same cache the dashboard reads while still on the refresh worker.
+                ModelSpeed speed = body == null ? null : cachedSpeed(c.id, body, now);
                 if (speed == null) {
                     failed = true;
                     continue;

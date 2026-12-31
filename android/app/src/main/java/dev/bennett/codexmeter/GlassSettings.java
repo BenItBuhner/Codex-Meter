@@ -34,6 +34,7 @@ final class GlassSettings {
     }
 
     private final androidx.appcompat.app.AppCompatActivity activity;
+    private final GlassCloudScreens cloud = new GlassCloudScreens();
     private final Map<String, SettingsActivity.SettingsFragment> fragments = new HashMap<>();
 
     GlassSettings(androidx.appcompat.app.AppCompatActivity activity) {
@@ -93,7 +94,7 @@ final class GlassSettings {
             }
         }
         if (SettingsActivity.PAGE_ROOT.equals(page)) {
-            out.sections.add(0, GlassCloudScreens.settingsRow(activity));
+            out.sections.add(0, cloud.settingsRow(activity));
         }
         return out;
     }
@@ -188,6 +189,14 @@ final class GlassSettings {
             r.title = "";
         }
         r.summary = text(pref.getSummary());
+        if ("settings_lock_widgets".equals(key)) {
+            GlassApp glass = GlassApp.of(activity);
+            if (glass != null) {
+                java.util.List<SamsungLockWidgetSupport.LockInstance> widgets = glass.lockWidgets();
+                r.summary = widgets == null ? "Loading lock screen widgets…"
+                        : SettingsActivity.SettingsFragment.lockWidgetSummary(widgets.size());
+            }
+        }
         if (r.kind == Row.Kind.CHOICE && r.summary != null && r.selected >= 0 && r.entries != null
                 && r.selected < r.entries.length && r.summary.equals(r.entries[r.selected])) {
             r.summary = null;

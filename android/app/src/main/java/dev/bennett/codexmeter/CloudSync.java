@@ -92,8 +92,26 @@ final class CloudSync {
     }
 
     static State load(Context c) {
+        return parse(prefs(c).getString(KEY_STATE, null));
+    }
+
+    /** Screen-local, read-only view. Writers still get independent mutable copies from load(). */
+    static final class Preview {
+        private String previous;
+        private State state = new State();
+
+        State read(Context c) {
+            String raw = prefs(c).getString(KEY_STATE, null);
+            if (!java.util.Objects.equals(previous, raw)) {
+                state = parse(raw);
+                previous = raw;
+            }
+            return state;
+        }
+    }
+
+    private static State parse(String raw) {
         State s = new State();
-        String raw = prefs(c).getString(KEY_STATE, null);
         if (raw == null) return s;
         try {
             JSONObject o = new JSONObject(raw);
