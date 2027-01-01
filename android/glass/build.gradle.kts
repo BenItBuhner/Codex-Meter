@@ -3,7 +3,7 @@ plugins {
 }
 
 val glasse = "3c88314626"
-val skiko = "0.156.1"
+val skiko = "0.158.0"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
